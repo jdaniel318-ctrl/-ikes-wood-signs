@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Deckplan 8.8.20.169
+# Black Flag Owner Passage 8.8.20.170
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.168. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.169. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Admiral Govern opens to Readiness with full-size entries for Vessel billing and the Fleet ledger. Programs and Reports & recovery open from the top of the deck. Holds and watch items retain their evidence. Sandbox receipts show assignment, payment status and recorded amounts separately.
+Email invitations open vessel access. A verified owner continues to their assigned vessel. An account awaiting assignment can check again from the invitation screen.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

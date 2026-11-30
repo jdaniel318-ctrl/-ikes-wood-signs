@@ -1,11 +1,11 @@
-# Upload Deckplan 8.8.20.169
+# Upload Owner Passage 8.8.20.170
 
-The iPad download is named `Deckplan.zip`. The release builder names the same upload `DarkSky8820169-Deckplan-Upload.zip`.
+Use `DarkSky8820170-OwnerPassage-Upload.zip`, not the full backup or rollback.
 1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.169 · DECKPLAN`. Do not clear Safari data, reset records or change permissions.
-3. Open Build & Govern, then select Vessel billing in Govern. Inspect the sandbox receipts and return to Readiness.
+2. After deployment open the Engine and confirm `8.8.20.170 · OWNER PASSAGE`. Do not clear Safari data, reset records or change permissions.
+3. Test a vessel invitation with a dedicated account on iPad. Check that it opens the assigned vessel or shows Awaiting vessel assignment.
 
-Admiral Govern opens to Readiness with full-size entries for Vessel billing and the Fleet ledger. Programs and Reports & recovery open from the top of the deck. Holds and watch items retain their evidence. Sandbox receipts show assignment, payment status and recorded amounts separately.
+Email invitations open vessel access. A verified owner continues to their assigned vessel. An account awaiting assignment can check again from the invitation screen.
 The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
 Full backup: application source ONLY; not Supabase, customer media or device drafts.

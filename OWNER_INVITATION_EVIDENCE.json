@@ -1,0 +1,7 @@
+{
+  "build": "8.8.20.170",
+  "checks": "VERIFY_OWNER_INVITATIONS.cjs",
+  "fixtures": "Simulated auth responses and exact-vessel assignments",
+  "hosted_verification": "pending",
+  "physical_ipad": "pending"
+}
