@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.179",
-  "release": "Sounder",
+  "build": "8.8.20.180",
+  "release": "Rim",
   "pass": true,
-  "pass_scope": "Browser layout and release tests. Physical Safari confirmation pending.",
+  "pass_scope": "Local WebKit and Chromium assessment and recognition checks. Physical iPad confirmation pending.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "SOUNDER_EVIDENCE.json",
+  "evidence_file": "RIM_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing fleet services. This repair runs locally in the website.",
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Fleet Intelligence protected identities and Cedar calibration diagnostics.",
+  "scope": "Orientation recovery on ambiguous framed board photographs.",
   "hosted_sandbox_acceptance": "Pending user upload and physical-device assessment."
 }

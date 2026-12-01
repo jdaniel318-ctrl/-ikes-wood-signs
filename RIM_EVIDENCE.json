@@ -1,0 +1,52 @@
+{
+  "build": "8.8.20.180",
+  "base": "8.8.20.179",
+  "sourceCommit": "33d460b325e5f4f4bcdd3c1d868ff339c8bcf56d",
+  "reportedByUser": "The iPad found the framed interior and returned ambiguous-board-face both before and after cropping. Cedar identification succeeded.",
+  "controlledReproduction": {
+    "input": "Board pixels from the real cedar calibration photograph composited onto three warm surfaces, framed and rotated four ways.",
+    "baselineWebKit": "12 of 12 stopped on the same diagnostic as the iPad.",
+    "updatedWebKitAndChromium": "12 of 12 matched the board axis in each browser."
+  },
+  "matrixPerBrowser": {
+    "unalteredReferenceDifferentScalesFramesAndRotations": "32 of 32 matched.",
+    "ambiguityControls": "20 of 20 blank, square, striped square and competing-board rotations stayed unresolved.",
+    "publicCustomerAnalyzer": "4 of 4 rotations matched for a warm scene. A striped square stayed unresolved in all 4.",
+    "referenceNarrowMaskBranch": "Original cedar pixels in four rotations returned the expected axis when the broad mask was supplied as ambiguous."
+  },
+  "localTouchLayouts": {
+    "WebKit 1366": {
+      "width": 1366,
+      "assessmentChecks": 83,
+      "orientationAndSpecies": "pass for original and framed Cedar",
+      "length": "watch",
+      "styleB": "hold",
+      "proofFinalizer": "pass"
+    },
+    "WebKit 402": {
+      "width": 402,
+      "assessmentChecks": 83,
+      "orientationAndSpecies": "pass for original and framed Cedar",
+      "length": "watch",
+      "styleB": "hold",
+      "proofFinalizer": "pass"
+    },
+    "Chromium 1366": {
+      "width": 1366,
+      "assessmentChecks": 83,
+      "orientationAndSpecies": "pass for original and framed Cedar",
+      "length": "watch",
+      "styleB": "hold",
+      "proofFinalizer": "pass"
+    },
+    "Chromium 402": {
+      "width": 402,
+      "assessmentChecks": 83,
+      "orientationAndSpecies": "pass for original and framed Cedar",
+      "length": "watch",
+      "styleB": "hold",
+      "proofFinalizer": "pass"
+    }
+  },
+  "nativeAcceptance": "Pending on the physical iPad. Its exact failure on the unmodified framed calibration JPEG did not occur in desktop browser emulation. The controlled warm backgrounds reproduced the decision without overriding the detector."
+}

@@ -403,7 +403,61 @@
     }
     return {resolved:false,confidence:'low',score:Math.max(.2,Math.min(Number(primary.score||0),Number(secondary.score||0))),feet:0,candidateFeet:same?Number(primary.candidateFeet):0,needsSecondPhoto:false,evidenceCount:2,reason:same?'two-photos-still-not-safe':'two-photos-disagree'};
   }
-  function ikeOrientationFromWood(img,analysis){
+  function ikeBoardHasLiveEdge(scene,direction){
+    const {mask,width,height,contour}=scene;
+    const horizontal=direction==='Horizontal';
+    const start=horizontal?contour.x*width:contour.y*height;
+    const length=horizontal?contour.w*width:contour.h*height;
+    const depth=horizontal?contour.h*height:contour.w*width;
+    const near=[],far=[];
+    for(let sample=1;sample<=9;sample++){
+      const column=Math.floor(start+length*sample/10);
+      let first=-1,last=-1;
+      for(let row=0;row<(horizontal?height:width);row++){
+        if(mask[horizontal?row*width+column:column*width+row]){
+          if(first<0)first=row;
+          last=row;
+        }
+      }
+      if(first>=0){near.push(first);far.push(last);}
+    }
+    if(near.length<7)return false;
+    // Discard both extremes so one stray pixel cannot establish a live edge.
+    function spread(values){values.sort((a,b)=>a-b);return values[values.length-2]-values[1];}
+    return Math.max(spread(near),spread(far))>=Math.max(3,.06*depth);
+  }
+  function ikeBoardSurroundsMatch(img,body,face){
+    const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+    const scale=Math.min(1,240/Math.max(iw,ih));
+    const canvas=document.createElement('canvas');
+    const w=canvas.width=Math.round(iw*scale),h=canvas.height=Math.round(ih*scale);
+    if(w<16||h<16)return false;
+    const pad=Math.max(2,Math.min(body.w*w,body.h*h)*.10);
+    const left=body.x-pad/w,right=body.x+body.w+pad/w;
+    const top=body.y-pad/h,bottom=body.y+body.h+pad/h;
+    if(left<0||right>=1||top<0||bottom>=1)return false;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0,w,h);
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    function medianColor(line){
+      const channels=[[],[],[]];
+      for(const t of [.25,.375,.5,.625,.75]){
+        const [x,y]=line(t);
+        const offset=4*(Math.floor(y*h)*w+Math.floor(x*w));
+        if(pixels[offset+3]<250)return null;
+        for(let i=0;i<3;i++)channels[i].push(pixels[offset+i]);
+      }
+      return channels.map(values=>values.sort((a,b)=>a-b)[2]);
+    }
+    const wood=medianColor(t=>[face.x+t*face.w,face.y+face.h/2]);
+    const sides=[medianColor(t=>[left,body.y+t*body.h]),medianColor(t=>[right,body.y+t*body.h]),
+      medianColor(t=>[body.x+t*body.w,top]),medianColor(t=>[body.x+t*body.w,bottom])];
+    if(!wood||sides.some(color=>!color))return false;
+    const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    const contrast=Math.min(...sides.map(color=>distance(color,wood)));
+    return contrast>=40&&sides.every(a=>sides.every(b=>distance(a,b)<contrast*.65));
+  }
+  function ikeOrientationFromWood(img,analysis,insideFrame=false){
     const iw=Number(img?.naturalWidth||img?.width||0),ih=Number(img?.naturalHeight||img?.height||0);
     const imageOrientation=iw>=ih?'Horizontal':'Vertical';
     analysis=analysis||{};
@@ -425,24 +479,43 @@
     // masks. Both the body and its safe interior must independently agree.
     const wood=window.BlackFlagWoodwright;
     const inset=analysis.usableRegion;
-    if(inset){
-      const faceAspect=inset.w*iw/(inset.h*ih);
-      if(faceAspect>1/1.8&&faceAspect<1.8)return {resolved:false,orientation:'',confidence:'low',reason:'ambiguous-board-face'};
-    }
+    const faceAspect=inset?inset.w*iw/(inset.h*ih):0;
+    const ambiguous=faceAspect>1/1.8&&faceAspect<1.8;
+    const undecided={resolved:false,orientation:'',confidence:'low',reason:'ambiguous-board-face'};
+    const checkInterior=insideFrame&&ambiguous;
+    if(ambiguous&&!insideFrame)return undecided;
     if(wood){
-      let confirmed='';
+      let confirmed='',previous=null;
       for(const saturation of [.34,.40]){
         const scene=wood.analyzeImage(img,saturation);
-        if(!scene){confirmed='';break;}
+        if(!scene){
+          if(checkInterior)return {...undecided,reason:'a narrower wood sample could not isolate one board'};
+          confirmed='';break;
+        }
         const body=scene.contour,face=scene.region;
         const bodyAspect=body.w*iw/(body.h*ih),faceAspect=face.w*iw/(face.h*ih);
         const direction=bodyAspect>=1.9&&faceAspect>=1.9?'Horizontal':
           bodyAspect<=1/1.9&&faceAspect<=1/1.9?'Vertical':'';
-        if(!direction||body.w*body.h<.08||(confirmed&&confirmed!==direction)){confirmed='';break;}
+        if(!direction||body.w*body.h<.08||(confirmed&&confirmed!==direction)){
+          if(checkInterior)return {...undecided,reason:'wood samples do not confirm a common long edge'};
+          confirmed='';break;
+        }
+        if(checkInterior&&previous){
+          // Independent thresholds must select the same physical object.
+          const l=Math.max(body.x,previous.x),t=Math.max(body.y,previous.y);
+          const r=Math.min(body.x+body.w,previous.x+previous.w),b=Math.min(body.y+body.h,previous.y+previous.h);
+          const shared=Math.max(0,r-l)*Math.max(0,b-t);
+          if(shared<.75*Math.max(body.w*body.h,previous.w*previous.h))return {...undecided,reason:'wood samples outline different areas'};
+          if(!ikeBoardHasLiveEdge(scene,direction))return {...undecided,reason:'no distinct live edge in the interior'};
+          if(!ikeBoardSurroundsMatch(img,body,face))return {...undecided,reason:'board and surrounding surface are too similar'};
+        }
+        previous=body;
         confirmed=direction;
       }
+      if(confirmed&&ambiguous)return {resolved:true,orientation:confirmed,confidence:'medium',score:.76,reason:'enclosed-board-contrasts-with-surroundings'};
       if(confirmed)return {resolved:true,orientation:confirmed,confidence:'medium',score:.76,reason:'two-wood-masks-agree'};
     }
+    if(ambiguous)return undecided;
     return {resolved:false,orientation:'',confidence:'low',score:.35,reason:'orientation-evidence-conflict'};
   }
   function ikePhotoInsideFrame(img,trace){
@@ -501,7 +574,7 @@
     const interior=ikePhotoInsideFrame(img,trace);
     if(!interior)return initial;
     const innerAnalysis=ikeAnalyzePlankPixelsProven(interior);
-    const recovered=ikeOrientationFromWood(interior,innerAnalysis);
+    const recovered=ikeOrientationFromWood(interior,innerAnalysis,true);
     if(trace){
       trace.interior=recovered.reason;
       trace.interiorElongation=innerAnalysis?.elongation??null;

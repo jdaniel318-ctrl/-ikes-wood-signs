@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.179",
-  "name": "Sounder",
-  "seal": "sounder-8820179",
-  "base": "8.8.20.178",
-  "base_sha256": "b7026a47e160e802b6e106d70b84ff601a0d1e87e115b030821d78861a7e8ca9",
-  "base_files": 1148,
-  "prepared_at": "2026-12-01T21:55:01.771076+00:00",
-  "app_component_revision": "8.8.20.179",
+  "build": "8.8.20.180",
+  "name": "Rim",
+  "seal": "rim-8820180",
+  "base": "8.8.20.179",
+  "base_sha256": "df1a6b06b49ebf51bedd72b36d633e109943a1e455e01c5004f281a1616efda3",
+  "base_files": 1149,
+  "prepared_at": "2026-12-01T22:19:58.127864+00:00",
+  "app_component_revision": "8.8.20.180",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Fleet Intelligence verifies the six protected vessel IDs in the current roster. The built-in Cedar calibration records where framed orientation stops and displays that detail on a hold.",
+  "feature_notes": "For a framed photo with an ambiguous board face, evaluate the wood inside the frame using two color masks, the visible live edge and the contrast with the surrounding surface. The orientation stays unresolved when these checks disagree.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "On the iPad run Readiness and check Fleet verification and the expanded Board orientation finding.",
-  "evidence_file": "SOUNDER_EVIDENCE.json",
+  "install_step": "On iPad, run Readiness and check the two known Cedar calibration cases and the remaining Ike findings.",
+  "evidence_file": "RIM_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "490dee4212789b192d3886301401dd7453060246",
-  "handoff_git_tree": "61f6da5fbf33240de67059c5e146d2f2970de119",
-  "base_git_tree": "61f6da5fbf33240de67059c5e146d2f2970de119",
-  "base_git_commit": "490dee4212789b192d3886301401dd7453060246"
+  "handoff_git_commit": "33d460b325e5f4f4bcdd3c1d868ff339c8bcf56d",
+  "handoff_git_tree": "ffab752065f7f89a41fb5ff00c5460d963a20799",
+  "base_git_tree": "ffab752065f7f89a41fb5ff00c5460d963a20799",
+  "base_git_commit": "33d460b325e5f4f4bcdd3c1d868ff339c8bcf56d"
 }

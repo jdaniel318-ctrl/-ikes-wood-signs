@@ -1,7 +1,7 @@
-# Sounder 8.8.20.179
+# Rim 8.8.20.180
 
-Unzip Sounder.zip. Open Sounder and upload all its files to the root of jdaniel318-ctrl/-ikes-wood-signs on main, over build 8.8.20.178. Commit once.
+Unzip Rim.zip, open Rim, and upload all files inside to the root of jdaniel318-ctrl/-ikes-wood-signs on main over 8.8.20.179. Commit once.
 
-On iPad, open Admiral Deck → Readiness and run an assessment. Check Fleet verification. If Ike still shows Board orientation, expand it and read the framed-photo detail. Finished sign proportions stays on hold pending verified Style B letter outlines.
+After GitHub Pages deploys, run an assessment from Readiness in the Admiral Deck on iPad. Open Ike’s Wood Signs and confirm the assessment shows 8.8.20.180. Board orientation should clear if the framed reference resolves as Horizontal / Cedar. Finished sign proportions still requires verified Style B letter outlines. If orientation holds, expand it to see which part of the photograph the detector could verify.
 
-Rollback restores the previous website files. Never restore old permissions or business data.
+For rollback, restore the previous software files. Never restore old permissions or business data.

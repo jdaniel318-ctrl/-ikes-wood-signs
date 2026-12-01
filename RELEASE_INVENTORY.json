@@ -1,9 +1,9 @@
 {
-  "release": "Sounder",
-  "name": "Sounder",
-  "build": "8.8.20.179",
-  "seal": "sounder-8820179",
-  "file_count": 1149,
+  "release": "Rim",
+  "name": "Rim",
+  "build": "8.8.20.180",
+  "seal": "rim-8820180",
+  "file_count": 1150,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -420,6 +420,7 @@
     "REPOSITORY_CLEANUP.md",
     "REPOSITORY_RECONCILIATION.md",
     "RESOLVER_LIFELINE_MODEL.json",
+    "RIM_EVIDENCE.json",
     "RLS_READ_BOUNDARY_MODEL.json",
     "ROOT_KEEL_AUDIT.json",
     "ROSEWOOD_EVIDENCE.json",
