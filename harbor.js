@@ -21,6 +21,14 @@
   const projectId = /^[a-z0-9][a-z0-9-]{0,95}$/;
   const localArtwork = /^(?:assets\/)?[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/i;
   const offline = 'Reconnect to the internet to unlock the Harbor.';
+  const pilotOrigin = 'https://black-flag-grounds.tv6m8ysvwt.chatgpt.site';
+  const hostedHarbor = document.documentElement?.hasAttribute('data-grounds-harbor');
+  const fleetBase = hostedHarbor
+    ? 'https://jdaniel318-ctrl.github.io/-ikes-wood-signs/' : '';
+  const grounds = new Map([
+    ['cloverwake', {art:'fleet-cloverwake.webp', path:'/cloverwake'}],
+    ['iron-and-acre', {art:'fleet-iron-and-acre.webp', path:'/iron-and-acre'}]
+  ]);
   let request = null;
 
   function closeDirectory(message = '') {
@@ -53,6 +61,7 @@
   }
 
   function shipCard(vessel) {
+    const business = grounds.get(vessel.project_id);
     const card = element('article', 'ship');
     const art = element('div', 'ship-art');
     const initials = vessel.display_name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
@@ -64,17 +73,22 @@
       monogram.hidden = true;
       image.alt = '';
       image.addEventListener('error', () => { image.hidden = true; monogram.hidden = false; }, {once:true});
-      image.src = vessel.art_path;
+      image.src = business ? (hostedHarbor ? '/' : '') + business.art : fleetBase + vessel.art_path;
       art.append(image);
     }
     const info = element('div', 'ship-info');
     const roles = element('div', 'roles');
     const scope = encodeURIComponent(vessel.project_id);
     roles.append(
-      door('Owner sign-in', 'owners.html?project=' + scope, 'role-link', vessel.display_name + ' owner sign-in'),
-      door('Captain sign-in', 'owner.html?surface=vessel-captain&project=' + scope, 'role-link captain', vessel.display_name + ' Captain sign-in')
+      door('Owner sign-in', fleetBase + 'owners.html?project=' + scope, 'role-link', vessel.display_name + ' owner sign-in'),
+      door('Captain sign-in', fleetBase + 'owner.html?surface=vessel-captain&project=' + scope, 'role-link captain', vessel.display_name + ' Captain sign-in')
     );
     info.append(element('h3', '', vessel.display_name), roles);
+    if (business) {
+      const pilot = door('Open grounds pilot', pilotOrigin + business.path + '?from=harbor',
+        'role-link', 'Open the ' + vessel.display_name + ' grounds pilot');
+      info.append(pilot);
+    }
     card.append(art, info);
     return card;
   }
@@ -96,11 +110,11 @@
     ships.append(grid);
     const engine = element('section', 'engine');
     const engineArt = element('img');
-    engineArt.src = 'engine-brasswork.webp';
+    engineArt.src = (hostedHarbor ? '/' : '') + 'engine-brasswork.webp';
     engineArt.alt = '';
     const engineInfo = element('div', 'engine-info');
     engineInfo.append(element('h2', '', 'Engine Room'), element('p', '', 'Fleet operations and Admiral programs, including Wonderwake.'));
-    engine.append(engineArt, engineInfo, door('Enter Engine Room', 'index.html?engine=1', 'engine-link', 'Enter the Black Flag Engine Room'));
+    engine.append(engineArt, engineInfo, door('Enter Engine Room', fleetBase + 'index.html?engine=1', 'engine-link', 'Enter the Black Flag Engine Room'));
     directory.replaceChildren(hero, engine, ships);
     gate.hidden = true;
     directory.hidden = false;
