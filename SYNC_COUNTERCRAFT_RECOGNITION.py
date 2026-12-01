@@ -1,7 +1,7 @@
 """Extract the unchanged Ike photo evidence functions for the standalone customer route."""
 from pathlib import Path
 import re
-NAMES=['ikeRgbToHsv','ikeErodeMask','ikeLargestRectangle','ikeAnalyzePlankPixelsProven','ikeAnalyzePlankPixelsLength','ikeVisualSpeciesEvidence','ikeCombineSpeciesEvidence','ikeLengthEvidenceFromGeometry','ikeCombineLengthEvidence','ikeOrientationEvidence']
+NAMES=['ikeRgbToHsv','ikeErodeMask','ikeLargestRectangle','ikeAnalyzePlankPixelsProven','ikeAnalyzePlankPixelsLength','ikeVisualSpeciesEvidence','ikeCombineSpeciesEvidence','ikeLengthEvidenceFromGeometry','ikeCombineLengthEvidence','ikeOrientationFromWood','ikePhotoInsideFrame','ikeOrientationEvidence']
 def extract(source,name):
     start=source.index('  function '+name+'(')
     next_function=re.search(r'^  (?:async )?function \w+\(',source[start+3:],re.M)

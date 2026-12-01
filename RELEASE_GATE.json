@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.177",
-  "release": "Grain",
+  "build": "8.8.20.178",
+  "release": "Inset",
   "pass": true,
-  "pass_scope": "WebKit and Chromium customer proof and downloaded ZIP on two touch layouts, cedar orientation and media-validation regression controls. Native iOS verification pending.",
+  "pass_scope": "WebKit and Chromium, tablet and phone layouts, cedar rotations and frame variations, negative controls and sealed readiness. Physical iPhone confirmation pending.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "GRAIN_EVIDENCE.json",
+  "evidence_file": "INSET_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing fleet services. This repair runs locally in the website.",
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Ike board-photo normalization and orientation assessment.",
+  "scope": "When initial board orientation is unresolved, estimate a four-sided uniform photo border from pixels. If all sides have a rectangular transition, run the existing wood orientation checks on the interior. This is an orientation-only reading, independently computed from the supplied image.",
   "hosted_sandbox_acceptance": "Pending user upload and physical-device assessment."
 }

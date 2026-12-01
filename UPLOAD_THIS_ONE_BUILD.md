@@ -1,7 +1,7 @@
-# Grain · 8.8.20.177
+# Inset · 8.8.20.178
 
-Unzip Grain.zip and upload the files inside Grain to the root of jdaniel318-ctrl/-ikes-wood-signs on main, over 8.8.20.176 at 54444e7. Commit once.
+Unzip Inset.zip. Upload every file inside Inset to the root of jdaniel318-ctrl/-ikes-wood-signs on main, over build 8.8.20.177 at 2094f02. Commit once.
 
-After Pages publishes, open the Admiral Deck on iPhone. Choose Readiness and tap Run assessment. Open Ike’s report and check the new build and assessment time. Finished sign proportions should still be a hold until the shop has verified Style B outlines.
+In iPhone Safari, open Admiral Deck → Readiness and tap Run assessment. Check the build and timestamp on Ike’s report. The expected remaining Ike hold is Finished sign proportions. Photo-based board length remains experimental.
 
-Software rollback restores the preceding website files. Never restore old permissions or business data.
+Software rollback restores the previous website files. Never restore old permissions or business data.

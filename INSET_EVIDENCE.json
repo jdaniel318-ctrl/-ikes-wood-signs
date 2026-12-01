@@ -1,0 +1,124 @@
+{
+  "build": "8.8.20.178",
+  "baseline": "8.8.20.177",
+  "base_commit": "2094f02cc09626935f23d155ea07dade46cddfe4",
+  "physical_baseline": "iPhone Safari, 1 Dec 2026 at 4:15 PM. Original Horizontal / Cedar. Framed orientation unresolved / Cedar. Shop preview no longer held.",
+  "change": "When initial board orientation is unresolved, estimate a four-sided uniform photo border from pixels. If all sides have a rectangular transition, run the existing wood orientation checks on the interior. This is an orientation-only reading, independently computed from the supplied image.",
+  "limits": "The exact native iPhone failure did not reproduce with the standard beige 72% frame in desktop WebKit. Wider borders and the warm 72% frame reproduced the original-pass/framed-unresolved pattern. User confirmation pending.",
+  "webkit": {
+    "layouts": {
+      "402": {
+        "orientations_verified": 32,
+        "controls_unresolved": [
+          "blank",
+          "square",
+          "two boards"
+        ],
+        "cases_recovered_from_border": 12,
+        "runtime_checks": {
+          "known-calibration-replay": "warn",
+          "ike-style-b-truth": "fail",
+          "ike-face-grid-fit": "pass"
+        }
+      },
+      "1194": {
+        "orientations_verified": 32,
+        "controls_unresolved": [
+          "blank",
+          "square",
+          "two boards"
+        ],
+        "cases_recovered_from_border": 12,
+        "runtime_checks": {
+          "known-calibration-replay": "warn",
+          "ike-style-b-truth": "fail",
+          "ike-face-grid-fit": "pass"
+        }
+      }
+    },
+    "standard_framed_photo_interior_quarter_turns": [
+      [
+        0,
+        768,
+        576,
+        "Horizontal"
+      ],
+      [
+        1,
+        576,
+        768,
+        "Vertical"
+      ],
+      [
+        2,
+        768,
+        576,
+        "Horizontal"
+      ],
+      [
+        3,
+        576,
+        768,
+        "Vertical"
+      ]
+    ]
+  },
+  "chromium": {
+    "layouts": {
+      "402": {
+        "orientations_verified": 32,
+        "controls_unresolved": [
+          "blank",
+          "square",
+          "two boards"
+        ],
+        "cases_recovered_from_border": 8,
+        "runtime_checks": {
+          "known-calibration-replay": "warn",
+          "ike-style-b-truth": "fail",
+          "ike-face-grid-fit": "pass"
+        }
+      },
+      "1194": {
+        "orientations_verified": 32,
+        "controls_unresolved": [
+          "blank",
+          "square",
+          "two boards"
+        ],
+        "cases_recovered_from_border": 8,
+        "runtime_checks": {
+          "known-calibration-replay": "warn",
+          "ike-style-b-truth": "fail",
+          "ike-face-grid-fit": "pass"
+        }
+      }
+    },
+    "standard_framed_photo_interior_quarter_turns": [
+      [
+        0,
+        768,
+        576,
+        "Horizontal"
+      ],
+      [
+        1,
+        576,
+        768,
+        "Vertical"
+      ],
+      [
+        2,
+        768,
+        576,
+        "Horizontal"
+      ],
+      [
+        3,
+        576,
+        768,
+        "Vertical"
+      ]
+    ]
+  }
+}

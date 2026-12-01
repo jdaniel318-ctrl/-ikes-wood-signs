@@ -1,9 +1,9 @@
 {
-  "release": "Grain",
-  "name": "Grain",
-  "build": "8.8.20.177",
-  "seal": "grain-8820177",
-  "file_count": 1147,
+  "release": "Inset",
+  "name": "Inset",
+  "build": "8.8.20.178",
+  "seal": "inset-8820178",
+  "file_count": 1148,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -272,6 +272,7 @@
     "IKES_SOUNDING_LINE_720.md",
     "IKES_TRUE_GRAIN_710.md",
     "IKE_STYLE_FOUNDRY.json",
+    "INSET_EVIDENCE.json",
     "IPAD_COMMAND_USABILITY_AUDIT.md",
     "IPAD_READABILITY_AUDIT.md",
     "IRONBOUND_TEST_EVIDENCE.json",

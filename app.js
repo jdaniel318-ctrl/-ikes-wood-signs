@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.177';
+  const APP_COMPONENT_REVISION='8.8.20.178';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -14590,7 +14590,54 @@ The full order and approved media remain stored with this project.`;
     recalcIkePrice();updateUi();
   }
 
+  function ikePhotoInsideFrame(img){
+    const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+    if(!(width>=64&&height>=64))return null;
+    // Find a solid border surrounding all four edges. Work on a small copy,
+    // then take the recovered photo directly from the source for classification.
+    const scale=Math.min(1,256/Math.max(width,height));
+    const sample=document.createElement('canvas');
+    sample.width=Math.max(1,Math.round(width*scale));
+    sample.height=Math.max(1,Math.round(height*scale));
+    const ctx=sample.getContext('2d',{willReadFrequently:true});
+    const w=sample.width,h=sample.height;
+    ctx.drawImage(img,0,0,w,h);
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    if(pixels[3]<250)return null;
+    const rows=new Uint32Array(h),cols=new Uint32Array(w);
+    let left=w,right=-1,top=h,bottom=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      if(Math.abs(pixels[i]-pixels[0])<=8&&Math.abs(pixels[i+1]-pixels[1])<=8&&
+         Math.abs(pixels[i+2]-pixels[2])<=8&&pixels[i+3]>=250)continue;
+      rows[y]++;cols[x]++;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const innerW=right-left+1,innerH=bottom-top+1;
+    if(innerW<32||innerH<32||left<3||top<3||w-1-right<3||h-1-bottom<3)return null;
+    // Require a rectangular transition on every side, not just the bounding
+    // box of a subject photographed against a plain wall.
+    if(Math.min(rows[top+1],rows[bottom-1])<innerW*.70||
+       Math.min(cols[left+1],cols[right-1])<innerH*.70)return null;
+    const sx=left*width/w,sy=top*height/h,sw=innerW*width/w,sh=innerH*height/h;
+    const target=document.createElement('canvas'),k=Math.min(1,768/Math.max(sw,sh));
+    target.width=Math.max(1,Math.round(sw*k));target.height=Math.max(1,Math.round(sh*k));
+    target.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,target.width,target.height);
+    return target;
+  }
+
   function ikeOrientationEvidence(img,analysis){
+    const initial=ikeOrientationFromWood(img,analysis);
+    if(initial.resolved)return initial;
+    const interior=ikePhotoInsideFrame(img);
+    if(!interior)return initial;
+    const recovered=ikeOrientationFromWood(interior,ikeAnalyzePlankPixelsProven(interior));
+    if(recovered.resolved)return {...recovered,reason:'wood-inside-photo-border'};
+    return initial;
+  }
+
+  function ikeOrientationFromWood(img,analysis){
     const iw=Number(img?.naturalWidth||img?.width||0),ih=Number(img?.naturalHeight||img?.height||0);
     const imageOrientation=iw>=ih?'Horizontal':'Vertical';
     analysis=analysis||{};

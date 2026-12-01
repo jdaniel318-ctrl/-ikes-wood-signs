@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.177",
-  "release": "Grain",
-  "seal": "grain-8820177",
+  "build": "8.8.20.178",
+  "release": "Inset",
+  "seal": "inset-8820178",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Grain",
-  "name": "Grain",
-  "releaseName": "Grain"
+  "release_name": "Inset",
+  "name": "Inset",
+  "releaseName": "Inset"
 }
