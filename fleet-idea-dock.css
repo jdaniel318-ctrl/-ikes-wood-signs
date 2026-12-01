@@ -1,0 +1,54 @@
+.idea-dock { max-width: 76rem; margin: .5rem auto 2rem; }
+.dock-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
+.dock-header h1 { line-height:1.05; font-size:clamp(2.3rem,5vw,4.2rem); letter-spacing:-.045em; }
+.dock-intro { margin:.65rem 0 1.4rem; color:#d8e4db; line-height:1.45; }
+.idea-dock button { border-radius:.45rem; min-height:2.85rem; font:600 1rem/1.25 system-ui,sans-serif; }
+.dock-back,.dock-draft { color:#f4ddaa; padding:.6rem 1rem; border:1px solid #a29772; background:#102e31; }
+.dock-choices { display:grid; grid-template-columns:1fr 1fr auto; gap:.8rem; align-items:stretch; }
+.dock-choice { display:grid; grid-template-columns:clamp(4rem,8vw,8rem) 1fr; gap:.85rem; align-items:center; overflow:hidden; text-align:left; background:#13383a; color:#f9f5e4; border:1px solid #607a74; padding:0 .8rem 0 0; }
+.dock-choice img { width:100%; height:100%; max-height:8rem; min-height:6rem; object-fit:cover; }
+.dock-choice strong { display:block; font:600 1.42rem/1.15 Georgia,serif; margin-bottom:.35rem; }
+.dock-choice span span { display:block; font:400 .9rem/1.4 system-ui,sans-serif; color:#d1ded7; }
+.dock-choice[aria-pressed=true],.dock-draft[aria-pressed=true] { outline:2px solid #eed098; outline-offset:-2px; background:#214443; }
+.dock-work { margin-top:1.1rem; }
+.dock-sheet { color-scheme:light; background:#f5f1e7; border:1px solid #bfccbf; border-radius:.85rem; color:#183b38; padding:clamp(1rem,2.6vw,2.15rem); }
+.dock-sheet h2 { font-size:clamp(1.65rem,3.4vw,2.45rem); line-height:1.15; letter-spacing:-.035em; }
+.dock-muted { color:#485d55; line-height:1.45; margin:.45rem 0; }
+.dock-trial { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:clamp(1rem,3.2vw,2.8rem); margin-top:1.2rem; }
+.dock-fields { display:grid; grid-template-columns:1fr 1fr; gap:.8rem 1rem; }
+.idea-dock label { display:flex; justify-content:space-between; flex-direction:column; gap:.35rem; color:#23483e; font-size:.94rem; font-weight:630; }
+.idea-dock input,.idea-dock textarea { width:100%; min-height:2.85rem; border-radius:.35rem; border:1px solid #71897c; color:#103531; background:#fffdf7; font:400 1rem/1.35 system-ui,sans-serif; padding:.54rem .65rem; }
+.idea-dock textarea { min-height:4.3rem; resize:vertical; }
+.dock-result { align-self:start; padding:clamp(1rem,2vw,1.5rem); border-radius:.6rem; background:#e3ebdd; border:1px solid #a4b7a5; }
+.dock-label { font-size:.82rem; font-weight:650; color:#426450; margin:0 0 .35rem; }
+.dock-result h3 { font-size:clamp(1.5rem,2.6vw,2rem); line-height:1.12; letter-spacing:-.03em; }
+.dock-metrics { margin:1rem 0; }
+.dock-metrics div { display:flex; justify-content:space-between; gap:.9rem; padding:.55rem 0; border-bottom:1px solid #aec0b0; }
+.dock-metrics dt { font-size:.92rem; }
+.dock-metrics dd { font-weight:700; text-align:right; margin:0; }
+.dock-next,.dock-assumptions p { font-size:.94rem; color:#3e564d; line-height:1.52; }
+.dock-assumptions { margin:.7rem 0; }
+.dock-assumptions summary { cursor:pointer; padding:.65rem 0; }
+.dock-action,.dock-secondary { padding:.65rem 1.05rem; }
+.dock-action { margin-top:.9rem; background:#1e4c40; color:white; border:1px solid #173d34; }
+.dock-action:disabled { opacity:.59; cursor:default; }
+.dock-secondary { color:#284d45; background:#fffdf5; border:1px solid #748d7e; }
+.dock-brief { display:grid; gap:.85rem; max-width:43rem; margin-top:1rem; }
+.dock-brief .dock-action { justify-self:start; margin-top:0; }
+.idea-dock button:focus-visible,.idea-dock input:focus-visible,.idea-dock textarea:focus-visible,.idea-dock summary:focus-visible { outline:3px solid #bd782a; outline-offset:2px; }
+@media (max-width:55rem) {
+  .dock-choices { grid-template-columns:1fr 1fr; }
+  .dock-draft { grid-column:1/-1; justify-self:start; }
+}
+@media (max-width:43rem) {
+  .dock-trial { grid-template-columns:1fr; }
+  .dock-choices { grid-template-columns:1fr; }
+  .dock-choice img { min-height:4.4rem; }
+  .dock-fields { gap:.7rem; }
+}
+@media (max-width:24rem) {
+  .dock-fields { grid-template-columns:1fr; }
+}
+.dock-check { border-top:1px solid #a4b7a5; margin-top:.8rem; }
+.dock-check summary { padding:.75rem 0; cursor:pointer; font-weight:650; }
+.dock-check label { margin:.2rem 0 .65rem; }
