@@ -40,23 +40,39 @@ function savedSpecs(s){const b=C.boardSummary(s);return (b.measured?'<dt>Measure
 function boardNote(){const b=C.boardSummary(snapshot());return b.measured?'Shop measurements: '+b.dimensions+' · '+b.species+'. Your design uses this size.':'Ike will confirm your board’s measurements before production.';}
 
 
-function letteringMarkup(){const chosen=flow.state().lettering;return '<details><summary>Prefer Ike’s shop lettering?</summary><p class="cc-note">Add a shop-style reference to your request. Your layout below uses the selected lettering; Ike will show you a matching proof for approval before making the sign.</p><div class="cc-row">'+['A','B'].map(id=>{const p=g.IkeGlyphBench.pack(id);return '<button type="button" class="cc-secondary" data-shop-style="'+id+'" aria-pressed="'+String(chosen?.style===id)+'"><img style="width:100%;max-height:100px;object-fit:contain" src="'+p.anchorImage+'" alt="'+esc(p.anchorText)+' finished sign reference">'+esc(p.label)+'</button>';}).join('')+'</div><button type="button" class="cc-secondary" data-shop-style="">Use my chosen lettering</button><p class="cc-note">'+(chosen?'Requested: Ike’s Style '+chosen.style+'. Ike’s matching proof is still needed.':'Your selected lettering stays in your proof.')+'</p></details>';}
+function letteringMarkup(){const chosen=flow.state().lettering;return '<details><summary>Prefer Ike’s shop lettering?</summary><p class="cc-note">Add a shop-style reference to your request. Your layout below uses the selected lettering; Ike will show you a matching proof for approval before making the sign.</p><div class="cc-row">'+['A','B'].filter(id=>id!=='B'||flow.state().request.design.text.fontId!=='ike-style-b').map(id=>{const p=g.IkeGlyphBench.pack(id);return '<button type="button" class="cc-secondary" data-shop-style="'+id+'" aria-pressed="'+String(chosen?.style===id)+'"><img style="width:100%;max-height:100px;object-fit:contain" src="'+p.anchorImage+'" alt="'+esc(p.anchorText)+' finished sign reference">'+esc(p.label)+'</button>';}).join('')+'</div><button type="button" class="cc-secondary" data-shop-style="">Use my chosen lettering</button><p class="cc-note">'+(chosen?'Requested: Ike’s Style '+chosen.style+'. Ike’s matching proof is still needed.':'Your selected lettering stays in your proof.')+'</p></details>';}
 function readyControls(){document.querySelectorAll('#ccApp button,#ccActions button,#ccApp input,#ccApp select,#ccApp textarea').forEach(n=>n.disabled=busy||editing);}
 async function run(fn){if(busy||editing||ending||expired)return;const epoch=sessionEpoch;busy=true;readyControls();try{await fn();}catch(e){if(epoch===sessionEpoch)status(e.message||'This step could not finish.',true);}finally{if(epoch===sessionEpoch){busy=false;readyControls();armIdle();}}}
 async function checkpoint(){if(preview||!client||!started||receipt)return;clearTimeout(checkpointTimer);await active(client.checkpoint(snapshot()));saveText='Protected on this iPad';const n=document.querySelector('.cc-save');if(n)n.textContent=saveText;}
 function changed(){const epoch=sessionEpoch;flow.state().request.approval=null;flow.state().request.proof=null;saveText=preview?'Private Preview · stays in memory':'Saving protected draft…';clearTimeout(checkpointTimer);checkpointTimer=setTimeout(()=>checkpoint().catch(e=>{if(epoch!==sessionEpoch)return;saveText='Draft checkpoint not saved';status(e.message,true);}),450);}
 function steps(){return '<ol class="cc-steps">'+['Your plank','Your design','Your details','Review & send'].map((s,i)=>'<li '+(i===flow.state().step?'aria-current="step"':'')+'>'+String(i+1)+'. '+s+'</li>').join('')+'</ol>';}
 function buttons(next){$('ccActions').innerHTML=(flow.state().step?'<button id="ccBack" class="cc-secondary">Back</button>':'')+'<span class="cc-save">'+esc(saveText)+'</span><button id="ccNext" class="cc-next">'+esc(next)+'</button>';if($('ccBack'))$('ccBack').onclick=()=>run(async()=>{await checkpoint();flow.back();render();if(flow.state().step===0&&flow.state().request.photos.length)status('Choose a new board photo or use the current design.');});$('ccNext').onclick=nextStep;}
-function proofMarkup(){const r=flow.state().request;if(r.proof)return '<img src="'+r.proof.dataUrl+'" alt="The exact sign proof for this request">';if(!r.board&&!r.design.text.value.trim()&&!r.design.layers?.length)return '<div class="cc-empty"><b>Your words here</b><p>Your sign starts blank. Make it yours.</p></div>';try{return r.board?B.scene(r.design,r.photos.find(p=>p.id===r.board.photoId),r.board,F).svg:D.toSvg(r.design,F);}catch(e){return '<p class="cc-note">'+esc(e.message)+'</p>';}}
+function proofMarkup(editingBoard=false){const r=flow.state().request;if(r.proof&&!editingBoard)return '<img src="'+r.proof.dataUrl+'" alt="The exact sign proof for this request">';if(!r.board&&!r.design.text.value.trim()&&!r.design.layers?.length)return '<div class="cc-empty"><b>Your words here</b><p>Your sign starts blank. Make it yours.</p></div>';try{return r.board?B.scene(r.design,r.photos.find(p=>p.id===r.board.photoId),r.board,F).svg:D.toSvg(r.design,F);}catch(e){
+ const photo=r.photos.find(p=>p.id===r.board?.photoId);
+ return (photo?'<img src="'+esc(photo.dataUrl)+'" alt="Your original board">':'')+'<span class="cc-proof-error">'+esc(styleNote()||e.message)+'</span>';
+}}
+// A published station may still use an earlier server-side outline catalog.
+function availableFonts(){
+ const ids=g.BlackFlagDesignAssets.fontOrder;
+ const shop=g.BlackFlagDesignAssets.shopFontOrder.filter(id=>preview||session?.styleBSourceSha256===F.fonts[id].sourceSha256);
+ return [...ids,...shop];
+}
+function styleNote(){
+ const r=flow.state().request;
+ if(r.design.text.fontId!=='ike-style-b')return '';
+ const missing=D.validate(r.design,F).missingGlyphs;
+ return missing?.length?'Style B has no outline for '+missing.map(c=>'“'+c+'”').join(', ')+'. Choose another lettering style to keep your wording.':'From Ike’s SMOKE HOLE! sign. Available letters: E H K L M O S and !';
+}
 const swatches = new Map();
 function letteringChoices(selected) {
  const styles = [['berkshire-swash','Swash'],['studio-sans','Block'],['rye','Western'],['lobster','Script']];
+ if(availableFonts().includes('ike-style-b'))styles.push(['ike-style-b','Ike’s Style B']);
  return '<div class="cc-buttons cc-font-choices" role="group" aria-label="Lettering samples">'+styles.map(([id,label])=>{
    const name=F.fonts[id].name;
    if(!swatches.has(id)){
      const draft=D.createDraft();
      draft.text.fontId=id;
-     draft.text.value='Aa';
+     draft.text.value=F.fonts[id].sample||'Aa';
      const sample=D.layout(draft,F), box=sample.bounds;
      swatches.set(id,'<svg aria-hidden="true" width="42" height="24" viewBox="'+[box.xMin-1,box.yMin-1,box.width+2,box.height+2].join(' ')+'"><g fill="currentColor">'+D.renderPaths(sample)+'</g></svg>');
    }
@@ -185,18 +201,23 @@ function photoTools(st){
 function designStep(st) {
  const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id;
  return '<h1>Design your sign</h1><div class="cc-grid cc-design-grid"><section class="cc-card cc-board-work">'+
-  '<h2>Your plank</h2><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup()+'</button>'+
+  '<div class="cc-proof-heading"><h2>Your plank</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
+  '<label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Type your wording">'+esc(r.design.text.value)+'</textarea></label>'+
   '<div class="cc-design-actions"><button type="button" id="ccLayout">Position lettering</button>'+
   '<button type="button" id="ccAddArtwork" class="cc-secondary">Add artwork</button></div></section>'+
-  '<section class="cc-card cc-board-settings"><label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Type your wording">'+esc(r.design.text.value)+'</textarea></label>'+
-  letteringChoices(r.design.text.fontId)+
+  '<section class="cc-card cc-board-settings"><h2>Lettering</h2>'+
+  letteringChoices(r.design.text.fontId)+'<p id="ccStyleNote" class="cc-note" aria-live="polite">'+esc(styleNote())+'</p>'+
   '<label class="cc-check"><input id="ccPlacement" type="checkbox" '+(r.board?.frameConfirmed?'checked':'')+'>My design is where I want it.</label>'+fieldError+
   '<p class="cc-note">'+(sample?'Example price · ':'')+'<strong id="ccPrice">'+esc(money(price))+'</strong></p>'+
-  '<details><summary>Lettering and finish</summary><label>Lettering<select id="ccFont">'+Object.entries(F.fonts).map(([id,font])=>'<option value="'+esc(id)+'" '+(id===r.design.text.fontId?'selected':'')+'>'+esc(font.name)+'</option>').join('')+'</select></label>'+
+  '<details><summary>Lettering and finish</summary><label>Lettering<select id="ccFont">'+availableFonts().map(id=>[id,F.fonts[id]]).map(([id,font])=>'<option value="'+esc(id)+'" '+(id===r.design.text.fontId?'selected':'')+'>'+esc(font.name)+'</option>').join('')+'</select></label>'+
   letteringMarkup()+'<label>Finish<input id="ccFinish" value="'+esc(r.details.finish)+'" maxlength="120"></label></details>'+
   photoTools(st)+'</section></div>';
 }
-function refreshProof(){const n=$('ccProof');if(n)n.innerHTML=proofMarkup();const price=$('ccPrice');if(price)price.textContent=money(currentPrice());}
+function refreshProof(){
+ const n=$('ccProof'),compare=$('ccCompare');
+ if(n){delete n.dataset.original;n.innerHTML=proofMarkup(true);}
+ if(compare)compare.ariaPressed='false';
+ if($('ccStyleNote'))$('ccStyleNote').textContent=styleNote();const price=$('ccPrice');if(price)price.textContent=money(currentPrice());}
 function render(){if(expired||ending)return;$('ccExit').hidden=!started;if(!started)return welcome();if(receipt)return showReceipt();const st=flow.state(),r=st.request;$('ccApp').dataset.step=String(st.step);$('ccApp').classList.toggle('cc-plank-step',st.step===0);document.body.classList.toggle('cc-plank-screen',st.step===0);let html=steps();
  if(st.step===0){html+=captureStep();$('ccActions').replaceChildren();}
  if(st.step===1){html+=designStep(st);buttons('Add contact info →');}
@@ -204,11 +225,18 @@ function render(){if(expired||ending)return;$('ccExit').hidden=!started;if(!star
  if(st.step===3){html+='<div class="cc-eyebrow">One last look</div><h1>Is this your sign?</h1><p class="cc-lead">Check the wording, layout and details below. This exact proof goes to Ike.</p><div class="cc-grid"><section class="cc-card"><div class="cc-preview">'+proofMarkup()+'</div><dl class="cc-summary"><dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork design')+'</dd>'+savedSpecs(snapshot())+'<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd><dt>Requested pickup</dt><dd>'+esc(st.requestedPickup||'No preference')+'</dd></dl></section><section class="cc-card"><h2>Ready for Ike’s review</h2><p class="cc-price">'+esc(money(currentPrice()))+'</p><p class="cc-note">'+(currentPrice().totalCents===null?'Your design request can be sent now. Ike will confirm the material and price with you.':preview?'Example price for this preview board.':'Published price for this selection. Ike still reviews the board and accepts the job.')+'</p><dl class="cc-summary"><dt>Name</dt><dd>'+esc(r.customer.name)+'</dd><dt>Contact</dt><dd>'+esc(r.customer[st.contactPreference])+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl><label class="cc-check"><input id="ccApproval" type="checkbox">I approve this design and these request details for Ike to review.</label>'+fieldError+'<p class="cc-note">Ike may accept or decline your request. Sending it does not take payment or promise a pickup date.</p></section></div>';buttons(preview?'Finish preview':'Send this design to Ike');}
  const keepBoardOptions=st.step===1&&$('ccBoardOptions')?.open;
  $('ccApp').innerHTML=html;if(keepBoardOptions&&$('ccBoardOptions'))$('ccBoardOptions').open=true;bind();$('ccApp').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});readyControls();}
-function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===sessionEpoch&&started&&!ending&&!expired&&!flow.state().frozen;document.querySelectorAll('[data-shop-style]').forEach(n=>n.onclick=()=>run(async()=>{flow.set('lettering',n.dataset.shopStyle?{style:n.dataset.shopStyle,resolved:false}:null);changed();render();}));const map={ccWording:'wording',ccFont:'font',ccFinish:'finish',ccName:'name',ccEmail:'email',ccPhone:'phone',ccContact:'contactPreference',ccNotes:'notes',ccPickup:'requestedPickup'};for(const [id,field]of Object.entries(map)){
+function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===sessionEpoch&&started&&!ending&&!expired&&!flow.state().frozen;document.querySelectorAll('[data-shop-style]').forEach(n=>n.onclick=()=>run(async()=>{const style=n.dataset.shopStyle;
+ const covered=style==='B'&&availableFonts().includes('ike-style-b')&&Array.from(flow.state().request.design.text.value).every(c=>c==='\n'||F.fonts['ike-style-b'].glyphs[c]);
+ flow.set('lettering',style&&!covered?{style,resolved:false}:null);
+ if(covered)flow.set('font','ike-style-b');
+ changed();render();}));const map={ccWording:'wording',ccFont:'font',ccFinish:'finish',ccName:'name',ccEmail:'email',ccPhone:'phone',ccContact:'contactPreference',ccNotes:'notes',ccPickup:'requestedPickup'};for(const [id,field]of Object.entries(map)){
  const n=$(id);if(!n)continue;const contact=['name','email','phone'].includes(field);
  const update=(finish=false)=>{if(boundEpoch!==sessionEpoch||!started||ending||expired)return;try{
    if(contact){const value=finish?n.value.trim():n.value.trimStart();if(value!==n.value){const caret=n.selectionStart,end=n.selectionEnd??caret,leading=n.value.length-n.value.trimStart().length,adjust=i=>Math.min(value.length,Math.max(0,i-leading));n.value=value;if(caret!==null&&caret!==undefined)try{n.setSelectionRange(adjust(caret),adjust(end));}catch{}}}
-   if(flow.set(field,n.value))changed();status('');
+   if(flow.set(field,n.value)){
+     if(field==='font'&&n.value==='ike-style-b'&&flow.state().lettering?.style==='B')flow.set('lettering',null);
+     changed();
+   }status('');
    if(field==='wording'||field==='font')refreshProof();
    if(field==='font')document.querySelectorAll('[data-counter-font]').forEach(button=>{
      const selected=button.dataset.counterFont===n.value;
@@ -228,6 +256,10 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
      select.dispatchEvent(new Event('input',{bubbles:true}));
    };
  });
+ if($('ccCompare'))$('ccCompare').onclick=()=>{
+   const button=$('ccCompare'),proof=$('ccProof'),original=button.ariaPressed!=='true';
+   button.ariaPressed=String(original);if(original)proof.dataset.original='true';else delete proof.dataset.original;
+ };
  if(preview&&$('ccSampleContact'))$('ccSampleContact').onclick=()=>{
    if(!sessionCurrent()||busy||editing)return;
    flow.set('name','Sample Customer');
@@ -285,7 +317,7 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
    editing=true;readyControls();
    try{
      g.CarvewrightStudio.openEmbedded({
-       customerFacing:true,customerTool:tool,draft:S.clone(st.request.design),measuredStock:st.boardSpec,
+       customerFacing:true,availableFonts:availableFonts(),customerTool:tool,draft:S.clone(st.request.design),measuredStock:st.boardSpec,
        boardPhoto:{photo:S.clone(photo),board:S.clone(st.request.board),boardArea:S.clone(st.plankEvidence[0]?.boardArea||null)},
        resolvePlankFace:async()=>{
          const current=st.plankEvidence[0]?.boardArea;
@@ -390,10 +422,36 @@ function showPreviewHandoff(approved) {
    '<h1>Your preview is complete.</h1><p class="cc-lead">Here’s the design Ike would receive.</p>'+
    '<div class="cc-grid"><div class="cc-preview"><img src="'+esc(r.proof.dataUrl)+'" alt="The sign proof you approved"></div>'+
    '<dl class="cc-summary">'+fields.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl></div></section>';
- $('ccActions').innerHTML='<span class="cc-save">Private Preview · memory only</span><button id="ccAgain" class="cc-next">Start another preview</button>';
- $('ccAgain').onclick=nextCustomer;
+ $('ccActions').innerHTML='<span class="cc-save">Private Preview · memory only</span><button type="button" id="ccShopReview" class="cc-secondary">See Ike’s review</button><button id="ccAgain" class="cc-next">Start another preview</button>';
+ $('ccShopReview').onclick=()=>showShopRehearsal(approved);
+ $('ccAgain').onclick=()=>nextCustomer();
  $('ccApp').focus({preventScroll:true});
  window.scrollTo({top:0,behavior:'instant'});
+}
+function showShopRehearsal(approved){
+ const app=$('ccApp'),request=approved.request;
+ app.dataset.step='shop-preview';
+ app.innerHTML='<div class="cc-eyebrow">Private Preview · shop rehearsal</div><h1>Ike’s review</h1>'+
+   '<div class="cc-grid">'+g.IkeBoardProof.card(approved,'Customer-approved proof')+
+   '<section class="cc-card"><h2>Review &amp; next step</h2><p class="cc-price">'+esc(money(approved.price))+'</p>'+
+   '<dl class="cc-summary"><dt>Customer</dt><dd>'+esc(request.customer.name)+'</dd><dt>Preferred contact</dt><dd>'+esc(request.customer[approved.contactPreference])+'</dd></dl>'+
+   '<fieldset><legend>Before production approval</legend>'+[
+   'I checked this plank and its actual dimensions.','I confirmed the approved price.','I reviewed the artwork, fit and production feasibility.'
+   ].map(text=>'<label class="cc-check"><input type="checkbox">'+text+'</label>').join('')+'</fieldset>'+
+   '<label>What does the customer need to clarify?<textarea id="ccTrialReason" rows="2" maxlength="2000" placeholder="For example, confirm the pickup day"></textarea></label>'+
+   '<button id="ccTrialDetails" type="button" class="cc-secondary">Practice requesting details</button><p id="ccTrialResult" role="status"></p>'+
+   '<p class="cc-note">Practice only. This request stays in this preview.</p></section></div>';
+ $('ccActions').innerHTML='<button id="ccReviewBack" class="cc-secondary">Customer proof</button><button id="ccAgain" class="cc-next">Start another preview</button>';
+ $('ccTrialDetails').onclick=()=>{
+   const reason=$('ccTrialReason').value.trim();
+   try{
+     const job=C.transition({status:'received',version:1,revision:1,customerApprovedRevision:1},{status:'needs-details',reason});
+     $('ccTrialResult').textContent='Practice status: '+job.status.replace(/-/g,' ')+' · '+reason;
+   }catch(e){$('ccTrialResult').textContent=e.message;$('ccTrialReason').focus();}
+ };
+ $('ccReviewBack').onclick=()=>showPreviewHandoff(approved);
+ $('ccAgain').onclick=()=>nextCustomer();
+ app.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
 }
 function submissionError(e){if(expired||ending||e.code==='STALE_CUSTOMER')return;if(e.code==='review-required'){pub=e.publication;flow.reReview();flow.reconcileStock(pub);saveText='Review updated shop details';render();status(e.message,true);}else showUnconfirmed(e.message);}
 function showUnconfirmed(message){if(expired||ending)return;$('ccActions').innerHTML='<span class="cc-save">Result unconfirmed · work retained for Ike</span><button id="ccCheck" class="cc-next">Check result</button><button id="ccRetry" class="cc-secondary">Retry same request</button>';status(message,true);$('ccCheck').onclick=()=>run(async()=>{try{const result=await active(client.check());if(result){receipt=result;render();}else status('No complete receipt yet. Retry this same request when the connection is ready, or ask Ike.');}catch(e){submissionError(e);}});$('ccRetry').onclick=()=>run(async()=>{try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}

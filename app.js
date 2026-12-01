@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.180';
+  const APP_COMPONENT_REVISION='8.8.20.181';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5715,7 +5715,7 @@ const engineCodePads = (() => {
     if(!pack||!fonts?.fonts)return {ok:false,detail:'Style B reference or shop lettering catalog unavailable.'};
     // A browser companion typeface and a similarly named Western font are different assets.
     const font=fonts.fonts[fontId];
-    if(!font||!window.BlackFlagDesignAssets?.fontOrder.includes(fontId)||!pack.vectorSourceSha256||font.sourceSha256!==pack.vectorSourceSha256)
+    if(!font||!window.BlackFlagDesignAssets?.shopFontOrder?.includes(fontId)||!pack.vectorSourceSha256||font.sourceSha256!==pack.vectorSourceSha256)
       return {ok:false,detail:'The finished SMOKE HOLE! sign is the Style B reference. Its verified letter outlines are missing from the customer editor.'};
     const design=window.CarvewrightCore.createDraft();
     design.text.fontId=fontId;

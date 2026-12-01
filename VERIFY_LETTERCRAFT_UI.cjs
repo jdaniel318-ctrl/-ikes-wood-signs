@@ -18,14 +18,14 @@ async function main(){
    const name=embedded?'Ike embedded editor returns new mixed-case style':'iPad font picker, save and reopen preserve both new styles';
    const result={name,pass:false},errors=[],blocked=[];
    const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});
-   await context.route('**/*',r=>{const u=new URL(r.request().url()),n=u.pathname.slice(1);if(u.origin!==ORIGIN||!['index.html','carvewright.css',...scripts].includes(n)){blocked.push(u.href);return r.abort();}return r.fulfill({status:200,contentType:(n.endsWith('.js')?'text/javascript':n.endsWith('.css')?'text/css':'text/html')+';charset=utf-8',body:n==='index.html'?html:fs.readFileSync(path.join(ROOT,n))});});
+   await context.route('**/*',r=>{const u=new URL(r.request().url()),n=u.pathname.slice(1);if(u.origin!==ORIGIN||!['index.html','carvewright.css','ike_character.png',...scripts].includes(n)){blocked.push(u.href);return r.abort();}return r.fulfill({status:200,contentType:n.endsWith('.png')?'image/png':(n.endsWith('.js')?'text/javascript':n.endsWith('.css')?'text/css':'text/html')+';charset=utf-8',body:n==='index.html'?html:fs.readFileSync(path.join(ROOT,n))});});
    const p=await context.newPage();p.setDefaultTimeout(7000);p.on('pageerror',e=>errors.push(String(e)));p.on('dialog',d=>d.accept());
    try{
     await p.goto(ORIGIN+'/index.html');
     await p.evaluate(embedded=>{window.__saved=null;window.__scope={accountId:'lettercraft-test',backend:'offline',environment:'test',site:location.origin,businessId:'carvewright'};window.__open=d=>embedded?CarvewrightStudio.openEmbedded({draft:d,guard:()=>true,parent:document.body,onUse:v=>window.__saved=v}):CarvewrightStudio.open({scope:__scope,guard:()=>true,parent:document.body,referenceOnly:true,draft:d,onSaved:v=>window.__saved=v});const d=CarvewrightCore.createDraft();d.text.value='Night Tide';d.text.sizePercent=65;__open(d);},embedded);
     await ready(p);await p.locator('#cweFontPicker').click();
-    assert.equal(await p.locator('[data-font]').count(),10,'Ten outlined font families must be selectable');
-    assert.match(await p.locator('#cweFontChoices .cwe-picker-heading strong').innerText(),/^10 vector lettering styles$/,'Heading must match real catalog');
+    assert.equal(await p.locator('[data-font]').count(),11,'Ten full families and the photographed shop style must be selectable');
+    assert.match(await p.locator('#cweFontChoices .cwe-picker-heading strong').innerText(),/^11 vector lettering styles$/,'Heading must match real catalog');
     assert.equal(await p.locator('[data-font] svg text').count(),0,'Font previews must use real outlines');
     await p.screenshot({path:path.join(OUT,embedded?'ike-ten-fonts.png':'ipad-ten-fonts.png'),fullPage:true});
     await p.locator('[data-font="monoton"]').click();

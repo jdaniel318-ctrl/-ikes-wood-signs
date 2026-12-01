@@ -1,7 +1,9 @@
-# Rim 8.8.20.180
+# Boardprint 8.8.20.181
 
-Unzip Rim.zip, open Rim, and upload all files inside to the root of jdaniel318-ctrl/-ikes-wood-signs on main over 8.8.20.179. Commit once.
+1. Extract Boardprint.zip. Open the Boardprint folder and upload its contents to the root of main in [jdaniel318-ctrl/-ikes-wood-signs](https://github.com/jdaniel318-ctrl/-ikes-wood-signs/upload/main). Commit the upload.
+2. When Pages finishes deploying, [open the Engine Room](https://jdaniel318-ctrl.github.io/-ikes-wood-signs/index.html?engine=1) on iPad. Choose a vessel → Ike’s Wood Signs → Test Center → Open private preview. Photograph your blank plank. Type your message under the board, position it, use sample contact details and approve the proof. Try HOME! to see Ike’s photographed Style B lettering.
+3. Select **See Ike’s review**. Compare the original board with the customer-approved proof, check the notes and try **Practice requesting details**. **Start another preview** starts a fresh customer session.
 
-After GitHub Pages deploys, run an assessment from Readiness in the Admiral Deck on iPad. Open Ike’s Wood Signs and confirm the assessment shows 8.8.20.180. Board orientation should clear if the framed reference resolves as Horizontal / Cedar. Finished sign proportions still requires verified Style B letter outlines. If orientation holds, expand it to see which part of the photograph the detector could verify.
+Private Preview keeps the request on this device for the session. It sends no order, message or payment. A published customer station needs the matching Countercraft service before it can offer this Style B lettering.
 
-For rollback, restore the previous software files. Never restore old permissions or business data.
+Rollback restores software files only. Never restore old permissions or business data.

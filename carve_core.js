@@ -91,7 +91,8 @@
       var chars = Array.from(line), x = 0;
       chars.forEach(function (c, i) {
         if (i) x += (font.kern[chars[i - 1] + '|' + c] || 0) + tracking;
-        var g = font.glyphs[c];
+        // The photographed reference preserves its individually drawn repeated letters.
+        var g = font.anchor && line === font.anchor.text ? font.anchor.glyphs[i] : font.glyphs[c];
         if (g.d) raw.push({char: c, d: g.d, x: x, y: -lineIndex * font.lineHeight, bounds: g.bounds, line: lineIndex});
         x += g.advance;
       });

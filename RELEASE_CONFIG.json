@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.180",
-  "name": "Rim",
-  "seal": "rim-8820180",
-  "base": "8.8.20.179",
-  "base_sha256": "df1a6b06b49ebf51bedd72b36d633e109943a1e455e01c5004f281a1616efda3",
-  "base_files": 1149,
-  "prepared_at": "2026-12-01T22:19:58.127864+00:00",
-  "app_component_revision": "8.8.20.180",
+  "build": "8.8.20.181",
+  "name": "Boardprint",
+  "seal": "boardprint-8820181",
+  "base": "8.8.20.180",
+  "base_sha256": "46a3b884d2adf920252050883df1c1e681e9e290a9876b3814b583745ef09197",
+  "base_files": 1150,
+  "prepared_at": "2026-12-01T23:07:20.014070+00:00",
+  "app_component_revision": "8.8.20.181",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "For a framed photo with an ambiguous board face, evaluate the wood inside the frame using two color masks, the visible live edge and the contrast with the surrounding surface. The orientation stays unresolved when these checks disagree.",
+  "feature_notes": "Photographed Style B lettering on the customer\u2019s actual board, with an original-photo comparison and a repeatable private rehearsal of Ike\u2019s proof review.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "On iPad, run Readiness and check the two known Cedar calibration cases and the remaining Ike findings.",
-  "evidence_file": "RIM_EVIDENCE.json",
+  "install_step": "Open Ike\u2019s Test Center and start a Private Preview with a new board photograph.",
+  "evidence_file": "BOARDPRINT_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "33d460b325e5f4f4bcdd3c1d868ff339c8bcf56d",
-  "handoff_git_tree": "ffab752065f7f89a41fb5ff00c5460d963a20799",
-  "base_git_tree": "ffab752065f7f89a41fb5ff00c5460d963a20799",
-  "base_git_commit": "33d460b325e5f4f4bcdd3c1d868ff339c8bcf56d"
+  "handoff_git_commit": "6f8193763e3721d8c334e75af83b885c8cbac796",
+  "handoff_git_tree": "808c9aa91e7bd2c01a2b2701c115cda3adc7ac8b",
+  "base_git_tree": "808c9aa91e7bd2c01a2b2701c115cda3adc7ac8b",
+  "base_git_commit": "6f8193763e3721d8c334e75af83b885c8cbac796"
 }

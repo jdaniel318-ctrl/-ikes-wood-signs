@@ -1,0 +1,113 @@
+{
+  "build": "8.8.20.181",
+  "base": "8.8.20.180",
+  "base_commit": "6f8193763e3721d8c334e75af83b885c8cbac796",
+  "scope": "Customer lettering on a newly supplied board photograph, saved proof and private shop-review rehearsal.",
+  "source_artwork": {
+    "file": "ike_style_b_curves.svg",
+    "sha256": "41ab6ae520b7575c395e1f858ef2cc06242b11b7ee35fade36adc59b77c44a1e",
+    "reference": "SMOKE HOLE!",
+    "supported_shapes": "E H K L M O S !",
+    "exact_reference_contours": 13,
+    "interior_holes": 2
+  },
+  "browsers": [
+    {
+      "viewport": [
+        1366,
+        1024
+      ],
+      "engine": "webkit",
+      "proof": "8ac2f667c3f8d847",
+      "glyphsInAnchor": 10,
+      "request": " HOME! ",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        402,
+        874
+      ],
+      "engine": "webkit",
+      "proof": "8ac2f667c3f8d847",
+      "glyphsInAnchor": 10,
+      "request": " HOME! ",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        1366,
+        1024
+      ],
+      "engine": "chromium",
+      "proof": "a8e9eae70223f25a",
+      "glyphsInAnchor": 10,
+      "request": " HOME! ",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        402,
+        874
+      ],
+      "engine": "chromium",
+      "proof": "a8e9eae70223f25a",
+      "glyphsInAnchor": 10,
+      "request": " HOME! ",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    }
+  ],
+  "paths_checked": [
+    "Begin private preview with a new JPEG",
+    "Type, change lettering, compare original and composition, open the positioning editor",
+    "Handle unsupported letters without changing the wording",
+    "Review, return to design, approve the photographed result",
+    "Compare the same frozen proof in the private shop review and a fixture of the signed-in owner inbox",
+    "Practice requesting details, start a blank session with a different photo, and reject a spent preview launch"
+  ],
+  "readiness": {
+    "assessed": 83,
+    "specific_checks": [
+      {
+        "id": "known-calibration-replay",
+        "state": "warn",
+        "detail": "Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence."
+      },
+      {
+        "id": "proof-signer-finalizer",
+        "state": "pass",
+        "detail": "Finalizer committed and read back generation 1 from darkSkyProofBarrierV8611."
+      },
+      {
+        "id": "ike-style-b-truth",
+        "state": "pass",
+        "detail": "The verified Style B outlines reproduce the reference word proportions."
+      },
+      {
+        "id": "ike-face-grid-fit",
+        "state": "pass",
+        "detail": "Western lettering stayed on the known cedar face. The package contains the exact preview approved in the rehearsal."
+      }
+    ]
+  },
+  "portable_artwork": {
+    "passed": 13,
+    "total": 13,
+    "read_back_using": "ezdxf and fontTools",
+    "original_revision_4_shopbot_preview": "byte-identical",
+    "physical_cut": "pending"
+  },
+  "offline_release_suites_passed": 92,
+  "device_camera_and_native_safari": "pending",
+  "live_order_delivery": "not exercised",
+  "deployed": false,
+  "backend": "Private Preview works in this upload. A published customer station offers this shop style only when its Countercraft service advertises the same outline source."
+}

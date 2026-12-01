@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Rim 8.8.20.180
+# Black Flag Boardprint 8.8.20.181
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.179. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.180. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-For a framed photo with an ambiguous board face, evaluate the wood inside the frame using two color masks, the visible live edge and the contrast with the surrounding surface. The orientation stays unresolved when these checks disagree.
+Photographed Style B lettering on the customer’s actual board, with an original-photo comparison and a repeatable private rehearsal of Ike’s proof review.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

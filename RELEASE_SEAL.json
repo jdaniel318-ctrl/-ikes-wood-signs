@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.180",
-  "release": "Rim",
-  "seal": "rim-8820180",
+  "build": "8.8.20.181",
+  "release": "Boardprint",
+  "seal": "boardprint-8820181",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Rim",
-  "name": "Rim",
-  "releaseName": "Rim"
+  "release_name": "Boardprint",
+  "name": "Boardprint",
+  "releaseName": "Boardprint"
 }

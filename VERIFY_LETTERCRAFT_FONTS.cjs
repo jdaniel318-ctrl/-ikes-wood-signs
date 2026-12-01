@@ -70,6 +70,24 @@ async function main() {
     assert.ok(contours.contours.some(contour => contour.hole), 'The trial lettering must retain its counters.');
     results.push({id: trial.id, wording: trial.wording, glyphCount: Object.keys(font.glyphs).length, kerningPairs: Object.keys(font.kern).length, sourceSha256: font.sourceSha256, dxfContours: dxf.contourCount, counters: contours.contours.filter(contour => contour.hole).length, roundTrip: true});
   }
+  const style = fonts.fonts['ike-style-b'];
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ike_style_b_curves.svg'));
+  assert.equal(style.sourceSha256, crypto.createHash('sha256').update(source).digest('hex'));
+  assert.deepEqual(Object.keys(style.glyphs).sort(), [...' !EHKLMOS'].sort());
+  const sign = core.ensureLayers(core.createDraft());
+  sign.text.fontId = 'ike-style-b';
+  sign.text.value = 'SMOKE HOLE!';
+  const outlines = core.layout(sign, fonts).glyphs;
+  assert.equal(outlines.length, 10);
+  assert.notEqual(outlines[2].d, outlines[6].d, 'Both original O outlines must survive.');
+  assert.notEqual(outlines[4].d, outlines[8].d, 'Both original E outlines must survive.');
+  const rings = portable.normalizedContours(sign, fonts).contours;
+  assert.equal(rings.length, 13);
+  assert.equal(rings.filter(ring => ring.hole).length, 2);
+  const saved = await core.readPacket(JSON.stringify(await core.createPacket(sign, fonts)), fonts);
+  assert.deepEqual(core.layout(saved, fonts).glyphs, outlines);
+  sign.text.value = 'Home';
+  assert.equal(core.layout(sign, fonts).ok, false, 'Unverified characters require another lettering choice.');
   for (const [id, sha] of Object.entries(previousFonts)) assert.equal(digest(fonts.fonts[id]), sha, 'Previously shipped ' + id + ' changed.');
   assert.deepEqual(catalog.fontOrder.slice(0, 8), Object.keys(previousFonts));
   assert.equal(digest(Object.fromEntries(Object.keys(previousFonts).map(id => [id, catalog.fontLabels[id]]))), 'fe48e5d9dfe93278ffe922d894013104fb518335a9bbf7980dcb7592aa7ee72d');
