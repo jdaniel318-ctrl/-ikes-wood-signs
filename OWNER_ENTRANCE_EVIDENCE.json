@@ -1,0 +1,13 @@
+{
+  "build": "8.8.20.171",
+  "tests": [
+    "VERIFY_OWNER_INVITATIONS.cjs",
+    "VERIFY_OWNER_ROSTER.cjs",
+    "VERIFY_COUNTERCRAFT_PRIVACY.cjs"
+  ],
+  "live_database": "Roster installed. Anonymous EXECUTE is denied; a call without an Admiral identity was rejected.",
+  "ipad_email_check": "Pending user upload and email check.",
+  "offline_suites_passed": 91,
+  "signed_out_preview": "Browser displayed the neutral owner email and password form and email link option.",
+  "existing_billing": "Fleet Core contained two paid sandbox invoices linked to VoyageKeeper and zero linked to Ike."
+}

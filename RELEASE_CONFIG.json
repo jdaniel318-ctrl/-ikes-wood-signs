@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.170",
-  "name": "Owner Passage",
-  "seal": "ownerpassage-8820170",
-  "base": "8.8.20.169",
-  "base_sha256": "1e4e2093a72a8992f807b57843a4d7119cb44444fa6bb297a735b1cc68d5abb5",
-  "base_files": 1121,
-  "prepared_at": "2026-11-30T23:52:20.068975+00:00",
+  "build": "8.8.20.171",
+  "name": "Owner Entrance",
+  "seal": "ownerentrance-8820171",
+  "base": "8.8.20.170",
+  "base_sha256": "2f0f9e97e4715c12bbfedfb56912d1ebf5daa4519cfb59d055f8152832b3485d",
+  "base_files": 1124,
+  "prepared_at": "2026-12-01T00:39:54.757475+00:00",
   "app_component_revision": "8.8.20.163",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Email invitations open vessel access. A verified owner continues to their assigned vessel. An account awaiting assignment can check again from the invitation screen.",
+  "feature_notes": "A shared business owner entrance opens assigned vessels. The Admiral can review assignments and vessel invitation records and copy owner links.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -73,10 +73,17 @@
       "status": "packaged_for_activation",
       "automatic_execution_by_upload": false,
       "sql_sha256": "150f6558f53ed603e5e1469b99710db2a9c74720bdf746322489dedc8f92d5af"
+    },
+    "owner_access_roster": {
+      "migration": "OWNER_ACCESS_ROSTER.sql",
+      "project": "sjgqqtnuttnkwsoebbqf",
+      "status": "installed_on_connected_fleet_core",
+      "automatic_execution_by_upload": false,
+      "sql_sha256": "dad1a8b3320b0785d5b9af8f24a700b8b93fc1d52e77dbd9718459a3a246895a"
     }
   },
-  "install_step": "Test a vessel invitation with a dedicated account on iPad. Check that it opens the assigned vessel or shows Awaiting vessel assignment.",
-  "evidence_file": "OWNER_INVITATION_EVIDENCE.json",
+  "install_step": "From the shared owner entrance, request a fresh email for the existing Ike owner. Open the email on iPad and check the Ike\u2019s Wood Signs owner header.",
+  "evidence_file": "OWNER_ENTRANCE_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,

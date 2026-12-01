@@ -29,7 +29,7 @@
 
       const next = new URL('./account-return.html', url);
       for (const key of ['project','view']) {
-        if (query.has(key)) next.searchParams.set(key, query.get(key));
+        for (const value of query.getAll(key)) next.searchParams.append(key, value);
       }
       const payload = new URLSearchParams();
       for (const key of ['type','access_token','refresh_token','expires_in','expires_at','token_hash','code','error','error_code','error_description']) {
@@ -48,7 +48,7 @@
   </script>
   <script id="darkSkyFirstLightBootstrap">
     // Dark Sky 8.6.23 MEMORY MUSTER — canonical release identity.
-    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.170',seal:'ownerpassage-8820170'});
+    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.171',seal:'ownerentrance-8820171'});
     const DARK_SKY_EXPECTED_BUILD = DARK_SKY_RELEASE.build;
     const DARK_SKY_RELEASE_SEAL = DARK_SKY_RELEASE.seal;
     // 8.6.23 Storage Safe Harbor — three independent channels, no silent storage failures.
@@ -1528,7 +1528,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
       </header>
 
       <section id="clearDeckLaunchpad" class="clear-deck-launchpad waypoint-home" aria-labelledby="engineNextMoveTitle">
-        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.170 • OWNER PASSAGE</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
+        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.171 • OWNER ENTRANCE</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
         <nav class="clear-deck-primary-actions pilotage-offices" aria-label="Fleet command offices">
           <button id="engineOperateVessels" type="button" class="clear-deck-action primary pilotage-vessels" data-clear-deck-command="projects" aria-controls="fleetCommissioningDock">
             <img src="./regatta-harbor.webp" alt="" decoding="async" class="pilotage-harbor">
@@ -1538,6 +1538,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
           <button type="button" class="clear-deck-action fleet-express" data-command-open="fleet-registry"><span><strong>Admiral My Fleet</strong><small>Review vessel reports and open programs like ScheduleJoe.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
           <button type="button" class="clear-deck-action govern" data-command-open="admiral"><span><strong>Build &amp; Govern</strong><small>Commission vessels and manage Admiral programs.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
         </nav>
+        <nav class="waypoint-assigned" aria-label="Business owner entrance"><a class="tb-assigned-entry" href="owners.html">Owner sign-in →</a><span>For business owners</span></nav>
         <nav class="waypoint-assigned" aria-label="Assigned Captain entrance"><a href="owner.html?surface=vessel-captain" class="tb-assigned-entry">My assigned vessels →</a><span>For appointed Captains</span></nav>
 
         <section class="waypoint-workspaces" aria-labelledby="engineWorkspacesTitle">

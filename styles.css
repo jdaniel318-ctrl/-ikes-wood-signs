@@ -17654,7 +17654,7 @@ body #experienceModeBanner.berth-mode-banner{position:fixed!important;top:auto!i
 #admiralDeck .admiral-deck-tools .admiral-continuity-card { display: block!important; border: 0; margin: 0; }
 #admiralDeck[data-mode="ceremonial"] #quarterdeckContinuity { display: none; }
 #admiralDeck #admiralGovernLane > h4 { margin: 2px 0 10px; font-size: 1.35rem; }
-#admiralDeck .govern-destinations { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+#admiralDeck .govern-destinations { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
 #admiralDeck .govern-destinations button {
   width: 100%; min-height: 48px; padding: 9px 10px; border: 1px solid #688389; background: #0c2b33;
   color: #e9ece4; border-radius: 8px; cursor: pointer; text-align: center; font: 650 16px/1.35 system-ui,sans-serif;
@@ -17700,3 +17700,13 @@ body #experienceModeBanner.berth-mode-banner{position:fixed!important;top:auto!i
   #admiralDeck .vb-admiral .vb-pill { grid-column: 2; }
   #admiralDeck .vb-admiral .vb-invoice small, #admiralDeck .vb-admiral .vb-invoice a { grid-column: 1/-1; justify-self: start; }
 }
+
+#admiralDeck .owner-roster-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:1rem 0; }
+#admiralDeck .owner-roster-rows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.75rem; }
+#admiralDeck .owner-roster-rows article { padding:1rem; border:1px solid #40616a; border-radius:.6rem; background:#102b31; overflow-wrap:anywhere; }
+#admiralDeck .owner-roster-rows h5 { font:600 1.15rem/1.35 Georgia,serif; margin:.1rem 0 .5rem; color:#efddaf; }
+#admiralDeck .owner-roster-rows p { margin:.35rem 0; }
+#admiralDeck #governOwnerAccess button { padding:.5rem .85rem; min-height:44px; border:1px solid #ad955e; border-radius:.45rem; background:#102b31; color:#f3e5bf; cursor:pointer; }
+#admiralDeck .owner-roster-rows button { margin-top:.5rem; }
+#admiralDeck .owner-roster-rows input { width:100%; }
+@media(max-width:650px){ #admiralDeck .govern-destinations { grid-template-columns:repeat(2,minmax(0,1fr)); } }

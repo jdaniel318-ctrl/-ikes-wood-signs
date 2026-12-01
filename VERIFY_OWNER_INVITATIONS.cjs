@@ -28,43 +28,98 @@ test('Invite returns avoid the command deck and keep credentials out of the quer
   for (const suffix of ['', '?surface=admiral-recovery#access_token=sample&type=recovery','?surface=admiral-recovery-request','#type=recovery&access_token=sample','#client-preview=sample']) assert.equal(route(suffix).target,null);
   assert.equal(route('?surface=owner&project=vk#type=recovery&access_token=sample').target.searchParams.get('project'),'vk');
 });
-async function run({query='', fragment='type=invite&access_token=sample', memberships=[], status=200, verifyStatus=200, confirmed=true}={}) {
-  const calls = [], buttons = [], elements = {};
-  const location = new URL(home+'account-return.html'+query+'#'+fragment);
-  let next = null, sanitized=false;
-  location.replace = url=>{next=new URL(url);};
-  const document = {
-    getElementById(id){return elements[id] ||= {replaceChildren(){buttons.length=0;}, append(b){buttons.push(b);}};},
-    createElement(){return {addEventListener(_,fn){this.click=fn;}};}
+const entry = fs.readFileSync('owner_entry.js','utf8');
+async function run({query='',fragment='',memberships=[],saved=false,confirmed=true,verifyError=false,serverError=0,loginError=false}={}) {
+  const rows = memberships, calls = [], sites = [], elements = new Map(), events = {};
+  let stored = saved ? {access_token:'test',user:{id:'owner'}} : null;
+  let clean, next;
+  const location = new URL(home+'owners.html'+query+(fragment?'#'+fragment:''));
+  location.replace = u => { next = new URL(u); };
+  function node() {
+    return {
+      children:[], value:'', textContent:'', hidden:false, handlers:{},
+      addEventListener(name, fn){this.handlers[name]=fn;},
+      click(){return this.handlers.click?.();},
+      replaceChildren(...items){this.children=items;}, append(item){this.children.push(item);},
+      reset(){}, focus(){}, reportValidity(){return true;}
+    };
+  }
+  const el = id => {if (!elements.has(id)) elements.set(id,node());return elements.get(id);};
+  const client = {
+    clearSession(){stored=null;},saveSession(s){stored=s;},currentSession:async()=>stored,
+    async user(){return {id:'owner',email_confirmed_at:confirmed ? '2026-11-30' : null};},
+    headers:t=>t?{Authorization:'Bearer '+t}:{},
+    async signInWithPassword(){if(loginError)throw Error('denied');stored={access_token:'test'};},
+    async signOut(){stored=null;},
+    async request(path, init){
+      assert.ok(clean && !clean.includes('#') && !clean.includes('token'));
+      const url = new URL(path,home);
+      calls.push({url,init});
+      if (url.pathname==='/auth/v1/verify') { if(verifyError)throw Error('expired');return {access_token:'test'}; }
+      if (url.pathname==='/auth/v1/otp') return {};
+      assert.equal(url.pathname,'/rest/v1/fleet_memberships');
+      assert.equal(init.headers.Authorization,'Bearer test');
+      for(const [k,v] of Object.entries({user_id:'eq.owner',role:'eq.project_owner',active:'eq.true',revoked_at:'is.null'})) assert.equal(url.searchParams.get(k),v);
+      if(serverError)throw Object.assign(Error(),{status:serverError});
+      return rows.map(id=>({vessel:{project_id:id,display_name:id}}));
+    }
   };
-  const fetch = async (url, init) => {
-    assert.ok(sanitized);
-    const parsed = new URL(url); calls.push(parsed.pathname);
-    if(parsed.pathname==='/auth/v1/verify')return {ok:verifyStatus===200,status:verifyStatus,json:async()=>({access_token:'sample'})};
-    assert.equal(init.headers.Authorization,'Bearer sample');
-    if(parsed.pathname==='/auth/v1/user')return {ok:status===200,status,json:async()=>({id:'test-owner',email_confirmed_at:confirmed ? '2026-11-30' : null})};
-    assert.equal(parsed.pathname,'/rest/v1/fleet_memberships');
-    assert.equal(parsed.searchParams.get('user_id'),'eq.test-owner');
-    assert.equal(parsed.searchParams.get('role'),'eq.project_owner');
-    assert.equal(parsed.searchParams.get('active'),'eq.true');assert.equal(parsed.searchParams.get('revoked_at'),'is.null');
-    return {ok:true,json:async()=>memberships.map(id=>({vessel:{project_id:id,display_name:id}}))};
-  };
-  await vm.runInNewContext(landing,{document,URL,URLSearchParams,AbortSignal,location,fetch,history:{replaceState:()=>{sanitized=true;}}});
-  return {calls,buttons,heading:()=>elements.heading.textContent,next:()=>next};
+  const window={addEventListener:(name,fn)=>events[name]=fn,CountercraftPrivacy:{isLocked:()=>false},
+    DarkSkySupabase:{create:cfg=>{assert.equal(cfg.sessionKey,'darkSkySupabaseOwnerSessionV1');assert.equal(cfg.guardSession,true);return client;}}};
+  await vm.runInNewContext(entry,{window,document:{getElementById:el,createElement:node},URL,URLSearchParams,location,history:{replaceState:(_,__,url)=>{clean=url;}}});
+  return {el,events,calls,next:()=>next,session:()=>stored,heading:()=>el('heading').textContent,buttons:()=>el('actions').children};
 }
-test('No assignment stays pending; a later read opens the assigned vessel',async()=>{
- const memberships=[];const r=await run({memberships});assert.equal(r.heading(),'Awaiting vessel assignment');
- assert.equal(r.next(),null);memberships.push('voyagekeeper');await r.buttons[0].click();
- assert.equal(r.next().pathname,'/black-flag/owner.html');assert.equal(r.next().searchParams.get('project'),'voyagekeeper');
+test('Legacy callback forwards supported credentials in fragment only and scrubs its location',()=>{
+  for(const suffix of ['?type=invite&token_hash=sample&project=ike','?project=ike#type=invite&access_token=sample']) {
+    const location=new URL(home+'account-return.html'+suffix);
+    let next,clean;location.replace=url=>next=new URL(url);
+    vm.runInNewContext(landing,{URL,URLSearchParams,location,history:{replaceState:(_,__,url)=>clean=url}});
+    assert.equal(clean,location.pathname);assert.equal(next.pathname,'/black-flag/owners.html');
+    assert.equal(next.search,'?project=ike');assert.match(next.hash,/sample/);
+  }
 });
-test('Multiple assignments require a choice; explicit scope never falls back to another vessel',async()=>{
- const r=await run({memberships:['a','b']});assert.equal(r.heading(),'Choose your vessel');r.buttons[1].click();assert.equal(r.next().searchParams.get('project'),'b');
- const other=await run({query:'?project=vk',memberships:['a']});assert.equal(other.heading(),'Awaiting vessel assignment');assert.equal(other.next(),null);
+test('The signed-out shared entrance fetches no roster; password routes to the existing owner workspace',async()=>{
+  const r=await run({memberships:['ikes-wood-signs']});
+  assert.equal(r.heading(),'Owner entrance');assert.equal(r.calls.length,0);
+  r.el('email').value='owner@example.com';r.el('password').value='sample-password';
+  await r.el('login').handlers.submit({preventDefault(){}});
+  assert.equal(r.next().pathname,'/black-flag/owner.html');
+  assert.equal(r.next().searchParams.get('project'),'ikes-wood-signs');
+  assert.equal(r.next().hash,'');
 });
-test('Typed invite hashes resolve, invalid links never open a workspace, and errors can be retried',async()=>{
- const r=await run({fragment:'type=invite&token_hash=sample',memberships:['vk'],query:'?view=vessel-billing'});assert.equal(r.calls[0],'/auth/v1/verify');assert.equal(r.next().searchParams.get('view'),'vessel-billing');
- for(const c of [{fragment:'error=denied'},{confirmed:false},{fragment:'code=old'},{status:401},{fragment:'token_hash=sample&type=invite',verifyStatus:403}]) {
-   const bad=await run(c);assert.equal(bad.next(),null);assert.equal(bad.heading(),'Open a fresh sign-in link');assert.ok(!bad.calls.includes('/rest/v1/fleet_memberships'));
- }
- const down=await run({status:503});assert.equal(down.heading(),'Vessel access could not be checked');
+test('Email request targets the shared callback, retains scoped destination, and never creates a user',async()=>{
+  const r=await run({query:'?project=ike&view=vessel-billing'});
+  r.el('email').value='owner@example.com';await r.el('emailLink').click();
+  const [{url,init}]=r.calls;
+  assert.equal(url.pathname,'/auth/v1/otp');
+  assert.equal(url.searchParams.get('redirect_to'),home+'account-return.html?project=ike&view=vessel-billing');
+  assert.equal(JSON.parse(init.body).create_user,false);
+});
+test('Pending can recheck, multiple assignments prompt, and single assignment skips picker',async()=>{
+  const rows=[],r=await run({memberships:rows,saved:true});assert.equal(r.heading(),'Awaiting vessel assignment');
+  rows.push('voyagekeeper');await r.buttons()[0].click();assert.equal(r.next().searchParams.get('project'),'voyagekeeper');
+  const choices=await run({memberships:['vk','ike','ike'],saved:true});assert.equal(choices.heading(),'My ships');
+  assert.deepEqual(choices.buttons().map(b=>b.textContent),['ike','vk','Use another account']);
+  choices.buttons()[0].click();assert.equal(choices.next().searchParams.get('project'),'ike');
+});
+test('Explicit scope survives sign-in and never opens another vessel on missing or revoked membership',async()=>{
+  for(const rows of [['vk'],[]]){
+    const r=await run({query:'?project=ike&view=vessel-billing',memberships:rows,saved:true});
+    assert.equal(r.calls[0].url.searchParams.get('vessel.project_id'),'eq.ike');
+    assert.equal(r.heading(),'Awaiting vessel assignment');assert.equal(r.next(),undefined);
+  }
+  const bad=await run({query:'?project=ike&project=vk',saved:true});assert.equal(bad.calls.length,0);assert.equal(bad.next(),undefined);
+});
+test('Invitation and recovery sessions preserve flow type; stale email, unconfirmed identity and outages stay outside the vessel',async()=>{
+  for(const type of ['invite','recovery']){
+    const r=await run({query:'?project=ike&view=vessel-billing',fragment:'type='+type+'&token_hash=sample',memberships:['ike']});
+    assert.equal(r.calls[0].url.pathname,'/auth/v1/verify');assert.equal(r.session().flow_type,type);
+    assert.equal(r.next().searchParams.get('view'),'vessel-billing');assert.equal(r.next().hash,'');
+  }
+  for(const opts of [{fragment:'error=denied'},{fragment:'code=old'},{fragment:'type=invite&token_hash=bad',verifyError:true},{fragment:'access_token=test',confirmed:false}]){
+    const r=await run({...opts,memberships:['ike'],saved:true});assert.equal(r.next(),undefined);assert.equal(r.session(),null);
+    assert.ok(!r.calls.some(c=>c.url.pathname.includes('memberships')));
+  }
+  const down=await run({saved:true,serverError:503});assert.equal(down.heading(),'Vessel access could not be checked');
+  const retry=await run({memberships:['ike','vk'],saved:true});await retry.buttons().at(-1).click();assert.equal(retry.heading(),'Owner entrance');assert.equal(retry.session(),null);
 });

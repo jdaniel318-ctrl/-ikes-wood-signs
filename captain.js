@@ -1907,6 +1907,7 @@ const admiralVesselLogos = new Map([
               <div class="govern-destinations" role="group" aria-label="Fleet oversight">
                 <button id="governReadinessButton" type="button" aria-pressed="true" aria-controls="governReadiness">Readiness</button>
                 <button id="governBillingButton" type="button" aria-pressed="false" aria-controls="admiralVesselBilling">Vessel billing <small>Sandbox</small></button>
+                <button id="governOwnerButton" type="button" aria-pressed="false" aria-controls="governOwnerAccess">Owner access</button>
                 <button id="admiralAuthorityLedgerOpen" type="button">Open fleet ledger</button>
               </div>
               <section id="governReadiness" aria-label="Readiness">
@@ -1915,6 +1916,10 @@ const admiralVesselLogos = new Map([
                   <button id="admiralDeckRunReadiness" type="button">Run fleet readiness</button>
                 </div>
                 <div id="admiralFindingTabs" class="admiral-finding-tabs" data-mode="current"><button type="button" data-finding-view="current" aria-pressed="true">CURRENT FINDINGS</button><button type="button" data-finding-view="history" aria-pressed="false">CLEARED HISTORY</button></div><div id="admiralReadinessFindings" class="admiral-readiness-findings"><span>Run Fleet Readiness to populate verified findings.</span></div>
+              </section>
+              <section id="governOwnerAccess" aria-labelledby="governOwnerButton" hidden>
+                <div class="owner-roster-head"><h4>Owner access</h4><button id="admiralOwnerRefresh" type="button">Refresh roster</button></div>
+                <p id="admiralOwnerMessage" role="status"></p><div id="admiralOwnerRows" class="owner-roster-rows"></div>
               </section>
               <section id="admiralVesselBilling" aria-labelledby="governBillingButton" hidden><div id="admiralBillingReceipts"></div></section>
             </article>
@@ -2157,8 +2162,100 @@ const admiralVesselLogos = new Map([
     const readinessPanel = byId('governReadiness');
     const billingButton = byId('governBillingButton');
     const readinessButton = byId('governReadinessButton');
+    const ownerPanel = byId('governOwnerAccess');
+    const ownerButton = byId('governOwnerButton');
+    const rosterRows = byId('admiralOwnerRows');
+    const rosterMessage = byId('admiralOwnerMessage');
+    let rosterRead = 0;
+    function hideOwners() {
+      rosterRead++;
+      ownerPanel.hidden = true;
+      ownerButton.setAttribute('aria-pressed', 'false');
+      rosterRows.replaceChildren();
+      rosterMessage.textContent = '';
+    }
+    function rosterSession() {
+      const session = window.DarkSkyAdmiralSession?.status();
+      return session?.reusable && ownerPanel.getClientRects().length ? session.startedAt : null;
+    }
+    function renderOwnerRow(row, current) {
+      const card = document.createElement('article');
+      const name = document.createElement('h5');
+      name.textContent = row.vessel;
+      card.append(name);
+      for (const owner of row.owners) {
+        const line = document.createElement('p');
+        line.textContent = [owner.primary ? 'Primary owner' : 'Owner', owner.email || 'Email unavailable',
+          owner.confirmed ? 'Email verified' : 'Email verification pending'].join(' · ');
+        card.append(line);
+      }
+      if (!row.owners.length) {
+        const status = document.createElement('p');
+        status.textContent = 'No active owner assignment';
+        card.append(status);
+      }
+      const invitation = document.createElement('p');
+      const states = {pending_acceptance:'Awaiting owner acceptance', accepted:'Accepted', cancelled:'Cancelled', rejected:'Declined', recovered:'Recovered'};
+      const recorded = row.invitation_state ? (states[row.invitation_state] || 'Recorded') :
+        row.owner_state === 'owner_invited' ? 'Owner invited' : 'No vessel invitation recorded';
+      invitation.textContent = 'Vessel invitation · ' + recorded;
+      card.append(invitation);
+      const link = new URL('owners.html', location.href);
+      link.searchParams.set('project', row.project_id);
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = 'Copy owner link';
+      copy.setAttribute('aria-label', 'Copy owner link for ' + row.vessel);
+      copy.onclick = async () => {
+        if (!current()) return;
+        try {
+          await navigator.clipboard.writeText(link.href);
+          if (current()) rosterMessage.textContent = 'Owner link copied for ' + row.vessel + '.';
+        } catch {
+          if (!current()) return;
+          const field = document.createElement('input');
+          field.readOnly = true;
+          field.value = link.href;
+          field.setAttribute('aria-label','Owner link for ' + row.vessel);
+          copy.replaceWith(field);
+          field.select();
+          rosterMessage.textContent = 'Select Copy to copy the owner link.';
+        }
+      };
+      card.append(copy);
+      return card;
+    }
+    async function loadOwners() {
+      const started = rosterSession();
+      if (!started) { closeBilling(); return; }
+      const request = ++rosterRead;
+      const current = () => request === rosterRead && rosterSession() === started;
+      rosterRows.replaceChildren();
+      rosterMessage.textContent = 'Checking Fleet Core…';
+      try {
+        const rows = await window.DarkSkyReadOwnerRoster();
+        if (!current()) return;
+        if (!Array.isArray(rows) || rows.some(r => !r || !Array.isArray(r.owners) || !r.project_id || !r.vessel)) throw new Error('Invalid roster');
+        rosterRows.replaceChildren(...rows.map(row => renderOwnerRow(row,current)));
+        rosterMessage.textContent = rows.length ? '' : 'No vessels are registered.';
+      } catch {
+        if (current()) rosterMessage.textContent = 'The owner roster could not load. Check your Admiral session and refresh.';
+      }
+    }
+    ownerButton.onclick = () => {
+      if (!ownerPanel.hidden) return;
+      if (!window.DarkSkyAdmiralSession?.status()?.reusable) return;
+      closeBilling();
+      readinessPanel.hidden = true;
+      readinessButton.setAttribute('aria-pressed','false');
+      ownerPanel.hidden = false;
+      ownerButton.setAttribute('aria-pressed','true');
+      void loadOwners();
+    };
+    byId('admiralOwnerRefresh').onclick = loadOwners;
     let clearBilling;
     function selectBilling(selected) {
+      hideOwners();
       billingPanel.hidden = !selected;
       readinessPanel.hidden = selected;
       billingButton.setAttribute('aria-pressed', String(selected));
@@ -2189,7 +2286,7 @@ const admiralVesselLogos = new Map([
     window.addEventListener('pagehide', closeBilling);
     for (const node of [deck, byId('admiralGovernLane')]) {
       new MutationObserver(() => {
-        if (!billingPanel.hidden && !billingPanel.getClientRects().length) closeBilling();
+        if ((!billingPanel.hidden && !billingPanel.getClientRects().length) || (!ownerPanel.hidden && !rosterSession())) closeBilling();
       }).observe(node, {attributes:true, attributeFilter:['class','hidden','aria-hidden','data-mode','data-admiral-lane']});
     }
     byId('admiralDeckRunReadiness').onclick=()=>runAdmiralDeckReadiness();
@@ -2948,7 +3045,7 @@ const admiralVesselLogos = new Map([
   async function restoreLogo(){const vessel=selected();if(!vessel?.logo_storage_path)return;if(!window.confirm('Restore the approved default logo for '+vessel.display_name+'?\n\nThe vessel keel and records will not change.'))return;setBusy(true);try{await rpc('admiral_set_vessel_logo',{p_project_id:vessel.project_id,p_storage_path:'',p_intent:el('admiralBrandIntent')?.value?.trim()||'Restore approved vessel logo'});vessel.logo_storage_path=null;draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();setResult('DEFAULT RESTORED · '+vessel.display_name+' now uses its approved fleet mark.',true);}finally{setBusy(false);}}
   let bootstrapIdentityObserver;
   function ensureBootstrapIdentity(){install();installFleetDoor();installCommissionBrand();if(el('bootstrapFleetOpenPromote')&&el('admiralBrandOpen')&&el('admiralCommissioningBrandKit'))bootstrapIdentityObserver?.disconnect();}
-  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
+  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');window.DarkSkyReadOwnerRoster=()=>rpc('admiral_read_owner_roster');window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
   document.addEventListener('click',async event=>{const target=event.target;if(target.closest('#admiralBrandOpen')){el('admiralBrandStation')?.classList.remove('hidden');try{await sync();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandClose')){el('admiralBrandStation')?.classList.add('hidden');return;}if(target.closest('#admiralBrandSignIn')){const button=el('admiralBrandSignIn');if(button?.disabled)return;try{button.disabled=true;button.textContent='AUTHENTICATING…';await signIn();await sync();window.DarkSkySyncAdmiralIdentity?.();}catch(error){setResult(error.message);}finally{button.disabled=false;button.textContent='AUTHENTICATE ADMIRAL';}return;}if(target.closest('#admiralBrandRecover')){location.href='./index.html?surface=admiral-recovery-request';return;}if(target.closest('#admiralBrandSignOut')){clearSession();await sync();window.DarkSkySyncAdmiralIdentity?.();return;}if(target.closest('#admiralBrandSave')){try{await saveLogo();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandRestore')){try{await restoreLogo();}catch(error){setResult(error.message);}return;}});
   document.addEventListener('change',event=>{if(event.target.matches('#admiralBrandVessel')){draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();return;}if(event.target.matches('#admiralBrandFile')){const file=event.target.files?.[0]||null;if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)){event.target.value='';setResult('Choose a PNG, JPEG, or WebP logo.');return;}if(file.size>MAX_BYTES){event.target.value='';setResult('The logo must be 2 MB or smaller.');return;}draftFile=file;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl=URL.createObjectURL(file);paint();setResult('Local preview ready. Nothing changes until SAVE AS CANONICAL LOGO is verified.');}});
 })();
