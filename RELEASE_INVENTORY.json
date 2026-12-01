@@ -1,9 +1,9 @@
 {
-  "release": "Admiral Deck",
-  "name": "Admiral Deck",
-  "build": "8.8.20.175",
-  "seal": "admiraldeck-8820175",
-  "file_count": 1145,
+  "release": "Cedar",
+  "name": "Cedar",
+  "build": "8.8.20.176",
+  "seal": "cedar-8820176",
+  "file_count": 1146,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -78,6 +78,7 @@
     "CARVEWRIGHT_SESSION_EVIDENCE.json",
     "CARVEWRIGHT_SESSION_GUIDE.md",
     "CASTOFF_EVIDENCE.json",
+    "CEDAR_EVIDENCE.json",
     "CHALKLINE_EVIDENCE.json",
     "CHANGELOG.md",
     "CHANGE_OF_WATCH_EVIDENCE.json",

@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.163';
+  const APP_COMPONENT_REVISION='8.8.20.176';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5699,6 +5699,72 @@ const engineCodePads = (() => {
   function bindFleetIntelligenceDeck(){const deck=$('fleetIntelligenceDeck');if(!deck||deck.dataset.bound==='1')return;deck.dataset.bound='1';$('fleetIntelligenceTabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-intel-view]');if(b)renderFleetIntelligenceDeck(b.dataset.intelView);});}
   window.DarkSkyFleetIntelligence={snapshot:fleetIntelligenceSnapshot,render:renderFleetIntelligenceDeck};
   function admiralLoadImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error(`Calibration image could not load: ${src}`));img.src=`${src}?build=${encodeURIComponent(BUILD_VERSION)}`;});}
+  function ikeStyleBReadiness(){
+    const pack=window.IkeGlyphBench?.pack('B');
+    const fontId=pack?.vectorFontId, fonts=window.IkeCarveFonts;
+    if(!pack||!fonts?.fonts)return {ok:false,detail:'Style B reference or shop lettering catalog unavailable.'};
+    // A browser companion typeface and a similarly named Western font are different assets.
+    const font=fonts.fonts[fontId];
+    if(!font||!window.BlackFlagDesignAssets?.fontOrder.includes(fontId)||!pack.vectorSourceSha256||font.sourceSha256!==pack.vectorSourceSha256)
+      return {ok:false,detail:'The finished SMOKE HOLE! sign is the Style B reference. Its verified letter outlines are missing from the customer editor.'};
+    const design=window.CarvewrightCore.createDraft();
+    design.text.fontId=fontId;
+    design.text.value=pack.anchorText;
+    const layout=window.CarvewrightCore.layout(design,fonts);
+    // The painted word spans about 475 × 127 pixels in a 580 × 435 view of the reference.
+    const aspect=layout.bounds?.width/layout.bounds?.height;
+    const ok=layout.ok&&Number.isFinite(aspect)&&Math.abs(aspect/(475/127)-1)<=.12;
+    return {ok,detail:ok?'The verified Style B outlines reproduce the reference word proportions.':'The shop lettering proportions differ from the finished SMOKE HOLE! reference.'};
+  }
+
+  async function ikeShopProofReplay(){
+    const shop=window.IkeShopCore, faces=window.BoardcraftPhoto, wood=window.BlackFlagWoodwright;
+    const design=window.CarvewrightCore.createDraft(), fonts=window.IkeCarveFonts;
+    const source=await admiralLoadImage('ike_calibration_2ft_cedar_reference.jpg');
+    const scale=Math.min(1,480/Math.max(source.naturalWidth,source.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(source.naturalWidth*scale);
+    canvas.height=Math.round(source.naturalHeight*scale);
+    const context=canvas.getContext('2d');
+    context.drawImage(source,0,0,canvas.width,canvas.height);
+    const face=wood.analyzeImage(canvas);
+    if(!face)throw Error('No usable wood was found on the cedar reference.');
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+    const photo=await shop.normalizePhoto(new File([blob],'cedar-reference.jpg',{type:'image/jpeg'}));
+    design.text.value='SMOKE HOLE!';
+    design.text.fontId='rye';
+    const board=faces.createBoard(design,photo,0,{photoId:photo.id,region:face.region,source:face.region.source,requiresVisualReview:true,productionCertified:false});
+    board.frameConfirmed=true; // Private in-memory fixture on the known board.
+    const scene=faces.scene(design,photo,board,fonts);
+    const bounds=window.CarvewrightCore.layout(design,fonts).bounds;
+    const [sx,,,sy,dx,dy]=scene.matrix;
+    // Independently observed interior on this specific reference photograph.
+    const inside=(x,y)=>x>=.24&&x<=.835&&y>=.445&&y<=.675;
+    if(!bounds||!inside((sx*bounds.xMin+dx)/scene.width,(sy*bounds.yMin+dy)/scene.height)||
+       !inside((sx*bounds.xMax+dx)/scene.width,(sy*bounds.yMax+dy)/scene.height))
+      throw Error('The shop preview placed lettering outside the known cedar face.');
+    const url=URL.createObjectURL(new Blob([scene.svg],{type:'image/svg+xml'}));
+    try{
+      const preview=new Image();
+      preview.src=url;
+      await preview.decode();
+      context.fillStyle='#fff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(preview,0,0,canvas.width,canvas.height);
+      const expected=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      const request=shop.createRequest(design);
+      Object.assign(request,{board,photos:[photo],customer:{name:'Readiness fixture',email:'proof@example.invalid',phone:''}});
+      const reviewed=await shop.review(request,fonts);
+      reviewed.revision=reviewed.design.revision=1;
+      const bundle=await shop.buildPackage(reviewed,fonts);
+      const png=bundle.files.find(item=>item.name==='preview.png');
+      const hash=await shop.sha256(new Uint8Array(await expected.arrayBuffer()));
+      if(!png||await shop.sha256(png.bytes)!==hash||bundle.manifest.proofSha256!==hash)
+        throw Error('The packaged proof differs from the customer preview.');
+      return {ok:true,detail:'Western lettering stayed on the known cedar face. The package contains the exact preview approved in the rehearsal.'};
+    }finally{URL.revokeObjectURL(url);}
+  }
+
   function admiralFramedVariant(img,scale=.72){
     const c=document.createElement('canvas'),w=Math.max(320,img.naturalWidth||img.width),h=Math.max(240,img.naturalHeight||img.height);c.width=w;c.height=h;
     const ctx=c.getContext('2d');ctx.fillStyle='#eee8dc';ctx.fillRect(0,0,w,h);
@@ -6151,13 +6217,8 @@ const engineCodePads = (() => {
     const trueCaseContract=trueCaseSourceContract&&(trueCaseRoundTrip!==false);
     add('ike-true-case-roundtrip','Ike real-input case round trip',trueCaseContract?'pass':'fail',trueCaseContract?(trueCaseRoundTrip===true?'CURRENT BUILD VERIFIED • Active Ike customer design path preserves mixed, lower, and upper case through DOM → state → UI preview.':'CURRENT BUILD VERIFIED • Surface-independent TrueCase source contract is intact; protected real-device Customer Golden Voyage remains retained evidence.'):'CURRENT BUILD FAILURE • The current Ike wording source contract can normalize/rewrite case, or the active customer design round trip contradicted the source contract.');
 
-    const styleBSpec=ikeFontBlueprint('B');
-    const styleBTruthContract=styleBSpec.metricWidthScale<=0.74 && styleBSpec.metricHeightScale>=1.08 && styleBSpec.widthTarget>=0.92 && styleBSpec.heightTarget>=0.87
-      && String(ikeApplyDetectedTextPlacementTo).includes('spec.metricWidthScale')
-      && String(ikeApplyDetectedTextPlacementTo).includes('spec.visualScaleX')
-      && String(ikeApplyDetectedTextPlacementTo).includes("state.font==='B'?'.88':'.94'")
-      && trueCaseContract;
-    add('ike-style-b-truth','Ike Style B finished-sign geometry',styleBTruthContract?'pass':'fail',styleBTruthContract?'Style B keeps the proven exact-case input path while applying a tall, narrow SMOKE HOLE!-anchored measurement and visual envelope inside Ike Fit.':'Style B geometry drifted from the tall/narrow finished-sign contract or disturbed the proven TrueCase path.');
+    const styleReplay=await safe(ikeStyleBReadiness,()=>({ok:false,detail:'Style B reference comparison unavailable.'}));
+    add('ike-style-b-truth','Ike Style B finished-sign geometry',styleReplay.ok?'pass':'fail',styleReplay.detail);
     const [appFoundrySource,styleRegistrySource,ownerFoundrySource]=await Promise.all([
       safe(()=>readSource('app.js'),()=> ''),
       safe(()=>readSource('ike_style_registry.js'),()=> ''),
@@ -6172,8 +6233,8 @@ const engineCodePads = (() => {
     const glyphForgeContract=String(glyphForgeSource).includes('data-sf-segment')&&String(glyphForgeSource).includes('data-cand-canonical')&&String(glyphForgeSource).includes('Protected benchmark replay')&&String(glyphForgeSource).includes('data-sf-rollback')&&String(glyphForgeSource).includes('Evidence wording corrected')&&String(glyphForgeSource).includes('ANCHOR GEOMETRY CERTIFIED');
     add('ike-glyphforge','Ike GlyphForge geometry governance',glyphForgeContract?'pass':'fail',glyphForgeContract?'Owner GlyphForge includes editable evidence, segmentation candidates, canonical glyph approval, protected benchmark replay, version rollback, anchor-certification clarity, and action-result return.':'GlyphForge geometry governance is incomplete on the actual Owner surface.');
 
-    const faceGridContract=String(ikeAnalyzePlankPixelsProven).includes('ike-fit-robust-face-grid')&&String(ikeApplyDetectedTextPlacementTo).includes('r.fitBand||r.usableRegion')&&String(ikeApplyDetectedTextPlacementTo).includes('actualBoundingBox')&&!!document.querySelector('.ike-style-proof-note')&&!document.querySelector('label[for=\"ikeStyleReferenceInput\"]');
-    add('ike-face-grid-fit','Ike face-grid fit contract',faceGridContract?'pass':'fail',faceGridContract?'Live-edge face grid, visible-glyph measurement, finished-sign proof, and single automatic Ike Fit are installed.':'Ike Fit face-grid placement or finished-sign calibration contract is incomplete.');
+    const placement=await safe(ikeShopProofReplay,err=>({ok:false,detail:'Cedar proof rehearsal held. '+String(err?.message||err)}));
+    add('ike-face-grid-fit','Ike shop preview and handoff',placement.ok?'pass':'fail',placement.detail);
 
     const artifactAuto=await safe(()=>runIkeApprovedArtifactAutomatedVoyage(),err=>({ok:false,detail:`Automated artifact voyage failed: ${err?.message||err}`}));
     add('approved-artifact-auto','Automated approved-artifact voyage',artifactAuto?.ok?'pass':'fail',artifactAuto?.detail||'Automated approved-artifact voyage did not return evidence.');
@@ -13895,12 +13956,39 @@ The full order and approved media remain stored with this project.`;
   function ikeAnalyzePlankPixelsProven(img){
     const scene=window.BlackFlagWoodwright?.analyzeImage(img);
     if(!scene)return null;
-    const c=scene.contour,bw=c.w*scene.width,bh=c.h*scene.height;
-    const orientation=bw>=bh?'Horizontal':'Vertical';
+    const c=scene.contour, width=scene.width, height=scene.height;
+    const bw=c.w*width, bh=c.h*height;
+    const bboxOrientation=bw>=bh?'Horizontal':'Vertical';
+    let orientation=bboxOrientation, elongation=Math.max(bw/bh,bh/bw);
+    // Thin connections to the surrounding countertop can stretch the outside box.
+    // Use the central 80% of detected wood only if the inset face independently agrees.
+    if(elongation<1.55){
+      const cols=new Uint32Array(width),rows=new Uint32Array(height);
+      let count=0;
+      for(let i=0;i<scene.mask.length;i++){
+        if(!scene.mask[i])continue;
+        cols[i%width]++;rows[Math.floor(i/width)]++;count++;
+      }
+      const centralSpan=hist=>{
+        const trim=Math.floor(count*.10);
+        let lo=0,hi=hist.length-1,left=0,right=0;
+        while(lo<hi&&left+hist[lo]<=trim)left+=hist[lo++];
+        while(hi>lo&&right+hist[hi]<=trim)right+=hist[hi--];
+        return hi-lo+1;
+      };
+      const coreRatio=centralSpan(cols)/centralSpan(rows);
+      const faceRatio=(scene.region.w*width)/(scene.region.h*height);
+      const horizontal=coreRatio>=1.8&&faceRatio>=1.8;
+      const vertical=coreRatio<=1/1.8&&faceRatio<=1/1.8;
+      if(count>=width*height*.04&&(horizontal||vertical)){
+        orientation=horizontal?'Horizontal':'Vertical';
+        elongation=Math.min(Math.max(coreRatio,1/coreRatio),Math.max(faceRatio,1/faceRatio));
+      }
+    }
     return {contour:c,usableRegion:scene.region,fitBand:scene.region,faceGrid:[],
-      obstacleDetected:true,referenceCandidate:false,axisOrientation:orientation,bboxOrientation:orientation,
-      orientationResolved:Math.max(bw,bh)/Math.max(1,Math.min(bw,bh))>=1.25,
-      elongation:Math.max(bw,bh)/Math.max(1,Math.min(bw,bh)),axisAngleDeg:orientation==='Horizontal'?0:90,
+      obstacleDetected:true,referenceCandidate:false,axisOrientation:orientation,bboxOrientation,
+      orientationResolved:elongation>=1.25,
+      elongation,axisAngleDeg:orientation==='Horizontal'?0:90,
       confidence:'geometry-probable',requiresVisualReview:true,boundaryVersion:scene.version};
   }
 

@@ -402,7 +402,7 @@
             '<details class="finding" data-key="' +
             esc(c.id) +
             '"><summary><span><b>' +
-            esc(friendly[c.id] || c.label) +
+            esc(c.id === 'known-calibration-replay' && c.state === 'warn' ? 'Board length estimate' : friendly[c.id] || c.label) +
             '</b>' +
             (friendly[c.id] ? '<small>' + esc(c.label) + '</small>' : '') +
             '</span>' +

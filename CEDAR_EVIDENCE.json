@@ -1,0 +1,147 @@
+{
+  "build": "8.8.20.176",
+  "base_commit": "8b6def0425f47a019215e7faed87ce0c84ce794f",
+  "scope": "Local Chromium browser with reference images and isolated in-memory sign requests.",
+  "viewports": [
+    [
+      1194,
+      834
+    ],
+    [
+      393,
+      852
+    ]
+  ],
+  "wording": "SMOKE HOLE!",
+  "export_test_font": "Rye (Western)",
+  "before": {
+    "cedar": "Cedar identified, orientation unresolved in the original photo and at 72% framing.",
+    "shop_export": "Rye E collapsed to two vertices at the DXF tolerance. Preparing the sample request failed."
+  },
+  "after": {
+    "report": {
+      "fit": {
+        "ok": true,
+        "detail": "Western lettering stayed on the known cedar face. The package contains the exact preview approved in the rehearsal."
+      },
+      "style": {
+        "ok": false,
+        "detail": "The finished SMOKE HOLE! sign is the Style B reference. Its verified letter outlines are missing from the customer editor."
+      }
+    },
+    "calibration": [
+      [
+        0,
+        1,
+        "Horizontal",
+        "Cedar",
+        true
+      ],
+      [
+        0,
+        0.72,
+        "Horizontal",
+        "Cedar",
+        true
+      ],
+      [
+        1,
+        1,
+        "Vertical",
+        "Cedar",
+        true
+      ],
+      [
+        1,
+        0.72,
+        "Vertical",
+        "Cedar",
+        true
+      ],
+      [
+        2,
+        1,
+        "Horizontal",
+        "Cedar",
+        true
+      ],
+      [
+        2,
+        0.72,
+        "Horizontal",
+        "Cedar",
+        true
+      ],
+      [
+        3,
+        1,
+        "Vertical",
+        "Cedar",
+        true
+      ],
+      [
+        3,
+        0.72,
+        "Vertical",
+        "Cedar",
+        true
+      ],
+      [
+        "blank",
+        "",
+        "Wood species",
+        false
+      ],
+      [
+        "square",
+        "",
+        "Cedar",
+        false
+      ]
+    ]
+  },
+  "editor_handoff": {
+    "approved_png_sha256": "8f1d8b81849b46c6d999271117e9c97d395ed2d91b5c608e6e9a48ae4c318c88",
+    "matches_downloaded_png_both_layouts": true,
+    "zip_crc_checked": true,
+    "send_attempts": 0
+  },
+  "native_safari": "pending",
+  "manufacturing_approval": false,
+  "sealed_readiness": {
+    "build": "8.8.20.176",
+    "checks": [
+      {
+        "id": "known-calibration-replay",
+        "label": "Known Ike calibration replay",
+        "state": "warn",
+        "detail": "Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence.",
+        "level": "core"
+      },
+      {
+        "id": "ike-style-b-truth",
+        "label": "Ike Style B finished-sign geometry",
+        "state": "fail",
+        "detail": "The finished SMOKE HOLE! sign is the Style B reference. Its verified letter outlines are missing from the customer editor.",
+        "level": "core"
+      },
+      {
+        "id": "ike-face-grid-fit",
+        "label": "Ike shop preview and handoff",
+        "state": "pass",
+        "detail": "Western lettering stayed on the known cedar face. The package contains the exact preview approved in the rehearsal.",
+        "level": "core"
+      }
+    ],
+    "overall": 83
+  },
+  "release_suites": 92,
+  "portable_artwork_checks": 13,
+  "reference_comparison": {
+    "anchor_image": "ike_style_b_smoke_hole_reference.jpg",
+    "observed_reference_word_aspect_approx": 3.74,
+    "companion_word_aspect_approx": 5.43,
+    "customer_catalog_exact_style_b": false,
+    "physical_device_and_cut_tested": false
+  }
+}

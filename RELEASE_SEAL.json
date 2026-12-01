@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.175",
-  "release": "Admiral Deck",
-  "seal": "admiraldeck-8820175",
+  "build": "8.8.20.176",
+  "release": "Cedar",
+  "seal": "cedar-8820176",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Admiral Deck",
-  "name": "Admiral Deck",
-  "releaseName": "Admiral Deck"
+  "release_name": "Cedar",
+  "name": "Cedar",
+  "releaseName": "Cedar"
 }

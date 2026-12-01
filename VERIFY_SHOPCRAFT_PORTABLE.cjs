@@ -158,15 +158,24 @@ test('small neutral artwork exports even when the default cutter cannot enter it
   const d=graphic('compass');assert.throws(()=>CAM.build(d,F,CAM.defaults(d)),/tool.*large|large.*tool|fit|collaps/i);
   const result=exportDxf(d),[p]=readback([{text:result.text,glyphs:C.layout(d,F).glyphs,height:d.stock.heightMm}]);verifyFile(d,result,p);assert.ok(p.negative>=2);
 });
-test('all eight fonts and sixteen graphics independently import without fill or size changes',()=>{
+test('all catalog fonts and graphics independently import without fill or size changes',()=>{
   const cases=[];
   for(const id of A.fontOrder){const d=textDesign('OBPR Smoke');d.text.fontId=id;cases.push({id,d});}
   for(const id of A.graphicOrder){const d=graphic(id);const a=d.layers[0],scale=90/Math.max(a.widthMm,a.heightMm);a.widthMm*=scale;a.heightMm*=scale;a.rotationDeg=17;cases.push({id,d});}
-  assert.equal(cases.length,24);
+  assert.deepEqual(new Set(A.fontOrder),new Set(Object.keys(F.fonts)));
+  assert.equal(A.graphicOrder.length,16);
   for(const c of cases){c.result=exportDxf(c.d);const layout=C.layout(c.d,F);c.input={text:c.result.text,glyphs:layout.glyphs,height:c.d.stock.heightMm};}
   const parsed=readback(cases.map(c=>c.input));let samples=0;
   for(let i=0;i<cases.length;i++){try{verifyFile(cases[i].d,cases[i].result,parsed[i]);samples+=parsed[i].fillSamples;}catch(e){throw Error(cases[i].id+': '+e.message);}}
-  assert.equal(samples,16008);
+  assert.equal(samples,667*cases.length);
+});
+test('SMOKE HOLE! preserves the small closed curve in the Western E',()=>{
+  const design=textDesign('SMOKE HOLE!');design.text.fontId='rye';
+  const result=exportDxf(design);
+  const [parsed]=readback([{text:result.text,glyphs:C.layout(design,F).glyphs,height:design.stock.heightMm}]);
+  verifyFile(design,result,parsed);assert.equal(parsed.fillSamples,667);
+  const collapsed=[{d:'M0 0L1 0Z',matrix:[1,0,0,1,0,0]}];
+  assert.throws(()=>CAM.flattenGlyphs(collapsed,{widthMm:300,heightMm:100,origin:'lower-left',toleranceMm:.02,refineCollapsedCurves:true}),/distinct vertices/);
 });
 test('invalid, blank, unsupported and out-of-stock artwork cannot export',()=>{
   assert.throws(()=>exportDxf(C.createDraft()),/blank|letter|artwork|design/i);

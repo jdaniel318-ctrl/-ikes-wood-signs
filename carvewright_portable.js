@@ -44,7 +44,7 @@
   var layout=core.layout(design,fonts);
   if(!layout.ok||layout.blank)fail((layout.errors||[]).join(' ')||'Enter nonblank artwork before export.');
   var width=design.stock.widthMm,height=design.stock.heightMm;
-  var polygons=cam.flattenGlyphs(layout.glyphs,{widthMm:width,heightMm:height,origin:'lower-left',toleranceMm:t});
+  var polygons=cam.flattenGlyphs(layout.glyphs,{widthMm:width,heightMm:height,origin:'lower-left',toleranceMm:t,refineCollapsedCurves:true});
   var contours=cam.normalizeContours(polygons),count=0,bounds={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity};
   contours.forEach(function(c){
    count+=c.points.length;

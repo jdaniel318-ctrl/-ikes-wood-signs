@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.175",
-  "name": "Admiral Deck",
-  "seal": "admiraldeck-8820175",
-  "base": "8.8.20.173",
-  "base_sha256": "8917a2ec08a6b92bacc3848ba1922669a4e526fa04ed03dcf5c84b0ce0898f78",
-  "base_files": 1142,
-  "prepared_at": "2026-12-01T05:04:08.241331+00:00",
-  "app_component_revision": "8.8.20.163",
+  "build": "8.8.20.176",
+  "name": "Cedar",
+  "seal": "cedar-8820176",
+  "base": "8.8.20.175",
+  "base_sha256": "c2df1aef7911f43dc1192db759a8bb5906f5773052e386e5c2c192cf3578d0ed",
+  "base_files": 1145,
+  "prepared_at": "2026-12-01T18:49:50.831567+00:00",
+  "app_component_revision": "8.8.20.176",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "My fleet opens the nine Harbor ship reports. The Admiral can review business work, fleet readiness, exact-ship access, sandbox billing and report history. Idea Dock is in the Engine Room.",
+  "feature_notes": "Ike\u2019s cedar board orientation, shop proof handoff and readiness checks. The customer lettering catalog still lacks verified Style B outlines.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Sign in as Admiral and open a ship from My fleet.",
-  "evidence_file": "ADMIRAL_DECK_EVIDENCE.json",
+  "install_step": "Open My fleet, then Readiness. Run assessment and review the Ike findings.",
+  "evidence_file": "CEDAR_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "f593aec50f088f8ca18459daafb241e2eede34bc",
-  "handoff_git_tree": "f840bff52947c7b134bf245a813f6a595f5aee8d",
-  "base_git_tree": "f840bff52947c7b134bf245a813f6a595f5aee8d",
-  "base_git_commit": "f593aec50f088f8ca18459daafb241e2eede34bc"
+  "handoff_git_commit": "8b6def0425f47a019215e7faed87ce0c84ce794f",
+  "handoff_git_tree": "faa09aba4a2a0680ab0bb3cdd62cc117922fb5ec",
+  "base_git_tree": "faa09aba4a2a0680ab0bb3cdd62cc117922fb5ec",
+  "base_git_commit": "8b6def0425f47a019215e7faed87ce0c84ce794f"
 }

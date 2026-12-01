@@ -93,7 +93,7 @@
    }else if(upper==='Q'){var qx=number()+ox,qy=number()+oy;nx=number()+ox;ny=number()+oy;quad(a,transform(qx,qy,m),transform(nx,ny,m),0);x=nx;y=ny;
    }else if(upper==='C'){var x1=number()+ox,y1=number()+oy,x2=number()+ox,y2=number()+oy;nx=number()+ox;ny=number()+oy;cubic(a,transform(x1,y1,m),transform(x2,y2,m),transform(nx,ny,m),0);x=nx;y=ny;
    }else if(upper==='Z'){
-    if(!ring||!start)fail('Unexpected SVG close command.');if(ring.length>1&&dist2(ring[0],ring[ring.length-1])<1e-20)ring.pop();if(ring.length<3)fail('SVG contour has fewer than three distinct vertices.');rings.push(ring);ring=null;x=start.x;y=start.y;start=null;cmd='';
+    if(!ring||!start)fail('Unexpected SVG close command.');if(ring.length>1&&dist2(ring[0],ring[ring.length-1])<1e-20)ring.pop();if(ring.length<3){const e=new Error('SVG contour has fewer than three distinct vertices.');e.code='CONTOUR_TOO_FEW_POINTS';throw e;}rings.push(ring);ring=null;x=start.x;y=start.y;start=null;cmd='';
    }else fail('Unsupported SVG path command: '+cmd+'. Only closed M/L/H/V/Q/C/Z outlines are supported.');
   }
   if(ring)fail('Open SVG contours cannot be pocketed.');return rings;
@@ -102,7 +102,19 @@
   dataTree(glyphs);dataTree(options);if(!Array.isArray(glyphs)||glyphs.length<1||glyphs.length>240)fail('Use 1–240 visible glyphs for machining.');
   if(!options||!range(options.widthMm,25.4,3048)||!range(options.heightMm,25.4,3048)||['lower-left','center'].indexOf(options.origin)===-1)fail('Invalid stock or machine origin.');
   var polygons=[],count=0,dx=options.origin==='center'?options.widthMm/2:0,dy=options.origin==='center'?options.heightMm/2:0;
-  glyphs.forEach(function(g){if(!g||typeof g.d!=='string')fail('Invalid glyph outline.');flattenPath(g.d,g.matrix,options.toleranceMm).forEach(function(r){count+=r.length;if(count>MAX_POINTS)fail('The design exceeds the 30000 flattened-vertex limit.');polygons.push(r.map(function(p){return {x:p.x-dx,y:options.heightMm-p.y-dy};}));});});
+  function flattenForExport(glyph){
+   // Tiny closed curves in valid font outlines can become a line at DXF tolerance.
+   // Refine only the affected glyph and keep the same polygon and point limits.
+   let tolerance=options.toleranceMm;
+   for(;;){
+    try{return flattenPath(glyph.d,glyph.matrix,tolerance);}
+    catch(err){
+     if(options.refineCollapsedCurves!==true||err.code!=='CONTOUR_TOO_FEW_POINTS'||tolerance<=.0001)throw err;
+     tolerance=Math.max(.0001,tolerance/4);
+    }
+   }
+  }
+  glyphs.forEach(function(g){if(!g||typeof g.d!=='string')fail('Invalid glyph outline.');flattenForExport(g).forEach(function(r){count+=r.length;if(count>MAX_POINTS)fail('The design exceeds the 30000 flattened-vertex limit.');polygons.push(r.map(function(p){return {x:p.x-dx,y:options.heightMm-p.y-dy};}));});});
   if(polygons.length>1000)fail('The design contains too many disconnected contours.');return polygons;
  }
  function toInt(polygons){

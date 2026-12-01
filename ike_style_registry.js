@@ -14,6 +14,8 @@
     },
     B:{
       id:'B',name:'SMOKE HOLE!',label:'Style B — Tall Western',status:'production-anchor',
+      // Set both fields when Ike approves a specific vector font against this finished sign.
+      vectorFontId:null,vectorSourceSha256:null,
       anchorText:'SMOKE HOLE!',anchorImage:'ike_style_b_smoke_hole_reference.jpg',anchorSource:'bundled-production',geometryCertificationBasis:'bundled-anchor',
       authority:'real-finished-sign',renderer:'companion-profile',
       certifiedGlyphs:'!EHKLMOST',provisionalCase:'mixed',

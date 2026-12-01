@@ -43,12 +43,39 @@
   function ikeAnalyzePlankPixelsProven(img){
     const scene=window.BlackFlagWoodwright?.analyzeImage(img);
     if(!scene)return null;
-    const c=scene.contour,bw=c.w*scene.width,bh=c.h*scene.height;
-    const orientation=bw>=bh?'Horizontal':'Vertical';
+    const c=scene.contour, width=scene.width, height=scene.height;
+    const bw=c.w*width, bh=c.h*height;
+    const bboxOrientation=bw>=bh?'Horizontal':'Vertical';
+    let orientation=bboxOrientation, elongation=Math.max(bw/bh,bh/bw);
+    // Thin connections to the surrounding countertop can stretch the outside box.
+    // Use the central 80% of detected wood only if the inset face independently agrees.
+    if(elongation<1.55){
+      const cols=new Uint32Array(width),rows=new Uint32Array(height);
+      let count=0;
+      for(let i=0;i<scene.mask.length;i++){
+        if(!scene.mask[i])continue;
+        cols[i%width]++;rows[Math.floor(i/width)]++;count++;
+      }
+      const centralSpan=hist=>{
+        const trim=Math.floor(count*.10);
+        let lo=0,hi=hist.length-1,left=0,right=0;
+        while(lo<hi&&left+hist[lo]<=trim)left+=hist[lo++];
+        while(hi>lo&&right+hist[hi]<=trim)right+=hist[hi--];
+        return hi-lo+1;
+      };
+      const coreRatio=centralSpan(cols)/centralSpan(rows);
+      const faceRatio=(scene.region.w*width)/(scene.region.h*height);
+      const horizontal=coreRatio>=1.8&&faceRatio>=1.8;
+      const vertical=coreRatio<=1/1.8&&faceRatio<=1/1.8;
+      if(count>=width*height*.04&&(horizontal||vertical)){
+        orientation=horizontal?'Horizontal':'Vertical';
+        elongation=Math.min(Math.max(coreRatio,1/coreRatio),Math.max(faceRatio,1/faceRatio));
+      }
+    }
     return {contour:c,usableRegion:scene.region,fitBand:scene.region,faceGrid:[],
-      obstacleDetected:true,referenceCandidate:false,axisOrientation:orientation,bboxOrientation:orientation,
-      orientationResolved:Math.max(bw,bh)/Math.max(1,Math.min(bw,bh))>=1.25,
-      elongation:Math.max(bw,bh)/Math.max(1,Math.min(bw,bh)),axisAngleDeg:orientation==='Horizontal'?0:90,
+      obstacleDetected:true,referenceCandidate:false,axisOrientation:orientation,bboxOrientation,
+      orientationResolved:elongation>=1.25,
+      elongation,axisAngleDeg:orientation==='Horizontal'?0:90,
       confidence:'geometry-probable',requiresVisualReview:true,boundaryVersion:scene.version};
   }
   function ikeAnalyzePlankPixelsLength(img){
