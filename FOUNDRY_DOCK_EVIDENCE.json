@@ -1,0 +1,28 @@
+{
+  "build": "8.8.20.173",
+  "release": "Foundry Dock",
+  "main_commit": "5578567e523deaf0cd30b7be71cb07ef517bcf5b",
+  "main_tree": "df40223de3961af3480128bde5c2e7edb7435d93",
+  "previous_signed_offline_source": "8.8.20.172",
+  "routing": {
+    "staff": "harbor.html",
+    "engine": "index.html?engine=1",
+    "grounds": "grounds-value.html",
+    "trials": "Admiral Command Deck / Promote / Foundry / Idea Dock"
+  },
+  "grounds_bytes_from_main_index": "b8ca348d2a36dc3096eab83513d8e571d807929c93163aef66298658b5e7be96",
+  "offline_suites_passed": 92,
+  "local_browser": [
+    "Real Engine integrity preflight and signed-out Admiral gate from Harbor",
+    "Existing and new Grounds links work",
+    "1024px Harbor PIN, nine ship cards, eighteen scoped sign-ins and two pilots",
+    "1024px Foundry layouts, two trials, two downloads, cleared draft, return focus and session lock",
+    "Denied and missing authority, late authorization after exit, and mismatched module all keep trials closed",
+    "390px Harbor PIN, nine ship cards, eighteen scoped sign-ins and two pilots",
+    "390px Foundry layouts, two trials, two downloads, cleared draft, return focus and session lock"
+  ],
+  "browser_authority": "Simulated credentials and role responses in an isolated Foundry fixture. The full Engine preflight and signed-out Admiral gate were exercised separately.",
+  "production_sign_in": "pending user acceptance",
+  "database_actions": "none",
+  "github_publication": "manual"
+}

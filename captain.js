@@ -1946,7 +1946,7 @@ const admiralVesselLogos = new Map([
   <p class="admiral-doctrine-note">This is the current governed course, not a transient readiness notice. Readiness verifies this registry against the running build.</p>
 </section><div class="admiral-lane-summary admiral-service-governance"><b>Admiral Course Orders</b><span>Set one feature, a service group, or an entire vessel to Off, Free, or Paid. Every change requires an explicit Admiral preview and order.</span></div><button id="admiralServiceEntitlements" class="admiral-pro-button" type="button">OPEN COURSE ORDERS</button><section id="admiralEntitlementStation" class="admiral-entitlement-station admiral-course-station hidden" aria-label="Admiral Course Orders"><header><div><small>SERVER-GOVERNED ADMIRAL CONTROL</small><h5>Course Orders</h5><p>Choose what this ship can use. For a trial, review each included feature. Paid terms can be approved later. Billing is separate.</p></div><div class="admiral-entitlement-head-actions"><strong id="admiralIdentityState">ADMIRAL IDENTITY REQUIRED</strong><button id="admiralEntitlementClose" class="admiral-pro-button" type="button">CLOSE</button></div></header><p class="admiral-identity-explainer">The Admiral Gate opens this deck. Account sign-in separately authorizes server-governed changes. Readiness, testing, refresh and launch never choose Off, Free or Paid.</p><div class="admiral-identity-row"><label>Admiral email<input data-bf-trim="boundary" id="admiralIdentityEmail" name="username" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Admiral email"></label><label>Password<input data-bf-trim="preserve" id="admiralIdentityPassword" name="password" type="password" autocomplete="current-password" placeholder="Password"></label><button id="admiralIdentitySignIn" class="admiral-pro-button is-primary" type="button">AUTHENTICATE ADMIRAL</button><button id="admiralIdentityRecover" class="admiral-pro-button" type="button">RECOVER PASSWORD</button><button id="admiralIdentitySignOut" class="admiral-pro-button hidden" type="button">SIGN OUT IDENTITY</button></div><div class="admiral-course-grid"><section class="admiral-course-brief"><small>FLEET BRIEF</small><strong id="admiralCourseBrief">Sign in to inspect the selected vessel.</strong><span>Reading fleet state does not change it.</span></section><section class="admiral-course-compose"><div class="admiral-course-step"><small>1 · VESSEL</small><label>Command destination<select id="admiralEntitlementVessel"><option value="ikes-wood-signs">Ike's Wood Signs</option><option value="beccas-bloom-shop">Becca's Bloom Shop</option><option value="bf-p-f92f87e8ec44">Legacy Plumbing</option><option value="bor-north-richmond">Signal Restoration</option><option value="grizzly-bear">Grizzly Bear</option><option value="mugshot-after-dark">Mugs After Dark</option></select></label></div><div class="admiral-course-step"><small>2 · SCOPE</small><div class="admiral-scope-actions" role="group" aria-label="Course order scope"><button class="admiral-pro-button" type="button" data-course-scope="vessel" aria-pressed="false">ENTIRE VESSEL</button><button class="admiral-pro-button" type="button" data-course-scope="group" aria-pressed="false">SERVICE GROUP</button><button class="admiral-pro-button is-selected" type="button" data-course-scope="feature" aria-pressed="true">ONE FEATURE</button></div><label id="admiralCourseGroupLabel" class="hidden">Service group<select id="admiralCourseGroup"><option value="operations">Operations & Commerce</option><option value="production">Production & Capacity</option><option value="intelligence">Intelligence</option></select></label><label id="admiralCourseFeatureLabel">Feature<select id="admiralEntitlementCapability"><option value="">Choose a feature</option><option value="fleet.customer-payments">Customer Payments</option><option value="fleet.artwork-inlays">Artwork & Inlay Production</option><option value="fleet.customer-insight">Customer & Order Insight</option><option value="fleet.enhanced-ledger">Enhanced Business Ledger</option><option value="fleet.ai-recommendations">Fleet AI Recommendations</option><option value="fleet.vendor-routing">Vendor & Capacity Routing</option></select></label></div><div class="admiral-course-step"><small>3 · COMMAND</small><div class="admiral-entitlement-actions" role="group" aria-label="Commercial state"><button id="admiralTurnOff" class="admiral-pro-button" type="button" disabled>OFF<span>Unavailable</span></button><button id="admiralMakeFree" class="admiral-pro-button is-selected" type="button" disabled>FREE<span>Active at $0</span></button><button id="admiralGrantPaid" class="admiral-pro-button" type="button" disabled>PAID<span>Paid terms</span></button></div><label>Command intent<input data-bf-trim="boundary" id="admiralCourseIntent" type="text" maxlength="500" placeholder="Optional reason for the record"></label><button id="admiralPreviewCourse" class="admiral-pro-button" type="button" disabled>PREVIEW ORDER</button></div></section><section id="admiralCoursePreview" class="admiral-course-preview" aria-live="polite"><header><div><small>IMPACT PREVIEW</small><strong id="admiralEntitlementCurrent">AWAITING PREVIEW</strong><span id="admiralEntitlementCurrentDetail">No fleet state will change until the order is issued.</span></div></header><div class="admiral-impact-counts"><span><b id="admiralCourseTargetCount">0</b><small>TARGETS</small></span><span><b id="admiralCourseChangeCount">0</b><small>CHANGES</small></span><span><b id="admiralCourseUnchangedCount">0</b><small>UNCHANGED</small></span></div><div id="admiralCoursePreviewItems" class="admiral-course-preview-items"><p>Authenticate the Admiral identity, then preview an order.</p></div><button id="admiralIssueCourse" class="admiral-pro-button is-primary" type="button" disabled>ISSUE ADMIRAL ORDER</button></section></div><section id="admiralDocumentTool" class="admiral-course-step" aria-labelledby="admiralDocumentTitle"><h5 id="admiralDocumentTitle">Quotes &amp; invoices</h5><p>Manage the selected ship’s document tools. Removing access keeps its saved quotes and invoices.</p><p id="admiralDocumentStatus" role="status">Sign in to review this ship.</p><button type="button" class="admiral-pro-button" id="admiralDocumentRefresh" disabled>Refresh assignment</button><button type="button" class="admiral-pro-button" id="admiralDocumentPreview" disabled>Preview assignment</button><button type="button" class="admiral-pro-button" id="admiralDocumentConfirm" hidden>Confirm change</button><button type="button" class="admiral-pro-button" id="admiralDocumentCancel" hidden>Cancel</button></section><div id="admiralEntitlementResult" class="admiral-entitlement-result" role="status" aria-live="polite">Authenticate the Admiral identity to inspect and command entitlements.</div><section class="admiral-course-log"><header><div><small>DURABLE COMMAND RECORD</small><strong>Recent Admiral orders</strong></div><button id="admiralOpenFullLog" class="admiral-pro-button" type="button" disabled>OPEN FULL LOG</button></header><div id="admiralCourseLogRows" class="admiral-course-log-rows"><p>Authenticate to read the command record.</p></div></section><div class="admiral-package-note"><b>Authority boundary</b><span>Each order is scoped to one vessel. Preview fingerprints prevent stale changes; rollback refuses to overwrite a newer command.</span></div></section></article>
             <article data-admiral-panel="delegate" hidden><small>03 · DELEGATE</small><h4>Captain appointments</h4><p role="status">Delegation controls are initializing. No command has been issued.</p><button id="quarterdeckMountRetry" type="button">RETRY DELEGATION DISPLAY</button></article>
-            <article data-admiral-panel="promote" hidden><small>04 · PROMOTE</small><h4>Promote fleet learning</h4><p>Foundry candidates, proven capability, shared service or new vessel.</p><div class="admiral-lane-summary"><b>Intelligence Dock + one learning pipeline</b><span>Cross-vessel patterns surface here before Observation → Lesson → Candidate → Foundry → Sea Trial → Proven.</span></div><button id="admiralDeckFoundry" type="button">OPEN THE FOUNDRY <em>FOUNDATION</em></button><div class="admiral-lane-summary admiral-service-governance"><b>Admiral Commissioning Orders</b><span>Create one durable Fleet Core vessel identity. The working name stays editable; the vessel ID, project key, and namespace do not.</span></div><button id="admiralCommissioningOpen" class="admiral-pro-button" type="button">OPEN COMMISSIONING ORDERS</button><section id="admiralCommissioningStation" class="admiral-entitlement-station admiral-course-station admiral-commissioning-station hidden" aria-label="Admiral Commissioning Orders"><header><div><small>SERVER-GOVERNED ADMIRAL SHIPYARD</small><h5>Commissioning Orders</h5><p>Name the working vessel, define its permanent keel, preview the boundary, then issue one deliberate order.</p></div><div class="admiral-entitlement-head-actions"><strong id="admiralCommissioningIdentityState">ADMIRAL IDENTITY REQUIRED</strong><button id="admiralCommissioningClose" class="admiral-pro-button" type="button">CLOSE</button></div></header><p class="admiral-identity-explainer"><b>Bootstrap Build is a working name.</b> It can be renamed later without changing the vessel UUID, project key, namespace, records, or lineage.</p><div id="admiralCommissioningAuth" class="admiral-identity-row"><label>Admiral email<input data-bf-trim="boundary" id="admiralCommissioningEmail" name="username" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Admiral email"></label><label>Password<input data-bf-trim="preserve" id="admiralCommissioningPassword" name="password" type="password" autocomplete="current-password" placeholder="Password"></label><button id="admiralCommissioningSignIn" class="admiral-pro-button is-primary" type="button">AUTHENTICATE ADMIRAL</button><button id="admiralCommissioningRecover" class="admiral-pro-button" type="button">RECOVER PASSWORD</button><button id="admiralCommissioningSignOut" class="admiral-pro-button hidden" type="button">SIGN OUT IDENTITY</button></div><div class="admiral-course-grid admiral-commissioning-grid"><section class="admiral-course-brief"><small>COMMISSIONING BRIEF</small><strong id="admiralCommissioningBrief">Authenticate to preview a new vessel.</strong><span>No vessel exists until the order is issued.</span></section><section class="admiral-course-compose"><div class="admiral-course-step"><small>1 · WORKING IDENTITY</small><label>Working name <span class="field-rule">EDITABLE AFTER COMMISSION</span><input data-bf-trim="boundary" id="admiralCommissioningName" type="text" maxlength="80" value="Bootstrap Build" placeholder="Working vessel name"></label><label>Mission summary<input data-bf-trim="boundary" id="admiralCommissioningSummary" type="text" maxlength="500" value="Construction scheduling and field coordination" placeholder="What this vessel is being built to do"></label></div><div class="admiral-course-step"><small>2 · PERMANENT KEEL</small><label>Project key <span class="field-rule">PERMANENT</span><input data-bf-trim="boundary" id="admiralCommissioningProject" type="text" maxlength="63" value="construction-scheduling-01" autocapitalize="none" spellcheck="false"></label><label>Namespace <span class="field-rule">PERMANENT</span><input data-bf-trim="boundary" id="admiralCommissioningNamespace" type="text" maxlength="63" value="construction-scheduling-01" autocapitalize="none" spellcheck="false"></label><label>Mission class<select id="admiralCommissioningClass"><option value="admiral_program">Admiral-level program</option><option value="fleet_service">Shared fleet service</option><option value="independent_business">Independent business</option></select></label></div><div class="admiral-course-step"><small>3 · BOUNDARY</small><div class="admiral-commissioning-boundary"><span><b>COMMISSIONING</b><small>NOT LIVE</small></span><span><b>UNASSIGNED</b><small>NO OWNER CREATED</small></span><span><b>NO FEATURES</b><small>COURSE ORDER LATER</small></span></div><label>Order intent<input data-bf-trim="boundary" id="admiralCommissioningIntent" type="text" maxlength="500" placeholder="Optional reason for the record"></label><button id="admiralCommissioningPreview" class="admiral-pro-button" type="button" disabled>PREVIEW COMMISSIONING ORDER</button></div></section><section class="admiral-course-preview" aria-live="polite"><header><div><small>IMPACT PREVIEW</small><strong id="admiralCommissioningPreviewState">AWAITING PREVIEW</strong><span id="admiralCommissioningPreviewDetail">No Fleet Core row will be written until the order is issued.</span></div></header><div id="admiralCommissioningPreviewItems" class="admiral-course-preview-items"><p>Authenticate the Admiral identity, then preview the permanent and editable fields.</p></div><button id="admiralCommissioningIssue" class="admiral-pro-button is-primary" type="button" disabled>ISSUE COMMISSIONING ORDER</button></section></div><div id="admiralCommissioningResult" class="admiral-entitlement-result" role="status" aria-live="polite">Authenticate the Admiral identity to begin.</div><section class="admiral-course-log"><header><div><small>DURABLE COMMISSIONING RECORD</small><strong>Recent vessel orders</strong></div><button id="admiralCommissioningLog" class="admiral-pro-button" type="button" disabled>OPEN FULL LOG</button></header><div id="admiralCommissioningLogRows" class="admiral-course-log-rows"><p>Authenticate to read the commissioning record.</p></div></section><div class="admiral-package-note"><b>Authority boundary</b><span>The commissioner does not become the owner. Commissioning creates no membership, no entitlement, and no live publication.</span></div></section></article>
+            <article data-admiral-panel="promote" hidden><small>04 · PROMOTE</small><h4>Promote fleet learning</h4><p>Foundry candidates, proven capability, shared service or new vessel.</p><div class="admiral-lane-summary"><b>Intelligence Dock + one learning pipeline</b><span>Cross-vessel patterns surface here before Observation → Lesson → Candidate → Foundry → Sea Trial → Proven.</span></div><button id="admiralDeckFoundry" type="button">OPEN THE FOUNDRY <em>IDEA DOCK &amp; SERVICES</em></button><div class="admiral-lane-summary admiral-service-governance"><b>Admiral Commissioning Orders</b><span>Create one durable Fleet Core vessel identity. The working name stays editable; the vessel ID, project key, and namespace do not.</span></div><button id="admiralCommissioningOpen" class="admiral-pro-button" type="button">OPEN COMMISSIONING ORDERS</button><section id="admiralCommissioningStation" class="admiral-entitlement-station admiral-course-station admiral-commissioning-station hidden" aria-label="Admiral Commissioning Orders"><header><div><small>SERVER-GOVERNED ADMIRAL SHIPYARD</small><h5>Commissioning Orders</h5><p>Name the working vessel, define its permanent keel, preview the boundary, then issue one deliberate order.</p></div><div class="admiral-entitlement-head-actions"><strong id="admiralCommissioningIdentityState">ADMIRAL IDENTITY REQUIRED</strong><button id="admiralCommissioningClose" class="admiral-pro-button" type="button">CLOSE</button></div></header><p class="admiral-identity-explainer"><b>Bootstrap Build is a working name.</b> It can be renamed later without changing the vessel UUID, project key, namespace, records, or lineage.</p><div id="admiralCommissioningAuth" class="admiral-identity-row"><label>Admiral email<input data-bf-trim="boundary" id="admiralCommissioningEmail" name="username" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Admiral email"></label><label>Password<input data-bf-trim="preserve" id="admiralCommissioningPassword" name="password" type="password" autocomplete="current-password" placeholder="Password"></label><button id="admiralCommissioningSignIn" class="admiral-pro-button is-primary" type="button">AUTHENTICATE ADMIRAL</button><button id="admiralCommissioningRecover" class="admiral-pro-button" type="button">RECOVER PASSWORD</button><button id="admiralCommissioningSignOut" class="admiral-pro-button hidden" type="button">SIGN OUT IDENTITY</button></div><div class="admiral-course-grid admiral-commissioning-grid"><section class="admiral-course-brief"><small>COMMISSIONING BRIEF</small><strong id="admiralCommissioningBrief">Authenticate to preview a new vessel.</strong><span>No vessel exists until the order is issued.</span></section><section class="admiral-course-compose"><div class="admiral-course-step"><small>1 · WORKING IDENTITY</small><label>Working name <span class="field-rule">EDITABLE AFTER COMMISSION</span><input data-bf-trim="boundary" id="admiralCommissioningName" type="text" maxlength="80" value="Bootstrap Build" placeholder="Working vessel name"></label><label>Mission summary<input data-bf-trim="boundary" id="admiralCommissioningSummary" type="text" maxlength="500" value="Construction scheduling and field coordination" placeholder="What this vessel is being built to do"></label></div><div class="admiral-course-step"><small>2 · PERMANENT KEEL</small><label>Project key <span class="field-rule">PERMANENT</span><input data-bf-trim="boundary" id="admiralCommissioningProject" type="text" maxlength="63" value="construction-scheduling-01" autocapitalize="none" spellcheck="false"></label><label>Namespace <span class="field-rule">PERMANENT</span><input data-bf-trim="boundary" id="admiralCommissioningNamespace" type="text" maxlength="63" value="construction-scheduling-01" autocapitalize="none" spellcheck="false"></label><label>Mission class<select id="admiralCommissioningClass"><option value="admiral_program">Admiral-level program</option><option value="fleet_service">Shared fleet service</option><option value="independent_business">Independent business</option></select></label></div><div class="admiral-course-step"><small>3 · BOUNDARY</small><div class="admiral-commissioning-boundary"><span><b>COMMISSIONING</b><small>NOT LIVE</small></span><span><b>UNASSIGNED</b><small>NO OWNER CREATED</small></span><span><b>NO FEATURES</b><small>COURSE ORDER LATER</small></span></div><label>Order intent<input data-bf-trim="boundary" id="admiralCommissioningIntent" type="text" maxlength="500" placeholder="Optional reason for the record"></label><button id="admiralCommissioningPreview" class="admiral-pro-button" type="button" disabled>PREVIEW COMMISSIONING ORDER</button></div></section><section class="admiral-course-preview" aria-live="polite"><header><div><small>IMPACT PREVIEW</small><strong id="admiralCommissioningPreviewState">AWAITING PREVIEW</strong><span id="admiralCommissioningPreviewDetail">No Fleet Core row will be written until the order is issued.</span></div></header><div id="admiralCommissioningPreviewItems" class="admiral-course-preview-items"><p>Authenticate the Admiral identity, then preview the permanent and editable fields.</p></div><button id="admiralCommissioningIssue" class="admiral-pro-button is-primary" type="button" disabled>ISSUE COMMISSIONING ORDER</button></section></div><div id="admiralCommissioningResult" class="admiral-entitlement-result" role="status" aria-live="polite">Authenticate the Admiral identity to begin.</div><section class="admiral-course-log"><header><div><small>DURABLE COMMISSIONING RECORD</small><strong>Recent vessel orders</strong></div><button id="admiralCommissioningLog" class="admiral-pro-button" type="button" disabled>OPEN FULL LOG</button></header><div id="admiralCommissioningLogRows" class="admiral-course-log-rows"><p>Authenticate to read the commissioning record.</p></div></section><div class="admiral-package-note"><b>Authority boundary</b><span>The commissioner does not become the owner. Commissioning creates no membership, no entitlement, and no live publication.</span></div></section></article>
           </section>
           <section class="admiral-deck-note" id="admiralDeckNotice" role="status" aria-live="polite">Commissioned Admiral office active. Read-only by default; modifying commands remain exact-vessel, authenticated, reasoned, and audited.</section>
         </main>
@@ -2413,6 +2413,113 @@ const admiralVesselLogos = new Map([
     return gate;
   }
 
+  function installFoundryIdeaDock(overlay) {
+    const launch = overlay.querySelector('#foundryIdeaOpen');
+    const status = overlay.querySelector('#foundryIdeaStatus');
+    const panel = overlay.querySelector('#foundryIdeaPanel');
+    const root = panel.attachShadow({mode:'open'});
+    let visit = null;
+
+    function current(entry) {
+      const session = window.DarkSkyAdmiralSession?.status();
+      return visit === entry && overlay.isConnected && !overlay.hidden && !overlay.inert &&
+        !overlay.classList.contains('hidden') && overlay.getAttribute('aria-hidden') !== 'true' &&
+        !window.CountercraftPrivacy?.isLocked() && session?.reusable &&
+        session.startedAt === entry.startedAt && entry.client.readSession()?.user?.id === entry.userId;
+    }
+
+    function leave(message = '', restoreFocus = false) {
+      const previous = visit;
+      visit = null;
+      previous?.controller.abort();
+      root.replaceChildren();
+      panel.hidden = true;
+      overlay.removeAttribute('data-idea-open');
+      overlay.setAttribute('aria-labelledby', 'foundryTitle');
+      overlay.removeAttribute('aria-label');
+      launch.disabled = false;
+      status.textContent = message;
+      if (restoreFocus && launch.getClientRects().length) launch.focus({preventScroll:true});
+    }
+
+    async function readAsset(file, hash, signal) {
+      const response = await fetch('./' + file + '?v=' + hash, {
+        signal, cache:'no-cache', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error'
+      });
+      if (!response.ok) throw new Error('Missing Idea Dock asset');
+      const bytes = await response.arrayBuffer();
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+        byte => byte.toString(16).padStart(2,'0')).join('');
+      if (digest !== hash) throw new Error('Idea Dock release mismatch');
+      return bytes;
+    }
+
+    launch.addEventListener('click', async () => {
+      if (visit) return;
+      let entry;
+      let timer;
+      try {
+        const session = window.DarkSkyAdmiralSession?.status();
+        const config = window.BlackFlagV3Identity.productionAuth.readClientConfig();
+        const client = window.DarkSkySupabase.create({...config, sessionKey:'darkSkySupabaseAdmiralSessionV1',
+          build:window.__darkSkyVerifiedRelease.build});
+        const userId = client.readSession()?.user?.id;
+        if (!session?.reusable || !userId) {
+          leave('Sign in on the Admiral deck to open Idea Dock.');
+          return;
+        }
+        entry = {client, userId, startedAt:session.startedAt, controller:new AbortController()};
+        visit = entry;
+        launch.disabled = true;
+        status.textContent = 'Checking Admiral access…';
+        timer = setTimeout(() => {
+          if (visit === entry) leave('Idea Dock took too long to open. Try again.');
+        }, 30000);
+        if (!current(entry) || !await client.verifyAdmiralAuthority() || !current(entry)) {
+          if (visit === entry) leave('Re-enter the Admiral deck to verify your access.');
+          return;
+        }
+        status.textContent = 'Opening Idea Dock…';
+        const [code, css] = await Promise.all([
+          readAsset('fleet-idea-dock.mjs', '0feff766ec0d6566727375683509bd78ff7aa901e1c7215c1f429f50fa69d5c7', entry.controller.signal),
+          readAsset('fleet-idea-dock.css', '2429064babb4f082128f17b2b44f06ae6ed90c13c3f9289db1a480dcbe37cdf1', entry.controller.signal)
+        ]);
+        if (!current(entry)) return;
+        const url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
+        let program;
+        try { program = await import(url); } finally { URL.revokeObjectURL(url); }
+        if (!current(entry)) return;
+        const style = document.createElement('style');
+        style.textContent = new TextDecoder().decode(css);
+        const surface = document.createElement('section');
+        surface.className = 'idea-dock';
+        root.replaceChildren(style, surface);
+        program.mountFoundryDock(surface, () => leave('', true));
+        overlay.setAttribute('data-idea-open', '');
+        overlay.removeAttribute('aria-labelledby');
+        overlay.setAttribute('aria-label', 'Fleet Idea Dock');
+        panel.hidden = false;
+        panel.scrollTop = 0;
+        surface.querySelector('h1').focus({preventScroll:true});
+        status.textContent = '';
+      } catch (_) {
+        if (!entry || visit === entry) leave('Idea Dock could not open. Check your connection and try again.');
+      } finally {
+        clearTimeout(timer);
+        if (entry && visit === entry && !current(entry)) leave();
+      }
+    });
+    const close = () => { if (visit) leave(); };
+    for (const event of ['darksky:admiral-session-ended','darksky:admiral-session-unavailable',
+                         'pagehide','countercraft:locked']) window.addEventListener(event, close);
+    window.addEventListener('darksky:admiral-session-changed', () => {
+      if (visit && !current(visit)) close();
+    });
+    new MutationObserver(() => { if (visit && !current(visit)) close(); })
+      .observe(overlay, {attributes:true, attributeFilter:['class','hidden','inert','aria-hidden']});
+    overlay.querySelector('#foundryClose').addEventListener('click', close);
+  }
+
   function ensureFoundryWorkspace(){
     let overlay=byId('foundryWorkspace');
     if(overlay)return overlay;
@@ -2430,7 +2537,9 @@ const admiralVesselLogos = new Map([
     overlay.innerHTML=`<div class="foundry-shell">
       <header class="foundry-head"><div><small>ADMIRAL • FLEET SERVICES FOUNDATION</small><h2 id="foundryTitle">The Foundry</h2><p>Forge reusable services without absorbing the vessels that use them.</p></div><button id="foundryClose" type="button">RETURN TO ADMIRAL'S DECK</button></header>
       <section class="foundry-law"><strong>VESSELS STAY INDEPENDENT.</strong><span>Shared capabilities cross boundaries only through explicit, versioned service contracts. A shared schema never grants shared authority.</span></section>
+      <section id="foundryIdeaPanel" aria-label="Fleet Idea Dock" hidden></section>
       <main class="foundry-body">
+        <section class="foundry-section foundry-trials"><header><h3>Fleet Idea Dock</h3><p>Test the cost of equipment, plan a charging run, or draft a service for the fleet.</p></header><button id="foundryIdeaOpen" type="button" class="admiral-pro-button">Open Idea Dock</button><span id="foundryIdeaStatus" role="status"></span></section>
         <section class="foundry-section"><header><small>OPERATING MODEL</small><h3>Four fleet tiers</h3></header><div class="foundry-tiers">${tierRows}</div></section>
         <section class="foundry-section"><header><small>CAPABILITY WORKS</small><h3>Foundry domains</h3></header><div class="foundry-domain-grid">${domainCards}</div></section>
         <section class="foundry-section"><header><small>FOUNDATION AUDIT</small><h3>Existing pieces promoted into the registry</h3><p>These are foundations or candidates, not promises of live production behavior.</p></header><div class="foundry-capability-list">${capabilityRows}</div></section>
@@ -2440,12 +2549,16 @@ const admiralVesselLogos = new Map([
       <div id="foundryNotice" class="foundry-notice" role="status" aria-live="polite">Existing future features have been classified before new fleet services are built.</div>
     </div>`;
     document.body.appendChild(overlay);
+    installFoundryIdeaDock(overlay);
     byId('foundryClose').onclick=()=>{hide('foundryWorkspace');show('admiralDeck');};
     byId('foundryAudit').onclick=()=>{const n=byId('foundryNotice');if(n)n.textContent=`${registry.length} capability foundations classified across ${Object.keys(domains).length} Foundry domains. No owner/operator authority was broadened.`;};
     return overlay;
   }
   function openFoundryWorkspace(){
-    ensureFoundryWorkspace();hide('admiralDeck');show('foundryWorkspace');
+    const foundry = ensureFoundryWorkspace();
+    hide('admiralDeck');
+    foundry.removeAttribute('aria-hidden');
+    show('foundryWorkspace');
   }
 
   function finishCommissionVoyageGate(gate){

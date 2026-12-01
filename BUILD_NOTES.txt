@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Black Flag Harbor 8.8.20.172
+# Black Flag Foundry Dock 8.8.20.173
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.171. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.172. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-A shared four-digit test PIN opens a graphical Harbor for staff. Owners and appointed Captains enter a selected vessel with their existing credentials. The Admiral retains a separate Engine Room entrance.
+The Admiral can open Idea Dock in the Foundry to compare equipment, plan charging and draft trials. The Harbor opens fleet entrances. The Grounds service comparison has its own page.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

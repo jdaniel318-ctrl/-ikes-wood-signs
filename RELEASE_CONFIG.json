@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.172",
-  "name": "Black Flag Harbor",
-  "seal": "blackflagharbor-8820172",
-  "base": "8.8.20.171",
-  "base_sha256": "727fb073a0788438c797de37172ee2169e253f79ad5221ac715936cb0c215d47",
-  "base_files": 1129,
-  "prepared_at": "2026-12-01T01:11:10.981968+00:00",
+  "build": "8.8.20.173",
+  "name": "Foundry Dock",
+  "seal": "foundrydock-8820173",
+  "base": "8.8.20.172",
+  "base_sha256": "babbd6e5385105ac1f7dee660b1a5b2c5569f66d52a33d34d6894b31670eda0e",
+  "base_files": 1136,
+  "prepared_at": "2026-12-01T03:56:59.351396+00:00",
   "app_component_revision": "8.8.20.163",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "A shared four-digit test PIN opens a graphical Harbor for staff. Owners and appointed Captains enter a selected vessel with their existing credentials. The Admiral retains a separate Engine Room entrance.",
+  "feature_notes": "The Admiral can open Idea Dock in the Foundry to compare equipment, plan charging and draft trials. The Harbor opens fleet entrances. The Grounds service comparison has its own page.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open index.html?engine=1, then Build & Govern \u2192 Govern \u2192 Owner access \u2192 Harbor PIN. Enter your chosen four digits twice and tap Save Harbor PIN. Visit harbor.html, open a ship, and tap Return to Harbor to check PIN re-entry.",
-  "evidence_file": "FLEET_HARBOR_EVIDENCE.json",
+  "install_step": "In the Engine Room open Build & Govern, choose 04 Promote, then Open the Foundry and Open Idea Dock. The Grounds comparison opens at grounds-value.html.",
+  "evidence_file": "FOUNDRY_DOCK_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -108,5 +108,7 @@
       "automatic_execution_by_upload": false,
       "public_configuration": "fleet-payments-service.json"
     }
-  }
+  },
+  "handoff_git_commit": "5578567e523deaf0cd30b7be71cb07ef517bcf5b",
+  "handoff_git_tree": "df40223de3961af3480128bde5c2e7edb7435d93"
 }

@@ -1,4 +1,4 @@
-// Planning tools use only the values entered during this Harbor visit.
+// Planning tools use only the values entered during this Foundry visit.
 const usd = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
 const number = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
 
@@ -100,7 +100,6 @@ function download(host, name, text) {
   const a = el('a');
   a.href = url;
   a.download = name;
-  // Bypass the directory's navigation handler for a local file download.
   a.addEventListener('click', event => event.stopPropagation(), {once:true});
   host.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -196,7 +195,7 @@ function buildTrial(host, trial) {
 }
 
 function buildBrief(host) {
-  host.append(el('h2','Draft a fleet idea'),el('p','Write a brief you can keep in Files. The Harbor clears your entries when it locks.','dock-muted'));
+  host.append(el('h2','Draft a fleet idea'),el('p','Download your brief to Files before leaving the Foundry.','dock-muted'));
   const form = el('form',undefined,'dock-brief');
   form.autocomplete = 'off';
   const entries = [
@@ -227,13 +226,13 @@ function buildBrief(host) {
   host.append(form);
 }
 
-export function mount(panel, returnToHarbor) {
+export function mountFoundryDock(panel, returnToFoundry) {
   const header = el('header',undefined,'dock-header');
   const h1 = el('h1','Fleet Idea Dock');
   h1.tabIndex = -1;
-  const back = button('Back to Harbor','dock-back',returnToHarbor);
+  const back = button('Back to the Foundry','dock-back',returnToFoundry);
   header.append(h1,back);
-  const intro = el('p','Try a service on sample numbers, or draft an idea for the Admiral.','dock-intro');
+  const intro = el('p','Compare an equipment purchase, check charging between jobs, or draft a fleet trial.','dock-intro');
   const nav = el('div',undefined,'dock-choices');
   nav.setAttribute('role','group'); nav.setAttribute('aria-label','Choose a trial or draft an idea');
   const body = el('div',undefined,'dock-work');

@@ -116,43 +116,6 @@
     engineInfo.append(element('h2', '', 'Engine Room'), element('p', '', 'Fleet operations and Admiral programs, including Wonderwake.'));
     engine.append(engineArt, engineInfo, door('Enter Engine Room', fleetBase + 'index.html?engine=1', 'engine-link', 'Enter the Black Flag Engine Room'));
     directory.replaceChildren(hero, engine, ships);
-    if (!hostedHarbor) {
-      const ideas = element('button', 'lock-button', 'Open Idea Dock');
-      ideas.type = 'button';
-      const tools = element('div', 'harbor-idea-entry');
-      tools.style.marginBlock = '.45rem';
-      tools.append(ideas);
-      engineInfo.append(tools);
-      const panel = element('section', 'idea-dock');
-      panel.hidden = true;
-      directory.append(panel);
-      ideas.addEventListener('click', async () => {
-        ideas.disabled = true;
-        ideas.textContent = 'Opening Idea Dock…';
-        try {
-          const dock = await import('./fleet-idea-dock.mjs');
-          if (!directory.contains(panel) || directory.hidden || document.hidden || privacy.isLocked()) return;
-          if (!document.getElementById('idea-dock-style')) {
-            const sheet = document.createElement('link');
-            sheet.id = 'idea-dock-style';
-            sheet.rel = 'stylesheet';
-            sheet.href = './fleet-idea-dock.css';
-            document.head.append(sheet);
-          }
-          dock.mount(panel, () => { closeDirectory(); pin.focus(); window.scrollTo(0, 0); });
-          hero.hidden = engine.hidden = ships.hidden = true;
-          panel.hidden = false;
-          window.scrollTo(0, 0);
-          panel.querySelector('h1').focus({preventScroll:true});
-        } catch {
-          ideas.textContent = 'Retry opening Idea Dock';
-          return;
-        } finally {
-          ideas.disabled = false;
-        }
-        ideas.textContent = 'Open Idea Dock';
-      });
-    }
     gate.hidden = true;
     directory.hidden = false;
     lock.hidden = false;

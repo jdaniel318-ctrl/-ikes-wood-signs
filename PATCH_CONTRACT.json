@@ -1,18 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.172",
-  "target_seal": "blackflagharbor-8820172",
+  "target_build": "8.8.20.173",
+  "target_seal": "foundrydock-8820173",
   "supported_bases": [
     {
-      "build": "8.8.20.171",
-      "source_sha256": "727fb073a0788438c797de37172ee2169e253f79ad5221ac715936cb0c215d47",
-      "file_count": 1129
+      "build": "8.8.20.172",
+      "source_sha256": "babbd6e5385105ac1f7dee660b1a5b2c5569f66d52a33d34d6894b31670eda0e",
+      "file_count": 1136
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.171. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.172. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

@@ -14984,6 +14984,14 @@ html.dark-sky-route-preflight body #app,html.dark-sky-route-preflight body #engi
 
 /* 8.2.6 — THE FOUNDRY: Admiral fleet-services foundation. */
 .foundry-workspace{position:fixed;inset:0;z-index:10040;background:radial-gradient(circle at 50% 10%,rgba(27,65,71,.96),#020b0f 58%);display:flex;align-items:center;justify-content:center;padding:2vh 2vw;color:#e7e1cf}
+.foundry-workspace[data-idea-open] .foundry-shell > :not(#foundryIdeaPanel){display:none!important}
+#foundryIdeaPanel[hidden]{display:none!important}
+#foundryIdeaPanel{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(.8rem,2.5vw,2rem)}
+.foundry-trials{display:flex;align-items:center;gap:.75rem 1.5rem;flex-wrap:wrap}
+.foundry-trials header{flex:1 1 18rem}
+.foundry-trials header p{font-size:.94rem;line-height:1.4}
+#foundryIdeaOpen{min-height:44px}
+#foundryIdeaStatus:empty{display:none}
 .foundry-workspace.hidden{display:none!important}.foundry-shell{width:min(1320px,97vw);height:min(900px,95dvh);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(214,176,87,.48);border-radius:18px;background:#07181e;box-shadow:0 28px 90px rgba(0,0,0,.56)}
 .foundry-head{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(214,176,87,.24);background:#092029}.foundry-head small,.foundry-section header small{color:#caa75c;font-size:9px;letter-spacing:.16em;font-weight:900}.foundry-head h2{font:700 32px Georgia,serif;margin:3px 0;color:#f1dfae}.foundry-head p{margin:0;color:#9cb0b2;font-size:11px}.foundry-head button,.foundry-foot button{border:1px solid rgba(214,176,87,.45);border-radius:9px;background:#12272b;color:#ead9ac;padding:10px 13px;font-size:9px;font-weight:900;letter-spacing:.08em}
 .foundry-law{display:flex;gap:12px;align-items:center;padding:10px 20px;background:rgba(174,128,41,.09);border-bottom:1px solid rgba(214,176,87,.18)}.foundry-law strong{color:#e5c97d;font-size:10px;letter-spacing:.1em}.foundry-law span{color:#9fb0b1;font-size:10px}

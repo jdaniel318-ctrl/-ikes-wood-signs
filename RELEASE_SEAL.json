@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.172",
-  "release": "Black Flag Harbor",
-  "seal": "blackflagharbor-8820172",
+  "build": "8.8.20.173",
+  "release": "Foundry Dock",
+  "seal": "foundrydock-8820173",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Black Flag Harbor",
-  "name": "Black Flag Harbor",
-  "releaseName": "Black Flag Harbor"
+  "release_name": "Foundry Dock",
+  "name": "Foundry Dock",
+  "releaseName": "Foundry Dock"
 }
