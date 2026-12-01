@@ -1919,6 +1919,16 @@ const admiralVesselLogos = new Map([
               </section>
               <section id="governOwnerAccess" aria-labelledby="governOwnerButton" hidden>
                 <div class="owner-roster-head"><h4>Owner access</h4><button id="admiralOwnerRefresh" type="button">Refresh roster</button></div>
+                <details id="admiralHarborSettings" class="harbor-pin-settings">
+                  <summary>Harbor PIN</summary>
+                  <form id="admiralHarborPinForm" autocomplete="off">
+                    <p>Set the shared four-digit PIN for the fleet entrance. Owners and Captains use their own sign-ins aboard each ship.</p>
+                    <label>New Harbor PIN<input id="admiralHarborPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></label>
+                    <label>Confirm PIN<input id="admiralHarborConfirm" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></label>
+                    <button id="admiralHarborSave" type="submit">Save Harbor PIN</button>
+                    <p id="admiralHarborStatus" role="status"></p>
+                  </form>
+                </details>
                 <p id="admiralOwnerMessage" role="status"></p><div id="admiralOwnerRows" class="owner-roster-rows"></div>
               </section>
               <section id="admiralVesselBilling" aria-labelledby="governBillingButton" hidden><div id="admiralBillingReceipts"></div></section>
@@ -2167,8 +2177,49 @@ const admiralVesselLogos = new Map([
     const rosterRows = byId('admiralOwnerRows');
     const rosterMessage = byId('admiralOwnerMessage');
     let rosterRead = 0;
+    const harborPin = byId('admiralHarborPin');
+    const harborConfirm = byId('admiralHarborConfirm');
+    const harborSave = byId('admiralHarborSave');
+    const harborStatus = byId('admiralHarborStatus');
+    const harborSettings = byId('admiralHarborSettings');
+    let harborVisit = 0;
+    function clearHarborForm() {
+      harborVisit++;
+      harborPin.value = '';
+      harborConfirm.value = '';
+      harborStatus.textContent = '';
+    }
+    harborSettings.ontoggle = () => { if (!harborSettings.open) clearHarborForm(); };
+    byId('admiralHarborPinForm').onsubmit = async event => {
+      event.preventDefault();
+      const session = rosterSession();
+      if (!session || !harborSettings.open || harborSave.disabled) return;
+      if (!/^[0-9]{4}$/.test(harborPin.value) || harborPin.value !== harborConfirm.value) {
+        harborStatus.textContent = 'Enter the same four digits in both fields.';
+        return;
+      }
+      const visit = harborVisit;
+      const pin = harborPin.value;
+      harborPin.value = '';
+      harborConfirm.value = '';
+      harborSave.disabled = true;
+      harborStatus.textContent = 'Saving Harbor PIN…';
+      const current = () => visit === harborVisit && rosterSession() === session;
+      try {
+        const result = await window.DarkSkySetHarborPin(pin);
+        if (result?.status !== 'saved') throw new Error('Save could not be confirmed');
+        if (current()) harborStatus.textContent = 'Harbor PIN saved.';
+      } catch {
+        if (current()) harborStatus.textContent = 'The update could not be confirmed. Check the new PIN at the Harbor entrance.';
+      } finally {
+        harborSave.disabled = false;
+      }
+    };
+
     function hideOwners() {
       rosterRead++;
+      clearHarborForm();
+      harborSettings.open = false;
       ownerPanel.hidden = true;
       ownerButton.setAttribute('aria-pressed', 'false');
       rosterRows.replaceChildren();
@@ -3045,7 +3096,7 @@ const admiralVesselLogos = new Map([
   async function restoreLogo(){const vessel=selected();if(!vessel?.logo_storage_path)return;if(!window.confirm('Restore the approved default logo for '+vessel.display_name+'?\n\nThe vessel keel and records will not change.'))return;setBusy(true);try{await rpc('admiral_set_vessel_logo',{p_project_id:vessel.project_id,p_storage_path:'',p_intent:el('admiralBrandIntent')?.value?.trim()||'Restore approved vessel logo'});vessel.logo_storage_path=null;draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();setResult('DEFAULT RESTORED · '+vessel.display_name+' now uses its approved fleet mark.',true);}finally{setBusy(false);}}
   let bootstrapIdentityObserver;
   function ensureBootstrapIdentity(){install();installFleetDoor();installCommissionBrand();if(el('bootstrapFleetOpenPromote')&&el('admiralBrandOpen')&&el('admiralCommissioningBrandKit'))bootstrapIdentityObserver?.disconnect();}
-  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');window.DarkSkyReadOwnerRoster=()=>rpc('admiral_read_owner_roster');window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
+  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');window.DarkSkyReadOwnerRoster=()=>rpc('admiral_read_owner_roster');window.DarkSkySetHarborPin=pin=>rpc('admiral_set_harbor_pin',{p_pin:pin});window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
   document.addEventListener('click',async event=>{const target=event.target;if(target.closest('#admiralBrandOpen')){el('admiralBrandStation')?.classList.remove('hidden');try{await sync();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandClose')){el('admiralBrandStation')?.classList.add('hidden');return;}if(target.closest('#admiralBrandSignIn')){const button=el('admiralBrandSignIn');if(button?.disabled)return;try{button.disabled=true;button.textContent='AUTHENTICATING…';await signIn();await sync();window.DarkSkySyncAdmiralIdentity?.();}catch(error){setResult(error.message);}finally{button.disabled=false;button.textContent='AUTHENTICATE ADMIRAL';}return;}if(target.closest('#admiralBrandRecover')){location.href='./index.html?surface=admiral-recovery-request';return;}if(target.closest('#admiralBrandSignOut')){clearSession();await sync();window.DarkSkySyncAdmiralIdentity?.();return;}if(target.closest('#admiralBrandSave')){try{await saveLogo();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandRestore')){try{await restoreLogo();}catch(error){setResult(error.message);}return;}});
   document.addEventListener('change',event=>{if(event.target.matches('#admiralBrandVessel')){draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();return;}if(event.target.matches('#admiralBrandFile')){const file=event.target.files?.[0]||null;if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)){event.target.value='';setResult('Choose a PNG, JPEG, or WebP logo.');return;}if(file.size>MAX_BYTES){event.target.value='';setResult('The logo must be 2 MB or smaller.');return;}draftFile=file;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl=URL.createObjectURL(file);paint();setResult('Local preview ready. Nothing changes until SAVE AS CANONICAL LOGO is verified.');}});
 })();

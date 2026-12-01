@@ -1,7 +1,7 @@
 {
   "name": "Dark Sky \u2014 Fleet Mission",
   "short_name": "Dark Sky",
-  "start_url": "./index.html?_darkSkyRelease=8.8.20.171&_darkSkySeal=ownerentrance-8820171",
+  "start_url": "./index.html?_darkSkyRelease=8.8.20.172&_darkSkySeal=blackflagharbor-8820172",
   "display": "standalone",
   "background_color": "#071419",
   "theme_color": "#071419",
@@ -14,5 +14,5 @@
     }
   ],
   "description": "Dark Sky: the Black Flag multi-project business platform with isolated project operations, owner access, deployment control, telemetry, and Captain command.",
-  "version": "8.8.20.171"
+  "version": "8.8.20.172"
 }

@@ -98,12 +98,26 @@
       service:text(first(o.productName,o.offerName,o.engagementLabel))
     };
   }
+  // Public vessel branding for a single requested project. Role checks use Fleet Core.
+  const publicOwnerNames=new Map([
+    ['beccas-bloom-shop', "Becca's Bloom Shop"],
+    ['bf-p-f92f87e8ec44', 'Legacy Plumbing'],
+    ['bor-north-richmond', 'Signal Restoration'],
+    ['grizzly-bear', 'Grizzly Bear'],
+    ['bf-p-fc2816b8254a4845', 'VoyageKeeper Recovery Test'],
+    ['ikes-wood-signs', "Ike's Wood Signs"],
+    ['mugshot-after-dark', 'Mugs After Dark']
+  ]);
   const legacyLogo = 'assets/legacy_plumbing_canonical_logo.jpeg';
   const fleetMarks = new Map([
     ['bf-p-f92f87e8ec44', legacyLogo],
     ['legacy-plumbing', legacyLogo],
     ['ikes-wood-signs', 'ike_character.png'],
-    ['bor-north-richmond', 'signal_restoration_logo.png']
+    ['bor-north-richmond', 'signal_restoration_logo.png'],
+    ['beccas-bloom-shop', 'fleet-becca.webp'],
+    ['bf-p-fc2816b8254a4845', 'fleet-voyagekeeper.webp'],
+    ['mugshot-after-dark', 'fleet-mugs.webp'],
+    ['grizzly-bear', 'fleet-grizzly.webp']
   ]);
   function brandImage(value) {
     const src = text(value).trim();
@@ -288,5 +302,5 @@
     buttons(overview,'[data-review-style]',b=>{advanced.open=true;const target=document.getElementById('style-pack-'+b.dataset.reviewStyle);target?.scrollIntoView({behavior:'smooth',block:'start'});});
     overview.querySelector('#bdAddExample').onclick=()=>{advanced.open=true;const target=advanced.querySelector('#sfStyle');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus({preventScroll:true});};
   }
-  return {BUILD,escape,amount,money,date,scope,group,payment,facts,select,image,coverage,priceGuide,orderView,logo,logoSources,ownerPalette,mountLogo,mountHome,mountOrders,mountOrderDetail,mountPriceGuide,mountLettering};
+  return {BUILD,publicOwnerNames,escape,amount,money,date,scope,group,payment,facts,select,image,coverage,priceGuide,orderView,logo,logoSources,ownerPalette,mountLogo,mountHome,mountOrders,mountOrderDetail,mountPriceGuide,mountLettering};
 });

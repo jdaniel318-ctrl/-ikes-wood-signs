@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Owner Entrance 8.8.20.171
+# Black Flag Black Flag Harbor 8.8.20.172
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.170. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.171. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-A shared business owner entrance opens assigned vessels. The Admiral can review assignments and vessel invitation records and copy owner links.
+A shared four-digit test PIN opens a graphical Harbor for staff. Owners and appointed Captains enter a selected vessel with their existing credentials. The Admiral retains a separate Engine Room entrance.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

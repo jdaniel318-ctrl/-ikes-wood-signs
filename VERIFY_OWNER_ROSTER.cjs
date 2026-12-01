@@ -9,12 +9,12 @@ function node(){
   return {hidden:false,children:[],attrs:{},textContent:'',replaceChildren(...nodes){this.children=nodes;},append(n){this.children.push(n);},
     setAttribute(k,v){this.attrs[k]=v;},getClientRects(){return this.hidden?[]:[{}];}};
 }
-function mount(read,authenticated=true) {
+function mount(read,authenticated=true,setPin) {
   const elements=new Map(),events={},copied=[];
   const byId=id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);};
   byId('governOwnerAccess').hidden=true;byId('admiralVesselBilling').hidden=true;
   const status={reusable:authenticated,startedAt:42};
-  const window={DarkSkyAdmiralSession:{status:()=>status},DarkSkyReadOwnerRoster:read,
+  const window={DarkSkyAdmiralSession:{status:()=>status},DarkSkyReadOwnerRoster:read, DarkSkySetHarborPin:setPin,
     addEventListener:(k,f)=>events[k]=f,BlackFlagVesselBilling:{mount:()=>()=>{}}};
   vm.runInNewContext(block,{window,deck:node(),byId,document:{createElement:node},URL,location:{href:'https://example.org/fleet/index.html'},
     navigator:{clipboard:{writeText:async u=>{copied.push(u);}}},MutationObserver:class{observe(){}}});
@@ -46,4 +46,33 @@ test('The database roster is read only, Admiral gated and not executable by anon
  const billing=fs.readFileSync('VESSEL_SANDBOX_BILLING.sql','utf8').split('function public.owner_read_sandbox_billing')[1].split('$function$')[0];
  assert.match(billing,/m\.user_id=auth\.uid\(\) and m\.vessel_id=v\.id/);
  assert.match(billing,/bf_sandbox_billing\.accounts a where a\.vessel_id=scope/);
+});
+
+test('The Admiral sets a four-digit PIN once, and closing the panel clears pending form state',async()=>{
+  let calls=0, complete;
+  const r=mount(async()=>[],true,pin=>{
+    assert.equal(pin,'0112');calls++;
+    return new Promise(resolve=>{complete=resolve;});
+  });
+  r.open();
+  const settings=r.byId('admiralHarborSettings'),pin=r.byId('admiralHarborPin'),confirm=r.byId('admiralHarborConfirm');
+  const submit=()=>r.byId('admiralHarborPinForm').onsubmit({preventDefault(){}});
+  settings.open=true;pin.value='0112';confirm.value='1234';
+  await submit();assert.equal(calls,0);
+  confirm.value=pin.value;
+  const first=submit();await submit();
+  assert.equal(calls,1);assert.equal(pin.value,'');assert.equal(confirm.value,'');
+  r.byId('governReadinessButton').onclick();
+  complete({status:'saved'});await first;
+  assert.equal(settings.open,false);assert.equal(r.byId('admiralHarborStatus').textContent,'');
+  assert.equal(r.byId('admiralHarborSave').disabled,false);
+});
+test('An expired or hidden Admiral workspace cannot submit the Harbor PIN',async()=>{
+  let calls=0;const r=mount(async()=>[],true,async()=>{calls++;return {status:'saved'};});
+  const submit=()=>r.byId('admiralHarborPinForm').onsubmit({preventDefault(){}});
+  r.byId('admiralHarborSettings').open=true;r.byId('admiralHarborPin').value=r.byId('admiralHarborConfirm').value='0294';
+  await submit();assert.equal(calls,0);
+  r.open();r.byId('admiralHarborSettings').open=true;
+  r.status.reusable=false;r.byId('admiralHarborPin').value=r.byId('admiralHarborConfirm').value='0294';
+  await submit();assert.equal(calls,0);
 });

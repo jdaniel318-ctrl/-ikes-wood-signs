@@ -1,11 +1,11 @@
-# Upload Owner Entrance 8.8.20.171
+# Upload Black Flag Harbor 8.8.20.172
 
-Use `DarkSky8820171-OwnerEntrance-Upload.zip`, not the full backup or rollback.
+Use `DarkSky8820172-BlackFlagHarbor-Upload.zip`, not the full backup or rollback.
 1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.171 · OWNER ENTRANCE`. Do not clear Safari data, reset records or change permissions.
-3. From the shared owner entrance, request a fresh email for the existing Ike owner. Open the email on iPad and check the Ike’s Wood Signs owner header.
+2. After deployment open the Engine and confirm `8.8.20.172 · BLACK FLAG HARBOR`. Do not clear Safari data, reset records or change permissions.
+3. Open index.html?engine=1, then Build & Govern → Govern → Owner access → Harbor PIN. Enter your chosen four digits twice and tap Save Harbor PIN. Visit harbor.html, open a ship, and tap Return to Harbor to check PIN re-entry.
 
-A shared business owner entrance opens assigned vessels. The Admiral can review assignments and vessel invitation records and copy owner links.
+A shared four-digit test PIN opens a graphical Harbor for staff. Owners and appointed Captains enter a selected vessel with their existing credentials. The Admiral retains a separate Engine Room entrance.
 The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
 Full backup: application source ONLY; not Supabase, customer media or device drafts.

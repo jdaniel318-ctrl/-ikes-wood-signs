@@ -164,11 +164,11 @@
 .station-completed{margin-top:10px}.station-completed summary{cursor:pointer}.station-completed[open] summary{margin-bottom:8px}
 </style>
 <link rel="stylesheet" href="business_deck.css?v=livery-8820109" onerror="window.__workhorseDeckStylesFailed=true">
-<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.171',seal:'ownerentrance-8820171',name:'Owner Entrance'});</script>
+<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.172',seal:'blackflagharbor-8820172',name:'Black Flag Harbor'});</script>
 <script src="input_hygiene.js?v=fairlead-882068"></script>
 <script src="service_address_fleet.js?v=streetwise-882096"></script>
 <script src="service_address.js?v=portolan-882098"></script>
-<script src="business_deck.js?v=livery-8820109"></script>
+<script src="business_deck.js?v=harbor-entrance"></script>
 <script src="fleet_supabase.js?v=signalman-882099"></script>
 <script src="vessel_billing.js?v=harborbill-1"></script>
 <link rel="stylesheet" href="fleet_help.css?v=signalman-882099">
@@ -249,8 +249,8 @@
   <section id="portal" class="portal hidden">
     <div class="portal-wrap">
       <header class="portal-head">
-        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.171 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
-        <div class="head-actions"><button id="returnEngine" class="btn ghost hidden">RETURN TO BLACK FLAG</button><a href="owners.html" id="ownerShips" class="btn ghost hidden">MY SHIPS</a><a id="shipPayments" class="btn ghost" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">PAYMENTS ↗</a><button id="signOut" class="btn secondary">SIGN OUT</button></div>
+        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.172 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
+        <div class="head-actions"><button id="returnEngine" class="btn ghost hidden">RETURN TO BLACK FLAG</button><a href="harbor.html" class="btn ghost">Return to Harbor</a><a href="owners.html" id="ownerShips" class="btn ghost hidden">MY SHIPS</a><a id="shipPayments" class="btn ghost" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">PAYMENTS ↗</a><button id="signOut" class="btn secondary">SIGN OUT</button></div>
       </header>
       <nav id="businessDeckNav" class="bd-owner-nav" aria-label="Business workspace"></nav>
       <div id="ownerHome" class="owner-stage">
@@ -322,7 +322,7 @@ window.DarkSkyVesselHelpHost=Object.freeze({
   // Installed page identity and retained helper revision are separate contracts.
   const BUILD=window.__blackFlagPageRelease.build, HELPER_COMPONENT_BUILD='8.8.20.68', input=window.BlackFlagInput;
   let projectId=String(q.get('project')||'').trim().toLowerCase();
-  const invalidRoute=q.getAll('project').length>1||q.getAll('surface').length!==1||(projectId&&!/^[a-z0-9][a-z0-9-]{0,95}$/.test(projectId));
+  const invalidRoute=(q.has('project') && !projectId)||q.getAll('project').length>1||q.getAll('surface').length!==1||(projectId&&!/^[a-z0-9][a-z0-9-]{0,95}$/.test(projectId));
   const SUPABASE_URL='https://sjgqqtnuttnkwsoebbqf.supabase.co', SUPABASE_KEY='sb_publishable_gvWfIBQg4ew2RvVr6CpJSg_8y02QmKy', SESSION_KEY='darkSkySupabaseVesselCaptainSessionV1';
   const root=document.getElementById('app'),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   if(!input || input.build!==HELPER_COMPONENT_BUILD){root.innerHTML='<section class="route-safe"><div class="card"><h1>Test build files do not match</h1><p>Upload the complete Quartermaster folder contents, then reopen this page. No sign-in or vessel command was sent.</p></div></section>';return;}
@@ -331,10 +331,9 @@ window.DarkSkyVesselHelpHost=Object.freeze({
 
   // Names below come from the unchanged release muster. No server roster or
   // business data is read before authentication. Names are not permissions.
-  const DIRECTORY={"beccas-bloom-shop": {"name": "Becca's Bloom Shop", "code": "BBS"}, "bf-p-f92f87e8ec44": {"name": "Legacy Plumbing", "code": "LP"}, "bor-north-richmond": {"name": "Signal Restoration", "code": "SIG", "mark": "signal_restoration_logo.png"}, "grizzly-bear": {"name": "Grizzly Bear", "code": "GRZ"}, "ikes-wood-signs": {"name": "Ike's Wood Signs", "code": "IKE", "mark": "ike_character.png"}, "mugshot-after-dark": {"name": "Mugs After Dark", "code": "MUG"}};
+  const DIRECTORY={"beccas-bloom-shop": {"name": "Becca's Bloom Shop", "code": "BBS"}, "bf-p-f92f87e8ec44": {"name": "Legacy Plumbing", "code": "LP", "mark": "assets/legacy_plumbing_canonical_logo.jpeg"}, "bor-north-richmond": {"name": "Signal Restoration", "code": "SIG", "mark": "signal_restoration_logo.png"}, "grizzly-bear": {"name": "Grizzly Bear", "code": "GRZ"}, "ikes-wood-signs": {"name": "Ike's Wood Signs", "code": "IKE", "mark": "ike_character.png"}, "mugshot-after-dark": {"name": "Mugs After Dark", "code": "MUG"}};
   function destination(){return access?.project_id===projectId?access.display_name:appointment?.project_id===projectId?appointment.vessel_name:DIRECTORY[projectId]?.name|| (projectId?'Requested vessel':'My Assigned Vessels');}
   function routeUrl(id=''){const u=new URL('owner.html',location.href);u.searchParams.set('surface','vessel-captain');if(id)u.searchParams.set('project',id);return u.toString();}
-  function commandUrl(){return new URL('index.html',location.href).toString();}
   function projectMark(){const d=DIRECTORY[projectId];return d?.mark?`<img class="tb-vessel-mark" src="${esc(d.mark)}" alt="${esc(d.name)}">`:`<span class="tb-vessel-mark tb-code" aria-hidden="true">${esc(d?.code||'BF')}</span>`;}
   function identityStrip(role='Vessel Captain access check'){
     return person?`<div class="tb-identity" role="status"><span><b>Signed in:</b> ${esc(person.email)}</span><span><b>Acting as:</b> ${esc(role)}</span><span><b>Vessel:</b> ${esc(destination())}</span></div>`:'';
@@ -501,14 +500,14 @@ window.DarkSkyVesselHelpHost=Object.freeze({
   function renderDenied(message){
     access=null;orders=[];watch=null;
     document.title=destination()+' · Access not granted';
-    shell(`${header(destination(),'Vessel Captain access not granted')}${identityStrip('No operating access to this vessel')}<section class="captain-handoff-panel"><h2>No appointment for ${esc(destination())}</h2><p id="captainStationStatus" class="captain-handoff-status" role="status">${esc(message)}</p><p class="muted">You are signed in. This is a permission decision, not a request to repeat your password. No orders or operating controls are displayed for this vessel.</p><div class="captain-handoff-actions"><button id="captainMyVessels" class="btn primary">MY ASSIGNED VESSELS</button><button id="captainDeniedSignOut" class="btn secondary">USE ANOTHER ACCOUNT</button></div><p class="tb-command-note">Need your Fleet Command workspace? <a href="${esc(commandUrl())}">Open the Engine for Fleet Command</a>. Your appointed-Captain account is not promoted by that link.</p></section>${accountSecurityMarkup()}`);
+    shell(`${header(destination(),'Vessel Captain access not granted')}${identityStrip('No operating access to this vessel')}<section class="captain-handoff-panel"><h2>No appointment for ${esc(destination())}</h2><p id="captainStationStatus" class="captain-handoff-status" role="status">${esc(message)}</p><p class="muted">You are signed in. This is a permission decision, not a request to repeat your password. No orders or operating controls are displayed for this vessel.</p><div class="captain-handoff-actions"><button id="captainMyVessels" class="btn primary">MY ASSIGNED VESSELS</button><button id="captainDeniedSignOut" class="btn secondary">USE ANOTHER ACCOUNT</button></div></section>${accountSecurityMarkup()}`);
     bindIdentityActions();bindAccountSecurity();
   }
   function renderRoster(){
     projectId='';appointment=null;access=null;orders=[];watch=null;
     history.replaceState({},'',routeUrl());
     document.title='My Assigned Vessels · Captain access';
-    shell(`${header('My Assigned Vessels','Choose your vessel — no hidden default')}${identityStrip(captainAccountLabel(myAppointments))}<section class="captain-handoff-panel"><h2>Your Captain appointments</h2><p class="muted">Only appointments returned for your signed-in account are listed. Opening a vessel rechecks its current operating authority.</p><div class="tb-roster">${myAppointments.length?myAppointments.map((a,i)=>`<article><div><h3>${esc(a.vessel_name||a.project_id)}</h3><p>${esc(a.project_id)} · ${esc(a.status)}</p></div><button type="button" class="btn primary" data-tb-assignment="${i}" ${!['accepted','pending'].includes(a.status)?'disabled':''}>${a.status==='pending'?'REVIEW APPOINTMENT':a.status==='accepted'?'OPEN CAPTAIN STATION':'UNAVAILABLE'}</button></article>`).join(''):'<p class="captain-handoff-status">No current Captain appointments were returned for this account.</p>'}</div><div class="captain-handoff-actions"><button id="captainRosterRefresh" class="btn ghost">REFRESH MY VESSELS</button><button id="captainDeniedSignOut" class="btn secondary">SIGN OUT</button></div><p class="tb-command-note"><a href="${esc(commandUrl())}">Return to the Engine</a>. To test as the business owner, choose Operate Vessels and open the ship’s Owner Workspace. To handle an unassigned ship’s help request as Admiral, choose Admiral My Fleet and open Fleet help.</p></section>${accountSecurityMarkup()}`);
+    shell(`${header('My Assigned Vessels','Choose your vessel — no hidden default')}${identityStrip(captainAccountLabel(myAppointments))}<section class="captain-handoff-panel"><h2>Your Captain appointments</h2><p class="muted">Only appointments returned for your signed-in account are listed. Opening a vessel rechecks its current operating authority.</p><div class="tb-roster">${myAppointments.length?myAppointments.map((a,i)=>`<article><div><h3>${esc(a.vessel_name||a.project_id)}</h3><p>${esc(a.project_id)} · ${esc(a.status)}</p></div><button type="button" class="btn primary" data-tb-assignment="${i}" ${!['accepted','pending'].includes(a.status)?'disabled':''}>${a.status==='pending'?'REVIEW APPOINTMENT':a.status==='accepted'?'OPEN CAPTAIN STATION':'UNAVAILABLE'}</button></article>`).join(''):'<p class="captain-handoff-status">No current Captain appointments were returned for this account.</p>'}</div><div class="captain-handoff-actions"><button id="captainRosterRefresh" class="btn ghost">REFRESH MY VESSELS</button><button id="captainDeniedSignOut" class="btn secondary">SIGN OUT</button></div></section>${accountSecurityMarkup()}`);
     bindIdentityActions();bindAccountSecurity();
     enterCaptainWorkspace('roster');
     document.getElementById('captainRosterRefresh').onclick=showMyVessels;
@@ -530,7 +529,7 @@ window.DarkSkyVesselHelpHost=Object.freeze({
     lastCaptainLanding = key;
     stopCaptainLanding = window.BlackFlagViewport.landAtHeader(root.querySelector('h1'));
   }
-  function shell(content,view='handoff'){closeCaptainDocuments?.();closeCaptainDocuments=null;stopCaptainLanding?.();stopCaptainLanding=null;closeCaptainHelp?.();closeCaptainHelp=null;root.innerHTML=`<main class="captain-handoff" data-view="${esc(view)}"><div class="captain-handoff-shell">${content}</div></main>`;}
+  function shell(content,view='handoff'){closeCaptainDocuments?.();closeCaptainDocuments=null;stopCaptainLanding?.();stopCaptainLanding=null;closeCaptainHelp?.();closeCaptainHelp=null;root.innerHTML=`<main class="captain-handoff" data-view="${esc(view)}"><div class="captain-handoff-shell">${content}${view==='station'?'':'<nav class="tb-entry-nav" aria-label="Fleet navigation"><a href="harbor.html">Return to Harbor</a></nav>'}</div></main>`;}
   function header(title=destination(),sub='Vessel Captain sign-in'){
     const verified=!!(access?.project_id===projectId||appointment?.project_id===projectId);
     const note=projectId?(verified?'Vessel identity from your authenticated response.':DIRECTORY[projectId]?'Destination from the release directory. Account authority is checked after sign-in.':'Requested project: '+projectId+'. Identity must be resolved after sign-in.'):(person?'Only assignments returned for your signed-in account are shown.':'Sign in to list only your assigned vessels.');
@@ -543,7 +542,7 @@ window.DarkSkyVesselHelpHost=Object.freeze({
   function renderLogin(message='Use the account named in your vessel appointment. This is not the Admiral sign-in.'){
     lastCaptainLanding=null;
     ++stationEpoch;person=null;appointment=null;access=null;orders=[];watch=null;myAppointments=[];
-    shell(`${header()}<section class="captain-handoff-panel tb-login"><h2>${projectId?'Sign in for '+esc(destination()):'Sign in to your assigned vessels'}</h2><form id="captainLoginForm"><div class="captain-handoff-grid"><label>Email<input data-bf-trim="boundary" id="captainLoginEmail" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Captain account email" required></label><label>Password<input data-bf-trim="preserve" id="captainLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Fleet account password" required></label></div><div class="captain-handoff-actions"><button id="captainLoginBtn" type="submit" class="btn primary">SIGN IN & CHECK ACCESS</button><button id="captainMagicBtn" type="button" class="btn ghost">EMAIL SIGN-IN LINK</button></div></form><p id="captainLoginStatus" class="captain-handoff-status" role="status">${esc(message)}</p><nav class="tb-entry-nav"><a href="${esc(routeUrl())}">My assigned vessels</a><a href="${esc(commandUrl())}">Fleet Captain / Admiral entrance</a></nav><p class="tb-command-note">Fleet Command can observe unassigned vessels through My Fleet. Its separate operating authorization is not granted by this Captain sign-in.</p></section>`);
+    shell(`${header()}<section class="captain-handoff-panel tb-login"><h2>${projectId?'Sign in for '+esc(destination()):'Sign in to your assigned vessels'}</h2><form id="captainLoginForm"><div class="captain-handoff-grid"><label>Email<input data-bf-trim="boundary" id="captainLoginEmail" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Captain account email" required></label><label>Password<input data-bf-trim="preserve" id="captainLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Fleet account password" required></label></div><div class="captain-handoff-actions"><button id="captainLoginBtn" type="submit" class="btn primary">SIGN IN & CHECK ACCESS</button><button id="captainMagicBtn" type="button" class="btn ghost">EMAIL SIGN-IN LINK</button></div></form><p id="captainLoginStatus" class="captain-handoff-status" role="status">${esc(message)}</p><nav class="tb-entry-nav"><a href="${esc(routeUrl())}">My assigned vessels</a></nav></section>`);
     document.getElementById('captainLoginForm').onsubmit=e=>{e.preventDefault();signIn();};
     document.getElementById('captainMagicBtn').onclick=magicLink;
   }
@@ -580,7 +579,7 @@ window.DarkSkyVesselHelpHost=Object.freeze({
     if(!Array.isArray(data?.records))throw new Error('The appointment list was not a valid server response.');
     const email=String(person.email).toLowerCase();
     if(data.records.some(a=>String(a.candidate_email||'').toLowerCase()!==email))throw new Error('The returned appointments did not match the signed-in account. No data was opened.');
-    myAppointments=data.records;
+    myAppointments=projectId ? data.records.filter(record=>record.project_id===projectId) : data.records;
     if(!projectId)return renderRoster();
     appointment=myAppointments.find(r=>r.project_id===projectId)||null;
     if(!appointment)return renderDenied('This account has no open Captain appointment for '+projectId+'.');
@@ -687,7 +686,7 @@ window.DarkSkyVesselHelpHost=Object.freeze({
           <h1>${esc(name)}</h1>
           <p class="captain-station-sub"><span>Vessel Captain Station</span>${livery==='voyagekeeper'?'<span class="captain-stage-tag">Exercise vessel</span>':''}<span class="captain-stage-tag">${esc(lifecycle.toUpperCase())}</span><span>${esc(operating)}</span></p><small class="station-platform">Black Flag · Quartermaster</small></div>
         </div>
-        <div class="captain-handoff-actions"><button id="captainMyVessels" class="btn ghost">MY VESSELS</button><button id="captainRefresh" class="btn ghost">REFRESH</button><button id="captainStationSignOut" class="btn secondary">SIGN OUT</button></div>
+        <div class="captain-handoff-actions"><button id="captainMyVessels" class="btn ghost">MY VESSELS</button><button id="captainRefresh" class="btn ghost">REFRESH</button><a href="harbor.html" class="btn ghost">Return to Harbor</a><button id="captainStationSignOut" class="btn secondary">SIGN OUT</button></div>
       </header>
       <div class="captain-station-columns">${pending.length?orderPanel+toolsPanel:toolsPanel+orderPanel}</div>
       <div class="station-watchdesk" style="--ship-accent:${accent}">
@@ -834,14 +833,8 @@ const OWNER_SESSION_KEY='blackFlagOwnerSessionV1', OWNER_AUTHORITY_WITNESS_KEY='
 const LOCAL_RECOVERY_FAILURE_KEY='darkSkyOwnerRecoveryFailuresV1', LOCAL_RECOVERY_MAX_FAILURES=5, LOCAL_RECOVERY_LOCK_MS=5*60*1000, DEFAULT_PROJECT_ADMIN_RECOVERY_PIN='4353';
 const SUPABASE_URL='https://sjgqqtnuttnkwsoebbqf.supabase.co', SUPABASE_KEY='sb_publishable_gvWfIBQg4ew2RvVr6CpJSg_8y02QmKy';
 const ownerSupabase=window.DarkSkySupabase.create({url:SUPABASE_URL,publishableKey:SUPABASE_KEY,sessionKey:SUPABASE_SESSION_KEY,guardSession:true,build:window.__blackFlagPageRelease.build});
-const publicOwnerNames=new Map([
-  ['beccas-bloom-shop', "Becca's Bloom Shop"],
-  ['bf-p-f92f87e8ec44', 'Legacy Plumbing'],
-  ['bor-north-richmond', 'Signal Restoration'],
-  ['grizzly-bear', 'Grizzly Bear'],
-  ['ikes-wood-signs', "Ike's Wood Signs"],
-  ['mugshot-after-dark', 'Mugs After Dark']
-]);
+// A stale presentation module must still use online owner verification.
+const publicOwnerNames=window.BlackFlagBusinessDeck?.publicOwnerNames||{get:()=>'',has:()=>true};
 let chosenOwnerEmail='';
 let stopOwnerLanding = null;
 const q=new URLSearchParams(location.search), projectId=String(q.get('project')||''), source=String(q.get('source')||''), requestedView=String(q.get('view')||'login');

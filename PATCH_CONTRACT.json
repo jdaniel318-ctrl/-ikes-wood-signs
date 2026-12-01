@@ -1,18 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.171",
-  "target_seal": "ownerentrance-8820171",
+  "target_build": "8.8.20.172",
+  "target_seal": "blackflagharbor-8820172",
   "supported_bases": [
     {
-      "build": "8.8.20.170",
-      "source_sha256": "2f0f9e97e4715c12bbfedfb56912d1ebf5daa4519cfb59d055f8152832b3485d",
-      "file_count": 1124
+      "build": "8.8.20.171",
+      "source_sha256": "727fb073a0788438c797de37172ee2169e253f79ad5221ac715936cb0c215d47",
+      "file_count": 1129
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.170. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.171. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -83,6 +83,20 @@
       "status": "installed_on_connected_fleet_core",
       "automatic_execution_by_upload": false,
       "sql_sha256": "dad1a8b3320b0785d5b9af8f24a700b8b93fc1d52e77dbd9718459a3a246895a"
+    },
+    "staff_harbor": {
+      "project": "sjgqqtnuttnkwsoebbqf",
+      "migration": "HARBOR_ACCESS.sql",
+      "status": "installed_on_connected_fleet_core",
+      "sql_sha256": "a3e7c7e74b157a50ccc56d3fea9715929eaef4d2d7b2a3a9e043f003b828b8c3",
+      "automatic_execution_by_upload": false
+    },
+    "staff_harbor_roster": {
+      "project": "sjgqqtnuttnkwsoebbqf",
+      "migration": "HARBOR_FLEET_ROSTER.sql",
+      "status": "installed_on_connected_fleet_core",
+      "sql_sha256": "9f2e57fe32d8562d76932bdc33647589d226e7892b261627c701d28e934292dd",
+      "automatic_execution_by_upload": false
     }
   },
   "private_services": {

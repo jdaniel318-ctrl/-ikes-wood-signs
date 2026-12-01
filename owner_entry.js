@@ -44,6 +44,14 @@
     button('Open the fleet owner entrance', () => location.replace(new URL('owners.html', incoming).href));
     return;
   }
+  const branding = window.BlackFlagBusinessDeck;
+  const vesselName = project ? branding?.publicOwnerNames?.get(project) : '';
+  if (vesselName) {
+    el('brandName').textContent = vesselName;
+    const [mark] = branding.logoSources({id:project});
+    if (mark) el('brandMark').src = mark;
+    document.title = vesselName + ' · Owner sign-in';
+  }
   function retire() {
     open = false;
     actions.replaceChildren();
@@ -63,7 +71,7 @@
     sessionKey:'darkSkySupabaseOwnerSessionV1', guardSession:true
   });
   function signedOut(message = 'Use the email assigned to your business.') {
-    screen('Owner entrance', message, true);
+    screen(vesselName ? 'Owner sign-in' : 'Owner entrance', message, true);
   }
   function enter(vessel) {
     if (!open || window.CountercraftPrivacy.isLocked()) return;

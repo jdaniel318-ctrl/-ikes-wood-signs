@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.171",
-  "release": "Owner Entrance",
-  "seal": "ownerentrance-8820171",
+  "build": "8.8.20.172",
+  "release": "Black Flag Harbor",
+  "seal": "blackflagharbor-8820172",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Owner Entrance",
-  "name": "Owner Entrance",
-  "releaseName": "Owner Entrance"
+  "release_name": "Black Flag Harbor",
+  "name": "Black Flag Harbor",
+  "releaseName": "Black Flag Harbor"
 }

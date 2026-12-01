@@ -14,6 +14,14 @@
     html.dark-sky-release-preflight body>*:not(#darkSkyFirstPaintShield),html.dark-sky-route-preflight body>*:not(#darkSkyFirstPaintShield),html.admiral-recovery-preflight body>*:not(#darkSkyFirstPaintShield){visibility:hidden!important;}
     html.dark-sky-release-preflight #darkSkyFirstPaintShield,html.dark-sky-route-preflight #darkSkyFirstPaintShield,html.admiral-recovery-preflight #darkSkyFirstPaintShield{visibility:visible!important;}
   </style>
+  <script id="fleetHarborRoot">
+    // Explicit Engine bookmarks and all scoped, recovery and invite URLs keep their own entry.
+    if (location.pathname.endsWith('/') && !location.search && !location.hash) {
+      window.__blackFlagOpeningHarbor = true;
+      document.documentElement.style.visibility = 'hidden';
+      location.replace(new URL('harbor.html', location.href).href);
+    }
+  </script>
   <script id="accountReturnDispatch">
     function accountReturnDestination(url) {
       const query = url.searchParams;
@@ -48,7 +56,7 @@
   </script>
   <script id="darkSkyFirstLightBootstrap">
     // Dark Sky 8.6.23 MEMORY MUSTER — canonical release identity.
-    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.171',seal:'ownerentrance-8820171'});
+    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.172',seal:'blackflagharbor-8820172'});
     const DARK_SKY_EXPECTED_BUILD = DARK_SKY_RELEASE.build;
     const DARK_SKY_RELEASE_SEAL = DARK_SKY_RELEASE.seal;
     // 8.6.23 Storage Safe Harbor — three independent channels, no silent storage failures.
@@ -353,7 +361,7 @@
     }
 
     document.addEventListener('DOMContentLoaded',()=>{
-      if(window.__blackFlagOpeningInvitation) return;
+      if(window.__blackFlagOpeningInvitation || window.__blackFlagOpeningHarbor) return;
       window.__darkSkyRuntimeEntryWitness8620?.('document-dom-ready',{routeIntent:window.__darkSkyRouteIntent||'unknown'});
       if(String(__dsSurface)==='admiral-recovery-request'){
         const shield=document.getElementById('darkSkyFirstPaintShield');
@@ -431,7 +439,7 @@
       }
     },{once:true});
 
-    if(!window.__blackFlagOpeningInvitation) window.__darkSkyRouteWatchdog=setTimeout(()=>window.__darkSkyShowRecovery('hard-timeout'),12000);
+    if(!window.__blackFlagOpeningInvitation && !window.__blackFlagOpeningHarbor) window.__darkSkyRouteWatchdog=setTimeout(()=>window.__darkSkyShowRecovery('hard-timeout'),12000);
     if(__dsAdmiralRecoveryIntent){
       document.documentElement.classList.add('admiral-recovery-preflight');
       window.__darkSkyBootStage='admiral-recovery-preflight';
@@ -1528,7 +1536,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
       </header>
 
       <section id="clearDeckLaunchpad" class="clear-deck-launchpad waypoint-home" aria-labelledby="engineNextMoveTitle">
-        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.171 • OWNER ENTRANCE</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
+        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.172 • BLACK FLAG HARBOR</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
         <nav class="clear-deck-primary-actions pilotage-offices" aria-label="Fleet command offices">
           <button id="engineOperateVessels" type="button" class="clear-deck-action primary pilotage-vessels" data-clear-deck-command="projects" aria-controls="fleetCommissioningDock">
             <img src="./regatta-harbor.webp" alt="" decoding="async" class="pilotage-harbor">
@@ -1538,8 +1546,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
           <button type="button" class="clear-deck-action fleet-express" data-command-open="fleet-registry"><span><strong>Admiral My Fleet</strong><small>Review vessel reports and open programs like ScheduleJoe.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
           <button type="button" class="clear-deck-action govern" data-command-open="admiral"><span><strong>Build &amp; Govern</strong><small>Commission vessels and manage Admiral programs.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
         </nav>
-        <nav class="waypoint-assigned" aria-label="Business owner entrance"><a class="tb-assigned-entry" href="owners.html">Owner sign-in →</a><span>For business owners</span></nav>
-        <nav class="waypoint-assigned" aria-label="Assigned Captain entrance"><a href="owner.html?surface=vessel-captain" class="tb-assigned-entry">My assigned vessels →</a><span>For appointed Captains</span></nav>
+        <nav class="waypoint-assigned" aria-label="Fleet navigation"><a class="tb-assigned-entry" href="harbor.html">Return to Harbor</a></nav>
 
         <section class="waypoint-workspaces" aria-labelledby="engineWorkspacesTitle">
           <header><h4 id="engineWorkspacesTitle">Business tools</h4></header>
@@ -2314,7 +2321,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
   <script id="darkSkyAtomicReleaseLoader">
   (async()=>{
     const observeStartup=(method,...args)=>{try{window.__blackFlagStartupMetrics?.[method]?.(...args);window.__blackFlagStartupPaint?.();}catch(_){}};
-    if(window.__blackFlagOpeningInvitation) return;
+    if(window.__blackFlagOpeningInvitation || window.__blackFlagOpeningHarbor) return;
     observeStartup('begin','loader');
     window.__darkSkyRuntimeEntryWitness8620?.('verified-loader-entered',{readyState:document.readyState});
     // Recovery is a sovereign, head-owned route. Loading the full customer/Engine

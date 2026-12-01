@@ -16,12 +16,13 @@
     input{width:100%;border:1px solid #7d9696;background:#091e24;color:#fff;padding:.6rem .75rem;margin-top:.25rem}
     button{display:block;cursor:pointer;background:#edd39a;color:#09252b;border:1px solid #edd39a;padding:.6rem 1rem;font-weight:700;margin:.65rem 0 0;width:100%;overflow-wrap:anywhere}
     button.secondary{background:transparent;color:#eed6a3;border-color:#75887d}button:disabled{opacity:.65;cursor:wait}
+    .harbor-return{display:inline-flex;align-items:center;min-height:44px;margin-top:.5rem;color:#d7e6df;text-underline-offset:.2em}
     :focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important} #status{margin:.8rem 0 0}#status:empty{display:none}
   </style>
 </head>
 <body>
 <main>
-  <header><img src="black_flag_platform_icon.png" alt="">Black Flag</header>
+  <header><img id="brandMark" src="black_flag_platform_icon.png" alt=""><span id="brandName">Black Flag</span></header>
   <h1 id="heading">Owner entrance</h1>
   <p id="message" aria-live="polite">Checking owner access…</p>
   <form id="login" hidden>
@@ -34,10 +35,12 @@
   </form>
   <div id="actions"></div>
   <p role="status" id="status"></p>
+  <a class="harbor-return" href="harbor.html">Return to Harbor</a>
   <noscript>Enable JavaScript to open your owner workspace.</noscript>
 </main>
 <script src="countercraft_privacy.js"></script>
 <script src="fleet_supabase.js"></script>
+<script src="business_deck.js?v=harbor-entrance"></script>
 <script src="owner_entry.js"></script>
 </body>
 </html>

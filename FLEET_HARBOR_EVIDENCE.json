@@ -1,0 +1,18 @@
+{
+  "build": "8.8.20.172",
+  "scope": "Private staff directory",
+  "database_verification": {
+    "migration": "black_flag_staff_harbor",
+    "roster_migration": "black_flag_harbor_fleet_roster",
+    "initially_unconfigured": true,
+    "public_roster_table_read": false,
+    "anonymous_pin_rotation": false,
+    "registered_business_vessels": 7,
+    "program_access": "Wonderwake via the Engine Room",
+    "pin_preflight": "Rolled-back transaction exercised the gate, role checks, failed attempt budget, and replenishment."
+  },
+  "role_checks": "Uses the existing verified owner memberships and Captain appointments for the selected project.",
+  "browser_check": "Seven illustrated cards, fourteen scoped role links and an Engine Room entrance verified with offline fixture responses. The Harbor gate was empty again after locking.",
+  "native_ipad_acceptance": "Pending GitHub Pages upload and Admiral PIN setup.",
+  "offline_suites_passed": 92
+}

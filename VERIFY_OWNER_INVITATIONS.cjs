@@ -11,6 +11,19 @@ function script(file, id) {
 const home = 'https://fleet.example/black-flag/';
 const dispatch = script('index.html', 'accountReturnDispatch');
 const landing = script('account-return.html', 'accountReturn');
+test('Only the bare fleet URL opens the locked Harbor', () => {
+  const rootEntry = script('index.html', 'fleetHarborRoot');
+  for (const suffix of ['', 'index.html', 'index.html?engine=1', '?project=ikes-wood-signs',
+    '?surface=admiral-recovery', '#access_token=sample&type=invite', '#client-preview=sample']) {
+    const location = new URL(home + suffix);
+    const document = {documentElement:{style:{}}};
+    let destination;
+    location.replace = url => { destination = url; };
+    vm.runInNewContext(rootEntry, {location,document,URL,window:{}});
+    assert.equal(destination, suffix ? undefined : home+'harbor.html');
+  }
+});
+
 function route(suffix) {
   const location = new URL(home + suffix);
   let target = null, clean = null;
@@ -64,7 +77,7 @@ async function run({query='',fragment='',memberships=[],saved=false,confirmed=tr
       return rows.map(id=>({vessel:{project_id:id,display_name:id}}));
     }
   };
-  const window={addEventListener:(name,fn)=>events[name]=fn,CountercraftPrivacy:{isLocked:()=>false},
+  const window={BlackFlagBusinessDeck:require('./business_deck.js'),addEventListener:(name,fn)=>events[name]=fn,CountercraftPrivacy:{isLocked:()=>false},
     DarkSkySupabase:{create:cfg=>{assert.equal(cfg.sessionKey,'darkSkySupabaseOwnerSessionV1');assert.equal(cfg.guardSession,true);return client;}}};
   await vm.runInNewContext(entry,{window,document:{getElementById:el,createElement:node},URL,URLSearchParams,location,history:{replaceState:(_,__,url)=>{clean=url;}}});
   return {el,events,calls,next:()=>next,session:()=>stored,heading:()=>el('heading').textContent,buttons:()=>el('actions').children};
@@ -86,6 +99,24 @@ test('The signed-out shared entrance fetches no roster; password routes to the e
   assert.equal(r.next().pathname,'/black-flag/owner.html');
   assert.equal(r.next().searchParams.get('project'),'ikes-wood-signs');
   assert.equal(r.next().hash,'');
+});
+test('Each branded owner sign-in shows only the requested business before login',async()=>{
+  const destinations = [
+    ["ikes-wood-signs", "Ike's Wood Signs"],
+    ["bf-p-f92f87e8ec44", "Legacy Plumbing"],
+    ["bor-north-richmond", "Signal Restoration"],
+    ["beccas-bloom-shop", "Becca's Bloom Shop"],
+    ["bf-p-fc2816b8254a4845", "VoyageKeeper Recovery Test"],
+    ["mugshot-after-dark", "Mugs After Dark"],
+    ["grizzly-bear", "Grizzly Bear"]
+  ];
+  for (const [project, name] of destinations) {
+    const page=await run({query:'?project='+project});
+    assert.equal(page.el('brandName').textContent,name);
+    assert.equal(page.heading(),'Owner sign-in');
+    assert.ok(page.el('brandMark').src);
+    assert.equal(page.calls.length,0);
+  }
 });
 test('Email request targets the shared callback, retains scoped destination, and never creates a user',async()=>{
   const r=await run({query:'?project=ike&view=vessel-billing'});
