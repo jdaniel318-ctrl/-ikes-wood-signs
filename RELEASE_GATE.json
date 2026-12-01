@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.178",
-  "release": "Inset",
+  "build": "8.8.20.179",
+  "release": "Sounder",
   "pass": true,
-  "pass_scope": "WebKit and Chromium, tablet and phone layouts, cedar rotations and frame variations, negative controls and sealed readiness. Physical iPhone confirmation pending.",
+  "pass_scope": "Browser layout and release tests. Physical Safari confirmation pending.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "INSET_EVIDENCE.json",
+  "evidence_file": "SOUNDER_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing fleet services. This repair runs locally in the website.",
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "When initial board orientation is unresolved, estimate a four-sided uniform photo border from pixels. If all sides have a rectangular transition, run the existing wood orientation checks on the interior. This is an orientation-only reading, independently computed from the supplied image.",
+  "scope": "Fleet Intelligence protected identities and Cedar calibration diagnostics.",
   "hosted_sandbox_acceptance": "Pending user upload and physical-device assessment."
 }

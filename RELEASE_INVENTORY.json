@@ -1,9 +1,9 @@
 {
-  "release": "Inset",
-  "name": "Inset",
-  "build": "8.8.20.178",
-  "seal": "inset-8820178",
-  "file_count": 1148,
+  "release": "Sounder",
+  "name": "Sounder",
+  "build": "8.8.20.179",
+  "seal": "sounder-8820179",
+  "file_count": 1149,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -459,6 +459,7 @@
     "SIGNALMAN_RELAY.txt",
     "SINGLE_BUILD_RELEASE_CONTRACT.md",
     "SLIPSTREAM_EVIDENCE.json",
+    "SOUNDER_EVIDENCE.json",
     "SOUNDINGS_CAPTAIN_DOCUMENTS.sql",
     "SOUNDINGS_DISABLE_CAPTAIN_DOCUMENTS.sql",
     "SOUNDINGS_EVIDENCE.json",

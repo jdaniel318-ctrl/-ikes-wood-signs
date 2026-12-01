@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.178';
+  const APP_COMPONENT_REVISION='8.8.20.179';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -2503,12 +2503,25 @@ const engineCodePads = (() => {
     queueMicrotask(()=>tryFinalizeProofBootstrap8615('fleet-dock-render').catch(err=>proofSignerTraceEvent8616('finalizer-error',{source:'fleet-dock-render',message:String(err?.message||err)})));
     return out;
   }
-  function recordIntelligenceProof8610({count=0,state='',source='fleet-intelligence-overview'}={}){
-    if(Number(count)!==6){proofSignerTraceEvent8616('intelligence-proof-skipped',{reason:'count-not-six',count:Number(count||0),state:String(state||'')});return null;}
-    const generation=Number(memoryMusterRead8612()?.generation||0);
-    const out=evidenceReconciliationWrite8610({intelligence:{ok:true,count:Number(count),state:String(state||'usable'),generation,capturedAt:new Date().toISOString(),source}});
-    proofSignerTraceEvent8616('intelligence-proof-recorded',{generation,count:Number(count),state:String(state||'usable'),source});
-    queueMicrotask(()=>tryFinalizeProofBootstrap8615('fleet-intelligence-render').catch(err=>proofSignerTraceEvent8616('finalizer-error',{source:'fleet-intelligence-render',message:String(err?.message||err)})));
+  let intelligencePaint = null;
+  function currentIntelligenceStage(generation){
+    const paint=intelligencePaint;
+    const state=document.getElementById('fleetIntelligenceState')?.textContent?.trim()||'';
+    const summary=document.getElementById('fleetIntelligenceSummary')?.querySelector('article strong');
+    const stage=protectedStage8611('Intelligence',paint?.ids||[]);
+    const ready=!!paint && generation>0 && paint.generation===generation &&
+      paint.count===paint.ids.length && paint.ids.every(Boolean) && new Set(paint.ids).size===paint.count &&
+      Number(summary?.textContent)===paint.count &&
+      !!state && !/READING FLEET|HOLD/i.test(state);
+    return {...stage,ok:stage.ok&&ready,generation,state,fleetCount:paint?.count||0};
+  }
+
+  function recordIntelligenceProof8610(stage,source){
+    if(!stage.ok || stage.generation!==Number(memoryMusterRead8612()?.generation||0))return null;
+    const evidence={...stage,capturedAt:new Date().toISOString(),source};
+    const out=evidenceReconciliationWrite8610({intelligence:evidence});
+    proofSignerTraceEvent8616('intelligence-proof-recorded',evidence);
+    queueMicrotask(()=>tryFinalizeProofBootstrap8615(source).catch(err=>proofSignerTraceEvent8616('finalizer-error',{source,message:String(err?.message||err)})));
     return out;
   }
 
@@ -2719,19 +2732,9 @@ const engineCodePads = (() => {
     }catch(err){proofSignerTraceEvent8616('generation-settlement-dock-error',{source,message:String(err?.message||err)});}
 
     try{
-      const intelState=document.getElementById('fleetIntelligenceState');
-      const intelSummary=document.getElementById('fleetIntelligenceSummary');
-      const firstMetric=intelSummary?.querySelector('article strong');
-      const domCount=Number(firstMetric?.textContent||0);
-      const snap=window.__darkSkyFleetIntelligence||null;
-      const snapCount=Number(snap?.summary?.vessels||0);
-      const count=snapCount===6?6:domCount;
-      const state=String(intelState?.textContent||'');
-      const intelligenceSurfaceHealthy=!!intelSummary&&count===6&&!/READING FLEET|HOLD/i.test(state);
-      if(intelligenceSurfaceHealthy){
-        evidenceReconciliationWrite8610({intelligence:{ok:true,count:6,state:state||'FLEET STEADY',generation,capturedAt:new Date().toISOString(),source:'generation-settlement-intelligence'}});
-        proofSignerTraceEvent8616('intelligence-proof-recorded',{generation,count:6,state:state||'FLEET STEADY',source:'generation-settlement-intelligence'});
-        proofBarrierAdvance8611('INTELLIGENCE_PAINTED',`Six-vessel Fleet Intelligence generation ${generation} settled`);
+      const stage=currentIntelligenceStage(generation);
+      if(recordIntelligenceProof8610(stage,'generation-settlement-intelligence')){
+        proofBarrierAdvance8611('INTELLIGENCE_PAINTED',`Fleet Intelligence verified the protected roster for generation ${generation}`);
         intelligenceAttached=true;
       }
     }catch(err){proofSignerTraceEvent8616('generation-settlement-intelligence-error',{source,message:String(err?.message||err)});}
@@ -2752,7 +2755,7 @@ const engineCodePads = (() => {
       if(existing?.ok&&Number(existing?.generation||0)===generation) return existing;
       const evidence=evidenceReconciliationRead8610();
       const dockReady=!!evidence?.dock?.ok&&Number(evidence?.dock?.count||0)===6&&Number(evidence?.dock?.generation||0)===generation;
-      const intelligenceReady=!!evidence?.intelligence?.ok&&Number(evidence?.intelligence?.count||0)===6&&Number(evidence?.intelligence?.generation||0)===generation;
+      const intelligenceReady=!!evidence?.intelligence?.ok&&protectedStage8611('Intelligence',evidence.intelligence.ids||[]).ok&&Number(evidence?.intelligence?.generation||0)===generation;
       if(!dockReady){ try{ await commandDeadline(renderFleetCommissioning({skipConvergence:true}),650,true); }catch(_){ } }
       if(!intelligenceReady){ try{ await commandDeadline(renderFleetIntelligenceDeck('',null),650,true); }catch(_){ } }
       await captureGenerationSettlement8641(`${source}:${attempt}`);
@@ -2781,7 +2784,8 @@ const engineCodePads = (() => {
       const intel=evidence?.intelligence;
       const dockIds=Array.isArray(dock?.ids)?dock.ids:[];
       const dockStage=proofBootstrapStage8614('Dock',dockIds);
-      const intelligence={name:'Intelligence',count:Number(intel?.count||0),ids:Number(intel?.count||0)===6?[...RELEASE_CANONICAL_FLEET_IDS_864]:[],missing:Number(intel?.count||0)===6?[]:[...RELEASE_CANONICAL_FLEET_IDS_864],ok:!!intel?.ok&&Number(intel?.count||0)===6,state:String(intel?.state||'')};
+      const observed=protectedStage8611('Intelligence',intel?.ids||[]);
+      const intelligence={...observed,ok:observed.ok&&!!intel?.ok&&intel.count===observed.count,state:String(intel?.state||'')};
       const dockGeneration=Number(dock?.generation||0), intelGeneration=Number(intel?.generation||0);
       if(dockGeneration!==generation||!dockStage.ok){
         proofBootstrapWrite8614({status:'core-committed',stage:'awaiting-dock',generation,core:boot.core,detail:`CORE PROOF COMMITTED • waiting for Dock generation ${generation}`});
@@ -2797,7 +2801,7 @@ const engineCodePads = (() => {
       proofBarrierAdvance8611('INTELLIGENCE_PAINTED',`Bootstrap Commit Intelligence generation ${generation} verified`);
       const core=boot.core||[];
       const stages=[...core,dockStage,intelligence];
-      const proof={schema:'dark-sky-current-fleet-proof-v3',build:BUILD_VERSION,generation,ok:true,stages,registryIds:core[0]?.ids||[],admissionIds:core[1]?.ids||[],manifestIds:core[2]?.ids||[],memoryIds:core[3]?.ids||[],dockIds:dockStage.ids,intelligence:{ok:true,count:6,state:intelligence.state},capturedAt:new Date().toISOString(),source};
+      const proof={schema:'dark-sky-current-fleet-proof-v3',build:BUILD_VERSION,generation,ok:true,stages,registryIds:core[0]?.ids||[],admissionIds:core[1]?.ids||[],manifestIds:core[2]?.ids||[],memoryIds:core[3]?.ids||[],dockIds:dockStage.ids,intelligence,capturedAt:new Date().toISOString(),source};
       if([proof.registryIds,proof.admissionIds,proof.manifestIds,proof.memoryIds,proof.dockIds].some(ids=>ids.length!==6)){proofSignerTraceEvent8616('finalizer-blocked',{source,reason:'proof-array-not-six',generation,lengths:{registry:proof.registryIds.length,admissions:proof.admissionIds.length,manifest:proof.manifestIds.length,memory:proof.memoryIds.length,dock:proof.dockIds.length}});return null;}
       proofBarrierAdvance8611('PROOF_COMMITTED',`Bootstrap Commit generation ${generation} complete`);
       proofBarrierWrite8611({currentProof:proof,pendingProof:null,proofCommittedAt:proof.capturedAt,source:`bootstrap-finalize:${source}`});
@@ -2817,17 +2821,14 @@ const engineCodePads = (() => {
     const manifestIds=readV4FleetManifest();
     const memoryIds=(companies||[]).map(p=>String(canonicalProjectId(p?.id||''))).filter(Boolean);
     const dockIds=[...document.querySelectorAll('#fleetCommissioningFleet .fleet-dock-card[data-project-id]')].map(el=>String(el.dataset.projectId||''));
-    const intelState=document.getElementById('fleetIntelligenceState');
-    const intelSummary=document.getElementById('fleetIntelligenceSummary');
-    const intelCount=Number(intelSummary?.querySelector('article strong')?.textContent||0);
-    const intelUsable=!!intelSummary&&intelCount===6&&!/READING FLEET/i.test(String(intelState?.textContent||''));
-    const stages=[protectedStage8611('Registry',registryIds),protectedStage8611('Admissions',admissionIds),protectedStage8611('Manifest',manifestIds),protectedStage8611('Memory',memoryIds),protectedStage8611('Dock',dockIds),{name:'Intelligence',count:intelCount,ids:intelCount===6?[...RELEASE_CANONICAL_FLEET_IDS_864]:[],missing:intelCount===6?[]:[...RELEASE_CANONICAL_FLEET_IDS_864],ok:intelUsable}];
+    const intelligence=currentIntelligenceStage(Number(memoryMusterRead8612()?.generation||0));
+    const stages=[protectedStage8611('Registry',registryIds),protectedStage8611('Admissions',admissionIds),protectedStage8611('Manifest',manifestIds),protectedStage8611('Memory',memoryIds),protectedStage8611('Dock',dockIds),intelligence];
     const ok=stages.every(st=>st.ok);
-    return {schema:'dark-sky-current-fleet-proof-v1',build:BUILD_VERSION,ok,stages,registryIds:stages[0].ids,admissionIds:stages[1].ids,manifestIds:stages[2].ids,memoryIds:stages[3].ids,dockIds:stages[4].ids,intelligence:{ok:intelUsable,count:intelCount,state:String(intelState?.textContent||'')},capturedAt:new Date().toISOString()};
+    return {schema:'dark-sky-current-fleet-proof-v1',build:BUILD_VERSION,ok,stages,registryIds:stages[0].ids,admissionIds:stages[1].ids,manifestIds:stages[2].ids,memoryIds:stages[3].ids,dockIds:stages[4].ids,intelligence,capturedAt:new Date().toISOString()};
   }
   async function commitProofBarrier8611(source='runtime'){
     const proof=await currentFleetProof8611();
-    if(proof.ok){proofBarrierAdvance8611('PROOF_COMMITTED',`Six-vessel live proof committed • ${source}`);proofBarrierWrite8611({currentProof:proof,proofCommittedAt:new Date().toISOString(),source});evidenceReconciliationWrite8610({dock:{ok:true,count:6,ids:[...proof.dockIds],capturedAt:proof.capturedAt,source:'memory-muster-8612'},intelligence:{ok:true,count:6,state:proof.intelligence.state,capturedAt:proof.capturedAt,source:'memory-muster-8612'}});}
+    if(proof.ok){proofBarrierAdvance8611('PROOF_COMMITTED',`Six-vessel live proof committed • ${source}`);proofBarrierWrite8611({currentProof:proof,proofCommittedAt:new Date().toISOString(),source});evidenceReconciliationWrite8610({dock:{ok:true,count:6,ids:[...proof.dockIds],capturedAt:proof.capturedAt,source:'memory-muster-8612'},intelligence:{...proof.intelligence,capturedAt:proof.capturedAt,source:'memory-muster-8612'}});}
     else proofBarrierWrite8611({pendingProof:proof,source});
     return proof;
   }
@@ -5638,6 +5639,7 @@ const engineCodePads = (() => {
   async function fleetIntelligenceSnapshot(){
     const signals=(await firstMateWatchItems()).filter(x=>x.level!=='clear').map((x,i)=>({id:`SIG-${i+1}`,title:x.title,detail:x.detail,recommendation:x.recommendation||'',severity:fleetIntelSeverity(x),owner:fleetIntelOwnerLayer(x),action:x.action||'',projectId:x.projectId||'',projectName:x.projectId?(projectById(x.projectId)?.name||''):''}));
     const learning=fleetLearningRecommendations();
+    const rosterGeneration=Number(memoryMusterRead8612()?.generation||0);
     const byProject=new Map();
     for(const p of projects())byProject.set(p.id,{project:p,signals:signals.filter(s=>s.projectId===p.id),learning:learning.filter(r=>r.projectId===p.id&&r.class!=='doctrine')});
     const health=Array.from(byProject.values()).map(({project:p,signals:sigs,learning:lr})=>({id:p.id,name:p.name,callsign:fleetStableCallsign(p),lifecycle:fleetIntelLifecycle(p),owner:fleetIntelOwner(p),publish:fleetIntelPublish(p),signals:sigs.length,adopted:lr.filter(r=>r.status==='adopted').length,staged:lr.filter(r=>r.status==='staged').length,eligible:lr.length}));
@@ -5648,7 +5650,7 @@ const engineCodePads = (() => {
     for(const row of Array.from(repeated.values()).filter(x=>x.count>=2))strategy.push({kind:'REPEATED SIGNAL',title:row.key,detail:`${row.count} fleet signals share this pattern. Review whether one shipyard fix or fleet doctrine should replace repeated vessel work.`,action:'watch'});
     for(const d of decisions.slice(0,4))strategy.push({kind:'CAPABILITY PROMOTION',title:d.title,detail:`${d.strong?.length||0} strong fit • ${d.plausible?.length||0} plausible • origin ${d.origin}.`,action:'learning',learningId:d.learningId});
     if(!strategy.length)strategy.push({kind:'FLEET POSTURE',title:'No cross-vessel promotion pressure',detail:'Current signal and capability evidence does not require an Admiral promotion decision.',action:'none'});
-    const snapshot={schema:'dark-sky-fleet-intelligence-v1',build:BUILD_VERSION,at:new Date().toISOString(),signals,health,capabilities,strategy,summary:{vessels:health.length,openSignals:signals.length,attentionVessels:health.filter(x=>x.signals).length,strongFits:learning.filter(r=>r.class!=='doctrine'&&r.status==='unreviewed'&&r.confidence==='strong').length,staged:learning.filter(r=>r.class!=='doctrine'&&r.status==='staged').length,adopted:learning.filter(r=>r.class!=='doctrine'&&r.status==='adopted').length}};
+    const snapshot={schema:'dark-sky-fleet-intelligence-v1',rosterGeneration,build:BUILD_VERSION,at:new Date().toISOString(),signals,health,capabilities,strategy,summary:{vessels:health.length,openSignals:signals.length,attentionVessels:health.filter(x=>x.signals).length,strongFits:learning.filter(r=>r.class!=='doctrine'&&r.status==='unreviewed'&&r.confidence==='strong').length,staged:learning.filter(r=>r.class!=='doctrine'&&r.status==='staged').length,adopted:learning.filter(r=>r.class!=='doctrine'&&r.status==='adopted').length}};
     window.__darkSkyFleetIntelligence=snapshot;try{localStorage.setItem('darkSkyFleetIntelligenceSnapshotV1',JSON.stringify(snapshot));}catch(_){}return snapshot;
   }
   function fleetIntelBadge(value,tone=''){return `<span class="fleet-intel-badge ${escapeHtml(tone)}">${escapeHtml(String(value))}</span>`;}
@@ -5663,7 +5665,7 @@ const engineCodePads = (() => {
     const decisions=(()=>{try{return fleetLearningCompressedDecisions(learning)||[];}catch(_){return[];}})();
     const strategy=decisions.slice(0,4).map(d=>({kind:'CAPABILITY PROMOTION',title:d.title,detail:`${d.strong?.length||0} strong fit • ${d.plausible?.length||0} plausible • origin ${d.origin}.`,action:'learning',learningId:d.learningId}));
     if(!strategy.length)strategy.push({kind:'LOCAL FLEET POSTURE',title:'Roster available while live intelligence verifies',detail:'Canonical vessel posture is usable now; signal reconciliation continues in the background.',action:'none'});
-    return {schema:'dark-sky-fleet-intelligence-local-v1',build:BUILD_VERSION,at:new Date().toISOString(),signals:[],health,capabilities,strategy,summary:{vessels:health.length,openSignals:0,attentionVessels:0,strongFits:learning.filter(r=>r.class!=='doctrine'&&r.status==='unreviewed'&&r.confidence==='strong').length,staged:learning.filter(r=>r.class!=='doctrine'&&r.status==='staged').length,adopted:learning.filter(r=>r.class!=='doctrine'&&r.status==='adopted').length},localFallback:true};
+    return {schema:'dark-sky-fleet-intelligence-local-v1',rosterGeneration:Number(memoryMusterRead8612()?.generation||0),build:BUILD_VERSION,at:new Date().toISOString(),signals:[],health,capabilities,strategy,summary:{vessels:health.length,openSignals:0,attentionVessels:0,strongFits:learning.filter(r=>r.class!=='doctrine'&&r.status==='unreviewed'&&r.confidence==='strong').length,staged:learning.filter(r=>r.class!=='doctrine'&&r.status==='staged').length,adopted:learning.filter(r=>r.class!=='doctrine'&&r.status==='adopted').length},localFallback:true};
   }
   async function renderFleetIntelligenceDeck(view='',providedSnap=null){
     const deck=$('fleetIntelligenceDeck'),body=$('fleetIntelligenceBody'),summary=$('fleetIntelligenceSummary'),state=$('fleetIntelligenceState');if(!deck||!body||!summary)return;
@@ -5692,7 +5694,15 @@ const engineCodePads = (() => {
     body.querySelectorAll('[data-intel-action="watch"]').forEach(b=>b.onclick=async()=>{await renderFirstMateWatch();$('firstMateWatch')?.scrollIntoView({behavior:'smooth',block:'start'});});
     body.querySelectorAll('[data-intel-action="learning"]').forEach(b=>b.onclick=()=>{$('fleetLearningRegistry')?.scrollIntoView({behavior:'smooth',block:'start'});});
     if(state)state.textContent=verifying?'LOCAL FLEET • VERIFYING':(snap.signals.length?'SIGNALS NORMALIZED':'FLEET STEADY');
-    try{if(Number(sm?.vessels)===6&&state&&!/READING FLEET/i.test(String(state.textContent||''))){recordIntelligenceProof8610({count:Number(sm.vessels),state:state.textContent,source:verifying?'fleet-intelligence-local-first-paint':'fleet-intelligence-live-render'});proofBarrierAdvance8611('INTELLIGENCE_PAINTED','Six-vessel Fleet Intelligence rendered');}}catch(_){ }
+    intelligencePaint=snap.build===BUILD_VERSION ? {
+      ids:snap.health.map(row=>canonicalProjectId(row.id)),
+      count:sm.vessels,
+      generation:snap.rosterGeneration
+    } : null;
+    const stage=currentIntelligenceStage(Number(memoryMusterRead8612()?.generation||0));
+    if(recordIntelligenceProof8610(stage,verifying?'fleet-intelligence-local-first-paint':'fleet-intelligence-live-render')){
+      proofBarrierAdvance8611('INTELLIGENCE_PAINTED','Fleet Intelligence rendered the protected vessels');
+    }
     try{sessionStorage.setItem(FLEET_INTELLIGENCE_STATE_KEY,active);}catch(_){}
     return snap;
   }
@@ -5772,9 +5782,10 @@ const engineCodePads = (() => {
   }
   function admiralRunIkeCalibrationImage(img,label){
     const proven=ikeAnalyzePlankPixelsProven(img),lengthPixels=ikeAnalyzePlankPixelsLength(img);
-    const orientation=ikeOrientationEvidence(img,proven),visualSpecies=ikeVisualSpeciesEvidence(img,proven),species=ikeCombineSpeciesEvidence(visualSpecies,null),length=ikeLengthEvidenceFromGeometry(img,lengthPixels);
+    const orientationTrace={};
+    const orientation=ikeOrientationEvidence(img,proven,orientationTrace),visualSpecies=ikeVisualSpeciesEvidence(img,proven),species=ikeCombineSpeciesEvidence(visualSpecies,null),length=ikeLengthEvidenceFromGeometry(img,lengthPixels);
     const speciesName=String(species?.speciesName||visualSpecies?.candidateName||visualSpecies?.label||visualSpecies?.name||'');
-    return {label,orientation:orientation.orientation||'',orientationResolved:!!orientation.resolved,orientationScore:Number(orientation.score||0),speciesName,speciesResolved:!!species?.speciesResolved,speciesScore:Number(species?.speciesScore||visualSpecies?.score||0),speciesReason:species?.reason||visualSpecies?.reason||'',speciesFamily:species?.family||visualSpecies?.family||'',visualSpeciesCandidate:visualSpecies?.candidateName||'',visualSpeciesScore:Number(visualSpecies?.score||0),lengthCandidateFeet:Number(length?.candidateFeet||0),lengthResolved:!!length?.resolved,lengthScore:Number(length?.score||0),lengthReason:length?.reason||'',shapeStability:Number(length?.shapeStability||0),backgroundSeparation:Number(length?.backgroundSeparation||0),grownSilhouetteRatio:Number(length?.grownSilhouetteRatio||length?.aspectRatio||0)};
+    return {label,orientationTrace,orientation:orientation.orientation||'',orientationResolved:!!orientation.resolved,orientationScore:Number(orientation.score||0),speciesName,speciesResolved:!!species?.speciesResolved,speciesScore:Number(species?.speciesScore||visualSpecies?.score||0),speciesReason:species?.reason||visualSpecies?.reason||'',speciesFamily:species?.family||visualSpecies?.family||'',visualSpeciesCandidate:visualSpecies?.candidateName||'',visualSpeciesScore:Number(visualSpecies?.score||0),lengthCandidateFeet:Number(length?.candidateFeet||0),lengthResolved:!!length?.resolved,lengthScore:Number(length?.score||0),lengthReason:length?.reason||'',shapeStability:Number(length?.shapeStability||0),backgroundSeparation:Number(length?.backgroundSeparation||0),grownSilhouetteRatio:Number(length?.grownSilhouetteRatio||length?.aspectRatio||0)};
   }
   async function admiralReplayKnownCalibrations(){
     const out={schema:'dark-sky-admiral-calibration-replay-v1',build:BUILD_VERSION,at:new Date().toISOString(),cases:[],protectedPass:true,lengthWatch:false};
@@ -5978,7 +5989,7 @@ const engineCodePads = (() => {
     add('detector-independence','Ike detector independence',doctrinePreflight.detectorIndependence?'pass':'fail',doctrinePreflight.detectorIndependence?'Proven orientation/species detectors are isolated from the experimental length pipeline.':'Experimental length segmentation can still suppress proven visual detectors.');
     const calibrationReplay=await admiralReplayKnownCalibrations();
     const calibrationIncident=admiralDiagnoseCalibrationReplay(calibrationReplay);
-    add('known-calibration-replay','Known Ike calibration replay',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'warn':'pass'):'fail',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence.':'Known 2 ft Cedar calibration replay cleared protected and experimental expectations.'):`${calibrationIncident?.title||'Protected calibration replay failed'}. ${calibrationReplay.error||calibrationReplay.cases.map(r=>r.label.replace('known-2ft-cedar-','')+' '+(r.orientationResolved?r.orientation:'orientation unresolved')+' / '+(r.speciesResolved?r.speciesName:'species unresolved')).join(' · ')}`);
+    add('known-calibration-replay','Known Ike calibration replay',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'warn':'pass'):'fail',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence.':'Known 2 ft Cedar calibration replay cleared protected and experimental expectations.'):`${calibrationIncident?.title||'Protected calibration replay failed'}. ${calibrationReplay.error||calibrationReplay.cases.map(r=>r.label.replace('known-2ft-cedar-','')+' '+(r.orientationResolved?r.orientation:'orientation unresolved')+' / '+(r.speciesResolved?r.speciesName:'species unresolved')+(!r.orientationResolved&&r.orientationTrace?' ('+[r.orientationTrace.initial,r.orientationTrace.frame,r.orientationTrace.interior].filter(Boolean).join(' / ')+')':'')).join(' · ')}`);
     const lastRecovery=admiralLastRecovery();
     add('release-recovery-history','Last release recovery','pass',lastRecovery?.ok===true?`${lastRecovery.automatic?'Automatic safe recovery':'Clean recovery'} completed ${new Date(lastRecovery.at).toLocaleString()} for build ${lastRecovery.build}; project data remained untouched.`:'No retained clean-release recovery is required for this candidate.','check');
     const fleetLearning=persistFleetLearningRegistry();
@@ -14590,8 +14601,9 @@ The full order and approved media remain stored with this project.`;
     recalcIkePrice();updateUi();
   }
 
-  function ikePhotoInsideFrame(img){
+  function ikePhotoInsideFrame(img,trace){
     const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+    if(trace)trace.frame='source too small';
     if(!(width>=64&&height>=64))return null;
     // Find a solid border surrounding all four edges. Work on a small copy,
     // then take the recovered photo directly from the source for classification.
@@ -14603,6 +14615,7 @@ The full order and approved media remain stored with this project.`;
     const w=sample.width,h=sample.height;
     ctx.drawImage(img,0,0,w,h);
     const pixels=ctx.getImageData(0,0,w,h).data;
+    if(trace)trace.frame='transparent corner';
     if(pixels[3]<250)return null;
     const rows=new Uint32Array(h),cols=new Uint32Array(w);
     let left=w,right=-1,top=h,bottom=-1;
@@ -14615,24 +14628,41 @@ The full order and approved media remain stored with this project.`;
       top=Math.min(top,y);bottom=Math.max(bottom,y);
     }
     const innerW=right-left+1,innerH=bottom-top+1;
+    if(trace){
+      trace.frame='no four-sided border';
+      trace.margins=[left,top,w-1-right,h-1-bottom];
+      trace.sample=[w,h];
+    }
     if(innerW<32||innerH<32||left<3||top<3||w-1-right<3||h-1-bottom<3)return null;
     // Require a rectangular transition on every side, not just the bounding
     // box of a subject photographed against a plain wall.
+    if(trace)trace.frame='border is not rectangular';
     if(Math.min(rows[top+1],rows[bottom-1])<innerW*.70||
        Math.min(cols[left+1],cols[right-1])<innerH*.70)return null;
     const sx=left*width/w,sy=top*height/h,sw=innerW*width/w,sh=innerH*height/h;
     const target=document.createElement('canvas'),k=Math.min(1,768/Math.max(sw,sh));
     target.width=Math.max(1,Math.round(sw*k));target.height=Math.max(1,Math.round(sh*k));
     target.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,target.width,target.height);
+    if(trace)trace.frame='interior found';
     return target;
   }
 
-  function ikeOrientationEvidence(img,analysis){
+  function ikeOrientationEvidence(img,analysis,trace){
     const initial=ikeOrientationFromWood(img,analysis);
+    if(trace){
+      trace.initial=initial.reason;
+      trace.elongation=analysis?.elongation??null;
+      trace.frame='not needed';
+    }
     if(initial.resolved)return initial;
-    const interior=ikePhotoInsideFrame(img);
+    const interior=ikePhotoInsideFrame(img,trace);
     if(!interior)return initial;
-    const recovered=ikeOrientationFromWood(interior,ikeAnalyzePlankPixelsProven(interior));
+    const innerAnalysis=ikeAnalyzePlankPixelsProven(interior);
+    const recovered=ikeOrientationFromWood(interior,innerAnalysis);
+    if(trace){
+      trace.interior=recovered.reason;
+      trace.interiorElongation=innerAnalysis?.elongation??null;
+    }
     if(recovered.resolved)return {...recovered,reason:'wood-inside-photo-border'};
     return initial;
   }

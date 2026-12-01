@@ -445,8 +445,9 @@
     }
     return {resolved:false,orientation:'',confidence:'low',score:.35,reason:'orientation-evidence-conflict'};
   }
-  function ikePhotoInsideFrame(img){
+  function ikePhotoInsideFrame(img,trace){
     const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+    if(trace)trace.frame='source too small';
     if(!(width>=64&&height>=64))return null;
     // Find a solid border surrounding all four edges. Work on a small copy,
     // then take the recovered photo directly from the source for classification.
@@ -458,6 +459,7 @@
     const w=sample.width,h=sample.height;
     ctx.drawImage(img,0,0,w,h);
     const pixels=ctx.getImageData(0,0,w,h).data;
+    if(trace)trace.frame='transparent corner';
     if(pixels[3]<250)return null;
     const rows=new Uint32Array(h),cols=new Uint32Array(w);
     let left=w,right=-1,top=h,bottom=-1;
@@ -470,23 +472,40 @@
       top=Math.min(top,y);bottom=Math.max(bottom,y);
     }
     const innerW=right-left+1,innerH=bottom-top+1;
+    if(trace){
+      trace.frame='no four-sided border';
+      trace.margins=[left,top,w-1-right,h-1-bottom];
+      trace.sample=[w,h];
+    }
     if(innerW<32||innerH<32||left<3||top<3||w-1-right<3||h-1-bottom<3)return null;
     // Require a rectangular transition on every side, not just the bounding
     // box of a subject photographed against a plain wall.
+    if(trace)trace.frame='border is not rectangular';
     if(Math.min(rows[top+1],rows[bottom-1])<innerW*.70||
        Math.min(cols[left+1],cols[right-1])<innerH*.70)return null;
     const sx=left*width/w,sy=top*height/h,sw=innerW*width/w,sh=innerH*height/h;
     const target=document.createElement('canvas'),k=Math.min(1,768/Math.max(sw,sh));
     target.width=Math.max(1,Math.round(sw*k));target.height=Math.max(1,Math.round(sh*k));
     target.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,target.width,target.height);
+    if(trace)trace.frame='interior found';
     return target;
   }
-  function ikeOrientationEvidence(img,analysis){
+  function ikeOrientationEvidence(img,analysis,trace){
     const initial=ikeOrientationFromWood(img,analysis);
+    if(trace){
+      trace.initial=initial.reason;
+      trace.elongation=analysis?.elongation??null;
+      trace.frame='not needed';
+    }
     if(initial.resolved)return initial;
-    const interior=ikePhotoInsideFrame(img);
+    const interior=ikePhotoInsideFrame(img,trace);
     if(!interior)return initial;
-    const recovered=ikeOrientationFromWood(interior,ikeAnalyzePlankPixelsProven(interior));
+    const innerAnalysis=ikeAnalyzePlankPixelsProven(interior);
+    const recovered=ikeOrientationFromWood(interior,innerAnalysis);
+    if(trace){
+      trace.interior=recovered.reason;
+      trace.interiorElongation=innerAnalysis?.elongation??null;
+    }
     if(recovered.resolved)return {...recovered,reason:'wood-inside-photo-border'};
     return initial;
   }

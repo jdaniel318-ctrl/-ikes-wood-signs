@@ -1,0 +1,61 @@
+{
+  "build": "8.8.20.179",
+  "baseline": "8.8.20.178",
+  "sourceCommit": "490dee4212789b192d3886301401dd7453060246",
+  "testRoster": {
+    "ships": 9,
+    "oldFinalizer": "fail",
+    "newFinalizer": "pass",
+    "sameIds": true
+  },
+  "layoutTests": {
+    "WebKit iPad layout": {
+      "width": 1366,
+      "roster": 7,
+      "protectedIdsVerified": 6,
+      "assessmentChecks": 83,
+      "proofFinalizer": "pass"
+    },
+    "WebKit iPhone layout": {
+      "width": 402,
+      "roster": 7,
+      "protectedIdsVerified": 6,
+      "assessmentChecks": 83,
+      "proofFinalizer": "pass"
+    },
+    "Chromium iPad layout": {
+      "width": 1366,
+      "roster": 9,
+      "protectedIdsVerified": 6,
+      "assessmentChecks": 83,
+      "proofFinalizer": "pass"
+    },
+    "Chromium iPhone layout": {
+      "width": 402,
+      "roster": 10,
+      "protectedIdsVerified": 6,
+      "assessmentChecks": 83,
+      "proofFinalizer": "pass"
+    }
+  },
+  "rosterControls": "Complete six and nine accepted. Missing protected IDs, duplicates, blank IDs, stale generation, mismatched display count and pending or held render rejected.",
+  "cedar": "The iPad 8.8.20.178 result was original Horizontal with score 0.803, framed unresolved with score reported as 0. Cedar scored 0.98 both times. Native framed ambiguity was not reproduced in local WebKit or Chromium. Detector decisions are unchanged. Updated calibration includes geometry, frame extraction and interior decisions.",
+  "traceControl": {
+    "initial": "ambiguous-board-face",
+    "elongation": 1,
+    "frame": "interior found",
+    "margins": [
+      25,
+      19,
+      25,
+      19
+    ],
+    "sample": [
+      256,
+      192
+    ],
+    "interior": "ambiguous-board-face",
+    "interiorElongation": 1.0067114093959733
+  },
+  "nativeAcceptance": "Pending on iPad Safari. Style B verified lettering remains unavailable."
+}
