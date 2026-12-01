@@ -406,7 +406,7 @@
   function ikeOrientationEvidence(img,analysis){
     const iw=Number(img?.naturalWidth||img?.width||0),ih=Number(img?.naturalHeight||img?.height||0);
     const imageOrientation=iw>=ih?'Horizontal':'Vertical';
-    if(!analysis)return {resolved:false,orientation:'',confidence:'low',reason:'no-plank-geometry'};
+    analysis=analysis||{};
     const axis=analysis.axisOrientation||'';
     const bbox=analysis.bboxOrientation||(analysis.contour?(analysis.contour.w>=analysis.contour.h?'Horizontal':'Vertical'):'');
     const elong=Number(analysis.elongation||0);
@@ -421,6 +421,28 @@
     // A full landscape customer photo plus a landscape bbox is useful corroboration,
     // but never enough to claim the opposite orientation from the detected long axis.
     if(axis&&bbox&&axis===bbox&&bbox===imageOrientation&&elong>=1.3)return {resolved:true,orientation:axis,confidence:'medium',score:.76,reason:'axis-bbox-frame-agree'};
+    // If the broad mask merges with a warm background, check two stronger wood
+    // masks. Both the body and its safe interior must independently agree.
+    const wood=window.BlackFlagWoodwright;
+    const inset=analysis.usableRegion;
+    if(inset){
+      const faceAspect=inset.w*iw/(inset.h*ih);
+      if(faceAspect>1/1.8&&faceAspect<1.8)return {resolved:false,orientation:'',confidence:'low',reason:'ambiguous-board-face'};
+    }
+    if(wood){
+      let confirmed='';
+      for(const saturation of [.34,.40]){
+        const scene=wood.analyzeImage(img,saturation);
+        if(!scene){confirmed='';break;}
+        const body=scene.contour,face=scene.region;
+        const bodyAspect=body.w*iw/(body.h*ih),faceAspect=face.w*iw/(face.h*ih);
+        const direction=bodyAspect>=1.9&&faceAspect>=1.9?'Horizontal':
+          bodyAspect<=1/1.9&&faceAspect<=1/1.9?'Vertical':'';
+        if(!direction||body.w*body.h<.08||(confirmed&&confirmed!==direction)){confirmed='';break;}
+        confirmed=direction;
+      }
+      if(confirmed)return {resolved:true,orientation:confirmed,confidence:'medium',score:.76,reason:'two-wood-masks-agree'};
+    }
     return {resolved:false,orientation:'',confidence:'low',score:.35,reason:'orientation-evidence-conflict'};
   }
 const api={species:ikeCombineSpeciesEvidence,length:ikeCombineLengthEvidence};

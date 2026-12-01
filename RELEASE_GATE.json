@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.176",
-  "release": "Cedar",
+  "build": "8.8.20.177",
+  "release": "Grain",
   "pass": true,
-  "pass_scope": "Sealed website readiness, iPad and iPhone touch emulation, approved PNG readback from both ZIPs, cedar reference rotations and negative controls, original revision 4 compatibility, portable artwork and offline release suites.",
+  "pass_scope": "WebKit and Chromium customer proof and downloaded ZIP on two touch layouts, cedar orientation and media-validation regression controls. Native iOS verification pending.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "CEDAR_EVIDENCE.json",
+  "evidence_file": "GRAIN_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing fleet services. This repair runs locally in the website.",
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Ike\u2019s cedar board orientation, shop proof handoff and readiness checks. The customer lettering catalog still lacks verified Style B outlines.",
-  "hosted_sandbox_acceptance": "Pending user upload and physical-device check."
+  "scope": "Ike board-photo normalization and orientation assessment.",
+  "hosted_sandbox_acceptance": "Pending user upload and physical-device assessment."
 }

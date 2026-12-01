@@ -62,8 +62,7 @@
   function canonical(v){if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';return JSON.stringify(v);}
   async function sha256(value){const bytes=typeof value==='string'?encoder.encode(value):value;if(!(bytes instanceof Uint8Array))throw Error('Hash input must contain bytes.');if(root.crypto?.subtle){const b=await root.crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(b)).map(n=>n.toString(16).padStart(2,'0')).join('');}if(typeof require==='function')return require('node:crypto').createHash('sha256').update(bytes).digest('hex');throw Error('SHA-256 is unavailable in this context.');}
   function encodedImage(value,mime,limit){
-    const prefix='data:'+mime+';base64,';
-    return typeof value==='string'&&value.startsWith(prefix)&&value.length<=prefix.length+4*Math.ceil(limit/3)&&value.length>prefix.length&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.slice(prefix.length));
+    return boardPhotos().encodedImage(value,mime,limit);
   }
   function imageBytes(value,mime,limit){
     if(!encodedImage(value,mime,limit))throw Error('Image data is missing, malformed or too large.');
@@ -206,7 +205,16 @@
       if(blob.size<=LIMITS.photoBytes)break;scale*=.8;
     }
     if(!blob||blob.size>LIMITS.photoBytes)throw Error('This photograph cannot fit in the request. Choose a smaller reference copy.');
-    const bytes=new Uint8Array(await blob.arrayBuffer()),dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('The reference photograph could not be read.'));reader.readAsDataURL(blob);});
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const dimensions=jpegSize(bytes);
+    if(dimensions.width!==c.width||dimensions.height!==c.height)throw Error('The encoded JPEG dimensions differ from the board photograph.');
+    // Build the URL from the same verified bytes used for the checksum.
+    // Multiples of three allow each block to be encoded without interior padding.
+    const parts=['data:image/jpeg;base64,'];
+    for(let offset=0;offset<bytes.length;offset+=24576){
+      parts.push(btoa(String.fromCharCode(...bytes.subarray(offset,offset+24576))));
+    }
+    const dataUrl=parts.join('');
     const originalName=typeof file.name==='string'?file.name.slice(0,255).replace(/[\u0000-\u001f\u007f]/g,'_'):'reference-photo';
     const name=(originalName.replace(/\.[^.]*$/,'').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80)||'reference')+'.jpg';
     return {id:uuid(),name,mime:'image/jpeg',dataUrl,sha256:await sha256(bytes),originalName:originalName||'reference-photo',originalSha256,width:c.width,height:c.height};

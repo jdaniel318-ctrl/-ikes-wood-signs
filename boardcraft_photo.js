@@ -20,13 +20,23 @@
     for(const name of allowed)if(!Object.prototype.hasOwnProperty.call(value,name))errors.push('Missing '+label+' field: '+name+'.');
     return !errors.length;
   }
+  // Validate the bounded payload in a single scan, including its decoded byte count.
+  function encodedImage(value,mime,limit){
+    const prefix='data:'+mime+';base64,';
+    if(typeof value!=='string'||!value.startsWith(prefix))return false;
+    const size=value.length-prefix.length;
+    if(!size||size%4||size>4*Math.ceil(limit/3))return false;
+    const padding=value.endsWith('==')?2:value.endsWith('=')?1:0;
+    if(size/4*3-padding>limit)return false;
+    return !/[^A-Za-z0-9+/]/.test(value.slice(prefix.length,value.length-padding));
+  }
   function photoErrors(photo,errors){
     if(!plain(photo)){errors.push('Choose a normalized board photograph.');return;}
     // Normalization and byte checksums are verified by the request owner. This
     // synchronous renderer accepts only bounded inert JPEG data, never URLs/SVG.
     for(const key of ['id','mime','dataUrl','sha256','width','height']){const d=Object.getOwnPropertyDescriptor(photo,key);if(!d||!Object.prototype.hasOwnProperty.call(d,'value')||!d.enumerable){errors.push('Photograph fields must be plain data.');return;}}
     if(typeof photo.id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(photo.id))errors.push('Invalid board photograph identity.');
-    if(photo.mime!=='image/jpeg'||typeof photo.dataUrl!=='string'||photo.dataUrl.length>23+4*Math.ceil(MAX_PHOTO_BYTES/3)||!/^data:image\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(photo.dataUrl)||photo.dataUrl.length<=23)errors.push('Board photograph must be a bounded normalized JPEG copy.');
+    if(photo.mime!=='image/jpeg'||!encodedImage(photo.dataUrl,'image/jpeg',MAX_PHOTO_BYTES))errors.push('Board photograph must be a bounded normalized JPEG copy.');
     if(typeof photo.sha256!=='string'||!/^[a-f0-9]{64}$/.test(photo.sha256))errors.push('Board photograph needs its source checksum.');
     if(!Number.isSafeInteger(photo.width)||!Number.isSafeInteger(photo.height)||!finite(photo.width,1,1600)||!finite(photo.height,1,1600))errors.push('Invalid normalized board photograph dimensions.');
   }
@@ -111,5 +121,5 @@
     if(!Array.isArray(matrix)||matrix.length!==6||!matrix.every(Number.isFinite)||matrix[0]<=0||matrix[1]!==0||matrix[2]!==0||matrix[3]!==matrix[0]||!Number.isFinite(point?.x)||!Number.isFinite(point?.y))throw Error('Invalid photo-to-artwork coordinate mapping.');
     return {x:(point.x-matrix[4])/matrix[0],y:(point.y-matrix[5])/matrix[3]};
   }
-  return Object.freeze({version:VERSION,initialFrame,createBoard,validate,scene,toStockPoint});
+  return Object.freeze({version:VERSION,encodedImage,initialFrame,createBoard,validate,scene,toStockPoint});
 });

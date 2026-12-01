@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.176';
+  const APP_COMPONENT_REVISION='8.8.20.177';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5978,7 +5978,7 @@ const engineCodePads = (() => {
     add('detector-independence','Ike detector independence',doctrinePreflight.detectorIndependence?'pass':'fail',doctrinePreflight.detectorIndependence?'Proven orientation/species detectors are isolated from the experimental length pipeline.':'Experimental length segmentation can still suppress proven visual detectors.');
     const calibrationReplay=await admiralReplayKnownCalibrations();
     const calibrationIncident=admiralDiagnoseCalibrationReplay(calibrationReplay);
-    add('known-calibration-replay','Known Ike calibration replay',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'warn':'pass'):'fail',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence.':'Known 2 ft Cedar calibration replay cleared protected and experimental expectations.'):`${calibrationIncident?.title||'Protected calibration replay failed'}. ${calibrationIncident?.recommendation||''}`);
+    add('known-calibration-replay','Known Ike calibration replay',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'warn':'pass'):'fail',calibrationReplay.protectedPass?(calibrationReplay.lengthWatch?'Protected Horizontal + Cedar cases replayed cleanly; length remains experimental and retained as WATCH evidence.':'Known 2 ft Cedar calibration replay cleared protected and experimental expectations.'):`${calibrationIncident?.title||'Protected calibration replay failed'}. ${calibrationReplay.error||calibrationReplay.cases.map(r=>r.label.replace('known-2ft-cedar-','')+' '+(r.orientationResolved?r.orientation:'orientation unresolved')+' / '+(r.speciesResolved?r.speciesName:'species unresolved')).join(' · ')}`);
     const lastRecovery=admiralLastRecovery();
     add('release-recovery-history','Last release recovery','pass',lastRecovery?.ok===true?`${lastRecovery.automatic?'Automatic safe recovery':'Clean recovery'} completed ${new Date(lastRecovery.at).toLocaleString()} for build ${lastRecovery.build}; project data remained untouched.`:'No retained clean-release recovery is required for this candidate.','check');
     const fleetLearning=persistFleetLearningRegistry();
@@ -14593,7 +14593,7 @@ The full order and approved media remain stored with this project.`;
   function ikeOrientationEvidence(img,analysis){
     const iw=Number(img?.naturalWidth||img?.width||0),ih=Number(img?.naturalHeight||img?.height||0);
     const imageOrientation=iw>=ih?'Horizontal':'Vertical';
-    if(!analysis)return {resolved:false,orientation:'',confidence:'low',reason:'no-plank-geometry'};
+    analysis=analysis||{};
     const axis=analysis.axisOrientation||'';
     const bbox=analysis.bboxOrientation||(analysis.contour?(analysis.contour.w>=analysis.contour.h?'Horizontal':'Vertical'):'');
     const elong=Number(analysis.elongation||0);
@@ -14608,6 +14608,28 @@ The full order and approved media remain stored with this project.`;
     // A full landscape customer photo plus a landscape bbox is useful corroboration,
     // but never enough to claim the opposite orientation from the detected long axis.
     if(axis&&bbox&&axis===bbox&&bbox===imageOrientation&&elong>=1.3)return {resolved:true,orientation:axis,confidence:'medium',score:.76,reason:'axis-bbox-frame-agree'};
+    // If the broad mask merges with a warm background, check two stronger wood
+    // masks. Both the body and its safe interior must independently agree.
+    const wood=window.BlackFlagWoodwright;
+    const inset=analysis.usableRegion;
+    if(inset){
+      const faceAspect=inset.w*iw/(inset.h*ih);
+      if(faceAspect>1/1.8&&faceAspect<1.8)return {resolved:false,orientation:'',confidence:'low',reason:'ambiguous-board-face'};
+    }
+    if(wood){
+      let confirmed='';
+      for(const saturation of [.34,.40]){
+        const scene=wood.analyzeImage(img,saturation);
+        if(!scene){confirmed='';break;}
+        const body=scene.contour,face=scene.region;
+        const bodyAspect=body.w*iw/(body.h*ih),faceAspect=face.w*iw/(face.h*ih);
+        const direction=bodyAspect>=1.9&&faceAspect>=1.9?'Horizontal':
+          bodyAspect<=1/1.9&&faceAspect<=1/1.9?'Vertical':'';
+        if(!direction||body.w*body.h<.08||(confirmed&&confirmed!==direction)){confirmed='';break;}
+        confirmed=direction;
+      }
+      if(confirmed)return {resolved:true,orientation:confirmed,confidence:'medium',score:.76,reason:'two-wood-masks-agree'};
+    }
     return {resolved:false,orientation:'',confidence:'low',score:.35,reason:'orientation-evidence-conflict'};
   }
 

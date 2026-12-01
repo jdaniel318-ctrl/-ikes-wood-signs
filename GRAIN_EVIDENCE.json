@@ -1,0 +1,51 @@
+{
+  "build": "8.8.20.177",
+  "base": "8.8.20.176",
+  "base_commit": "54444e725aa8a56240027b16a440e9e03490462b",
+  "observed_iphone": "Build 176 reported an orientation assertion failure and rejected the reference as a bounded normalized JPEG. The native exception does not identify the encoder or color transform.",
+  "WebKit": {
+    "approved_png_sha256_matches_download_by_layout_width": {
+      "393": "06539af69e62e7615cf4650e9fb4ae2dceccdbdf34bb13c407e42b7a0429e0be",
+      "1194": "06539af69e62e7615cf4650e9fb4ae2dceccdbdf34bb13c407e42b7a0429e0be"
+    },
+    "viewports": [
+      "393 x 852",
+      "1194 x 834"
+    ],
+    "provider_calls": 0
+  },
+  "Chromium": {
+    "approved_png_sha256_matches_download_by_layout_width": {
+      "393": "8f1d8b81849b46c6d999271117e9c97d395ed2d91b5c608e6e9a48ae4c318c88",
+      "1194": "8f1d8b81849b46c6d999271117e9c97d395ed2d91b5c608e6e9a48ae4c318c88"
+    },
+    "viewports": [
+      "393 x 852",
+      "1194 x 834"
+    ],
+    "provider_calls": 0
+  },
+  "orientation": {
+    "base_failures": 16,
+    "cases": 24,
+    "new_failures": 0,
+    "controls": [
+      [
+        "blank",
+        ""
+      ],
+      [
+        "square",
+        ""
+      ],
+      [
+        "two boards",
+        ""
+      ]
+    ],
+    "variations": "Two framings, four rotations and three saturation settings in WebKit."
+  },
+  "jpeg": "A test file-reader result containing wrapped Base64 reproduces the reported error in 176. The new normalizer serializes verified JPEG bytes directly and passes this test. The initiating change in native Safari encoding remains unconfirmed.",
+  "native_safari": "Physical acceptance pending.",
+  "style_b": "Verified Style B vector outlines still missing."
+}

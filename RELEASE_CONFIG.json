@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.176",
-  "name": "Cedar",
-  "seal": "cedar-8820176",
-  "base": "8.8.20.175",
-  "base_sha256": "c2df1aef7911f43dc1192db759a8bb5906f5773052e386e5c2c192cf3578d0ed",
-  "base_files": 1145,
-  "prepared_at": "2026-12-01T18:49:50.831567+00:00",
-  "app_component_revision": "8.8.20.176",
+  "build": "8.8.20.177",
+  "name": "Grain",
+  "seal": "grain-8820177",
+  "base": "8.8.20.176",
+  "base_sha256": "eb1e33199fe02566064179257bb312dd8f33b909cff72f65a9a2ebc4f4469088",
+  "base_files": 1146,
+  "prepared_at": "2026-12-01T19:42:41.064405+00:00",
+  "app_component_revision": "8.8.20.177",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Ike\u2019s cedar board orientation, shop proof handoff and readiness checks. The customer lettering catalog still lacks verified Style B outlines.",
+  "feature_notes": "Ike board-photo JPEG normalization, guarded orientation recovery for warm backgrounds, and cedar readiness details.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open My fleet, then Readiness. Run assessment and review the Ike findings.",
-  "evidence_file": "CEDAR_EVIDENCE.json",
+  "install_step": "Open Readiness and run a new assessment. Check the Ike findings.",
+  "evidence_file": "GRAIN_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "8b6def0425f47a019215e7faed87ce0c84ce794f",
-  "handoff_git_tree": "faa09aba4a2a0680ab0bb3cdd62cc117922fb5ec",
-  "base_git_tree": "faa09aba4a2a0680ab0bb3cdd62cc117922fb5ec",
-  "base_git_commit": "8b6def0425f47a019215e7faed87ce0c84ce794f"
+  "handoff_git_commit": "54444e725aa8a56240027b16a440e9e03490462b",
+  "handoff_git_tree": "f6a899ac3b3d54cc987cccee790c718fa26d160f",
+  "base_git_tree": "f6a899ac3b3d54cc987cccee790c718fa26d160f",
+  "base_git_commit": "54444e725aa8a56240027b16a440e9e03490462b"
 }
