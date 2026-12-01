@@ -1,0 +1,32 @@
+{
+  "build": "8.8.20.175",
+  "base": "8.8.20.173",
+  "base_git_commit": "f593aec50f088f8ca18459daafb241e2eede34bc",
+  "local_touch_browser": "Headless Chromium 143 with isolated fixture responses for authenticated APIs",
+  "layouts": [
+    "iPad landscape 1194 × 834",
+    "iPad portrait 834 × 1194",
+    "iPhone portrait 393 × 852"
+  ],
+  "checks": [
+    "Both standard Engine Admiral entrances and verified account sign-in land on My fleet.",
+    "All nine ship rows retain Harbor order and open their matching read-only report.",
+    "New and production counts follow vessel-scoped order statuses. Test orders are excluded and counted separately. Failed reads show unavailable, and refresh recovers. Only confirmed future pickups are displayed.",
+    "Real local readiness runner, per-ship and fleet findings, watch items and report download.",
+    "Read-only owner and Captain assignments, selected-vessel history and JSON download.",
+    "Sandbox service price, invoice history and assignment queue. Existing billing ledger opens.",
+    "Engine Room opens the Foundry and Idea Dock. Lock, verified resume and loss of authority were exercised.",
+    "Owner and Captain doors retain exact project parameters on the PIN-gated Harbor.",
+    "Main content stays inside the viewport at all three sizes."
+  ],
+  "live_read_only_review": [
+    "Harbor listing identities and positions.",
+    "Fleet Watch, fleet spine, scoped support read, roster and sandbox reader contracts.",
+    "Ike order statuses and test flags. No business records were copied into the build.",
+    "VoyageKeeper Recovery Test sandbox account and renewal receipts."
+  ],
+  "release_suite_count": 92,
+  "native_safari": "Pending after publication",
+  "deployment": "User upload and commit pending",
+  "database_changes": "none"
+}

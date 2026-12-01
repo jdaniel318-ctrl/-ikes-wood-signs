@@ -630,7 +630,7 @@ const admiralVesselLogos = new Map([
     setSecurityLayer(false,'',true);
     $('watchReturnExit').textContent=$('watchClose').textContent;
     filter='all';query='';$('watchSearch').value='';$('watchFilter').value='all';
-    selectView(focusCarvewrightOnReturn?'programs':'attention');
+    selectView(focusCarvewrightOnReturn || options.view==='programs'?'programs':'attention');
     fleet.classList.remove('hidden');fleet.setAttribute('aria-hidden','false');document.body.classList.add('bootstrap-fleet-open');fleet.scrollTop=0;
     $('watchReturning').focus({preventScroll:true});
     $('watchGateStatus').textContent='Checking the dedicated Admiral account…';load();}
@@ -1606,14 +1606,13 @@ const admiralVesselLogos = new Map([
     const visible=id=>{const n=byId(id);return n&&!n.classList.contains('hidden')&&n.getAttribute('aria-hidden')!=='true';};
     const admiralLedger=visible('authorityLedger')&&byId('authorityLedgerOfficeLabel')?.textContent?.trim()==='ADMIRAL';
     const active=visible('admiralDeck')||visible('bootstrapFleet')||visible('foundryWorkspace')||admiralLedger;
-    const fleet=visible('bootstrapFleet');
     if(!active)return;
     for(const id of ['admiralDeck','bootstrapFleet','watchOverview','foundryWorkspace']){hide(id);byId(id)?.setAttribute('aria-hidden','true');}
     if(admiralLedger){hide('authorityLedger');byId('authorityLedger')?.setAttribute('aria-hidden','true');document.body.classList.remove('authority-ledger-open');}
     document.body.classList.remove('bootstrap-fleet-open');
     document.querySelectorAll('.admiral-authority-verified,.identity-verified').forEach(n=>{if(n.closest('#admiralDeck'))n.classList.remove('admiral-authority-verified','identity-verified');});
     for(const id of ['admiralAirlockPassword','admiralPinInput','watchPassword','admiralIdentityPassword','admiralCommissioningPassword','admiralBrandPassword'])if(byId(id))byId(id).value='';
-    openAdmiralGate('captain',fleet?'fleet':'findings');
+    openAdmiralGate(byId('admiralDeck')?.dataset.entrySource || 'engine', 'fleet');
     const message=reason==='locked'?'Secure Admiral workspace locked. Rank retained. A recent account session may be reused only after PIN and server recheck.':reason==='verification-unavailable'?'Server verification could not complete. Rank is not inferred locally; re-authenticate before continuing.':'Secure Admiral session ended here. Rank retained; sign in again before continuing.';
     if(byId('admiralPinError'))byId('admiralPinError').textContent=message;
   }
@@ -2052,6 +2051,7 @@ const admiralVesselLogos = new Map([
       byId('admiralPrograms').open = ['schedulejoe', 'lantern-run'].includes(directTarget);
       byId('quarterdeckContinuity').open = false;
       primeAdmiralFirstPaint8658();
+      if (!directTarget || directTarget==='fleet') fleetOffice.open();
       regattaLink.disabled = false;
       byId('regattaStatus').textContent = '';
       if(directTarget==='carvewright'||directTarget==='carvewright-fleet'){
@@ -2119,7 +2119,7 @@ const admiralVesselLogos = new Map([
           if(attempt!==admiralGateAttempt||gate.classList.contains('hidden'))return;
           if(!window.DarkSkyAdmiralSession?.noteResumed())throw new Error('The workspace session expired during verification.');
           gate.dataset.directTarget='';
-          if(directTarget==='fleet'||directTarget==='fleet-programs')enterFleet(directTarget);
+          if(directTarget==='fleet-programs')enterFleet(directTarget);
           else if(directTarget==='commissioning-voyage')finishCommissionVoyageGate(gate);
           else openVerifiedAdmiralDeck(directTarget);
           refreshAdmiralSessionStrip();return;
@@ -2143,7 +2143,7 @@ const admiralVesselLogos = new Map([
       if (!active()) return;
       verified();
       gate.dataset.directTarget = '';
-      if (directTarget === 'fleet'||directTarget === 'fleet-programs') {
+      if (directTarget === 'fleet-programs') {
         enterFleet(directTarget);
       } else if (directTarget === 'commissioning-voyage') {
         finishCommissionVoyageGate(gate);
@@ -2168,6 +2168,35 @@ const admiralVesselLogos = new Map([
     byId('admiralLaneNav')?.addEventListener('click',e=>{const btn=e.target.closest('[data-admiral-lane]');if(btn)setAdmiralLane(btn.dataset.admiralLane,true);});
     byId('admiralCeremonialDelegation').onclick=()=>{deck.dataset.mode='professional';const button=byId('admiralDeckModeBtn');button.textContent='CEREMONIAL MODE';button.setAttribute('aria-pressed','true');setAdmiralLane('delegate',true);};
     try{setAdmiralLane(sessionStorage.getItem('darkSkyAdmiralLane')||'govern');}catch(_){setAdmiralLane('govern');}
+    const fleetOffice = window.BlackFlagAdmiralDeck.mount(deck, {
+      orders:id=>window.DarkSkyReadShipWork(id),
+      appointments:id=>window.DarkSkyReadCaptainRoster(id),
+      assessment:()=>{
+        const current=window.__lastAdmiralReadinessReport || window.__lastAdmiralBackgroundReadinessReport;
+        if(current)return current;
+        const saved=readReadinessTruthKeelGuard();
+        if(!saved.runId || !saved.updatedAt)return null;
+        const checks=Object.values(saved.findings).filter(c=>c?.latestChecked===saved.updatedAt && c.lastBuild===saved.build);
+        return {runId:saved.runId,at:saved.updatedAt,build:saved.build,checks,
+          criticalFailures:checks.filter(c=>c.state==='fail').length,warnings:checks.filter(c=>c.state==='warn').length,retained:true};
+      },
+      run:runAdmiralDeckReadiness,
+      lock:()=>lockAdmiralWorkspace('locked'),
+      exportReport:()=>{exportAdmiralReadinessReport();return byId('admiralDeckNotice')?.textContent || '';},
+      recovery:()=>window.DarkSkyAdmiralReadiness?.exportRecovery?.(),
+      tool:key=>{
+        if(key==='exit'){returnToEngine();return;}
+        if(key==='programs'){hide('admiralDeck');window.DarkSkyOpenAdmiralFleet?.({source:'admiral-gate',view:'programs'});return;}
+        if(key==='foundry'){openFoundryWorkspace();return;}
+        setAdmiralLane(key==='manage'?'delegate':key==='govern'?'promote':'govern',true);
+        if(key==='contracts')byId('cgOpen')?.click();
+        if(key==='ledger')byId('governBillingButton')?.click();
+        deck.scrollTop=0;
+      }
+    }, window.blackFlagOfficeStyles);
+    const fleetHome=document.createElement('button');
+    fleetHome.type='button';fleetHome.textContent='My fleet';fleetHome.onclick=()=>fleetOffice.open();
+    deck.querySelector('.admiral-deck-head-actions').prepend(fleetHome);
     const billingPanel = byId('admiralVesselBilling');
     const readinessPanel = byId('governReadiness');
     const billingButton = byId('governBillingButton');
@@ -3209,7 +3238,10 @@ const admiralVesselLogos = new Map([
   async function restoreLogo(){const vessel=selected();if(!vessel?.logo_storage_path)return;if(!window.confirm('Restore the approved default logo for '+vessel.display_name+'?\n\nThe vessel keel and records will not change.'))return;setBusy(true);try{await rpc('admiral_set_vessel_logo',{p_project_id:vessel.project_id,p_storage_path:'',p_intent:el('admiralBrandIntent')?.value?.trim()||'Restore approved vessel logo'});vessel.logo_storage_path=null;draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();setResult('DEFAULT RESTORED · '+vessel.display_name+' now uses its approved fleet mark.',true);}finally{setBusy(false);}}
   let bootstrapIdentityObserver;
   function ensureBootstrapIdentity(){install();installFleetDoor();installCommissionBrand();if(el('bootstrapFleetOpenPromote')&&el('admiralBrandOpen')&&el('admiralCommissioningBrandKit'))bootstrapIdentityObserver?.disconnect();}
-  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');window.DarkSkyReadOwnerRoster=()=>rpc('admiral_read_owner_roster');window.DarkSkySetHarborPin=pin=>rpc('admiral_set_harbor_pin',{p_pin:pin});window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
+  bootstrapIdentityObserver=new MutationObserver(ensureBootstrapIdentity);bootstrapIdentityObserver.observe(document.documentElement,{childList:true,subtree:true});ensureBootstrapIdentity();window.DarkSkySyncVesselBrandIdentity=sync;window.DarkSkyReadAdmiralFleet=()=>vessels.map(vessel=>({...vessel,logo_url:publicLogo(vessel.logo_storage_path)||defaultLogo(vessel.project_id)}));window.DarkSkyReadAdmiralBilling=()=>rpc('admiral_read_sandbox_billing');
+  window.DarkSkyReadShipWork=id=>rpc('fleet_support_read_business_orders',{p_project_id:id,p_reason:'Read-only Admiral ship report'});
+  window.DarkSkyReadCaptainRoster=id=>rpc('admiral_list_captain_appointments',{p_project_id:id||null});
+  window.DarkSkyReadOwnerRoster=()=>rpc('admiral_read_owner_roster');window.DarkSkySetHarborPin=pin=>rpc('admiral_set_harbor_pin',{p_pin:pin});window.DarkSkyReadAdmiralWatch=async()=>{const data=await rpc('admiral_read_fleet_watch');if(!data||!Array.isArray(data.records))throw new Error('Fleet Core returned an invalid Watchtower response.');return {records:data.records,read_at:data.read_at||new Date().toISOString()};};window.DarkSkyReadFleetSpine=async()=>{const data=await rpc('admiral_read_fleet_spine',{p_event_limit:20});if(!data||!Array.isArray(data.vessels)||!data.counts)throw new Error('Fleet Core returned an invalid Admiral Commission response.');return data;};
   document.addEventListener('click',async event=>{const target=event.target;if(target.closest('#admiralBrandOpen')){el('admiralBrandStation')?.classList.remove('hidden');try{await sync();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandClose')){el('admiralBrandStation')?.classList.add('hidden');return;}if(target.closest('#admiralBrandSignIn')){const button=el('admiralBrandSignIn');if(button?.disabled)return;try{button.disabled=true;button.textContent='AUTHENTICATING…';await signIn();await sync();window.DarkSkySyncAdmiralIdentity?.();}catch(error){setResult(error.message);}finally{button.disabled=false;button.textContent='AUTHENTICATE ADMIRAL';}return;}if(target.closest('#admiralBrandRecover')){location.href='./index.html?surface=admiral-recovery-request';return;}if(target.closest('#admiralBrandSignOut')){clearSession();await sync();window.DarkSkySyncAdmiralIdentity?.();return;}if(target.closest('#admiralBrandSave')){try{await saveLogo();}catch(error){setResult(error.message);}return;}if(target.closest('#admiralBrandRestore')){try{await restoreLogo();}catch(error){setResult(error.message);}return;}});
   document.addEventListener('change',event=>{if(event.target.matches('#admiralBrandVessel')){draftFile=null;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl='';paint();return;}if(event.target.matches('#admiralBrandFile')){const file=event.target.files?.[0]||null;if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)){event.target.value='';setResult('Choose a PNG, JPEG, or WebP logo.');return;}if(file.size>MAX_BYTES){event.target.value='';setResult('The logo must be 2 MB or smaller.');return;}draftFile=file;if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl=URL.createObjectURL(file);paint();setResult('Local preview ready. Nothing changes until SAVE AS CANONICAL LOGO is verified.');}});
 })();

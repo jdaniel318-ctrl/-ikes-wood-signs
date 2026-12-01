@@ -140,5 +140,5 @@
     refresh.onclick=load; load();
     return ()=>{ generation++; if (ledger.parentElement===host) host.replaceChildren(); };
   }
-  window.BlackFlagVesselBilling=Object.freeze({mount});
+  window.BlackFlagVesselBilling=Object.freeze({mount,money,label:code=>stateLabels[code] || 'Awaiting confirmation'});
 })();

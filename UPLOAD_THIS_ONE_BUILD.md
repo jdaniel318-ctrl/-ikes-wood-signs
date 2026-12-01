@@ -1,9 +1,9 @@
-# Foundry Dock 8.8.20.173
+# Admiral Deck 8.8.20.175
 
-1. Download FoundryDock.zip to Files. Tap the ZIP and open the FoundryDock folder.
-2. On the main branch of jdaniel318-ctrl/-ikes-wood-signs, upload every file inside that folder to the repository root and commit them together.
-3. After GitHub Pages publishes, open Fleet Harbor, enter the Engine Room, and tap Build & Govern. On the Admiral deck choose 04 Promote, Open the Foundry, then Open Idea Dock.
+Extract Deck.zip. Open Deck and select every file inside. Upload those files together to the root of jdaniel318-ctrl/-ikes-wood-signs on the main branch, then commit. Keep all other repository files.
 
-Back to the Foundry closes the trial. Download a brief first to keep it. The Grounds comparison is at grounds-value.html. Existing Grounds links that specify an audience or visit also open the calculator.
+The base is 8.8.20.173 at f593aec. The separate 8.8.20.174 sign-in ZIP is unnecessary for this build.
 
-Software rollback restores the prior website files. Never restore old permissions or business data.
+After Pages publishes, sign in as Admiral. My fleet opens the nine Harbor ships. Tap Ike’s Wood Signs for the shop report, Review holds for readiness, or View sandbox billing for the latest linked receipt. Engine Room contains the Foundry and Idea Dock.
+
+Software rollback restores the preceding website files. Never restore old permissions or business data.

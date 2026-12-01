@@ -1,6 +1,6 @@
 {
   "schema": "dark-sky-fleet-doctrine-registry-v1",
-  "build": "8.8.20.173",
+  "build": "8.8.20.175",
   "release": "Ironbound TEST",
   "status": "active",
   "principles": [

@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.173",
-  "version": "8.8.20.173",
-  "release_name": "Foundry Dock",
-  "releaseName": "Foundry Dock",
-  "release_seal": "foundrydock-8820173",
+  "build": "8.8.20.175",
+  "version": "8.8.20.175",
+  "release_name": "Admiral Deck",
+  "releaseName": "Admiral Deck",
+  "release_seal": "admiraldeck-8820175",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -132,7 +132,9 @@
     "owner_entry.js",
     "harbor.html",
     "harbor.js",
-    "harbor.css"
+    "harbor.css",
+    "admiral_deck.js",
+    "admiral_deck.css"
   ],
   "atomic_release_contract": {
     "manifest_runtime_agreement": "required-before-execution",
@@ -170,8 +172,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "The Admiral can open Idea Dock in the Foundry to compare equipment, plan charging and draft trials. The Harbor opens fleet entrances. The Grounds service comparison has its own page.",
-  "release_note": "The Admiral can open Idea Dock in the Foundry to compare equipment, plan charging and draft trials. The Harbor opens fleet entrances. The Grounds service comparison has its own page.",
+  "release_focus": "My fleet opens the nine Harbor ship reports. The Admiral can review business work, fleet readiness, exact-ship access, sandbox billing and report history. Idea Dock is in the Engine Room.",
+  "release_note": "My fleet opens the nine Harbor ship reports. The Admiral can review business work, fleet readiness, exact-ship access, sandbox billing and report history. Idea Dock is in the Engine Room.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -293,8 +295,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "665fd2742a35d618a0e56669f6f9db2a8dfb96818ec21150951143deadd32a88",
-        "build": "8.8.20.173",
+        "sha256": "0386c5c261b05aff1244cab921b15c0326f8c62783b12c70b93ef10a0fac1d82",
+        "build": "8.8.20.175",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -341,14 +343,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "05efad7c3f73de469453a63a85107ed5982d905565f1c258451c4eb35457b60c",
-        "build": "8.8.20.173",
+        "sha256": "659df62ee9c9c42e40d52e04389058ca0bb498f3bb24ddeb44a45e9e47bfc597",
+        "build": "8.8.20.175",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "064f34bc5ac4cf6556ab74f400923978594565fcef35ec786ed3a7adaf21d1a7",
-        "build": "8.8.20.173",
+        "sha256": "ffa0a99ed3e5446e9743c06009c97bad90106dfdb1cae5c17fec8b372bc6c741",
+        "build": "8.8.20.175",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -407,8 +409,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "8584a4f057c30d1693b78147bfa57f7d57bbfd95afcc8135a6749d2fe634db81",
-        "build": "8.8.20.173",
+        "sha256": "e2e0003516958f5ecfd738cf7d8debff48febe18a98524e263c8446e52d3d852",
+        "build": "8.8.20.175",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -563,7 +565,7 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "589762e1de0c49b36d97aa0275ac17c391fb0b9f82026b1ff55ea8a2e6d404fd",
+      "styles.css": "ed617338bcb3a6bc30a9fcbbfdf641bbdd328805ed1b30faa683d7af17c15374",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
@@ -571,16 +573,16 @@
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6b348ebceb47e172e6676f46252b19c1c6bb7532baf76febfa8dd81760a76ab7",
       "app.js": "7ed8237c23ff07194028dd0bfb87ef233beeb90de32af59bbd78956314f7ce65",
-      "captain.js": "65c582ff4b898d30dd2b3d6b8bd9d8825f5eae4260969c47c6334cb1cbd64408",
+      "captain.js": "f3e88b537196ecd6933dc3d230c6e321412a1c3af9366e0fc3a2b0fbb73f6dd8",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "a34ef6ea303351bee8ca7b8328d3114894b86bed2daff45a3ede577199aa8017",
-      "manifest.webmanifest": "6b4dca3b32a60058de1b4be8804553190aeaba41fcfca40c441f05fe071fddc6",
+      "owner.html": "6389ff69416685efc8b8e70359305824baadd447961d552f17b80a1cbf075c1d",
+      "manifest.webmanifest": "f4ac1ed22cfe3720717419fa70d5751ff9766dc395048112463dd351ff7eec84",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "38ebe21f23bea597c87e4fa6929667ca3ecc411f506afc951689ffa5d7b0895e",
-      "FLEET_DOCTRINE_REGISTRY.json": "064f34bc5ac4cf6556ab74f400923978594565fcef35ec786ed3a7adaf21d1a7",
-      "GOLDEN_VOYAGES.json": "8584a4f057c30d1693b78147bfa57f7d57bbfd95afcc8135a6749d2fe634db81",
-      "FLEET_COMMAND_MODEL.json": "05efad7c3f73de469453a63a85107ed5982d905565f1c258451c4eb35457b60c",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "665fd2742a35d618a0e56669f6f9db2a8dfb96818ec21150951143deadd32a88",
+      "sw.js": "10faa21a737139b65fba47e56d8248d06f9f962b6d2d6a7cabdd529089b9eb3e",
+      "FLEET_DOCTRINE_REGISTRY.json": "ffa0a99ed3e5446e9743c06009c97bad90106dfdb1cae5c17fec8b372bc6c741",
+      "GOLDEN_VOYAGES.json": "e2e0003516958f5ecfd738cf7d8debff48febe18a98524e263c8446e52d3d852",
+      "FLEET_COMMAND_MODEL.json": "659df62ee9c9c42e40d52e04389058ca0bb498f3bb24ddeb44a45e9e47bfc597",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "0386c5c261b05aff1244cab921b15c0326f8c62783b12c70b93ef10a0fac1d82",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -657,13 +659,15 @@
       "service_address_fleet.js": "d31da02362f3bb60a61589f0a5bbb22ea976ffb853434d52db75eb5d4dd2b585",
       "fleet_help.js": "698a3b742864beb2ff8414b77d6d6cb261014c89a21cb276217bd02b51505613",
       "fleet_help.css": "c6fae5da4d413120a681aea48ebcb004e0a84dfcafa1c1438b778c8aa8247694",
-      "vessel_billing.js": "7c2d39dfca121b2ec4f07234c5b89d558fb413618d79a3831612b86368ce04c6",
+      "vessel_billing.js": "15deb6ff276b5f2aebbb54f5272ef155aab9e537c84ab4bbfae04b11df792694",
       "owners.html": "8e26e3fb92fb6d51027384b7a4572fb0579356b9fb48cd0b44de5023919b6043",
       "account-return.html": "5e639baa82d58d59fb733e3f22fa7d06fe7f48c81695dce516ffe45750de1ecf",
       "owner_entry.js": "497485bc4f6a48754ebc0ceed3a81f2a5e7884bd03973898edf9ca4f1b7f4060",
       "harbor.html": "c8aec6b348df5d82a67f728935c5a9ecd39d68c95bd874888a7e4058f5958f08",
       "harbor.js": "a9dd4cd02cafceb220351fedcbbe60953b2582716dfc30048d66f80467936a04",
-      "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6"
+      "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6",
+      "admiral_deck.js": "8643fdfad23dbf8b9d8c556b83061a0d05977e0c5a4fe2930fdef5e85a9514c3",
+      "admiral_deck.css": "4c40662f36dc81c5c9762df0fad22728869aab069456f393aa197365d0889b85"
     }
   },
   "watchbeacon_upgrade": {
@@ -1098,7 +1102,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Foundry Dock",
+  "release": "Admiral Deck",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

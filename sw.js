@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.173';
-const RELEASE_SEAL='foundrydock-8820173';
+const RELEASE_BUILD='8.8.20.175';
+const RELEASE_SEAL='admiraldeck-8820175';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.
