@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.181';
+  const APP_COMPONENT_REVISION='8.8.20.182';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5723,7 +5723,9 @@ const engineCodePads = (() => {
     const layout=window.CarvewrightCore.layout(design,fonts);
     // The painted word spans about 475 × 127 pixels in a 580 × 435 view of the reference.
     const aspect=layout.bounds?.width/layout.bounds?.height;
-    const ok=layout.ok&&Number.isFinite(aspect)&&Math.abs(aspect/(475/127)-1)<=.12;
+    const known=fonts.fonts['ike-style-b'];
+    const words=Array.from('Andie Rose').every(ch=>font.glyphs[ch]);
+    const ok=words&&font.referenceSourceSha256===known?.sourceSha256&&layout.ok&&Number.isFinite(aspect)&&Math.abs(aspect/(475/127)-1)<=.12;
     return {ok,detail:ok?'The verified Style B outlines reproduce the reference word proportions.':'The shop lettering proportions differ from the finished SMOKE HOLE! reference.'};
   }
 

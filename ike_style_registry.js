@@ -14,7 +14,7 @@
     },
     B:{
       id:'B',name:'SMOKE HOLE!',label:'Style B — Tall Western',status:'production-anchor',
-      vectorFontId:'ike-style-b',vectorSourceSha256:'41ab6ae520b7575c395e1f858ef2cc06242b11b7ee35fade36adc59b77c44a1e',
+      vectorFontId:'ike-style-b-modeled',vectorSourceSha256:'b3a4a29c5ff437dee489ee5c0730ab6f49583663e7b3ed86f02ea317b9342fd5',
       anchorText:'SMOKE HOLE!',anchorImage:'ike_style_b_smoke_hole_reference.jpg',anchorSource:'bundled-production',geometryCertificationBasis:'bundled-anchor',
       authority:'real-finished-sign',renderer:'companion-profile',
       certifiedGlyphs:'!EHKLMOS',provisionalCase:'mixed',

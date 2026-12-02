@@ -11,7 +11,7 @@ const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},fal
 const device=await call('enroll',{key,label:'Synthetic iPad'},'owner-test'),ch=await call('challenge',{deviceId:device.id});
 await assert.rejects(call('start',{deviceId:device.id,challengeId:ch.id,signature:'AAAA'}),/signature/i);
 const signature=C.base64(new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(C.canonical({scope,deviceId:device.id,challengeId:ch.id,nonce:ch.nonce})))));
-const session=await call('start',{deviceId:device.id,challengeId:ch.id,signature});assert(session.token);assert(session.publication.recoveryKey.publicJwk);assert.equal(session.publication.recoveryKey.privateJwk,undefined);
+const session=await call('start',{deviceId:device.id,challengeId:ch.id,signature});assert(session.token);assert.equal(session.styleBAlphabetSha256,require('./carve_fonts.js').fonts['ike-style-b-modeled'].sourceSha256);assert.equal(session.styleBSourceSha256,require('./carve_fonts.js').fonts['ike-style-b'].sourceSha256);assert(session.publication.recoveryKey.publicJwk);assert.equal(session.publication.recoveryKey.privateJwk,undefined);
 await assert.rejects(call('owner-list',{token:session.token}),/owner/i);
 await assert.rejects(call('submit',{token:session.token,operationId:crypto.randomUUID(),snapshot:{},digest:'a'.repeat(64)}),/envelope|request/i);
 assert.equal((await call('owner-list',{},'owner-test')).jobs.length,0);

@@ -8,6 +8,9 @@ import './ike_shop_core.js';
 import './countercraft_core.js';
 import './countercraft_backup.js';
 const C=globalThis.CountercraftCore,S=globalThis.IkeShopCore,D=globalThis.CarvewrightCore,F=globalThis.IkeCarveFonts||fontModule.default;
+function shopLetteringSources(){
+ return {styleBSourceSha256:F.fonts['ike-style-b'].sourceSha256,styleBAlphabetSha256:F.fonts['ike-style-b-modeled'].sourceSha256};
+}
 const utf8=new TextEncoder();
 const uuid=v=>{if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(v||''))throw Error('Invalid operation identifier.');return v;};
 const secret=()=>C.base64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -31,7 +34,7 @@ export function createService(io){
   if(action==='rotate-key')return recoveryKey(scope,await owner(bearer),true);
   if(action==='enroll'){const auth=await owner(bearer);if(input.key?.d||input.key?.kty!=='EC'||input.key?.crv!=='P-256')throw Error('A public device key is required.');await crypto.subtle.importKey('jwk',input.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);if(typeof input.label!=='string'||!input.label.trim()||input.label.length>120)throw Error('Name this shop device.');return rpc('enroll',scope,{...auth,key:input.key,label:input.label});}
   if(action==='challenge'){const result=await rpc('challenge',scope,{deviceId:uuid(input.deviceId),nonce:secret()});return {id:result.id,nonce:result.nonce,expiresAt:result.expiresAt};}
-  if(action==='start'){const deviceId=uuid(input.deviceId),challengeId=uuid(input.challengeId),ch=await rpc('challenge-read',scope,{deviceId,challengeId});const key=await crypto.subtle.importKey('jwk',ch.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,C.bytes64(input.signature),utf8.encode(C.canonical({scope,deviceId,challengeId,nonce:ch.nonce}))))throw Error('Device signature was rejected.');const token=secret(),s=await rpc('start',scope,{deviceId,challengeId,tokenHash:await tokenHash(token)});if(!s.publication.recoveryKey)throw Error('Ike must finish recovery-key setup before using this device.');return {...s,token,styleBSourceSha256:F.fonts['ike-style-b']?.sourceSha256};}
+  if(action==='start'){const deviceId=uuid(input.deviceId),challengeId=uuid(input.challengeId),ch=await rpc('challenge-read',scope,{deviceId,challengeId});const key=await crypto.subtle.importKey('jwk',ch.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,C.bytes64(input.signature),utf8.encode(C.canonical({scope,deviceId,challengeId,nonce:ch.nonce}))))throw Error('Device signature was rejected.');const token=secret(),s=await rpc('start',scope,{deviceId,challengeId,tokenHash:await tokenHash(token)});if(!s.publication.recoveryKey)throw Error('Ike must finish recovery-key setup before using this device.');return {...s,token,...shopLetteringSources()};}
   if(action==='submit'){
    const th=await tokenHash(input.token),operationId=uuid(input.operationId),prior=await rpc('result',scope,{tokenHash:th,operationId});
    if(prior.receipt){if(prior.receipt.digest!==input.digest)throw Error('Operation digest conflict.');return prior;}
@@ -52,7 +55,8 @@ export function createService(io){
   if(action==='review-respond')return rpc(action,scope,{tokenHash:await tokenHash(input.token),answer:input.answer,digest:input.digest});
   // Everything below is exact-vessel owner work. Never accept client-provided user/session IDs.
   const auth=await owner(bearer);version(action,input);
-  if(action==='owner-list'||action==='devices')return rpc(action,scope,auth);
+  if(action==='owner-list')return {...await rpc(action,scope,auth),...shopLetteringSources()};
+  if(action==='devices')return rpc(action,scope,auth);
   if(action==='revoke-device')return rpc(action,scope,{...auth,deviceId:uuid(input.deviceId)});
   if(action==='owner-job'){const job=await rpc(action,scope,{...auth,jobId:uuid(input.jobId)});for(let n=0;n<job.revisions.length;n++)job.revisions[n]=await hydrate(job.revisions[n]);return job;}
   if(['owner-result','owner-reconcile','owner-dismiss'].includes(action))return rpc(action,scope,{...auth,operationId:uuid(input.operationId)});

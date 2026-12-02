@@ -97,6 +97,7 @@
     billing: 'M3 5h18v14H3z M3 10h18 M6 15h4',
     reports: 'M4 20v-7 M10 20V7 M16 20V3 M22 20V9',
     engine: 'M12 4a8 8 0 1 0 .1 0z M12 4v6 M5 16l5-3 M19 16l-5-3 M12 10a2 2 0 1 0 .1 0z',
+    programs: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z',
     lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
     menu: 'M3 6h18 M3 12h18 M3 18h18',
   };
@@ -206,6 +207,109 @@
     }
     return { review, production, ready, scheduled, test, other, next, at: result.read_at };
   }
+  // This is a directory of installed tools. Membership, subscriptions and ship records
+  // continue to come from their own registries when the corresponding workspace opens.
+  const catalogGroups = [
+    {name:'Shared services', key:'services', items:[
+      ['Carvewright','carvewright','Sign design & CNC handoff','Position lettering on a board photo, as Ike does, then prepare outlines for the shop’s CNC software.','Open studio','catalogCarvewright'],
+      ['ScheduleJoe','schedulejoe','Construction scheduling','Plan lots, coordinate vendors and review construction schedules in Bootstrap Build.','Open schedules','catalogSchedule'],
+      ['Quotes & invoices','quartermaster','Quartermaster','Build estimates and invoices from each business’s parts and pricing.','Open documents','catalogQuotes'],
+      ['Fleet payments','payments','Billing & receipts','Review invoice links, service rates and payments for each business.','Open payments','catalogPayments','./fleet-payments.html'],
+      ['Streetwise','streetwise','Field service','Look up a service address and review suggestions for a field visit.','Look up an address','catalogStreetwise','./streetwise.html']
+    ]},
+    {name:'Learning',key:'learning',items:[
+      ['Wonderwake','wonderwake','Lantern Harbor','Choose an explorer, visit a learning station or continue a saved lesson in the family preview.','Enter Lantern Harbor','catalogWonderwake']
+    ]},
+    {name:'Games',key:'games',items:[
+      ['Fleet Arcade','arcade','Game collection','Play Harbor Sluggers, Lantern Run and the rest of the fleet’s arcade collection.','Browse games','catalogArcade'],
+      ['Black Flag Regatta','regatta','Sunset Harbor','Choose a boat and race the harbor currents. Compare your finish in the race log.','Enter the race','catalogRegatta'],
+      ['Stormwake','stormwake','Solo adventure','Resume your voyage or start a new adventure in the Admiral’s game workspace.','Open Stormwake','catalogStormwake']
+    ]},
+    {name:'Travel',key:'travel',items:[
+      ['Valley Notes','valley-notes','Private trip guide','Open the Shenandoah guide for places to visit, meals and trip plans.','Open trip guide','catalogValley','https://valley-notes-shenandoah-nov26.tv6m8ysvwt.chatgpt.site']
+    ]}
+  ];
+
+  function mountCatalog(deck, onBack) {
+    const page = document.createElement('section');
+    page.id = 'fleetCatalog';
+    page.hidden = true;
+    page.setAttribute('aria-labelledby','catalogTitle');
+    const attrs = {
+      catalogWonderwake:'data-open-lantern aria-haspopup="dialog" aria-controls="lantern-harbor"',
+      catalogArcade:'data-watch-arcade data-fleet-collection',
+      catalogSchedule:'data-schedulejoe-open'
+    };
+    function card([name, mark, subtitle, detail, action, id, href]) {
+      const link = href
+        ? '<a id="'+id+'" href="'+href+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(action)+' (opens in a new tab)">'+esc(action)+' <span aria-hidden="true">↗︎</span></a>'
+        : '<button type="button" id="'+id+'" '+(attrs[id]||'')+'>'+esc(action)+' <span aria-hidden="true">→</span></button>';
+      const availability = id==='catalogCarvewright' ? '<small class="catalog-state">Local service · registration pending</small>' : '';
+      return '<article class="catalog-card"><header><img src="catalog-'+mark+'.webp" width="56" height="56" alt=""><div><small>'+esc(subtitle)+'</small><h4>'+esc(name)+'</h4></div></header><p>'+esc(detail)+'</p>'+availability+link+'</article>';
+    }
+    const filters = [{name:'All',key:'all'}, ...catalogGroups].map(group =>
+      '<button type="button" data-catalog-filter="'+group.key+'" aria-pressed="'+(group.key==='all')+'">'+group.name+'</button>').join('');
+    page.innerHTML = '<div class="catalog-bar"><div><img src="black_flag_platform_icon.png" width="36" height="36" alt=""><b>Black Flag</b></div><button type="button" id="catalogBack"></button></div><main class="catalog-main"><header class="catalog-title"><h2 id="catalogTitle" tabindex="-1">Services &amp; programs</h2><p>Shared workspaces for the fleet, from shop design to learning and games.</p></header><div class="catalog-filters" role="group" aria-label="Show category">'+filters+'</div><p id="catalogStatus" role="status"></p>'+
+      catalogGroups.map(group=>'<section class="catalog-group" data-catalog-group="'+group.key+'" aria-labelledby="catalog-'+group.key+'"><h3 id="catalog-'+group.key+'">'+group.name+'</h3><div class="catalog-grid">'+group.items.map(card).join('')+'</div></section>').join('')+'</main>';
+    deck.append(page);
+    let home = '', returnScroll = 0;
+    const status = page.querySelector('#catalogStatus');
+    function select(key) {
+      page.querySelectorAll('[data-catalog-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.catalogFilter===key)));
+      page.querySelectorAll('[data-catalog-group]').forEach(group => {group.hidden = key !== 'all' && group.dataset.catalogGroup !== key;});
+    }
+    function clear() {
+      home = '';
+      page.hidden = true;
+      delete deck.dataset.catalog;
+      status.textContent = '';
+    }
+    function back() {
+      if (!home) return;
+      const target = home;
+      clear();
+      onBack(target);
+      if (target==='admiral') deck.scrollTop = returnScroll;
+    }
+    page.addEventListener('click',async event=>{
+      const button = event.target.closest('button');
+      if (!button || page.hidden) return;
+      if (button.id==='catalogBack') { back(); return; }
+      if (button.dataset.catalogFilter) { select(button.dataset.catalogFilter); return; }
+      const launch = {
+        catalogCarvewright:()=>window.CarvewrightFleet?.open('catalog'),
+        catalogStormwake:()=>window.BlackFlagFUNProgram?.open(),
+        catalogQuotes:()=>window.BlackFlagQuartermasterUI?.open()
+      }[button.id];
+      if (!launch) return;
+      status.textContent = '';
+      button.focus({preventScroll:true});
+      const origin = home;
+      try {
+        const launched = await launch();
+        if (launched===false && home===origin) status.textContent = 'This workspace could not open. Check your connection and try again.';
+      } catch (_) {
+        if (home===origin) status.textContent = 'This workspace could not open. Try again.';
+      }
+    });
+    new MutationObserver(()=>{
+      if (home && (deck.classList.contains('hidden') || deck.getAttribute('aria-hidden')==='true')) clear();
+    }).observe(deck,{attributes:true,attributeFilter:['class','aria-hidden']});
+    for (const event of ['darksky:admiral-session-ended','darksky:admiral-session-unavailable','pagehide'])
+      window.addEventListener(event,clear);
+    return {open(source) {
+      if (!window.DarkSkyAdmiralSession?.status()?.reusable || deck.classList.contains('hidden')) return;
+      home = source;
+      returnScroll = deck.scrollTop;
+      page.querySelector('#catalogBack').textContent = source==='engine'?'← Back to Engine Room':'← Back to Admiral Deck';
+      page.hidden = false;
+      deck.dataset.catalog = 'open';
+      select('all');
+      page.scrollTop = deck.scrollTop = 0;
+      page.querySelector('#catalogTitle').focus({preventScroll:true});
+    }, clear};
+  }
+
   function mount(deck, api, css) {
     const host = document.createElement('div');
     host.id = 'admiralFleetOffice';
@@ -228,6 +332,7 @@
         .slice(0, 5)
         .map((k) => nav(k))
         .join('') +
+      nav('programs', 'Services &amp; programs') +
       '<div class="utility">' +
       nav('engine') +
       '<small>Programs, tools &amp; Idea Dock</small>' +
@@ -826,7 +931,8 @@
           'Fleet tools',
           tool('foundry', 'The Foundry', 'Open Idea Dock and fleet trials') +
             tool('govern', 'Build & Govern', 'Commission ships and manage fleet programs') +
-            tool('programs', 'Programs directory', 'ScheduleJoe, Carvewright and fleet tools'),
+            tool('programs', 'Services & programs', 'Carvewright, Wonderwake, Fleet Arcade and other workspaces') +
+            tool('registry', 'Program reports', 'Review registered fleet programs and their activity'),
         ) +
         btn('exit', 'Return to Engine home →', 'secondary')
       );
@@ -968,7 +1074,13 @@
         api.lock();
         return;
       }
-      if (['govern', 'manage', 'contracts', 'ledger', 'programs', 'exit', 'foundry'].includes(key)) {
+      if (key === 'programs') {
+        root.querySelector('aside').classList.remove('expanded');
+        root.querySelector('[data-do="menu"]').setAttribute('aria-expanded', 'false');
+        api.tool(key);
+        return;
+      }
+      if (['govern', 'manage', 'contracts', 'ledger', 'registry', 'exit', 'foundry'].includes(key)) {
         stopped();
         deck.setAttribute('aria-labelledby', 'admiralDeckTitle');
         api.tool(key);
@@ -995,5 +1107,5 @@
     });
     return { open };
   }
-  window.BlackFlagAdmiralDeck = Object.freeze({ mount });
+  window.BlackFlagAdmiralDeck = Object.freeze({ mount, mountCatalog });
 })();

@@ -1,0 +1,105 @@
+{
+  "build": "8.8.20.183",
+  "scope": "Local browser verification using synthetic authenticated transport. Live accounts, external services and CNC output were outside this catalog run.",
+  "catalog": [
+    {
+      "engine": "WebKit",
+      "viewport": [
+        402,
+        874
+      ],
+      "entrances": [
+        "Engine Room",
+        "Admiral Deck"
+      ],
+      "category_filters": [
+        "All",
+        "Shared services",
+        "Learning",
+        "Games",
+        "Travel"
+      ],
+      "internal_launch_and_return": [
+        "Wonderwake",
+        "Regatta",
+        "Arcade",
+        "Stormwake",
+        "Schedule",
+        "Quotes",
+        "Carvewright"
+      ],
+      "loaded_brand_marks": 10,
+      "horizontal_overflow": false
+    },
+    {
+      "engine": "Chromium",
+      "viewport": [
+        1366,
+        1024
+      ],
+      "entrances": [
+        "Engine Room",
+        "Admiral Deck"
+      ],
+      "category_filters": [
+        "All",
+        "Shared services",
+        "Learning",
+        "Games",
+        "Travel"
+      ],
+      "internal_launch_and_return": [
+        "Wonderwake",
+        "Regatta",
+        "Arcade",
+        "Stormwake",
+        "Schedule",
+        "Quotes",
+        "Carvewright"
+      ],
+      "loaded_brand_marks": 10,
+      "horizontal_overflow": false
+    }
+  ],
+  "external_entries": {
+    "Fleet payments": "fleet-payments.html",
+    "Streetwise": "streetwise.html",
+    "Valley Notes": "existing separate private trip site"
+  },
+  "private_entrances": "Denied Admiral role stayed gated. Also verified the ship-scoped owner and Captain sign-in surfaces.",
+  "ike_photo_to_owner_rehearsal": [
+    {
+      "viewport": [
+        1366,
+        1024
+      ],
+      "engine": "webkit",
+      "proof": "2cc8b8dafe2f1d4f",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        402,
+        874
+      ],
+      "engine": "webkit",
+      "proof": "2cc8b8dafe2f1d4f",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    }
+  ],
+  "physical_device_acceptance": "Pending upload and on-device check.",
+  "base": "8.8.20.181",
+  "base_commit": "dee35ff2f0021b282221009c03227f82903f6a49",
+  "offline_release_suites_passed": 92,
+  "deployed": false
+}

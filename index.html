@@ -68,7 +68,7 @@
   </script>
   <script id="darkSkyFirstLightBootstrap">
     // Dark Sky 8.6.23 MEMORY MUSTER — canonical release identity.
-    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.181',seal:'boardprint-8820181'});
+    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.183',seal:'fleetmark-8820183'});
     const DARK_SKY_EXPECTED_BUILD = DARK_SKY_RELEASE.build;
     const DARK_SKY_RELEASE_SEAL = DARK_SKY_RELEASE.seal;
     // 8.6.23 Storage Safe Harbor — three independent channels, no silent storage failures.
@@ -1548,16 +1548,17 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
       </header>
 
       <section id="clearDeckLaunchpad" class="clear-deck-launchpad waypoint-home" aria-labelledby="engineNextMoveTitle">
-        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.181 • BOARDPRINT</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
+        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.183 • FLEETMARK</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
         <nav class="clear-deck-primary-actions pilotage-offices" aria-label="Fleet command offices">
           <button id="engineOperateVessels" type="button" class="clear-deck-action primary pilotage-vessels" data-clear-deck-command="projects" aria-controls="fleetCommissioningDock">
             <img src="./regatta-harbor.webp" alt="" decoding="async" class="pilotage-harbor">
             <span class="pilotage-vessel-copy"><strong>Operate vessels</strong><small>Open a business workstation to test its site or work with its owner.</small><span class="pilotage-action-label">Choose a vessel <span aria-hidden="true">→</span></span></span>
           </button>
           <button type="button" class="clear-deck-action" data-command-open="captain"><span><strong>Captain Watch</strong><small>Prepare ships for handoff and review fleet signals.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
-          <button type="button" class="clear-deck-action fleet-express" data-command-open="fleet-registry"><span><strong>Admiral My Fleet</strong><small>Review vessel reports and open programs like ScheduleJoe.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
+          <button type="button" class="clear-deck-action fleet-express" data-command-open="fleet-registry"><span><strong>Admiral My Fleet</strong><small>Review ship operations, readiness and reports.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
           <button type="button" class="clear-deck-action govern" data-command-open="admiral"><span><strong>Build &amp; Govern</strong><small>Commission vessels and manage Admiral programs.</small></span><span class="pilotage-chevron" aria-hidden="true">→</span></button>
         </nav>
+        <button id="engineServicesCatalog" type="button"><span class="engine-catalog-marks" aria-hidden="true"><img src="catalog-carvewright.webp" alt=""><img src="catalog-wonderwake.webp" alt=""><img src="catalog-regatta.webp" alt=""></span><span><strong>Services &amp; programs</strong><small>Find shared services, learning programs and games.</small></span><span aria-hidden="true">→</span></button>
         <nav class="waypoint-assigned" aria-label="Fleet navigation"><a class="tb-assigned-entry" href="harbor.html">Return to Harbor</a></nav>
 
         <section class="waypoint-workspaces" aria-labelledby="engineWorkspacesTitle">
@@ -1574,7 +1575,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
             <!-- HEADWAY_PLAN_LINK_START -->
             <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">BUSINESS SUPPORT</small><strong>Quotes &amp; invoices</strong><p>Catalogs, quantities and saved documents for HouseHull and each business.</p><small id="qmEntryStatus" role="status" aria-live="polite"></small></div><button id="quartermasterEngineOpen" type="button">OPEN QUOTES &amp; INVOICES →</button></article>
             <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">BUSINESS SUPPORT</small><strong>Fleet payments</strong><p>Customer invoice links, agreed Admiral rates and payment ledgers.</p></div><a class="btn" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">OPEN PAYMENTS ↗</a></article>
-            <article class="qm-engine-entry carvewright-engine-entry waypoint-workspace"><div><small class="waypoint-type">DESIGN &amp; MACHINING</small><strong>Carvewright</strong><p>Sign layout, board setup and CNC handoff in its independent workspace.</p><small>Registration pending</small><small id="carvewrightEntryStatus" role="status" aria-live="polite"></small></div><button id="carvewrightEngineOpen" type="button">OPEN CARVEWRIGHT →</button></article>
+            <article class="qm-engine-entry carvewright-engine-entry waypoint-workspace"><div><img class="engine-service-logo" src="catalog-carvewright.webp" alt="" width="44" height="44"><small class="waypoint-type">DESIGN &amp; MACHINING</small><strong>Carvewright</strong><p>Sign layout, board setup and CNC handoff in its independent workspace.</p><small>Registration pending</small><small id="carvewrightEntryStatus" role="status" aria-live="polite"></small></div><button id="carvewrightEngineOpen" type="button">OPEN CARVEWRIGHT →</button></article>
             <!-- HEADWAY_PLAN_LINK_END -->
             <article class="waypoint-workspace waypoint-program" aria-labelledby="streetwiseFleetTitle">
               <div><small class="waypoint-type">ADMIRAL TOOL · FIELD SERVICE</small><h4 id="streetwiseFleetTitle">Streetwise</h4><p>Look up a service address or bring address suggestions to another ship.</p></div>
@@ -3041,7 +3042,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
     if (harbor.open || returning || !isAvailable(button)) return;
     if (button.id === fleetLauncherId && (!button.closest('#watchLearningPrograms') || button.closest('[aria-hidden="true"]'))) return;
     sourceButton = button;
-    back.textContent = button.id === fleetLauncherId ? '← Back to My Fleet' : '← Back to Black Flag';
+    back.textContent = button.id === 'catalogWonderwake' ? '← Back to Services & programs' : button.id === fleetLauncherId ? '← Back to My Fleet' : '← Back to Black Flag';
     if (addHistory) history.pushState({...history.state, blackFlagProgram:'lantern-harbor', blackFlagLauncher:button.id}, '');
     harbor.showModal();
     back.focus({preventScroll:true});

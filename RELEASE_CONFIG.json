@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.181",
-  "name": "Boardprint",
-  "seal": "boardprint-8820181",
-  "base": "8.8.20.180",
-  "base_sha256": "46a3b884d2adf920252050883df1c1e681e9e290a9876b3814b583745ef09197",
-  "base_files": 1150,
-  "prepared_at": "2026-12-01T23:07:20.014070+00:00",
-  "app_component_revision": "8.8.20.181",
+  "build": "8.8.20.183",
+  "name": "Fleetmark",
+  "seal": "fleetmark-8820183",
+  "base": "8.8.20.181",
+  "base_sha256": "d59c2b03a4ad8d5d39c0d977436315746a35a451be8286b03f8db1f32d6a64b6",
+  "base_files": 1153,
+  "prepared_at": "2026-12-02T00:13:09.508013+00:00",
+  "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Photographed Style B lettering on the customer\u2019s actual board, with an original-photo comparison and a repeatable private rehearsal of Ike\u2019s proof review.",
+  "feature_notes": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike\u2019s Style B lettering from Lettercase.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,8 +96,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open Ike\u2019s Test Center and start a Private Preview with a new board photograph.",
-  "evidence_file": "BOARDPRINT_EVIDENCE.json",
+  "install_step": "Open the Fleetmark release and exercise the customer and shop routes in the upload guide.",
+  "evidence_file": "FLEETMARK_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "6f8193763e3721d8c334e75af83b885c8cbac796",
-  "handoff_git_tree": "808c9aa91e7bd2c01a2b2701c115cda3adc7ac8b",
-  "base_git_tree": "808c9aa91e7bd2c01a2b2701c115cda3adc7ac8b",
-  "base_git_commit": "6f8193763e3721d8c334e75af83b885c8cbac796"
+  "handoff_git_commit": "dee35ff2f0021b282221009c03227f82903f6a49",
+  "handoff_git_tree": "23d1041fb87592e05c9c2cdaa72c9141b99e528c",
+  "base_git_tree": "23d1041fb87592e05c9c2cdaa72c9141b99e528c",
+  "base_git_commit": "dee35ff2f0021b282221009c03227f82903f6a49"
 }

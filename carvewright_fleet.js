@@ -110,8 +110,8 @@
    card.id='carvewrightFleetService';
    card.className='carvewright-fleet-service';
    card.setAttribute('aria-label','Carvewright local design service');
-   const mark=document.createElement('span');
-   mark.className='bridge-service-mark';mark.setAttribute('aria-hidden','true');mark.textContent='CW';
+   const mark=document.createElement('img');
+   mark.className='bridge-service-mark';mark.alt='';mark.src='catalog-carvewright.webp';
    const body=document.createElement('div'),title=document.createElement('h4'),copy=document.createElement('p');
    title.textContent='Carvewright';copy.textContent='Sign design and CNC files · Local service, registration pending.';
    const button=document.createElement('button');

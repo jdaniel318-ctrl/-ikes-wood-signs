@@ -17,7 +17,7 @@ function fixture(mode='preview',setup=()=>{}){
   CountercraftConfig:{consumePreview:()=>mode==='preview'?{scope:realmScope}:null,activeLocation:()=>realmScope},
   CountercraftClient:{transport:()=>async()=>{network++;},start:async()=>({token:'fixture',sessionPolicy:'idle-v1',publication:realmPub}),create:()=>({checkpoint:async()=>{},end:async()=>{}})},CountercraftStore:{create:()=>({})},CountercraftPrivacy:{sealBrowser:async()=>{},release(){}},IkeGlyphBench:{pack:id=>({anchorImage:"fixture.png",anchorText:"Fixture",label:id})},CarvewrightStudio:{close(){}},navigator:{}};
  c.globalThis=c;c.window=c;vm.createContext(c);
- for(const name of ['carve_fonts.js','carve_core.js','fleet_design_assets.js','carvewright_core.js','boardcraft_photo.js','ike_shop_core.js','countercraft_core.js','countercraft_flow.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),c,{filename:name});
+ for(const name of ['carve_fonts.js','carve_core.js','fleet_design_assets.js','carvewright_core.js','boardcraft_photo.js','ike_shop_core.js','countercraft_core.js','ike_board_proof.js','countercraft_flow.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),c,{filename:name});
  realmScope=vm.runInContext('('+JSON.stringify(scope)+')',c);
  realmPub=vm.runInContext('('+JSON.stringify({scope,revision:1,enabled:false,stocks:[],rates:[],recoveryKey:null})+')',c);
  const createFlow=c.CountercraftFlow.create;c.CountercraftFlow={create:()=>flow=createFlow()};

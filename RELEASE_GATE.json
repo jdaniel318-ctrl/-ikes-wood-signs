@@ -1,14 +1,14 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.181",
-  "release": "Boardprint",
+  "build": "8.8.20.183",
+  "release": "Fleetmark",
   "pass": true,
-  "pass_scope": "Offline release verification and board-photo handoff in WebKit and Chromium on iPad and iPhone layouts.",
+  "pass_scope": "Listed local release suites and the checks in FLEETMARK_EVIDENCE.json.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "BOARDPRINT_EVIDENCE.json",
+  "evidence_file": "FLEETMARK_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
-  "backend_prerequisite": "Private Preview runs in the browser. The published kiosk needs a matching Countercraft service to submit this shop style.",
+  "backend_prerequisite": "Private Preview uses the included catalog. Published customer stations require the matching Countercraft service and font catalog.",
   "customer_data_changes": false,
   "production_certification": false,
   "frontend_deployed": false,
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Customer board proof, Style B portable lettering and private shop rehearsal.",
-  "hosted_sandbox_acceptance": "Pending user upload and device test."
+  "scope": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike’s Style B lettering from Lettercase.",
+  "hosted_sandbox_acceptance": "Pending upload and device acceptance."
 }

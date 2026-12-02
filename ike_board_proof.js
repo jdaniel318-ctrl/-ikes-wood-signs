@@ -4,6 +4,32 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 
+  const originalStyle = 'ike-style-b';
+  const modeledStyle = 'ike-style-b-modeled';
+
+  function stationStyle(service, privatePreview) {
+    const fonts = g.IkeCarveFonts.fonts;
+    if (privatePreview || service?.styleBAlphabetSha256 === fonts[modeledStyle].sourceSha256) return modeledStyle;
+    if (service?.styleBSourceSha256 === fonts[originalStyle].sourceSha256) return originalStyle;
+    return null;
+  }
+
+  function letteringNote(design) {
+    const letters = new Set();
+    let hasStyle = false;
+    for (const layer of g.CarvewrightCore.layerList(design)) {
+      if (layer.type !== 'text' || layer.text?.fontId !== modeledStyle) continue;
+      const font = g.IkeCarveFonts.fonts[modeledStyle];
+      for (const ch of layer.text.value) {
+        if (!font.glyphs[ch]?.d) continue;
+        hasStyle = true;
+        if (!font.referenceCharacters.includes(ch)) letters.add(ch);
+      }
+    }
+    if (letters.size) return 'Modeled from Ike’s SMOKE HOLE! lettering: ' + [...letters].join(' · ') + '.';
+    return hasStyle ? 'Letter shapes from Ike’s finished SMOKE HOLE! sign.' : '';
+  }
+
   function card(snapshot, title) {
     const request = snapshot.request;
     const text = g.CarvewrightCore.layerList(request.design).filter(layer => layer.type === 'text');
@@ -20,6 +46,8 @@
       ['Plank', snapshot.stockId || 'Photographed board'], ['Board size', size],
       ['Requested pickup', snapshot.requestedPickup || 'No preference'], ['Notes', request.details.notes || 'None']
     ];
+    const source = letteringNote(request.design);
+    if (source) fields.splice(2, 0, ['Style B letter shapes', source]);
     if (board.measured) fields.push(['Confirmed wood',board.species], ['Edge margin',board.marginInches + ' in']);
     for (const evidence of snapshot.plankEvidence || []) {
       if (evidence.species?.candidateName || evidence.length?.candidateFeet)
@@ -33,5 +61,5 @@
       (photos ? '<details><summary>Compare with the original board</summary>' + photos + '</details>' : '') +
       '<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
   }
-  g.IkeBoardProof = Object.freeze({card});
+  g.IkeBoardProof = Object.freeze({card, letteringNote, stationStyle});
 })(globalThis);

@@ -36,11 +36,11 @@ const fieldError='<p id="ccFieldError" class="cc-field-error" role="alert" hidde
 function words(d){return D.layerList(d).filter(l=>l.type==='text').map(l=>l.text.value).join('\n');}
 function currentPrice(){const st=flow.state();return C.price(pub,st.stockId,st.request.details.quantity);}
 function snapshot(){const st=flow.state();return {schema:'countercraft-request-v1',request:S.clone(st.request),stockId:st.stockId,boardSpec:S.clone(st.boardSpec),price:currentPrice(),contactPreference:st.contactPreference,requestedPickup:st.requestedPickup,plankEvidence:S.clone(st.plankEvidence),lettering:S.clone(st.lettering),approval:null};}
-function savedSpecs(s){const b=C.boardSummary(s);return (b.measured?'<dt>Measured shop board</dt><dd>'+esc(b.dimensions)+' (length × width × thickness) · recorded by Ike</dd>':'<dt>Board size</dt><dd>'+esc(C.photoSizeNote(s)||'Ike will confirm the actual board size.')+'</dd>')+'<dt>'+(b.measured?'Confirmed wood':'Wood appearance')+'</dt><dd>'+esc(b.species)+'</dd><dt>Board / rack</dt><dd>'+esc(b.stockId)+'</dd>'+(b.measured?'<dt>Layout edge margin</dt><dd>'+esc(b.marginInches)+' in on each edge · keep the layout on usable wood</dd>':'')+'<dt>Lettering request</dt><dd>'+esc(s.lettering?'Ike’s Style '+s.lettering.style+(s.lettering.resolved?' · matching proof shown':' · matching proof still needed'):'As shown in this proof')+'</dd>';}
+function savedSpecs(s){const b=C.boardSummary(s),letterShapes=g.IkeBoardProof.letteringNote(s.request.design);return (letterShapes?'<dt>Style B letter shapes</dt><dd>'+esc(letterShapes)+'</dd>':'')+ (b.measured?'<dt>Measured shop board</dt><dd>'+esc(b.dimensions)+' (length × width × thickness) · recorded by Ike</dd>':'<dt>Board size</dt><dd>'+esc(C.photoSizeNote(s)||'Ike will confirm the actual board size.')+'</dd>')+'<dt>'+(b.measured?'Confirmed wood':'Wood appearance')+'</dt><dd>'+esc(b.species)+'</dd><dt>Board / rack</dt><dd>'+esc(b.stockId)+'</dd>'+(b.measured?'<dt>Layout edge margin</dt><dd>'+esc(b.marginInches)+' in on each edge · keep the layout on usable wood</dd>':'')+'<dt>Lettering request</dt><dd>'+esc(s.lettering?'Ike’s Style '+s.lettering.style+(s.lettering.resolved?' · matching proof shown':' · matching proof still needed'):'As shown in this proof')+'</dd>';}
 function boardNote(){const b=C.boardSummary(snapshot());return b.measured?'Shop measurements: '+b.dimensions+' · '+b.species+'. Your design uses this size.':'Ike will confirm your board’s measurements before production.';}
 
 
-function letteringMarkup(){const chosen=flow.state().lettering;return '<details><summary>Prefer Ike’s shop lettering?</summary><p class="cc-note">Add a shop-style reference to your request. Your layout below uses the selected lettering; Ike will show you a matching proof for approval before making the sign.</p><div class="cc-row">'+['A','B'].filter(id=>id!=='B'||flow.state().request.design.text.fontId!=='ike-style-b').map(id=>{const p=g.IkeGlyphBench.pack(id);return '<button type="button" class="cc-secondary" data-shop-style="'+id+'" aria-pressed="'+String(chosen?.style===id)+'"><img style="width:100%;max-height:100px;object-fit:contain" src="'+p.anchorImage+'" alt="'+esc(p.anchorText)+' finished sign reference">'+esc(p.label)+'</button>';}).join('')+'</div><button type="button" class="cc-secondary" data-shop-style="">Use my chosen lettering</button><p class="cc-note">'+(chosen?'Requested: Ike’s Style '+chosen.style+'. Ike’s matching proof is still needed.':'Your selected lettering stays in your proof.')+'</p></details>';}
+function letteringMarkup(){const chosen=flow.state().lettering;return '<details><summary>Prefer Ike’s shop lettering?</summary><p class="cc-note">Add a shop-style reference to your request. Your layout below uses the selected lettering; Ike will show you a matching proof for approval before making the sign.</p><div class="cc-row">'+['A','B'].filter(id=>id!=='B'||!isStyleB(flow.state().request.design.text.fontId)).map(id=>{const p=g.IkeGlyphBench.pack(id);return '<button type="button" class="cc-secondary" data-shop-style="'+id+'" aria-pressed="'+String(chosen?.style===id)+'"><img style="width:100%;max-height:100px;object-fit:contain" src="'+p.anchorImage+'" alt="'+esc(p.anchorText)+' finished sign reference">'+esc(p.label)+'</button>';}).join('')+'</div><button type="button" class="cc-secondary" data-shop-style="">Use my chosen lettering</button><p class="cc-note">'+(chosen?'Requested: Ike’s Style '+chosen.style+'. Ike’s matching proof is still needed.':'Your selected lettering stays in your proof.')+'</p></details>';}
 function readyControls(){document.querySelectorAll('#ccApp button,#ccActions button,#ccApp input,#ccApp select,#ccApp textarea').forEach(n=>n.disabled=busy||editing);}
 async function run(fn){if(busy||editing||ending||expired)return;const epoch=sessionEpoch;busy=true;readyControls();try{await fn();}catch(e){if(epoch===sessionEpoch)status(e.message||'This step could not finish.',true);}finally{if(epoch===sessionEpoch){busy=false;readyControls();armIdle();}}}
 async function checkpoint(){if(preview||!client||!started||receipt)return;clearTimeout(checkpointTimer);await active(client.checkpoint(snapshot()));saveText='Protected on this iPad';const n=document.querySelector('.cc-save');if(n)n.textContent=saveText;}
@@ -52,21 +52,28 @@ function proofMarkup(editingBoard=false){const r=flow.state().request;if(r.proof
  return (photo?'<img src="'+esc(photo.dataUrl)+'" alt="Your original board">':'')+'<span class="cc-proof-error">'+esc(styleNote()||e.message)+'</span>';
 }}
 // A published station may still use an earlier server-side outline catalog.
+function isStyleB(id){return id==='ike-style-b'||id==='ike-style-b-modeled';}
+function offeredStyleB(){return g.IkeBoardProof.stationStyle(session,preview);}
 function availableFonts(){
- const ids=g.BlackFlagDesignAssets.fontOrder;
- const shop=g.BlackFlagDesignAssets.shopFontOrder.filter(id=>preview||session?.styleBSourceSha256===F.fonts[id].sourceSha256);
- return [...ids,...shop];
+ const shop=offeredStyleB(),ids=g.BlackFlagDesignAssets.fontOrder;
+ const offered=shop?[...ids,shop]:[...ids];
+ const saved=flow.state().request.design.text.fontId;
+ if(saved==='ike-style-b'&&!offered.includes(saved))offered.push(saved);
+ return offered;
 }
 function styleNote(){
  const r=flow.state().request;
- if(r.design.text.fontId!=='ike-style-b')return '';
+ if(!isStyleB(r.design.text.fontId))return '';
  const missing=D.validate(r.design,F).missingGlyphs;
- return missing?.length?'Style B has no outline for '+missing.map(c=>'“'+c+'”').join(', ')+'. Choose another lettering style to keep your wording.':'From Ike’s SMOKE HOLE! sign. Available letters: E H K L M O S and !';
+ if(missing?.length)return 'Style B has no outline for '+missing.map(c=>'“'+c+'”').join(', ')+'. Choose another lettering style to keep your wording.';
+ if(r.design.text.fontId==='ike-style-b')return 'From Ike’s SMOKE HOLE! sign. Available letters: E H K L M O S and !';
+ return g.IkeBoardProof.letteringNote(r.design);
 }
 const swatches = new Map();
 function letteringChoices(selected) {
  const styles = [['berkshire-swash','Swash'],['studio-sans','Block'],['rye','Western'],['lobster','Script']];
- if(availableFonts().includes('ike-style-b'))styles.push(['ike-style-b','Ike’s Style B']);
+ const shop=offeredStyleB();
+ if(shop)styles.push([shop,'Ike’s Style B']);
  return '<div class="cc-buttons cc-font-choices" role="group" aria-label="Lettering samples">'+styles.map(([id,label])=>{
    const name=F.fonts[id].name;
    if(!swatches.has(id)){
@@ -226,15 +233,16 @@ function render(){if(expired||ending)return;$('ccExit').hidden=!started;if(!star
  const keepBoardOptions=st.step===1&&$('ccBoardOptions')?.open;
  $('ccApp').innerHTML=html;if(keepBoardOptions&&$('ccBoardOptions'))$('ccBoardOptions').open=true;bind();$('ccApp').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});readyControls();}
 function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===sessionEpoch&&started&&!ending&&!expired&&!flow.state().frozen;document.querySelectorAll('[data-shop-style]').forEach(n=>n.onclick=()=>run(async()=>{const style=n.dataset.shopStyle;
- const covered=style==='B'&&availableFonts().includes('ike-style-b')&&Array.from(flow.state().request.design.text.value).every(c=>c==='\n'||F.fonts['ike-style-b'].glyphs[c]);
+ const shop=offeredStyleB();
+ const covered=style==='B'&&shop&&Array.from(flow.state().request.design.text.value).every(c=>c==='\n'||F.fonts[shop].glyphs[c]);
  flow.set('lettering',style&&!covered?{style,resolved:false}:null);
- if(covered)flow.set('font','ike-style-b');
+ if(covered)flow.set('font',shop);
  changed();render();}));const map={ccWording:'wording',ccFont:'font',ccFinish:'finish',ccName:'name',ccEmail:'email',ccPhone:'phone',ccContact:'contactPreference',ccNotes:'notes',ccPickup:'requestedPickup'};for(const [id,field]of Object.entries(map)){
  const n=$(id);if(!n)continue;const contact=['name','email','phone'].includes(field);
  const update=(finish=false)=>{if(boundEpoch!==sessionEpoch||!started||ending||expired)return;try{
    if(contact){const value=finish?n.value.trim():n.value.trimStart();if(value!==n.value){const caret=n.selectionStart,end=n.selectionEnd??caret,leading=n.value.length-n.value.trimStart().length,adjust=i=>Math.min(value.length,Math.max(0,i-leading));n.value=value;if(caret!==null&&caret!==undefined)try{n.setSelectionRange(adjust(caret),adjust(end));}catch{}}}
    if(flow.set(field,n.value)){
-     if(field==='font'&&n.value==='ike-style-b'&&flow.state().lettering?.style==='B')flow.set('lettering',null);
+     if(field==='font'&&isStyleB(n.value)&&flow.state().lettering?.style==='B')flow.set('lettering',null);
      changed();
    }status('');
    if(field==='wording'||field==='font')refreshProof();

@@ -1,0 +1,93 @@
+{
+  "build": "8.8.20.182",
+  "base": "8.8.20.181",
+  "base_commit": "dee35ff2f0021b282221009c03227f82903f6a49",
+  "source": {
+    "reference": "ike_style_b_curves.svg",
+    "photo": "ike_style_b_smoke_hole_reference.jpg",
+    "photographed": "E H K L M O S !",
+    "preservesAlternateOAndE": true,
+    "modeled": "19 capitals and 26 lowercase letters, period, hyphen and straight and curved apostrophes",
+    "modeledAsset": "ike_style_b_alphabet.svg",
+    "modeledSourceSHA256": "b3a4a29c5ff437dee489ee5c0730ab6f49583663e7b3ed86f02ea317b9342fd5"
+  },
+  "browsers": [
+    {
+      "viewport": [
+        1366,
+        1024
+      ],
+      "engine": "webkit",
+      "proof": "2cc8b8dafe2f1d4f",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        402,
+        874
+      ],
+      "engine": "webkit",
+      "proof": "2cc8b8dafe2f1d4f",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        1366,
+        1024
+      ],
+      "engine": "chromium",
+      "proof": "a92bfee445593cb8",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    },
+    {
+      "viewport": [
+        402,
+        874
+      ],
+      "engine": "chromium",
+      "proof": "a92bfee445593cb8",
+      "glyphsInAnchor": 10,
+      "glyphsInName": 9,
+      "request": "Andie Rose",
+      "secondPhotoReset": true,
+      "sameProofInOwnerInboxFixture": true,
+      "liveWrites": 0
+    }
+  ],
+  "boardProof": "A cropped blank-board photo from the iPad test. Nine letter paths in Andie Rose. Each browser’s customer-approved PNG matched its own private rehearsal and signed-in owner inbox fixture byte for byte.",
+  "artworkChecks": {
+    "svg": "Physical millimeter outlines. No browser font dependency. All 52 letters have distinct upper and lower case.",
+    "dxf": "13 portable artwork checks passed, including independent ezdxf and fontTools read-back of Andie Rose, the full modeled alphabet in groups, punctuation, the photographed reference, and an existing ShopBot preview.",
+    "legacy": "The preceding shop font and a Boardprint packet retained their original geometry and source identity.",
+    "machining": "Physical cutting and shop tool review are pending."
+  },
+  "capabilities": "Matched a simulated signed station start and owner read-back against both font identities. Old catalogs offer only supported shapes. Private Preview uses the browser catalog.",
+  "readiness": {
+    "assessed": 83,
+    "styleCheck": {
+      "id": "ike-style-b-truth",
+      "label": "Ike Style B finished-sign geometry",
+      "state": "pass",
+      "detail": "The verified Style B outlines reproduce the reference word proportions.",
+      "level": "core"
+    }
+  },
+  "offline_release_suites_passed": 92,
+  "hosted_station_test": "Pending user upload and matching backend service",
+  "deployed": false
+}

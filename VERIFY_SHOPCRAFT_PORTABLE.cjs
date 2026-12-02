@@ -161,9 +161,12 @@ test('small neutral artwork exports even when the default cutter cannot enter it
 test('all catalog fonts and graphics independently import without fill or size changes',()=>{
   const cases=[];
   for(const id of A.fontOrder){const d=textDesign('OBPR Smoke');d.text.fontId=id;cases.push({id,d});}
-  for(const id of A.shopFontOrder){const d=textDesign(F.fonts[id].anchor.text);d.text.fontId=id;cases.push({id,d});}
+  for(const id of [...A.shopFontOrder,...A.legacyShopFontOrder]){const d=textDesign(F.fonts[id].referenceCharacters?'Andie Rose':F.fonts[id].anchor.text);d.text.fontId=id;cases.push({id,d});}
+  for(const word of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ','abcdefghijklm','nopqrstuvwxyz',"O’Neil-Smith Jr."]){
+    const d=textDesign(word);d.text.fontId='ike-style-b-modeled';cases.push({id:'Ike Style B '+word,d});
+  }
   for(const id of A.graphicOrder){const d=graphic(id);const a=d.layers[0],scale=90/Math.max(a.widthMm,a.heightMm);a.widthMm*=scale;a.heightMm*=scale;a.rotationDeg=17;cases.push({id,d});}
-  assert.deepEqual(new Set([...A.fontOrder,...A.shopFontOrder]),new Set(Object.keys(F.fonts)));
+  assert.deepEqual(new Set([...A.fontOrder,...A.shopFontOrder,...A.legacyShopFontOrder]),new Set(Object.keys(F.fonts)));
   assert.equal(A.graphicOrder.length,16);
   for(const c of cases){c.result=exportDxf(c.d);const layout=C.layout(c.d,F);c.input={text:c.result.text,glyphs:layout.glyphs,height:c.d.stock.heightMm};}
   const parsed=readback(cases.map(c=>c.input));let samples=0;

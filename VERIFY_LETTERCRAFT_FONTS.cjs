@@ -88,6 +88,32 @@ async function main() {
   assert.deepEqual(core.layout(saved, fonts).glyphs, outlines);
   sign.text.value = 'Home';
   assert.equal(core.layout(sign, fonts).ok, false, 'Unverified characters require another lettering choice.');
+  const modelId = 'ike-style-b-modeled';
+  const model = fonts.fonts[modelId];
+  const alphabet = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ike_style_b_alphabet.svg'));
+  assert.equal(model.sourceSha256, crypto.createHash('sha256').update(alphabet).digest('hex'));
+  assert.equal(model.referenceSourceSha256, style.sourceSha256);
+  assert.equal(model.referenceCharacters, '!EHKLMOS');
+  assert.deepEqual(model.anchor, style.anchor);
+  for (const ch of Object.keys(style.glyphs)) assert.deepEqual(model.glyphs[ch], style.glyphs[ch]);
+  sign.text.fontId = modelId;
+  for (const word of ['ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', 'abcdefghijklm', 'nopqrstuvwxyz', 'Andie Rose', "O’Neil-Smith Jr."]) {
+    sign.text.value = word;
+    const layout = core.layout(sign, fonts);
+    assert.equal(layout.ok, true, layout.errors.join(' '));
+    assert.equal(layout.glyphs.length, [...word.replace(/ /g, '')].length);
+  }
+  sign.text.value = 'Andie Rose';
+  const modelFile = await core.createPacket(sign, fonts);
+  const restored = await core.readPacket(JSON.stringify(modelFile), fonts);
+  assert.deepEqual(core.layout(restored, fonts).glyphs, modelFile.geometry);
+  assert.equal(restored.text.value, 'Andie Rose');
+  assert.equal(modelFile.productionReady, false);
+  for (const cap of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.notEqual(model.glyphs[cap].d, model.glyphs[cap.toLowerCase()].d);
+  sign.text.value = 'SMOKE HOLE!';
+  assert.deepEqual(core.layout(sign,fonts).glyphs, outlines);
+  sign.text.value = 'Andie ☃';
+  assert.deepEqual(core.validate(sign,fonts).missingGlyphs, ['☃']);
   for (const [id, sha] of Object.entries(previousFonts)) assert.equal(digest(fonts.fonts[id]), sha, 'Previously shipped ' + id + ' changed.');
   assert.deepEqual(catalog.fontOrder.slice(0, 8), Object.keys(previousFonts));
   assert.equal(digest(Object.fromEntries(Object.keys(previousFonts).map(id => [id, catalog.fontLabels[id]]))), 'fe48e5d9dfe93278ffe922d894013104fb518335a9bbf7980dcb7592aa7ee72d');

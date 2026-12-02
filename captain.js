@@ -1662,7 +1662,7 @@ const admiralVesselLogos = new Map([
     schedule();
   }
 
-  function mountRegatta(deck, launch) {
+  function mountRegatta(deck, launch, catalogLaunch) {
     const status = deck.querySelector('#regattaStatus');
     const dialog = document.createElement('dialog');
     dialog.id = 'regattaPlayer';
@@ -1687,7 +1687,7 @@ const admiralVesselLogos = new Map([
       frame?.remove();
       frame = null;
       if (dialog.open) dialog.close();
-      if (old && !launch.disabled && launch.getClientRects().length) launch.focus({preventScroll:true});
+      if (old?.button.getClientRects().length) old.button.focus({preventScroll:true});
     }
 
     function lock() {
@@ -1739,8 +1739,11 @@ const admiralVesselLogos = new Map([
       }
     });
 
-    launch.addEventListener('click', async () => {
+    async function start(event) {
       if (visit || launch.disabled) return;
+      const button = event.currentTarget;
+      const status = button === catalogLaunch ? deck.querySelector('#catalogStatus') : deck.querySelector('#regattaStatus');
+      dialog.querySelector('button').textContent = button === catalogLaunch ? '← Back to Services & programs' : '← Admiral deck';
       let entry;
       try {
         const config = window.BlackFlagV3Identity.productionAuth.readClientConfig();
@@ -1749,7 +1752,7 @@ const admiralVesselLogos = new Map([
         const session = window.DarkSkyAdmiralSession.status();
         const userId = client.readSession()?.user?.id;
         if (!session.reusable || !userId) { lock(); openAdmiralGate(deck.dataset.entrySource, 'regatta'); return; }
-        entry = {client, userId, startedAt:session.startedAt, request:new AbortController()};
+        entry = {client, userId, button, startedAt:session.startedAt, request:new AbortController()};
         visit = entry;
         status.textContent = 'Opening Sunset Harbor…';
         if (!await window.DarkSkyAdmiralIdentityStatus() || !current(entry)) throw Error();
@@ -1765,7 +1768,7 @@ const admiralVesselLogos = new Map([
           byte => byte.toString(16).padStart(2,'0')).join('');
         if (digest !== 'a12573a5ace4b858907cac29dbeb1bc63c15e0a68196fb824e069f7b5bec1d40') throw Error();
         const player = JSON.parse(new TextDecoder().decode(bytes));
-        if (!current(entry) || !launch.getClientRects().length) throw Error();
+        if (!current(entry) || !button.getClientRects().length) throw Error();
         frame = document.createElement('iframe');
         frame.title = 'Sunset Harbor race';
         frame.setAttribute('sandbox','allow-scripts');
@@ -1780,7 +1783,9 @@ const admiralVesselLogos = new Map([
           status.textContent = 'Sunset Harbor could not open. Check your connection and try again.';
         }
       }
-    });
+    }
+    launch.addEventListener('click', start);
+    catalogLaunch.addEventListener('click', start);
     dialog.querySelector('button').addEventListener('click', leave);
     dialog.addEventListener('cancel', event => { event.preventDefault(); leave(); });
     window.addEventListener('pagehide', lock);
@@ -1966,7 +1971,16 @@ const admiralVesselLogos = new Map([
             </section>`);
     deck.querySelector('.admiral-program-grid').insertAdjacentHTML('afterbegin',blackFlagTravelProgramCard('admiral'));
     const regattaLink = byId('regattaHarborLink');
-    mountRegatta(deck, regattaLink);
+    const directory = window.BlackFlagAdmiralDeck.mountCatalog(deck, source=>{
+      if(source==='engine'){returnToEngine();return;}
+      const office=byId('admiralFleetOffice');
+      if(office.hidden) fleetOffice.open();
+      const root=office.shadowRoot;
+      const entry=root.querySelector('main [data-do="programs"]') || root.querySelector('nav [data-do="programs"]');
+      const focus=entry?.getClientRects().length?entry:root.querySelector('[data-do="menu"]');
+      focus?.focus({preventScroll:true});
+    });
+    mountRegatta(deck, regattaLink, byId('catalogRegatta'));
     loadUpperCommandVisual('admiral');
 
     const commitEngineSurface=()=>{
@@ -2051,7 +2065,9 @@ const admiralVesselLogos = new Map([
       byId('admiralPrograms').open = ['schedulejoe', 'lantern-run'].includes(directTarget);
       byId('quarterdeckContinuity').open = false;
       primeAdmiralFirstPaint8658();
+      directory.clear();
       if (!directTarget || directTarget==='fleet') fleetOffice.open();
+      if (directTarget==='services-catalog') directory.open('engine');
       regattaLink.disabled = false;
       byId('regattaStatus').textContent = '';
       if(directTarget==='carvewright'||directTarget==='carvewright-fleet'){
@@ -2186,7 +2202,8 @@ const admiralVesselLogos = new Map([
       recovery:()=>window.DarkSkyAdmiralReadiness?.exportRecovery?.(),
       tool:key=>{
         if(key==='exit'){returnToEngine();return;}
-        if(key==='programs'){hide('admiralDeck');window.DarkSkyOpenAdmiralFleet?.({source:'admiral-gate',view:'programs'});return;}
+        if(key==='programs'){directory.open('admiral');return;}
+        if(key==='registry'){hide('admiralDeck');window.DarkSkyOpenAdmiralFleet?.({source:'admiral-gate',view:'programs'});return;}
         if(key==='foundry'){openFoundryWorkspace();return;}
         setAdmiralLane(key==='manage'?'delegate':key==='govern'?'promote':'govern',true);
         if(key==='contracts')byId('cgOpen')?.click();
@@ -3093,6 +3110,7 @@ const admiralVesselLogos = new Map([
         enterProgram();
       }
     }
+    byId('engineServicesCatalog')?.addEventListener('click',()=>openAdmiralGate('engine','services-catalog'));
     document.querySelector('[data-command-open="regatta"]')?.addEventListener('click', () => openAdmiralGate('engine', 'regatta'));
     document.querySelectorAll('[data-command-open="fleet-registry"]').forEach(btn=>btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openAdmiralGate('engine','fleet');}));
 
@@ -4869,7 +4887,7 @@ const admiralVesselLogos = new Map([
     if(visit || !button?.getClientRects().length)return;
     const panel=el('bootstrapSchedule'),fleet=button.closest('#watchWorkspace');
     const host=fleet||button.closest('#admiralDeck,[role="dialog"]')||button.parentElement;
-    const feedback=(fleet?el('watchStatus'):el('admiralDeckNotice'));
+    const feedback=button.closest('#fleetCatalog')?el('catalogStatus'):(fleet?el('watchStatus'):el('admiralDeckNotice'));
     let entry;
     try {
       const config=window.BlackFlagV3Identity.productionAuth.readClientConfig();
@@ -4879,7 +4897,7 @@ const admiralVesselLogos = new Map([
       if(!entry.actor||!current(entry)||!await window.DarkSkyAdmiralIdentityStatus()||!current(entry))throw Error();
       host.appendChild(panel);
       panel.classList.remove('hidden');panel.setAttribute('aria-hidden','false');
-      el('bootstrapScheduleClose').textContent=fleet?'← Back to My Fleet':'← Back';
+      el('bootstrapScheduleClose').textContent=button.closest('#fleetCatalog')?'← Back to Services & programs':fleet?'← Back to My Fleet':'← Back';
       el('scheduleJoeFleet').hidden=!!fleet;
       el('crewQuery').value='';loadRosterView();showLanding();el('bootstrapProjectRows').innerHTML='<tr><td colspan="'+(rosterSelection.size+1)+'">Opening project records…</td></tr>';
       panel.showModal();panel.scrollTop=0;
