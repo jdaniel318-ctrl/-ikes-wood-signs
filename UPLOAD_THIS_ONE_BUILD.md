@@ -1,8 +1,7 @@
-# Screening Room 8.8.20.186
+# Wingspan | Black Flag 8.8.20.188
 
-1. Extract Screening-Room.zip and upload the files inside Screening-Room to the existing Black Flag repository root in one commit. The package works from Atlas 8.8.20.184 or Foundry 8.8.20.185. The Fleet Core access check is already installed.
-2. On iPad, open Engine Room, choose a vessel, then Father George. Open the private screening room and use your Admiral sign-in.
-3. Select Watch Ryan's film, then press play. Full walkthrough and Try the marketplace are beside it.
+Extract Wingspan.zip and upload all files inside the Wingspan folder to the existing Black Flag repository root. Use this one upload over 8.8.20.186 or 8.8.20.187, then commit.
 
-The marketplace runs with fictional makers and test payments. Leaving the embedded trial clears its simulated orders. Returning to Engine closes the screening. The .sealed files are encrypted and belong in the same folder as index.html.
-Rollback restores software only. Never restore old permissions or business data.
+Open Engine Room and confirm 8.8.20.188. Choose a vessel, find Voyage Keeper, and open its private screening room. Choose Try the marketplace to see the eagle on the storefront. The giving proposal is below the introduction.
+
+The existing screening room authorization covers this release. Uploading these files requires no database change. Never restore old permissions or business data during software rollback.

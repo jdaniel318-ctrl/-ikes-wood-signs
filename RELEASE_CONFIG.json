@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.186",
-  "name": "Screening Room",
-  "seal": "screening-room-8820186",
-  "base": "8.8.20.184",
-  "base_sha256": "baeec9224863ab8bdc7ba5ee47445bd1a1d6023858c98263d6788f3a494c2c13",
-  "base_files": 1171,
-  "prepared_at": "2026-12-02T02:42:39.936428+00:00",
+  "build": "8.8.20.188",
+  "name": "Wingspan",
+  "seal": "wingspan-8820188",
+  "base": "8.8.20.186",
+  "base_sha256": "1acc55f120da72887e0af3aa814d802b0be065d0bd1e7e695128579836ba1ba2",
+  "base_files": 1192,
+  "prepared_at": "2026-12-02T04:31:30.008460+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Father George and both films open inside the protected Black Flag screening room. The Fleet Core checks active Admiral authority before releasing encrypted trial material. All orders and payouts are simulations.",
+  "feature_notes": "Voyage Keeper uses its winged American eagle mark at the Engine entrance, in its private screening room, and on the storefront. The veterans proposal remains in the storefront giving section.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -95,15 +95,16 @@
       "sql_sha256": "9f2e57fe32d8562d76932bdc33647589d226e7892b261627c701d28e934292dd",
       "automatic_execution_by_upload": false
     },
-    "father_george_screening": {
+    "voyage_keeper_screening": {
       "migration": "SCREENING_ROOM.sql",
       "sql_sha256": "51421d578a4e885114672a7cbe8ed01d52d27b5eab5b96cc48ed7ea1d5021347",
-      "status": "installed_on_connected_fleet_core",
-      "automatic_execution_by_upload": false
+      "status": "existing_admiral_gate_with_new_content_release",
+      "automatic_execution_by_upload": false,
+      "content_release": "vk-188"
     }
   },
-  "install_step": "Engine Room \u2192 Choose a vessel \u2192 Father George \u2192 Open private screening room.",
-  "evidence_file": "SCREENING_ROOM_EVIDENCE.json",
+  "install_step": "Engine Room \u2192 Choose a vessel \u2192 Voyage Keeper \u2192 Open private screening room.",
+  "evidence_file": "WINGSPAN_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -116,7 +117,5 @@
     }
   },
   "handoff_git_commit": "4c86c8d3b8a69daa359d9f8f26aed8357ae6ea66",
-  "handoff_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa",
-  "base_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa",
-  "base_git_commit": "4c86c8d3b8a69daa359d9f8f26aed8357ae6ea66"
+  "handoff_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa"
 }

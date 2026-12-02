@@ -17918,3 +17918,10 @@ body #experienceModeBanner.berth-mode-banner{position:fixed!important;top:auto!i
 #fgPrivateRoom .fg-audio input{width:1.2rem;height:1.2rem;accent-color:#e6ca92}
 #fgPrivateRoom .fg-audio button{font-size:.9rem;min-height:44px}
 #fgPrivateRoom [hidden]{display:none!important}
+/* Voyage Keeper shares its storefront badge with the private Engine entry. */
+#fgMarketTrial .vk-brand, #fgRoomTitle .vk-brand {
+  display: block;
+  width: clamp(150px, 17vw, 188px);
+  height: auto;
+  margin-block: 5px;
+}

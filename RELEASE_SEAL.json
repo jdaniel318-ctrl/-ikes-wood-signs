@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.186",
-  "release": "Screening Room",
-  "seal": "screening-room-8820186",
+  "build": "8.8.20.188",
+  "release": "Wingspan",
+  "seal": "wingspan-8820188",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Screening Room",
-  "name": "Screening Room",
-  "releaseName": "Screening Room"
+  "release_name": "Wingspan",
+  "name": "Wingspan",
+  "releaseName": "Wingspan"
 }

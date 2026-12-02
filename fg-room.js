@@ -1,11 +1,11 @@
 /* No media or keys are retained between screening-room sessions. */
 (() => {
   'use strict';
-  const release = 'fg-186';
+  const release = 'vk-188';
   const assets = {
-    ryan: {file: 'fg-ryan.sealed', label: 'Black Flag for Ryan', duration: '1:48'},
-    walk: {file: 'fg-walk.sealed', label: 'Marketplace walkthrough', duration: '2:29'},
-    market: {file: 'fg-market.sealed', label: 'Try the marketplace'}
+    ryan: {file: 'vk-ryan.sealed', label: 'Voyage Keeper for Ryan', duration: '1:32'},
+    walk: {file: 'vk-walk.sealed', label: 'Voyage Keeper walkthrough', duration: '2:25'},
+    market: {file: 'vk-market.sealed', label: 'Try the marketplace'}
   };
   const room = document.getElementById('fgPrivateRoom');
   if (!room) return;
@@ -116,7 +116,7 @@
         if (!valid()) return;
         if (id === 'market') {
           const frame = document.createElement('iframe');
-          frame.title = 'Father George marketplace simulation'; frame.setAttribute('sandbox','allow-scripts');
+          frame.title = 'Voyage Keeper marketplace simulation'; frame.setAttribute('sandbox','allow-scripts');
           const packageData=JSON.parse(new TextDecoder().decode(plain));
           frame.referrerPolicy='no-referrer'; frame.srcdoc=packageData.html;
           stage.append(frame);

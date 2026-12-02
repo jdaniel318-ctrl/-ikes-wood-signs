@@ -1,0 +1,52 @@
+{
+  "build": "8.8.20.188",
+  "protected_content_release": "vk-188",
+  "sealed_assets": {
+    "ryan": {
+      "bytes": 7879379,
+      "sha256": "d36fed19b5820748b72292d255defc49f29bc3ab32196ded2ebb6810dafe8957"
+    },
+    "walk": {
+      "bytes": 10065474,
+      "sha256": "10d7e7d19e5dda5961a0cff93ab3341d8b6554335ee6d6500b220c44307d0eff"
+    },
+    "market": {
+      "bytes": 799472,
+      "sha256": "999fa14fa04175690352b2f63242f30e0394144db7f94de37a51a3a0f9a1a095"
+    }
+  },
+  "films": [
+    "Voyage Keeper for Ryan",
+    "Voyage Keeper walkthrough"
+  ],
+  "logo": "voyage-keeper-logo.webp",
+  "physical_iPad": "pending user upload",
+  "screening_room": [
+    {
+      "width": 1366,
+      "engine": "webkit",
+      "winged_logo": "visible at vessel entry, screening room and storefront",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    },
+    {
+      "width": 402,
+      "engine": "chromium",
+      "winged_logo": "visible at vessel entry, screening room and storefront",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    }
+  ],
+  "release_suites_passed": 92,
+  "screening_room_test_environment": "Tablet-sized WebKit and phone-sized Chromium. The browser tests use a simulated Admiral session. Interactive access on a physical iPad awaits owner upload."
+}

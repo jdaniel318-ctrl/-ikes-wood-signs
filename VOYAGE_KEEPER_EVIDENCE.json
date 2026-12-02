@@ -1,0 +1,100 @@
+{
+  "build": "8.8.20.187",
+  "baseline": "8.8.20.186",
+  "movies": {
+    "Ryan": "1:32",
+    "walkthrough": "2:25"
+  },
+  "assets": {
+    "ryan": {
+      "bytes": 7707019,
+      "sha256": "a01bea335e4a8248009d6f43d1e78fd6856ea52fe41c888fd1601a6ad74f73ce"
+    },
+    "walk": {
+      "bytes": 9901293,
+      "sha256": "6bf3255bef4ef8924830bb74046d718ed4293694b6e0d28dfeb40d182f67ba46"
+    },
+    "market": {
+      "bytes": 736801,
+      "sha256": "a9f29e0ecc23d26564eec04f6f2823282178d072a3835f4c9ffdbacbd58f2294"
+    }
+  },
+  "marketplace": [
+    {
+      "browser": "webkit",
+      "width": 1366,
+      "two_maker_order": 240,
+      "net_after_return": 40,
+      "virginia_payout": 186,
+      "carolina_payable": 37.2,
+      "ten_maker_order": 756,
+      "maker_statements": 10,
+      "fresh_test": true,
+      "errors": []
+    },
+    {
+      "browser": "chromium",
+      "width": 402,
+      "two_maker_order": 240,
+      "net_after_return": 40,
+      "virginia_payout": 186,
+      "carolina_payable": 37.2,
+      "ten_maker_order": 756,
+      "maker_statements": 10,
+      "fresh_test": true,
+      "errors": []
+    },
+    {
+      "browser": "chromium",
+      "width": 1280,
+      "two_maker_order": 240,
+      "net_after_return": 40,
+      "virginia_payout": 186,
+      "carolina_payable": 37.2,
+      "ten_maker_order": 756,
+      "maker_statements": 10,
+      "fresh_test": true,
+      "errors": []
+    }
+  ],
+  "sample_terms": "5% processing and 2% marketplace fee retained on returns in this simulation. No real payment or gift to charity.",
+  "physical_iPad": "pending",
+  "front_end_deployed": false,
+  "screening_room": [
+    {
+      "width": 1366,
+      "engine": "webkit",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    },
+    {
+      "width": 1366,
+      "engine": "chromium",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    },
+    {
+      "width": 402,
+      "engine": "chromium",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    }
+  ],
+  "release_suites_passed": 92,
+  "screening_room_test_environment": "Tablet-sized WebKit and Chromium, phone-sized Chromium. The browser tests use a simulated Admiral session. Interactive access on a physical iPad awaits owner upload."
+}

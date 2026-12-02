@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Screening Room 8.8.20.186
+# Black Flag Wingspan 8.8.20.188
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.184. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.186. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Father George and both films open inside the protected Black Flag screening room. The Fleet Core checks active Admiral authority before releasing encrypted trial material. All orders and payouts are simulations.
+Voyage Keeper uses its winged American eagle mark at the Engine entrance, in its private screening room, and on the storefront. The veterans proposal remains in the storefront giving section.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 
