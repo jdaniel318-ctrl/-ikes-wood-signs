@@ -1766,7 +1766,7 @@ const admiralVesselLogos = new Map([
         } finally { clearTimeout(timer); }
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
           byte => byte.toString(16).padStart(2,'0')).join('');
-        if (digest !== 'a12573a5ace4b858907cac29dbeb1bc63c15e0a68196fb824e069f7b5bec1d40') throw Error();
+        if (digest !== '9a1c9d64e78fec9fadaadbe5e04392390e2ef19c69fc5bd0f6a6302d0ce912e6') throw Error();
         const player = JSON.parse(new TextDecoder().decode(bytes));
         if (!current(entry) || !button.getClientRects().length) throw Error();
         frame = document.createElement('iframe');

@@ -102,3 +102,11 @@ body.night .ds{background:#112e36;color:#eff4e9}body.night .ds-top,body.night .d
  body:not(.motion-off) .ds-station-picture,body:not(.motion-off) .ds-shortcut img{transition:filter .18s ease}
  body:not(.motion-off) .ds-card:hover .ds-station-picture,body:not(.motion-off) .ds-shortcut:hover img{filter:brightness(1.08)}
 }
+
+.ds-count-example{margin:12px 0 0;padding:10px 14px;border:1px solid #738d88;border-radius:12px}
+.ds-count-example figcaption{margin-top:6px;font-size:1rem}
+@media(prefers-reduced-motion:no-preference){
+ .ds-lamps .ds-new-light{animation:studio-lamp-on .55s ease-out both}
+ .ds-lamps .ds-beat-0{animation-delay:.30s}.ds-lamps .ds-beat-1{animation-delay:.91s}
+ @keyframes studio-lamp-on{0%{opacity:.3;filter:grayscale(1)}70%{opacity:1;filter:brightness(1.28)}100%{opacity:1;filter:none}}
+}

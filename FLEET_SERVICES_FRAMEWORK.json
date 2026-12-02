@@ -36,7 +36,7 @@
     "revoked"
   ],
   "owner_labels": {
-    "free": "Free • $0",
+    "free": "Free \u2022 $0",
     "paid": "Available for Upgrade"
   },
   "core_services": [
@@ -75,6 +75,27 @@
         "unapproved_customer_records",
         "unrelated_vessel_data"
       ]
+    },
+    {
+      "capability_id": "fleet.video-production",
+      "version": "1.0.0",
+      "label": "Fleet Studio",
+      "status": "available",
+      "operation_mode": "admiral-preview",
+      "entry": "Services & programs / Shared services / Fleet Studio",
+      "course": [
+        "choose_production",
+        "edit_shots",
+        "preview_cut",
+        "export_for_review"
+      ],
+      "permitted_data_fields": [
+        "built_in_demonstration_artwork",
+        "local_storyboard_captions",
+        "timing",
+        "camera_moves"
+      ],
+      "storage": "In memory until the operator saves a storyboard or film to their own device."
     }
   ],
   "prototype_capabilities": [

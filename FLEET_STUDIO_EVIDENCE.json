@@ -1,0 +1,54 @@
+{
+  "build": "8.8.20.189",
+  "base": "8.8.20.188",
+  "sample": "studio-ikes-sign.mp4",
+  "native_iPad_acceptance": "Pending upload and physical iPad check.",
+  "browsers": [
+    {
+      "engine": "chromium",
+      "width": 402,
+      "catalog_open": true,
+      "dialog_fit": true,
+      "edit_save_reopen": true,
+      "movie_export": "chromium-Fleet-Studio-race.mp4",
+      "session_end": true,
+      "lantern_help_and_progress": true,
+      "regatta_briefing_and_start": true,
+      "decoded_edited_mp4": "960 \u00d7 540, H.264, 45 frames, 3 seconds"
+    },
+    {
+      "engine": "webkit",
+      "width": 1194,
+      "catalog_open": true,
+      "dialog_fit": true,
+      "edit_save_reopen": true,
+      "movie_export": "webkit-Fleet-Studio-race.mp4",
+      "session_end": true,
+      "lantern_help_and_progress": true,
+      "regatta_briefing_and_start": true,
+      "decoded_edited_mp4": "960 \u00d7 540, H.264, 45 frames, 3 seconds"
+    }
+  ],
+  "master": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 720,
+        "nb_frames": "681"
+      },
+      {
+        "codec_name": "aac",
+        "nb_frames": "667"
+      }
+    ],
+    "format": {
+      "duration": "28.375000"
+    }
+  },
+  "release_suites": 92,
+  "protected_voyage_media": "Byte-identical to Wingspan.",
+  "assets": "Pre-existing published demo images and artwork. Shop and learner checks use synthetic fixtures."
+}

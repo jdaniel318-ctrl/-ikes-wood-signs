@@ -1,0 +1,52 @@
+dialog.fs-room {
+  --paper:#f6efde; --brass:#f2ce84; --sea:#a8d7d0; --edge:#44606a;
+  box-sizing:border-box; width:min(1200px,96vw); max-width:100%; height:auto; max-height:94dvh; padding:0;
+  background:#10242b; color:var(--paper); border:1px solid #547078; border-radius:18px;
+  box-shadow:0 22px 80px #0009; font:16px/1.5 system-ui,sans-serif; overflow:auto; overscroll-behavior:contain;
+}
+.fs-room::backdrop {background:rgba(4,14,18,.86)}
+.fs-room * {box-sizing:border-box}
+.fs-room [hidden] {display:none!important}
+.fs-room .fs-head {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 26px;border-bottom:1px solid var(--edge);background:#142d34}
+.fs-head>div {display:flex;align-items:center;gap:12px}
+.fs-room h2,.fs-room h3,.fs-room p {margin:0}
+.fs-room h2 {font:clamp(26px,3.2vw,40px)/1.12 Georgia,serif;color:var(--paper)}
+.fs-room h3 {font:26px/1.2 Georgia,serif;color:var(--paper)}
+.fs-room .fs-inner {padding:20px 26px 12px}
+.fs-room button,.fs-room summary,.fs-room select,.fs-room textarea {font:inherit}
+.fs-room button,.fs-room select,.fs-room textarea,.fs-room summary {border:1px solid var(--edge);border-radius:9px;color:var(--paper);background:#1c3740;padding:10px 14px;min-height:44px;box-shadow:none;letter-spacing:normal;text-transform:none}
+.fs-room button,.fs-room select,.fs-room summary {cursor:pointer}
+.fs-room button:disabled,.fs-room select:disabled {opacity:.6;cursor:default}
+.fs-room :focus-visible {outline:3px solid var(--brass);outline-offset:2px}
+.fs-room label {display:block;color:#cadbd9;font-weight:600}
+.fs-room .fs-key {margin-bottom:5px}
+.fs-room #fs-project {max-width:100%;font-weight:600}
+.fs-room .fs-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.44fr);gap:23px;margin-top:18px}
+.fs-room .fs-art {overflow:hidden;background:#0a171b;aspect-ratio:16/9;border:1px solid var(--edge);border-radius:11px}
+.fs-room canvas {display:block;width:100%;height:auto}
+.fs-room .fs-transport,.fs-room .fs-track {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fs-room .fs-primary {background:var(--brass);color:#17272b;border-color:var(--brass);font-weight:700}
+.fs-room output {font-variant-numeric:tabular-nums;color:#c7d5d6;margin-left:auto}
+.fs-room .fs-track button {font-size:.9rem;min-height:44px;padding:6px 12px}
+.fs-room .fs-track [aria-pressed=true] {box-shadow:inset 0 -3px var(--brass);border-color:var(--brass)}
+.fs-room details {margin-top:14px;background:transparent}
+.fs-room summary {color:var(--sea);font-weight:650}
+.fs-room video {display:block;width:100%;max-height:65vh;margin-top:10px;background:#07171a}
+.fs-room .fs-edit {padding:16px 17px;background:#18323a;border-radius:12px;border:1px solid var(--edge);align-self:start}
+.fs-edit>p[data-shot] {margin:5px 0 13px;color:var(--sea)}
+.fs-room textarea,.fs-room .fs-fields select {display:block;margin-top:5px;width:100%;background:#0e222a;resize:vertical}
+.fs-room .fs-fields {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 19px}
+.fs-room .fs-edit>button {margin-top:7px;width:100%}
+.fs-room .fs-note,.fs-room .fs-status {font-size:.9rem;color:#c1d1d0;margin-top:9px;line-height:1.45}
+@media(max-width:760px){dialog.fs-room{width:100%;max-height:100dvh;border-radius:0}.fs-room .fs-grid{grid-template-columns:1fr}.fs-room .fs-head{padding:11px 12px}.fs-head img{width:32px;height:32px}.fs-room .fs-inner{padding:14px 12px}.fs-room .fs-edit{padding:15px}.fs-room .fs-head button{font-size:.9rem}.fs-room .fs-grid{gap:16px}}
+
+.fs-room .fs-mobile-caption{display:none}
+@media(max-width:600px){.fs-room .fs-art{aspect-ratio:1280/554;border-radius:10px 10px 0 0}.fs-room .fs-mobile-caption{display:block;padding:9px 12px;background:#152e31;border:1px solid var(--edge);border-top:0;border-radius:0 0 10px 10px;font-size:1rem;color:#fff6e7}}
+.fs-room select,.fs-room .fs-fields select {
+  appearance:none;-webkit-appearance:none;color-scheme:dark;color:#fff6e7;background-color:#16323b;
+  background-image:linear-gradient(45deg,transparent 50%,#efcb83 50%),linear-gradient(135deg,#efcb83 50%,transparent 50%);
+  background-position:calc(100% - 18px) 51%,calc(100% - 13px) 51%;
+  background-size:5px 5px;background-repeat:no-repeat;padding-right:34px;
+}
+
+.fs-room a[data-result]:not([hidden]){display:block;text-align:center;background:var(--brass);color:#152e31;font-weight:700;border-radius:8px;margin:8px 0;padding:10px 14px;text-decoration:none;min-height:44px}

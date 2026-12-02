@@ -81,9 +81,9 @@
       state.band=selectedBand=bands.indexOf(l.band);
       playing=l; solved=false; write(); drawLesson(true);
     }
-    function lightRow(on,total,flags=false) {
+    function lightRow(on,total,flags=false,previous=on) {
       const wording=(flags?'Flags':'Lanterns')+': '+on+' of '+total;
-      return '<div class="ds-lamps '+(flags?'ds-flags':'')+'" role="img" aria-label="'+wording+'">'+Array.from({length:total},(_,i)=>'<span aria-hidden="true" class="'+(i<on?'bright':'')+'">'+''+'</span>').join('')+'</div>';
+      return '<div class="ds-lamps '+(flags?'ds-flags':'')+'" role="img" aria-label="'+wording+'">'+Array.from({length:total},(_,i)=>'<span aria-hidden="true" class="'+(i<on?'bright':'')+(i>=previous && i<on?' ds-new-light ds-beat-'+(i-previous):'')+'">'+''+'</span>').join('')+'</div>';
     }
     function drawLesson(focus=false) {
       clear();
@@ -94,7 +94,7 @@
       let scene='', liveCount='';
       if (l.subject==='Math'&&l.band===bands[0]) {
         const quantities=[[2,3],[2,4],[3,5]][shownStep];
-        scene=lightRow(...quantities,shownStep===2); liveCount=' data-total="'+quantities[1]+'"';
+        scene=lightRow(...quantities,shownStep===2); liveCount=' data-on="'+quantities[0]+'" data-total="'+quantities[1]+'"';
       }
       root.innerHTML='<article class="ds ds-play ds-'+l.subject.toLowerCase()+'"><div class="ds-top"><button class="ds-back" data-school="harbor">← Harbor lessons</button><span>'+esc(name)+' · '+l.band+'</span></div><div class="ds-play-grid"><section class="ds-place"><div><span class="ds-label">'+l.subject+' · '+places[l.subject]+'</span><h1>'+esc(l.title)+'</h1><p>'+esc(l.goal)+'</p></div></section><section class="ds-question"><div class="ds-qmeta"><span class="ds-label">'+(shownStep===2?'Try it in a new situation':'Harbor practice')+' · '+(shownStep+1)+' / 3</span><button class="ds-link" data-school="listen" aria-label="Read the question and choices aloud">Read aloud</button></div><h2>'+esc(q.prompt)+'</h2><div class="ds-evidence"'+liveCount+'>'+scene+'</div>'+(q.tones?'<button class="ds-back" data-school="bells">♪ Play the bells</button>':'')+'<div class="ds-answers">'+q.choices.map((c,i)=>'<button data-school="answer" data-option="'+i+'">'+esc(c)+'</button>').join('')+'</div><div class="ds-feedback" role="status" aria-live="polite"></div><div class="ds-actions"><button class="ds-link" data-school="help">Teach me again</button><button class="ds-primary" data-school="next" hidden>Continue →</button></div><div class="ds-coach" hidden></div></section></div><div class="ds-tools"></div></article>';
       clearStudio=scope.SchoolStudio.mount(root.querySelector('.ds-tools'),l.subject,l.band);
@@ -109,6 +109,9 @@
       const l=playing, rec=state.records[key(l)], q=l.rounds[shownStep];
       const box=root.querySelector('.ds-coach'); box.hidden=false;
       box.innerHTML='<strong>Try this together</strong><p>'+esc(l.teach)+'</p><p>'+esc(q.hint)+'</p><button class="ds-link" data-school="hear-help">Hear the example</button>';
+      if(l.subject==='Math' && l.band===bands[0]){
+        box.insertAdjacentHTML('beforeend','<figure class="ds-count-example">'+lightRow(3,3,false,1)+'<figcaption>One lantern is lit. Add two more to make three.</figcaption></figure>');
+      }
       if(!rec.assisted) {rec.assisted=true; write();}
       if(voice()) speak(l.teach+' '+q.hint);
     }
@@ -127,7 +130,7 @@
       button.classList.add('ds-correct');
       for(const b of root.querySelectorAll('[data-school="answer"]')) b.disabled=true;
       const evidence=root.querySelector('.ds-evidence[data-total]');
-      if(evidence) evidence.innerHTML=lightRow(Number(evidence.dataset.total),Number(evidence.dataset.total),shownStep===2);
+      if(evidence) evidence.innerHTML=lightRow(Number(evidence.dataset.total),Number(evidence.dataset.total),shownStep===2,Number(evidence.dataset.on));
       feedback.textContent=q.why;
       root.querySelector('[data-school="help"]').hidden=true;
       const next=root.querySelector('[data-school="next"]');next.hidden=false; next.textContent=shownStep===2?'Finish the lesson →':'Next challenge →';next.focus({preventScroll:true});

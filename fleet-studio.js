@@ -1,0 +1,236 @@
+/* Fleet Studio. All drafts are temporary; the catalog supplies the Admiral session. */
+(() => {
+  'use strict';
+  const projects = {
+    ike: {name: 'Ike’s Wood Signs', kind: 'Customer pitch', shots: [
+      ['Finished sign','Look at the edge. Every board starts with its own shape.',4,'Push in'],
+      ['Blank cedar','Start with a photo of your board.',4,'Hold'],
+      ['Place the words','See the lettering on your own wood.',4,'Hold'],
+      ['Check the curve','Ike can inspect these same letter shapes.',4,'Track across'],
+      ['Shop review','Choose your placement. Ike reviews the design and confirms the price.',5,'Hold']
+    ]},
+    learn: {name: 'Wonderwake', kind: 'Teaching moment', shots: [
+      ['The question','The boat needs three lights. Two are already on.',4,'Hold'],
+      ['Count on','One more makes three. Watch the last lantern.',4,'Push in'],
+      ['The result','Two and one more make three.',3,'Hold']
+    ]},
+    race: {name: 'Black Flag Regatta', kind: 'How to play', shots: [
+      ['Find the current','Look for the cyan current ahead.',3,'Hold'],
+      ['Make the turn','Hold a steering arrow or slide your finger toward the current.',4,'Track across'],
+      ['See the result','Cross the glowing chevrons for speed.',3,'Push in']
+    ]}
+  };
+  const moves=['Hold','Push in','Track across'];
+  const fresh=key=>projects[key].shots.map(([name,caption,seconds,move])=>({name,caption,seconds,move}));
+  let active=null;
+  function open(opener) {
+    if(active?.dialog.open)return true;
+    const catalog=opener?.closest('#fleetCatalog');
+    const session=window.DarkSkyAdmiralSession?.status();
+    if(!catalog||catalog.hidden||!session?.reusable)return false;
+    const dialog=document.createElement('dialog');dialog.className='fs-room';
+    dialog.setAttribute('aria-labelledby','fs-title');
+    dialog.innerHTML=`<header class="fs-head"><div><img src="catalog-studio.webp" alt="" width="46" height="46"><h2 id="fs-title">Fleet Studio</h2></div><button data-back>Back to services</button></header>
+      <div class="fs-inner"><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select>
+      <div class="fs-grid"><section class="fs-player"><div class="fs-art"><canvas width="1280" height="720" aria-label="Storyboard preview"></canvas></div><p class="fs-mobile-caption"></p>
+      <div class="fs-transport"><button data-play class="fs-primary">Play storyboard</button><output data-time aria-label="Play time"></output></div>
+      <div class="fs-track" role="group" aria-label="Shots"></div><details data-finished><summary>Watch Ike’s narrated film</summary><video controls playsinline preload="none" poster="studio-ike-1.webp" aria-label="Ike’s Wood Signs, narrated and captioned"></video></details></section>
+      <section class="fs-edit"><h3>Edit shot</h3><p data-shot></p><label>On-screen caption<textarea maxlength="120" rows="3"></textarea></label>
+      <div class="fs-fields"><label>Camera move<select data-move></select></label><label>Duration<select data-seconds></select></label></div>
+      <h3>Export</h3><button data-film>Export silent MP4</button><a data-result hidden>Save MP4</a><button data-save>Save storyboard</button><button data-load>Open storyboard</button><input type="file" accept="application/json,.json" hidden>
+      <p class="fs-note">Save the storyboard to keep editing later. Film exports use the captions and timing you choose.</p></section></div>
+      <p class="fs-status" role="status" aria-live="polite"></p></div>`;
+    const el=s=>dialog.querySelector(s), on=(selector,type,fn)=>el(selector).addEventListener(type,fn);
+    const canvas=el('canvas'), ctx=canvas.getContext('2d'), status=el('.fs-status');
+    const project=el('#fs-project'), note=msg=>{status.textContent=msg;};
+    const opts=(list,items)=>items.forEach(([val,label])=>list.add(new Option(label,val)));
+    opts(project,Object.entries(projects).map(([key,p])=>[key,p.name+' · '+p.kind]));
+    opts(el('[data-move]'),moves.map(m=>[m,m]));
+    opts(el('[data-seconds]'),Array.from({length:10},(_,i)=>[i+1,(i+1)+' s']));
+    const drafts=new Map(), cache=new Map(), urls=new Set();
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let key='ike', shots, selected=0, images=[], generation=0, frame=0, playing=false, time=0, start=0, pending=false;
+    let exportJob=null,closed=false;
+    const total=()=>shots.reduce((sum,s)=>sum+s.seconds,0);
+    const offset=i=>shots.slice(0,i).reduce((sum,s)=>sum+s.seconds,0);
+    const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+    const current=()=>window.DarkSkyAdmiralSession?.status()?.reusable &&
+      window.DarkSkyAdmiralSession.status().startedAt===session.startedAt &&
+      !catalog.hidden && !catalog.closest('[aria-hidden="true"],.hidden');
+    function photo(src){
+      if(cache.has(src))return cache.get(src);
+      const p=new Promise((ok,fail)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=()=>{cache.delete(src);fail(Error('art'));};img.src=src;});
+      cache.set(src,p);return p;
+    }
+    function controls(){
+      const busy=!!exportJob||pending;
+      for(const node of dialog.querySelectorAll('select,textarea,[data-save],[data-load],.fs-track button'))node.disabled=busy;
+      el('[data-play]').disabled=busy||!images.length;
+      el('[data-play]').textContent=playing?'Pause':'Play storyboard';
+      el('[data-film]').disabled=pending||!images.length;
+      el('[data-film]').textContent=exportJob?'Cancel export':'Export silent MP4';
+    }
+    function editor(){
+      const s=shots[selected];
+      el('[data-shot]').textContent=(selected+1)+' of '+shots.length+' · '+s.name;
+      el('textarea').value=s.caption;el('[data-move]').value=s.move;el('[data-seconds]').value=s.seconds;
+      [...el('.fs-track').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+    }
+    function caption(text){
+      ctx.fillStyle='#152e31';ctx.fillRect(0,554,1280,166);ctx.font='32px system-ui,sans-serif';ctx.fillStyle='#fff6e7';
+      // Wrap long words as well as ordinary sentences before drawing.
+      let line='';const lines=[];
+      for(const word of text.trim().split(/\s+/)){
+        const candidate=line?line+' '+word:word;
+        if(line&&ctx.measureText(candidate).width>1154){lines.push(line);line='';}
+        for(const letter of word){
+          if(ctx.measureText(line+letter).width>1154){lines.push(line);line='';}
+          line+=letter;
+        }
+        line+=' ';
+      }
+      if(line.trim())lines.push(line.trim());
+      const top=554+(166-(lines.length-1)*39)/2+10;
+      lines.forEach((l,i)=>ctx.fillText(l.trim(),62,top+39*i));
+    }
+    function draw(){
+      if(!images.length)return;
+      let i=0,at=time;
+      while(i<shots.length-1&&at>=shots[i].seconds){at-=shots[i].seconds;i++;}
+      if(i!==selected){selected=i;editor();}
+      const s=shots[i], progress=Math.min(1,at/s.seconds), e=progress*progress*(3-2*progress);
+      const scale=motion.matches||s.move==='Hold'?1:s.move==='Push in'?1+.052*e:1.056;
+      const w=1280/scale,h=720/scale,x=(1280-w)*(s.move==='Track across'?e:.5);
+      ctx.drawImage(images[i],x,(720-h)*.42,w,h,0,0,1280,720);caption(s.caption);
+      el('[data-time]').value=fmt(time)+' / '+fmt(total());
+      canvas.setAttribute('aria-label',s.name+'. '+s.caption);
+      el('.fs-mobile-caption').textContent=s.caption;
+    }
+    function stop(){playing=false;cancelAnimationFrame(frame);controls();}
+    function tick(now){
+      if(closed)return;
+      if(!current()){dialog.close();return;}
+      time=Math.min((now-start)/1000,total());draw();
+      if(time>=total()){stop();return;}
+      frame=requestAnimationFrame(tick);
+    }
+    function play(){
+      if(!images.length||pending)return;
+      el('video').pause();if(time>=total())time=0;
+      playing=true;start=performance.now()-time*1000;draw();controls();frame=requestAnimationFrame(tick);
+    }
+    function clearFilm(){
+      const link=el('[data-result]');
+      if(link.hasAttribute('href')){URL.revokeObjectURL(link.href);urls.delete(link.href);}
+      link.removeAttribute('href');link.hidden=true;
+    }
+    async function selectProject(next){
+      clearFilm();
+      stop();const token=++generation;pending=true;key=next;project.value=key;
+      if(!drafts.has(key))drafts.set(key,fresh(key));
+      shots=drafts.get(key);images=[];selected=0;time=0;ctx.clearRect(0,0,1280,720);
+      el('video').pause();el('[data-finished]').open=false;el('[data-finished]').hidden=key!=='ike';
+      const track=el('.fs-track');track.replaceChildren();
+      shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;
+        b.onclick=()=>{stop();time=offset(i);draw();};track.append(b);});
+      editor();controls();note('Loading artwork…');
+      try{
+        const pics=await Promise.all(shots.map((_,i)=>photo('studio-'+next+'-'+(i+1)+'.webp')));
+        if(closed||token!==generation)return;
+        images=pics;draw();note('');
+      }catch{if(!closed&&token===generation)note('Artwork could not load. Reopen this production to retry.');}
+      finally{if(!closed&&token===generation){pending=false;controls();}}
+    }
+    function download(blob,file){
+      const url=URL.createObjectURL(blob);urls.add(url);const a=document.createElement('a');a.href=url;a.download=file;
+      dialog.append(a);a.click();a.remove();setTimeout(()=>{URL.revokeObjectURL(url);urls.delete(url);},60000);
+    }
+    function cancelExport(){
+      if(!exportJob)return;
+      exportJob.cancelled=true;exportJob.worker?.terminate();exportJob.reject?.(Error('Stopped'));
+    }
+    async function record(){
+      if(exportJob){cancelExport();return;}
+      if(!images.length||pending||closed)return;
+      stop();clearFilm();el('video').pause();
+      const job={cancelled:false}, restore=time, fps=15, count=total()*fps;
+      exportJob=job;controls();note('Preparing the MP4 encoder…');
+      const work=document.createElement('canvas');work.width=960;work.height=540;
+      const pixels=work.getContext('2d',{willReadFrequently:true});
+      const interrupted=()=>closed||job.cancelled||!current();
+      try{
+        const worker=new Worker('fleet-studio-worker.js');
+        job.worker=worker;
+        const send=(message,transfer=[])=>new Promise((resolve,reject)=>{
+          job.reject=reject;
+          worker.onerror=()=>reject(Error('Encoder unavailable'));
+          worker.onmessage=event=>event.data.type==='error'?reject(Error('Encoding failed')):resolve(event.data);
+          worker.postMessage(message,transfer);
+        });
+        await send({type:'start',width:work.width,height:work.height,fps});
+        for(let index=0;index<count;index++){
+          if(interrupted())return;
+          time=index/fps;draw();pixels.drawImage(canvas,0,0,work.width,work.height);
+          const bytes=pixels.getImageData(0,0,work.width,work.height).data.buffer;
+          await send({type:'frame',bytes},[bytes]);
+          if(index%4===0)note('Exporting MP4 · '+Math.floor(index/count*100)+'%');
+        }
+        if(interrupted())return;
+        const result=await send({type:'finish'});
+        if(interrupted())return;
+        const blob=new Blob([result.bytes],{type:'video/mp4'});
+        const link=el('[data-result]'),url=URL.createObjectURL(blob);urls.add(url);
+        link.href=url;link.download='Fleet-Studio-'+key+'.mp4';link.hidden=false;
+        note('Your captioned film is ready. Choose Save MP4 to download it.');
+      }catch{if(!closed)note('The MP4 could not be created. Try again or save your storyboard.');}
+      finally{
+        job.worker?.terminate();job.reject=null;
+        work.width=work.height=1;
+        exportJob=null;
+        if(!closed){time=restore;draw();controls();if(job.cancelled)note('Export canceled. Your storyboard is still here.');}
+      }
+    }
+    project.onchange=()=>selectProject(project.value);
+    on('[data-play]','click',()=>playing?stop():play());on('[data-film]','click',record);
+    on('textarea','input',e=>{stop();clearFilm();shots[selected].caption=e.target.value;time=offset(selected);draw();});
+    on('[data-move]','change',e=>{stop();clearFilm();shots[selected].move=e.target.value;time=offset(selected);draw();});
+    on('[data-seconds]','change',e=>{stop();clearFilm();shots[selected].seconds=Number(e.target.value);time=offset(selected);draw();});
+    on('[data-save]','click',()=>{download(new Blob([JSON.stringify({schema:'fleet-studio/1',production:key,shots},null,2)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');note('Your storyboard is ready to save.');});
+    on('[data-load]','click',()=>el('[type=file]').click());
+    on('[type=file]','change',async e=>{
+      const input=e.target,f=input.files[0];input.value='';if(!f)return;
+      try{
+        if(f.size>24000)throw Error();
+        const d=JSON.parse(await f.text());
+        if(closed||!current()||exportJob)return;
+        if(d.schema!=='fleet-studio/1'||!Object.hasOwn(projects,d.production)||!Array.isArray(d.shots))throw Error();
+        const defaults=fresh(d.production);
+        if(d.shots.length!==defaults.length)throw Error();
+        const imported=d.shots.map((s,i)=>{
+          if(typeof s.caption!=='string'||s.caption.length>120||!moves.includes(s.move)||!Number.isInteger(s.seconds)||s.seconds<1||s.seconds>10)throw Error();
+          return {...defaults[i],caption:s.caption,move:s.move,seconds:s.seconds};
+        });
+        drafts.set(d.production,imported);await selectProject(d.production);
+      }catch{note('Choose a Fleet Studio storyboard saved from one of these productions.');}
+    });
+    on('[data-finished]','toggle',()=>{const v=el('video');if(el('[data-finished]').open&&!v.getAttribute('src'))v.src='studio-ikes-sign.mp4';
+      if(!el('[data-finished]').open)v.pause();});
+    on('video','play',()=>{if(exportJob)el('video').pause();else stop();});
+    const end=()=>{if(dialog.open)dialog.close();};
+    const background=()=>{if(document.hidden){if(exportJob)cancelExport();stop();el('video').pause();}};
+    const events=['darksky:admiral-session-ended','darksky:admiral-session-unavailable','pagehide'];
+    const observer=new MutationObserver(()=>{if(!current())end();});
+    const unmount=()=>{
+      closed=true;generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
+      events.forEach(e=>window.removeEventListener(e,end));document.removeEventListener('visibilitychange',background);
+      observer.disconnect();urls.forEach(u=>URL.revokeObjectURL(u));dialog.remove();active=null;
+      if(current()&&opener.isConnected)opener.focus({preventScroll:true});
+    };
+    document.body.append(dialog);active={dialog};on('[data-back]','click',end);dialog.addEventListener('close',unmount,{once:true});
+    events.forEach(e=>window.addEventListener(e,end));document.addEventListener('visibilitychange',background);
+    observer.observe(catalog,{attributes:true,attributeFilter:['hidden']});
+    if(catalog.parentElement)observer.observe(catalog.parentElement,{attributes:true,attributeFilter:['aria-hidden','class']});
+    dialog.showModal();selectProject('ike');return true;
+  }
+  window.BlackFlagFleetStudio=Object.freeze({open});
+})();

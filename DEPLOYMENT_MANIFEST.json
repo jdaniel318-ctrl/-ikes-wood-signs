@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.188",
-  "version": "8.8.20.188",
-  "release_name": "Wingspan",
-  "releaseName": "Wingspan",
-  "release_seal": "wingspan-8820188",
+  "build": "8.8.20.189",
+  "version": "8.8.20.189",
+  "release_name": "Fleet Studio",
+  "releaseName": "Fleet Studio",
+  "release_seal": "fleet-studio-8820189",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -172,8 +172,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Voyage Keeper uses its winged American eagle mark at the Engine entrance, in its private screening room, and on the storefront. The veterans proposal remains in the storefront giving section.",
-  "release_note": "Voyage Keeper uses its winged American eagle mark at the Engine entrance, in its private screening room, and on the storefront. The veterans proposal remains in the storefront giving section.",
+  "release_focus": "Fleet Studio produces captioned storyboards and silent film exports from three fleet examples. Ike\u2019s includes a narrated sign film. Wonderwake adds count-on feedback and Regatta adds a steering demonstration.",
+  "release_note": "Fleet Studio produces captioned storyboards and silent film exports from three fleet examples. Ike\u2019s includes a narrated sign film. Wonderwake adds count-on feedback and Regatta adds a steering demonstration.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -295,8 +295,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "4e326fb90bead91104a63aa0371eda3028f6635055db37e2295358e98b213567",
-        "build": "8.8.20.188",
+        "sha256": "72d52730c9ac09a8fd30f5bfcf5a65e59e1e23bb9a3fda9aeddbe7fe11473e28",
+        "build": "8.8.20.189",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -343,14 +343,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "0293b1c18a64fae274ad7931475e427886113092eefc65eb0cf413abad93b79a",
-        "build": "8.8.20.188",
+        "sha256": "750be3711e3bf123e8a0cba45e1d77cd61c400f9d26196a3d16b4fc3219cd37d",
+        "build": "8.8.20.189",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "de0c0e0a09f14c5299d4f0bfe0db6e3254244a674c6ba5877f180827e9a97ab4",
-        "build": "8.8.20.188",
+        "sha256": "e3b3a096eeeda8fcb29f5f9d944db1aeda94bc584dab53dc390084f2ebc1e9e6",
+        "build": "8.8.20.189",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -385,7 +385,7 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_SERVICES_FRAMEWORK.json": {
-        "sha256": "3d2107e3005a9fa8ef15278137ce45349d0baedd7173164d2ea4a9c649049ac4",
+        "sha256": "084b4bee116a81c02b19a6e954acb4b0abf1480ee98c6e79fa10c8a714b6618c",
         "build": "8.8.17",
         "policy": "retained-versioned-reference",
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
@@ -409,8 +409,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "1dbf937f6bfe2db2e31d78239cabbbda3f59fe16312e45b303d81b05f2155fd6",
-        "build": "8.8.20.188",
+        "sha256": "23f4b4edbfa9e1696e570179b3016a9f716906f3187d36a66fcae7eb8c478d54",
+        "build": "8.8.20.189",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -573,16 +573,16 @@
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
       "app.js": "0e883d189e9ff70299099955cdb5a0be4fbaf0ae293072db52f06fc0516d9f73",
-      "captain.js": "cb0067758a3e32db6fec8a551e164c400e78f27e43c93c9fc5b45ece307d24a7",
+      "captain.js": "22e591b54597b81301ac91ea3dd17b38471e5f69c976679ae69b91cc30a4a6a3",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "db8c426528f12a98b408d92d766c3363b166cc03978fb7736a7d297cb98e715d",
-      "manifest.webmanifest": "92d4d7acecb37e61224ae83bdd7fbef5437bc6fd15188c8a9505388368c834a3",
+      "owner.html": "b3c83e5bd0237cecd8b269f4434143c6465a3fbe7f6a79f923549111698fb248",
+      "manifest.webmanifest": "d42ec8c72dd55d69da5714b6b4fbb082360f8cc40c419947229543a8e60164f6",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "dd39fc4fcf2ab0d5bf7d17a5b17300a3d460645c2e98e0dac8e5e967f564b822",
-      "FLEET_DOCTRINE_REGISTRY.json": "de0c0e0a09f14c5299d4f0bfe0db6e3254244a674c6ba5877f180827e9a97ab4",
-      "GOLDEN_VOYAGES.json": "1dbf937f6bfe2db2e31d78239cabbbda3f59fe16312e45b303d81b05f2155fd6",
-      "FLEET_COMMAND_MODEL.json": "0293b1c18a64fae274ad7931475e427886113092eefc65eb0cf413abad93b79a",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "4e326fb90bead91104a63aa0371eda3028f6635055db37e2295358e98b213567",
+      "sw.js": "18db1d900d90fb3b68ec74eeaca22fb26a23c9199a72748811dab8db37a5ebcb",
+      "FLEET_DOCTRINE_REGISTRY.json": "e3b3a096eeeda8fcb29f5f9d944db1aeda94bc584dab53dc390084f2ebc1e9e6",
+      "GOLDEN_VOYAGES.json": "23f4b4edbfa9e1696e570179b3016a9f716906f3187d36a66fcae7eb8c478d54",
+      "FLEET_COMMAND_MODEL.json": "750be3711e3bf123e8a0cba45e1d77cd61c400f9d26196a3d16b4fc3219cd37d",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "72d52730c9ac09a8fd30f5bfcf5a65e59e1e23bb9a3fda9aeddbe7fe11473e28",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -666,7 +666,7 @@
       "harbor.html": "c8aec6b348df5d82a67f728935c5a9ecd39d68c95bd874888a7e4058f5958f08",
       "harbor.js": "a9dd4cd02cafceb220351fedcbbe60953b2582716dfc30048d66f80467936a04",
       "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6",
-      "admiral_deck.js": "b587b058424d7dd238e9817ec91fa4ee09759b688f88b12f423a9bb09dc01dde",
+      "admiral_deck.js": "e448999a5094721c9e46fbcd07b31ce00f0769b3051c1bf626ff7c8b9bc756e1",
       "admiral_deck.css": "4c40662f36dc81c5c9762df0fad22728869aab069456f393aa197365d0889b85",
       "ike_board_proof.js": "e94e54d5c058833ebe5cd2d3cf08b7ff466ae146a431e39b33e636dacb5376cf"
     }
@@ -1103,7 +1103,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Wingspan",
+  "release": "Fleet Studio",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

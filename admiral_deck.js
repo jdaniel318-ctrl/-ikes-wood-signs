@@ -212,6 +212,7 @@
   const catalogGroups = [
     {name:'Shared services', key:'services', items:[
       ['Carvewright','carvewright','Sign design & CNC handoff','Position lettering on a board photo, as Ike does, then prepare outlines for the shop’s CNC software.','Open studio','catalogCarvewright'],
+      ['Fleet Studio','studio','Video production','Make a customer pitch, a teaching moment or a game preview.','Open Fleet Studio','catalogStudio'],
       ['ScheduleJoe','schedulejoe','Construction scheduling','Plan lots, coordinate vendors and review construction schedules in Bootstrap Build.','Open schedules','catalogSchedule'],
       ['Quotes & invoices','quartermaster','Quartermaster','Build estimates and invoices from each business’s parts and pricing.','Open documents','catalogQuotes'],
       ['Fleet payments','payments','Billing & receipts','Review invoice links, service rates and payments for each business.','Open payments','catalogPayments','./fleet-payments.html'],
@@ -295,6 +296,7 @@
       if (button.dataset.catalogFilter) { select(button.dataset.catalogFilter); return; }
       const launch = {
         catalogCarvewright:()=>window.CarvewrightFleet?.open('catalog'),
+        catalogStudio:()=>window.BlackFlagFleetStudio?.open(button) ?? false,
         catalogStormwake:()=>window.BlackFlagFUNProgram?.open(),
         catalogQuotes:()=>window.BlackFlagQuartermasterUI?.open()
       }[button.id];

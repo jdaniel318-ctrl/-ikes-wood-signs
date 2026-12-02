@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.188",
-  "release": "Wingspan",
+  "build": "8.8.20.189",
+  "release": "Fleet Studio",
   "pass": true,
-  "pass_scope": "92 release suites and the private screening room and marketplace in tablet and phone browser tests.",
+  "pass_scope": "92 existing release suites, plus Fleet Studio, MP4 export and native lesson and race checks on simulated phone and tablet browsers.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "WINGSPAN_EVIDENCE.json",
+  "evidence_file": "FLEET_STUDIO_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Private Preview uses the included catalog. Published customer stations require the matching Countercraft service and font catalog.",
@@ -17,7 +17,7 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Father George and both films open inside the protected Black Flag screening room. The Fleet Core checks active Admiral authority before releasing encrypted trial material. All orders and payouts are simulations.",
+  "scope": "Fleet Studio, its three built-in productions, local storyboard editing and native lesson/race cues.",
   "hosted_sandbox_acceptance": "Pending upload and device acceptance.",
   "pass_local": true
 }
