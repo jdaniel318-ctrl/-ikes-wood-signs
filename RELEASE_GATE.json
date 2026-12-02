@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.183",
-  "release": "Fleetmark",
+  "build": "8.8.20.184",
+  "release": "Atlas",
   "pass": true,
-  "pass_scope": "Listed local release suites and the checks in FLEETMARK_EVIDENCE.json.",
+  "pass_scope": "Repository release checks and illustrated directory tests in ATLAS_EVIDENCE.json.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "FLEETMARK_EVIDENCE.json",
+  "evidence_file": "ATLAS_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Private Preview uses the included catalog. Published customer stations require the matching Countercraft service and font catalog.",
@@ -17,6 +17,6 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike’s Style B lettering from Lettercase.",
+  "scope": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
   "hosted_sandbox_acceptance": "Pending upload and device acceptance."
 }

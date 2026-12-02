@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.183';
-const RELEASE_SEAL='fleetmark-8820183';
+const RELEASE_BUILD='8.8.20.184';
+const RELEASE_SEAL='atlas-8820184';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.183",
-  "release": "Fleetmark",
-  "seal": "fleetmark-8820183",
+  "build": "8.8.20.184",
+  "release": "Atlas",
+  "seal": "atlas-8820184",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Fleetmark",
-  "name": "Fleetmark",
-  "releaseName": "Fleetmark"
+  "release_name": "Atlas",
+  "name": "Atlas",
+  "releaseName": "Atlas"
 }

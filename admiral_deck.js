@@ -240,21 +240,38 @@
       catalogArcade:'data-watch-arcade data-fleet-collection',
       catalogSchedule:'data-schedulejoe-open'
     };
-    function card([name, mark, subtitle, detail, action, id, href]) {
-      const link = href
-        ? '<a id="'+id+'" href="'+href+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(action)+' (opens in a new tab)">'+esc(action)+' <span aria-hidden="true">↗︎</span></a>'
-        : '<button type="button" id="'+id+'" '+(attrs[id]||'')+'>'+esc(action)+' <span aria-hidden="true">→</span></button>';
-      const availability = id==='catalogCarvewright' ? '<small class="catalog-state">Local service · registration pending</small>' : '';
-      return '<article class="catalog-card"><header><img src="catalog-'+mark+'.webp" width="56" height="56" alt=""><div><small>'+esc(subtitle)+'</small><h4>'+esc(name)+'</h4></div></header><p>'+esc(detail)+'</p>'+availability+link+'</article>';
+    function catalogRow([name, mark, subtitle, detail, action, id, href]) {
+      const tag = href ? 'a' : 'button';
+      const target = href
+        ? 'href="'+esc(href)+'" target="_blank" rel="noopener noreferrer"'
+        : 'type="button" '+(attrs[id] || '');
+      const label = name+' — '+action+(href ? ' (opens in a new tab)' : '');
+      const availability = id === 'catalogCarvewright'
+        ? '<small class="catalog-state">Local studio · registration pending</small>' : '';
+      return '<li><'+tag+' class="catalog-row" id="'+id+'" '+target+' aria-label="'+esc(label)+'">'+
+        '<img src="catalog-'+mark+'.webp" width="30" height="30" alt="">'+
+        '<span class="catalog-wording"><strong>'+esc(name)+'</strong>'+
+        '<small class="catalog-subtitle">'+esc(subtitle)+'</small>'+
+        '<span class="catalog-description">'+esc(detail)+'</span>'+availability+'</span>'+
+        '<span class="catalog-arrow" aria-hidden="true">'+(href ? '↗' : '→')+'</span></'+tag+'></li>';
+    }
+    function catalogPanel(group) {
+      return '<section class="catalog-group" data-catalog-group="'+group.key+'" aria-labelledby="catalog-'+group.key+'">'+
+        '<div class="catalog-panel-body"><h3 id="catalog-'+group.key+'">'+esc(group.name)+'</h3>'+
+        '<ul class="catalog-links">'+group.items.map(catalogRow).join('')+'</ul></div>'+
+        '<div class="catalog-art" aria-hidden="true"></div></section>';
     }
     const filters = [{name:'All',key:'all'}, ...catalogGroups].map(group =>
-      '<button type="button" data-catalog-filter="'+group.key+'" aria-pressed="'+(group.key==='all')+'">'+group.name+'</button>').join('');
-    page.innerHTML = '<div class="catalog-bar"><div><img src="black_flag_platform_icon.png" width="36" height="36" alt=""><b>Black Flag</b></div><button type="button" id="catalogBack"></button></div><main class="catalog-main"><header class="catalog-title"><h2 id="catalogTitle" tabindex="-1">Services &amp; programs</h2><p>Shared workspaces for the fleet, from shop design to learning and games.</p></header><div class="catalog-filters" role="group" aria-label="Show category">'+filters+'</div><p id="catalogStatus" role="status"></p>'+
-      catalogGroups.map(group=>'<section class="catalog-group" data-catalog-group="'+group.key+'" aria-labelledby="catalog-'+group.key+'"><h3 id="catalog-'+group.key+'">'+group.name+'</h3><div class="catalog-grid">'+group.items.map(card).join('')+'</div></section>').join('')+'</main>';
+      '<button type="button" data-catalog-filter="'+group.key+'" aria-controls="catalogPanels" aria-pressed="'+(group.key==='all')+'">'+esc(group.name)+'</button>').join('');
+    page.innerHTML = '<div class="catalog-bar"><div><img src="black_flag_platform_icon.png" width="36" height="36" alt=""><b>Black Flag</b></div><button type="button" id="catalogBack"></button></div>'+
+      '<main class="catalog-main"><header class="catalog-title"><h2 id="catalogTitle" tabindex="-1">Services &amp; programs</h2></header>'+
+      '<div class="catalog-filters" role="group" aria-label="Show category">'+filters+'</div><p id="catalogStatus" role="status"></p>'+
+      '<div class="catalog-panels" id="catalogPanels">'+catalogGroups.map(catalogPanel).join('')+'</div></main>';
     deck.append(page);
     let home = '', returnScroll = 0;
     const status = page.querySelector('#catalogStatus');
     function select(key) {
+      page.dataset.category = key;
       page.querySelectorAll('[data-catalog-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.catalogFilter===key)));
       page.querySelectorAll('[data-catalog-group]').forEach(group => {group.hidden = key !== 'all' && group.dataset.catalogGroup !== key;});
     }

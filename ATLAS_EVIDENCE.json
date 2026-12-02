@@ -1,0 +1,301 @@
+{
+  "build": "8.8.20.184",
+  "release": "Atlas",
+  "base": "8.8.20.183",
+  "offline_release_checks": 92,
+  "directory": {
+    "WebKit": {
+      "layouts": [
+        {
+          "width": 1366,
+          "height": 892,
+          "screen": 892,
+          "content": 892,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 768,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 1194,
+          "height": 740,
+          "screen": 740,
+          "content": 740,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 656,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 1024,
+          "height": 660,
+          "screen": 660,
+          "content": 669,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 650,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 768,
+          "height": 900,
+          "screen": 900,
+          "content": 1104,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1021,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 402,
+          "height": 735,
+          "screen": 735,
+          "content": 1107,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1021,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 375,
+          "height": 650,
+          "screen": 650,
+          "content": 1179,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1093,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 320,
+          "height": 570,
+          "screen": 570,
+          "content": 1252,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1187,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        }
+      ],
+      "internal_launch_and_return": [
+        "Wonderwake",
+        "Regatta",
+        "Arcade",
+        "Stormwake",
+        "Schedule",
+        "Quotes",
+        "Carvewright"
+      ],
+      "new_tab_links": [
+        "Fleet payments",
+        "Streetwise",
+        "Valley Notes"
+      ],
+      "admiral_and_engine_returns": true,
+      "fixture": "Local app with simulated Admiral session and network responses"
+    },
+    "Chromium": {
+      "layouts": [
+        {
+          "width": 1366,
+          "height": 892,
+          "screen": 892,
+          "content": 892,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 768,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 1194,
+          "height": 740,
+          "screen": 740,
+          "content": 740,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 656,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 1024,
+          "height": 660,
+          "screen": 660,
+          "content": 669,
+          "overflow": 0,
+          "columns": 2,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 650,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 768,
+          "height": 900,
+          "screen": 900,
+          "content": 1104,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1021,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 402,
+          "height": 735,
+          "screen": 735,
+          "content": 1151,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1065,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 375,
+          "height": 650,
+          "screen": 650,
+          "content": 1158,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1072,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        },
+        {
+          "width": 320,
+          "height": 570,
+          "screen": 570,
+          "content": 1214,
+          "overflow": 0,
+          "columns": 1,
+          "rows": 10,
+          "minimum": 44,
+          "outside": 0,
+          "lowest": 1167,
+          "art": [
+            "atlas-services.webp",
+            "atlas-learning.webp",
+            "atlas-games.webp",
+            "atlas-travel.webp"
+          ]
+        }
+      ],
+      "internal_launch_and_return": [
+        "Wonderwake",
+        "Regatta",
+        "Arcade",
+        "Stormwake",
+        "Schedule",
+        "Quotes",
+        "Carvewright"
+      ],
+      "new_tab_links": [
+        "Fleet payments",
+        "Streetwise",
+        "Valley Notes"
+      ],
+      "admiral_and_engine_returns": true,
+      "fixture": "Local app with simulated Admiral session and network responses"
+    }
+  },
+  "hosted_device_acceptance": "pending"
+}

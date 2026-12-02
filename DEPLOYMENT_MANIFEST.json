@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.183",
-  "version": "8.8.20.183",
-  "release_name": "Fleetmark",
-  "releaseName": "Fleetmark",
-  "release_seal": "fleetmark-8820183",
+  "build": "8.8.20.184",
+  "version": "8.8.20.184",
+  "release_name": "Atlas",
+  "releaseName": "Atlas",
+  "release_seal": "atlas-8820184",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -172,8 +172,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike\u2019s Style B lettering from Lettercase.",
-  "release_note": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike\u2019s Style B lettering from Lettercase.",
+  "release_focus": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
+  "release_note": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -295,8 +295,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "380284fd1cfd0086feba244b0582d4edc3a4e4666e5fe2ec3121d8f667ac3666",
-        "build": "8.8.20.183",
+        "sha256": "a562c08f5b3c292444806c99e5c5ab42d7c6a2f9c59533e74fc381b202e702c9",
+        "build": "8.8.20.184",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -343,14 +343,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "12d340102f8f8002e088f11d6a2411de04d840172d97bc7c6b2c4e2744ed9365",
-        "build": "8.8.20.183",
+        "sha256": "68af19c75a43c90b0ce469ad1d65ecb9bd263a6f41c60bb0e224276d12572360",
+        "build": "8.8.20.184",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "fa3afe67078069e55aa295660dc07e1f05de0c5c1f9a0df5a534c40d984ed9ba",
-        "build": "8.8.20.183",
+        "sha256": "f8c29b30c7a701714b5a35abba9a17d89d0a21b8c28b19f673c1710d02b8a3a3",
+        "build": "8.8.20.184",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -409,8 +409,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "266cfe13404b1a91c2105f13635bfb1d41018dfef4b33ebb9d939980a387113a",
-        "build": "8.8.20.183",
+        "sha256": "1807262289d386cbea652185de659cb30c9528997fd0b9c76b5910ea3fc9e0da",
+        "build": "8.8.20.184",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -565,7 +565,7 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "b0ebecca90d427c6987339004c4eab2c4f2240049fb4451a0a21cbf077c1406c",
+      "styles.css": "2d0e994dae7e0437f8d9c8aa5943bcd44fbe19d94d756fef8ca141fc329804f8",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
@@ -575,14 +575,14 @@
       "app.js": "92412986bd0b5cad061c9497ae72f605c80f0f54cc562808503037a0fcae6d67",
       "captain.js": "7f7a0d572ecca15dc0b99da62811f691ed3c7e0c386dbccc543f97564d8dffbb",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "f0c03a00e000830817193c0fd915c7a16661e0d32cf59777fc57ec934fe8ddc3",
-      "manifest.webmanifest": "257976ba6c336d90a84afa7415adba5e4d7793ea62470557aa38e371dc425cf4",
+      "owner.html": "67369a0004a25c5e613c2430f99c66a468b38e179c66e12a44f16e32b5cd5534",
+      "manifest.webmanifest": "525bedc6be93e14d1ced6d37a5dc7e15ef51fa4d9937464e15b349f2af9962ef",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "5063b990829451361dea2f02c1fbef80ef7351083ce2b45a68f0a393aa404b7e",
-      "FLEET_DOCTRINE_REGISTRY.json": "fa3afe67078069e55aa295660dc07e1f05de0c5c1f9a0df5a534c40d984ed9ba",
-      "GOLDEN_VOYAGES.json": "266cfe13404b1a91c2105f13635bfb1d41018dfef4b33ebb9d939980a387113a",
-      "FLEET_COMMAND_MODEL.json": "12d340102f8f8002e088f11d6a2411de04d840172d97bc7c6b2c4e2744ed9365",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "380284fd1cfd0086feba244b0582d4edc3a4e4666e5fe2ec3121d8f667ac3666",
+      "sw.js": "42c3b01e86b79df98fa78d7f7b73356cf58283692bb5c30919194a8b5a797b2f",
+      "FLEET_DOCTRINE_REGISTRY.json": "f8c29b30c7a701714b5a35abba9a17d89d0a21b8c28b19f673c1710d02b8a3a3",
+      "GOLDEN_VOYAGES.json": "1807262289d386cbea652185de659cb30c9528997fd0b9c76b5910ea3fc9e0da",
+      "FLEET_COMMAND_MODEL.json": "68af19c75a43c90b0ce469ad1d65ecb9bd263a6f41c60bb0e224276d12572360",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "a562c08f5b3c292444806c99e5c5ab42d7c6a2f9c59533e74fc381b202e702c9",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -666,7 +666,7 @@
       "harbor.html": "c8aec6b348df5d82a67f728935c5a9ecd39d68c95bd874888a7e4058f5958f08",
       "harbor.js": "a9dd4cd02cafceb220351fedcbbe60953b2582716dfc30048d66f80467936a04",
       "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6",
-      "admiral_deck.js": "4c2e3bfd341d9725d6733fa5737e47fc8cf5b8d25fe49ee222703faabc18933d",
+      "admiral_deck.js": "b587b058424d7dd238e9817ec91fa4ee09759b688f88b12f423a9bb09dc01dde",
       "admiral_deck.css": "4c40662f36dc81c5c9762df0fad22728869aab069456f393aa197365d0889b85",
       "ike_board_proof.js": "e94e54d5c058833ebe5cd2d3cf08b7ff466ae146a431e39b33e636dacb5376cf"
     }
@@ -1103,7 +1103,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Fleetmark",
+  "release": "Atlas",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

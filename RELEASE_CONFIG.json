@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.183",
-  "name": "Fleetmark",
-  "seal": "fleetmark-8820183",
-  "base": "8.8.20.181",
-  "base_sha256": "d59c2b03a4ad8d5d39c0d977436315746a35a451be8286b03f8db1f32d6a64b6",
-  "base_files": 1153,
-  "prepared_at": "2026-12-02T00:13:09.508013+00:00",
+  "build": "8.8.20.184",
+  "name": "Atlas",
+  "seal": "atlas-8820184",
+  "base": "8.8.20.183",
+  "base_sha256": "8a71c240fb6506d2f565a109352b240071377beeed191c9d609288dcf6d767a6",
+  "base_files": 1166,
+  "prepared_at": "2026-12-02T00:39:15.897611+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Navigation and local brand marks for Black Flag workspaces, with the mixed-case Ike\u2019s Style B lettering from Lettercase.",
+  "feature_notes": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -96,11 +96,11 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open the Fleetmark release and exercise the customer and shop routes in the upload guide.",
-  "evidence_file": "FLEETMARK_EVIDENCE.json",
+  "install_step": "Open Services & programs, select Learning, and open Wonderwake.",
+  "evidence_file": "ATLAS_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
-  "presentation_only": false,
+  "presentation_only": true,
   "private_services": {
     "launch_billing": {
       "service": "Treasury-Payments",
@@ -109,8 +109,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "dee35ff2f0021b282221009c03227f82903f6a49",
-  "handoff_git_tree": "23d1041fb87592e05c9c2cdaa72c9141b99e528c",
-  "base_git_tree": "23d1041fb87592e05c9c2cdaa72c9141b99e528c",
-  "base_git_commit": "dee35ff2f0021b282221009c03227f82903f6a49"
+  "handoff_git_commit": "3cefbe64d9c0963dc38fc3abf683aab4a62bc98b",
+  "handoff_git_tree": "678b6237eb17166ebb5757384bd0fbee93e00c3e",
+  "base_git_tree": "678b6237eb17166ebb5757384bd0fbee93e00c3e",
+  "base_git_commit": "3cefbe64d9c0963dc38fc3abf683aab4a62bc98b"
 }
