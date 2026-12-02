@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.184",
-  "name": "Atlas",
-  "seal": "atlas-8820184",
-  "base": "8.8.20.183",
-  "base_sha256": "8a71c240fb6506d2f565a109352b240071377beeed191c9d609288dcf6d767a6",
-  "base_files": 1166,
-  "prepared_at": "2026-12-02T00:39:15.897611+00:00",
+  "build": "8.8.20.186",
+  "name": "Screening Room",
+  "seal": "screening-room-8820186",
+  "base": "8.8.20.184",
+  "base_sha256": "baeec9224863ab8bdc7ba5ee47445bd1a1d6023858c98263d6788f3a494c2c13",
+  "base_files": 1171,
+  "prepared_at": "2026-12-02T02:42:39.936428+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
+  "feature_notes": "Father George and both films open inside the protected Black Flag screening room. The Fleet Core checks active Admiral authority before releasing encrypted trial material. All orders and payouts are simulations.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -94,13 +94,19 @@
       "status": "installed_on_connected_fleet_core",
       "sql_sha256": "9f2e57fe32d8562d76932bdc33647589d226e7892b261627c701d28e934292dd",
       "automatic_execution_by_upload": false
+    },
+    "father_george_screening": {
+      "migration": "SCREENING_ROOM.sql",
+      "sql_sha256": "51421d578a4e885114672a7cbe8ed01d52d27b5eab5b96cc48ed7ea1d5021347",
+      "status": "installed_on_connected_fleet_core",
+      "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open Services & programs, select Learning, and open Wonderwake.",
-  "evidence_file": "ATLAS_EVIDENCE.json",
+  "install_step": "Engine Room \u2192 Choose a vessel \u2192 Father George \u2192 Open private screening room.",
+  "evidence_file": "SCREENING_ROOM_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
-  "presentation_only": true,
+  "presentation_only": false,
   "private_services": {
     "launch_billing": {
       "service": "Treasury-Payments",
@@ -109,8 +115,8 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "handoff_git_commit": "3cefbe64d9c0963dc38fc3abf683aab4a62bc98b",
-  "handoff_git_tree": "678b6237eb17166ebb5757384bd0fbee93e00c3e",
-  "base_git_tree": "678b6237eb17166ebb5757384bd0fbee93e00c3e",
-  "base_git_commit": "3cefbe64d9c0963dc38fc3abf683aab4a62bc98b"
+  "handoff_git_commit": "4c86c8d3b8a69daa359d9f8f26aed8357ae6ea66",
+  "handoff_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa",
+  "base_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa",
+  "base_git_commit": "4c86c8d3b8a69daa359d9f8f26aed8357ae6ea66"
 }

@@ -1,0 +1,56 @@
+{
+  "build": "8.8.20.185",
+  "offline_suites_passed": 92,
+  "fixture": "Ten fictional vendors; one browser tab; simulated payment, payout and return",
+  "browser_tests": [
+    {
+      "engine": "chromium",
+      "viewport": [
+        1366,
+        900
+      ],
+      "two_maker_checkout": true,
+      "net_customer_cents": 4000,
+      "potter_payable_cents": 3720,
+      "post_payout_balance_cents": -20000,
+      "all_ten_checkout": true,
+      "replay_tested": true,
+      "gift_filter": 4,
+      "giving_proposal_reviewed": true
+    },
+    {
+      "engine": "webkit",
+      "viewport": [
+        402,
+        790
+      ],
+      "two_maker_checkout": true,
+      "net_customer_cents": 4000,
+      "potter_payable_cents": 3720,
+      "post_payout_balance_cents": -20000,
+      "all_ten_checkout": true,
+      "replay_tested": true,
+      "gift_filter": 4,
+      "giving_proposal_reviewed": true
+    },
+    {
+      "engine": "webkit",
+      "viewport": [
+        1366,
+        900
+      ],
+      "two_maker_checkout": true,
+      "net_customer_cents": 4000,
+      "potter_payable_cents": 3720,
+      "post_payout_balance_cents": -20000,
+      "all_ten_checkout": true,
+      "replay_tested": true,
+      "gift_filter": 4,
+      "giving_proposal_reviewed": true
+    }
+  ],
+  "vessel_chooser_and_return": "passed with local engine fixture",
+  "commissioned": false,
+  "live_payments": false,
+  "physical_iPad_acceptance": "pending"
+}

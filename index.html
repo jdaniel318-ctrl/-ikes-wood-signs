@@ -68,7 +68,7 @@
   </script>
   <script id="darkSkyFirstLightBootstrap">
     // Dark Sky 8.6.23 MEMORY MUSTER — canonical release identity.
-    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.184',seal:'atlas-8820184'});
+    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.186',seal:'screening-room-8820186'});
     const DARK_SKY_EXPECTED_BUILD = DARK_SKY_RELEASE.build;
     const DARK_SKY_RELEASE_SEAL = DARK_SKY_RELEASE.seal;
     // 8.6.23 Storage Safe Harbor — three independent channels, no silent storage failures.
@@ -1548,7 +1548,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
       </header>
 
       <section id="clearDeckLaunchpad" class="clear-deck-launchpad waypoint-home" aria-labelledby="engineNextMoveTitle">
-        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.184 • ATLAS</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
+        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.186 • SCREENING ROOM</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
         <nav class="clear-deck-primary-actions pilotage-offices" aria-label="Fleet command offices">
           <button id="engineOperateVessels" type="button" class="clear-deck-action primary pilotage-vessels" data-clear-deck-command="projects" aria-controls="fleetCommissioningDock">
             <img src="./regatta-harbor.webp" alt="" decoding="async" class="pilotage-harbor">
@@ -1849,6 +1849,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
             <button type="button" data-fleet-dock-filter="live">LIVE</button>
           </div>
         </div>
+        <aside id="fgMarketTrial" class="fg-market-trial" aria-label="Marketplace test vessel"><div><small>TEST VESSEL · MARKETPLACE</small><strong>Father George</strong><span>Watch Ryan’s film or try the ten-maker marketplace.</span></div><button type="button" id="fgRoomLaunch">Open private screening room</button></aside>
         <p id="fleetDockResultCount" class="wayfinder-result-count" role="status">Reading the selected view…</p>
         <aside id="fleetDockStorageNotice" class="wayfinder-storage-warning" role="status" hidden></aside>
         <div id="fleetCommissioningFleet" class="fleet-commissioning-fleet" aria-live="polite"></div>
@@ -3101,6 +3102,14 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
   });
 })();
 </script>
+
+<dialog id="fgPrivateRoom" aria-labelledby="fgRoomTitle">
+  <div class="fg-head"><div><small>BLACK FLAG · PRIVATE SCREENING</small><h1 id="fgRoomTitle">Father George</h1></div><button type="button" data-return>Return to Engine Room</button></div>
+  <div class="fg-choices"><button type="button" data-asset="ryan" aria-pressed="false">Watch Ryan’s film <small>1:48</small></button><button type="button" data-asset="walk" aria-pressed="false">Full walkthrough <small>2:29</small></button><button type="button" data-asset="market" aria-pressed="false">Try the marketplace</button></div>
+  <div class="fg-audio"><label><input type="checkbox" data-sound checked> Eagle call on entry</label><button type="button" data-replay hidden>Replay eagle call</button></div>
+  <p role="status" aria-live="polite"></p><div data-screen hidden></div>
+</dialog>
+<script defer src="fg-room.js" integrity="sha384-BJLFrmuAGlH3O5sbIjLYeQnnBSxos3xba0azN2FewjXLF8YltQbgPt6v12vVaufL"></script>
 
 </body>
 </html>

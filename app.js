@@ -6968,6 +6968,8 @@ const engineCodePads = (() => {
     if(!summary||!fleet||!reference)return;
     bindFleetDockControls8838();
     const query={search:String(fleetDockSearch||''),filter:String(fleetDockFilter||'all')};
+    const marketTrial=$('fgMarketTrial');
+    if(marketTrial)marketTrial.hidden=!['all','staging'].includes(query.filter)||!'father george marketplace test vessel'.includes(query.search.trim().toLowerCase());
     fleet.setAttribute('aria-busy','true');fleet.inert=true;
     if(count)count.textContent='Checking the selected view…';
     try{

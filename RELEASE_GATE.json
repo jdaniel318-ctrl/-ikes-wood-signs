@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.184",
-  "release": "Atlas",
+  "build": "8.8.20.186",
+  "release": "Screening Room",
   "pass": true,
-  "pass_scope": "Repository release checks and illustrated directory tests in ATLAS_EVIDENCE.json.",
+  "pass_scope": "92 release suites, Chromium and WebKit screening-room interactions. Server authorization verified separately.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "ATLAS_EVIDENCE.json",
+  "evidence_file": "SCREENING_ROOM_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Private Preview uses the included catalog. Published customer stations require the matching Countercraft service and font catalog.",
@@ -17,6 +17,7 @@
   "offline_suite_count": 92,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "offline_suites_passed": 92,
-  "scope": "The Services & programs directory groups ten destinations into four illustrated panels. Category filters open service details, with the original brand marks and launch routes.",
-  "hosted_sandbox_acceptance": "Pending upload and device acceptance."
+  "scope": "Father George and both films open inside the protected Black Flag screening room. The Fleet Core checks active Admiral authority before releasing encrypted trial material. All orders and payouts are simulations.",
+  "hosted_sandbox_acceptance": "Pending upload and device acceptance.",
+  "pass_local": true
 }

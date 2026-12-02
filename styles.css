@@ -17889,3 +17889,32 @@ body #experienceModeBanner.berth-mode-banner{position:fixed!important;top:auto!i
   #fleetCatalog:not([data-category="all"]) .catalog-art {grid-row:1;height:112px}
 }
 #clearDeckLaunchpad .engine-service-logo {float:right;border-radius:9px;margin:0 0 6px 10px}
+
+/* Marketplace trial in the vessel chooser */
+#fgMarketTrial{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;margin:12px 0;border:1px solid #577172;border-left:4px solid #dfbd80;border-radius:10px;background:#162e32;color:#f4f0e4}
+#fgMarketTrial div{display:grid;gap:3px}#fgMarketTrial strong{font-size:1.25rem}#fgMarketTrial small{font-size:.75rem;letter-spacing:.1em;color:#efd8ab}#fgMarketTrial span{color:#c9d7d2}#fgMarketTrial a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#f0d58f;color:#172926;font-weight:700;border-radius:6px;text-decoration:none}
+#fgMarketTrial[hidden],.helmward-vessel-open #fgMarketTrial{display:none}
+
+#fgPrivateRoom{width:min(95vw,82rem);max-width:100vw;max-height:96dvh;padding:clamp(.8rem,2vw,1.8rem);box-sizing:border-box;overflow:auto;background:#102328;color:#f9f2df;border:1px solid #526668;border-radius:14px;font:1rem/1.5 system-ui}
+#fgPrivateRoom::backdrop{background:#081416ed}
+#fgPrivateRoom .fg-head,#fgPrivateRoom .fg-choices{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+#fgPrivateRoom .fg-head{margin-bottom:1.1rem}
+#fgPrivateRoom .fg-head small{font-size:.75rem;letter-spacing:.13em;color:#e6c990;font-weight:700}
+#fgPrivateRoom h1{font:normal clamp(1.9rem,4vw,3.1rem)/1.08 Georgia,serif;margin:.2rem 0}
+#fgPrivateRoom .fg-choices{justify-content:flex-start}
+#fgPrivateRoom button,#fgRoomLaunch{min-height:46px;padding:9px 16px;border:1px solid #6b807f;border-radius:7px;background:#19373d;color:#fbf4e8;font:600 .98rem/1.25 system-ui;cursor:pointer}
+#fgPrivateRoom button:focus-visible,#fgRoomLaunch:focus-visible{outline:3px solid #ffe19a;outline-offset:2px}
+#fgPrivateRoom .fg-choices button:first-child,#fgRoomLaunch{background:#ead3a3;color:#11282a;border-color:#ead3a3}
+#fgPrivateRoom button[aria-pressed=true]{box-shadow:inset 0 -3px #d59a69}
+#fgPrivateRoom button small{opacity:.8;margin-left:.45rem;font-size:.85em}
+#fgPrivateRoom p{color:#c8d5cf;margin:.65rem 0}
+#fgPrivateRoom [data-screen]{overflow:hidden;border-radius:7px;background:#0b1719}
+#fgPrivateRoom iframe,#fgPrivateRoom video{display:block;width:100%;border:0}
+#fgPrivateRoom video{max-height:65dvh;aspect-ratio:16/9}
+#fgPrivateRoom iframe{height:68dvh;background:#fbf6e9}
+@media(max-width:590px){#fgPrivateRoom{width:100vw;max-height:100dvh;border-radius:8px;padding:12px}#fgPrivateRoom .fg-choices{gap:6px}#fgPrivateRoom button{font-size:.88rem;padding:9px}#fgPrivateRoom iframe{height:65dvh}}
+#fgPrivateRoom .fg-audio{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:.5rem}
+#fgPrivateRoom .fg-audio label{display:inline-flex;align-items:center;min-height:44px;gap:8px;font-size:.93rem}
+#fgPrivateRoom .fg-audio input{width:1.2rem;height:1.2rem;accent-color:#e6ca92}
+#fgPrivateRoom .fg-audio button{font-size:.9rem;min-height:44px}
+#fgPrivateRoom [hidden]{display:none!important}

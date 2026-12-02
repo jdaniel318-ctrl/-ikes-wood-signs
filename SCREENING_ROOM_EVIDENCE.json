@@ -1,0 +1,76 @@
+{
+  "build": "8.8.20.186",
+  "screenings": {
+    "Black Flag for Ryan": "1:48",
+    "Marketplace walkthrough": "2:29"
+  },
+  "access": "Existing active Admiral office. Opening and reopening each asset requires the Fleet Core RPC. The browser disposes of the viewing material on exit.",
+  "server_checks": [
+    "Anonymous execute denied",
+    "Authenticated role without Admiral authority denied",
+    "Active Admiral accepted in a read-only database test",
+    "Unknown release refused",
+    "No authenticated direct key-table access"
+  ],
+  "sealed_assets": {
+    "ryan": {
+      "encrypted_bytes": 4927702,
+      "sha256": "41c0578f1dba758327890d92eeb6cea0a261e1b33ba10683b8f2b9e3ffe6652d"
+    },
+    "walk": {
+      "encrypted_bytes": 11076812,
+      "sha256": "ad8fa5cb3848976b2f6bdaf2298f7bdde10aea086de0e6dd6e7a79ae4223e337"
+    },
+    "market": {
+      "encrypted_bytes": 736357,
+      "sha256": "ff637b60094ab444a592ee8b02fb26b1ea4d0edc9f36ae76afcd67d9a3f459a4"
+    }
+  },
+  "terminal_tests": [
+    {
+      "width": 1366,
+      "engine": "webkit",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    },
+    {
+      "width": 1366,
+      "engine": "chromium",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    },
+    {
+      "width": 402,
+      "engine": "chromium",
+      "gate": "signed-out and non-admiral denied",
+      "two_films": "opened",
+      "trial": "checkout, payout, refund, maker isolation",
+      "tamper": "rejected",
+      "revocation": "closed",
+      "codec": "probably",
+      "entrance": "authentic call, replay, mute, no repeats during checkout"
+    }
+  ],
+  "release_suites_passed": 92,
+  "sound": {
+    "asset": "Bald Eagle",
+    "duration_seconds": 2.5,
+    "credit": "National Park Service, Yellowstone National Park",
+    "source": "https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm",
+    "control": "One call on entering the trial. Saved mute preference and explicit replay."
+  },
+  "physical_ipad_acceptance": "pending user upload and device test",
+  "standalone_preview": "owner-only doorway; sends visitors to Black Flag",
+  "payments": "simulated",
+  "donations": "proposal only"
+}
