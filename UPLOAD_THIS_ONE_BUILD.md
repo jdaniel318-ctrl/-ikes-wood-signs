@@ -1,9 +1,11 @@
-# Fleet Studio | Black Flag 8.8.20.189
+# Ike Board Size · 8.8.20.191
 
-Extract Fleet-Studio.zip. Upload the files inside its one folder to the existing Black Flag site root over 8.8.20.188 Wingspan. Keep existing files and replace matches together.
+Expand Ike-Board-Size.zip and upload the contents of its one folder over the existing Black Flag site root. This update supports Fleet Studio 8.8.20.189, its Ike-Lettering variant, and Ike Handoff 8.8.20.190. Replace matching files and keep the other files. The Engine shows 8.8.20.191 · IKE BOARD SIZE.
 
-Open Services & programs → Shared services → Fleet Studio. Choose a production and play its storyboard. Under the Ike’s storyboard, expand Watch Ike’s narrated film. Save a storyboard to edit it again. Export silent MP4 writes the selected cut locally, including edits to captions, timing and camera moves.
+1. From Engine Test Center choose Ike’s Wood Signs → Private Preview → Test the shop handoff. Upload one board photo. If the known board is recognized, choose Use these measurements. For a new board, open a saved Sightline scan or identify the size of a detected reference card lying flat on the face.
+2. Add the lettering, choose the font and placement, approve the test proof, and open that single request in Ike’s test inbox. Check the stated source and the filled dimensions. A scan or card supplies length and width. Ike checks thickness at the board. The saved tape record supplies all three dimensions for its matched board.
+3. Confirm the physical size for the rehearsal and open Carvewright to review the lettering. Choose End rehearsal when finished. In the private owner inbox the same measurements are available under Compare proofs & inspect Carvewright outlines → Use photo dimensions in shop setup. Check the draft before saving; a changed shop proposal still requires customer approval.
 
-Check Wonderwake → Lantern Harbor → K–2 Math → Light the last lantern. Check Black Flag Regatta → How to race → See the steering move.
+For a fresh unscaled photo, continue with placement or add a measurement source. The photograph alone does not establish physical thickness. The included male-narrated lettering film retains its approved audio and visuals.
 
-No database migration is needed. Never restore old permissions or business data during software rollback.
+Rollback restores the previous software. Never restore old permissions or business data during a software rollback.

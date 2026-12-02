@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.189",
-  "release": "Fleet Studio",
-  "seal": "fleet-studio-8820189",
+  "build": "8.8.20.191",
+  "release": "Ike Board Size",
+  "seal": "ike-board-size-8820191",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Fleet Studio",
-  "name": "Fleet Studio",
-  "releaseName": "Fleet Studio"
+  "release_name": "Ike Board Size",
+  "name": "Ike Board Size",
+  "releaseName": "Ike Board Size"
 }

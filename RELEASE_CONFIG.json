@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.189",
-  "name": "Fleet Studio",
-  "seal": "fleet-studio-8820189",
-  "base": "8.8.20.188",
-  "base_sha256": "31360e733476153123891e780eefb937693de779e7de110aca0c847a9e017b1d",
-  "base_files": 1199,
-  "prepared_at": "2026-12-02T06:06:48.579880+00:00",
+  "build": "8.8.20.191",
+  "name": "Ike Board Size",
+  "seal": "ike-board-size-8820191",
+  "base": "8.8.20.190",
+  "base_sha256": "ceacac05c49d26e4db1df030bd77300bc7c35a3d57276564b9f94d691e598d11",
+  "base_files": 1237,
+  "prepared_at": "2026-12-02T16:30:00+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Fleet Studio produces captioned storyboards and silent film exports from three fleet examples. Ike\u2019s includes a narrated sign film. Wonderwake adds count-on feedback and Regatta adds a steering demonstration.",
+  "feature_notes": "Carry a confirmed photo match, card-based measurement or Sightline reading into a one-board shop review. Show the source and keep missing thickness open for Ike.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -103,8 +103,8 @@
       "content_release": "vk-188"
     }
   },
-  "install_step": "Engine Room \u2192 Services & programs \u2192 Shared services \u2192 Fleet Studio.",
-  "evidence_file": "FLEET_STUDIO_EVIDENCE.json",
+  "install_step": "Open Ike\u2019s Wood Signs in Engine Test Center. Choose Private Preview and Test the shop handoff.",
+  "evidence_file": "IKE_BOARD_SIZE_EVIDENCE.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -115,7 +115,5 @@
       "automatic_execution_by_upload": false,
       "public_configuration": "fleet-payments-service.json"
     }
-  },
-  "handoff_git_commit": "4c86c8d3b8a69daa359d9f8f26aed8357ae6ea66",
-  "handoff_git_tree": "454ac892b89f0929b59bacb46d70945a4e42f2aa"
+  }
 }

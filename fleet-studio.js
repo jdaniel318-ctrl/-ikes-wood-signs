@@ -3,11 +3,11 @@
   'use strict';
   const projects = {
     ike: {name: 'Ike’s Wood Signs', kind: 'Customer pitch', shots: [
-      ['Finished sign','Look at the edge. Every board starts with its own shape.',4,'Push in'],
-      ['Blank cedar','Start with a photo of your board.',4,'Hold'],
-      ['Place the words','See the lettering on your own wood.',4,'Hold'],
-      ['Check the curve','Ike can inspect these same letter shapes.',4,'Track across'],
-      ['Shop review','Choose your placement. Ike reviews the design and confirms the price.',5,'Hold']
+      ["From Ike’s shop", "At Ike’s Wood Signs, you choose the font and placement.", 4, "Hold"],
+      ["Your board", "Start with a photo of your board.", 4, "Hold"],
+      ["Choose a font", "Choose your font and placement. Try Swash, Block, and Script.", 7, "Hold"],
+      ["Choose placement", "Slide the name right where you want it.", 5, "Hold"],
+      ["Send to Ike", "Send your design to Ike. He’ll review it and confirm the price.", 5, "Hold"]
     ]},
     learn: {name: 'Wonderwake', kind: 'Teaching moment', shots: [
       ['The question','The boat needs three lights. Two are already on.',4,'Hold'],
@@ -21,7 +21,24 @@
     ]}
   };
   const moves=['Hold','Push in','Track across'];
-  const fresh=key=>projects[key].shots.map(([name,caption,seconds,move])=>({name,caption,seconds,move}));
+  const originalIkeShots=[
+      ['Finished sign','Look at the edge. Every board starts with its own shape.',4,'Push in'],
+      ['Blank cedar','Start with a photo of your board.',4,'Hold'],
+      ['Place the words','See the lettering on your own wood.',4,'Hold'],
+      ['Check the curve','Ike can inspect these same letter shapes.',4,'Track across'],
+      ['Shop review','Choose your placement. Ike reviews the design and confirms the price.',5,'Hold']
+  ];
+  const previousIkeShots=[
+      ["From Ike’s shop", "What would you put on a sign of your own?", 4, "Hold"],
+      ["Your board", "Start with a photo of your blank board.", 4, "Hold"],
+      ["Place your words", "Type your words and place them on the wood.", 4, "Hold"],
+      ["Choose a font", "Try Swash, Block, and Script on the very same board.", 8, "Hold"],
+      ["Send to Ike", "Ike will review your design and confirm the price.", 5, "Hold"]
+  ];
+  const fresh=(key,version=3)=>{
+    const rows=key!=='ike'?projects[key].shots:version===1?originalIkeShots:version===2?previousIkeShots:projects.ike.shots;
+    return rows.map(([name,caption,seconds,move])=>({name,caption,seconds,move}));
+  };
   let active=null;
   function open(opener) {
     if(active?.dialog.open)return true;
@@ -33,8 +50,8 @@
     dialog.innerHTML=`<header class="fs-head"><div><img src="catalog-studio.webp" alt="" width="46" height="46"><h2 id="fs-title">Fleet Studio</h2></div><button data-back>Back to services</button></header>
       <div class="fs-inner"><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select>
       <div class="fs-grid"><section class="fs-player"><div class="fs-art"><canvas width="1280" height="720" aria-label="Storyboard preview"></canvas></div><p class="fs-mobile-caption"></p>
-      <div class="fs-transport"><button data-play class="fs-primary">Play storyboard</button><output data-time aria-label="Play time"></output></div>
-      <div class="fs-track" role="group" aria-label="Shots"></div><details data-finished><summary>Watch Ike’s narrated film</summary><video controls playsinline preload="none" poster="studio-ike-1.webp" aria-label="Ike’s Wood Signs, narrated and captioned"></video></details></section>
+      <div class="fs-transport"><button type="button" data-narrate class="fs-primary" hidden>Play narrated pitch</button><button type="button" data-play>Play storyboard</button><output data-time aria-label="Play time"></output></div>
+      <div class="fs-track" role="group" aria-label="Shots"></div><details data-finished><summary>Watch Ike’s narrated film</summary><video controls playsinline preload="none" poster="studio-ike-placement-1.webp" aria-label="Ike’s Wood Signs, narrated and captioned"></video></details></section>
       <section class="fs-edit"><h3>Edit shot</h3><p data-shot></p><label>On-screen caption<textarea maxlength="120" rows="3"></textarea></label>
       <div class="fs-fields"><label>Camera move<select data-move></select></label><label>Duration<select data-seconds></select></label></div>
       <h3>Export</h3><button data-film>Export silent MP4</button><a data-result hidden>Save MP4</a><button data-save>Save storyboard</button><button data-load>Open storyboard</button><input type="file" accept="application/json,.json" hidden>
@@ -50,7 +67,8 @@
     const drafts=new Map(), cache=new Map(), urls=new Set();
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     let key='ike', shots, selected=0, images=[], generation=0, frame=0, playing=false, time=0, start=0, pending=false;
-    let exportJob=null,closed=false;
+    let exportJob=null,closed=false,ikeVersion=3;
+    const letteringCut=()=>key==='ike'&&ikeVersion>=2;
     const total=()=>shots.reduce((sum,s)=>sum+s.seconds,0);
     const offset=i=>shots.slice(0,i).reduce((sum,s)=>sum+s.seconds,0);
     const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
@@ -66,7 +84,11 @@
       const busy=!!exportJob||pending;
       for(const node of dialog.querySelectorAll('select,textarea,[data-save],[data-load],.fs-track button'))node.disabled=busy;
       el('[data-play]').disabled=busy||!images.length;
-      el('[data-play]').textContent=playing?'Pause':'Play storyboard';
+      const ike=key==='ike';
+      const narration=el('[data-narrate]');
+      narration.hidden=!ike;narration.disabled=busy;
+      el('[data-play]').classList.toggle('fs-primary',!ike);
+      el('[data-play]').textContent=playing?'Pause':ike?'Preview silent storyboard':'Play storyboard';
       el('[data-film]').disabled=pending||!images.length;
       el('[data-film]').textContent=exportJob?'Cancel export':'Export silent MP4';
     }
@@ -77,7 +99,9 @@
       [...el('.fs-track').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
     }
     function caption(text){
-      ctx.fillStyle='#152e31';ctx.fillRect(0,554,1280,166);ctx.font='32px system-ui,sans-serif';ctx.fillStyle='#fff6e7';
+      ctx.fillStyle=letteringCut()?'#173552':'#152e31';ctx.fillRect(0,554,1280,166);
+      if(letteringCut()){ctx.fillStyle='#ffda42';ctx.fillRect(0,554,1280,6);}
+      ctx.font='32px system-ui,sans-serif';ctx.fillStyle='#fff6e7';
       // Wrap long words as well as ordinary sentences before drawing.
       let line='';const lines=[];
       for(const word of text.trim().split(/\s+/)){
@@ -101,7 +125,18 @@
       const s=shots[i], progress=Math.min(1,at/s.seconds), e=progress*progress*(3-2*progress);
       const scale=motion.matches||s.move==='Hold'?1:s.move==='Push in'?1+.052*e:1.056;
       const w=1280/scale,h=720/scale,x=(1280-w)*(s.move==='Track across'?e:.5);
-      ctx.drawImage(images[i],x,(720-h)*.42,w,h,0,0,1280,720);caption(s.caption);
+      const art=images[i], drawingHeight=(720-h)*.42;
+      const picture=Array.isArray(art)?art[Math.min(art.length-1,Math.floor(progress*art.length))]:art.base||art;
+      ctx.drawImage(picture,x,drawingHeight,w,h,0,0,1280,720);
+      if(art.ink){
+        const ease=n=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t);};
+        const distance=ease((progress-.06)/.26)-ease((progress-.45)/.35);
+        const settled=1-(motion.matches?Number(distance>.5):distance);
+        ctx.save();ctx.scale(1280/w,720/h);ctx.translate(-x,-drawingHeight);
+        ctx.drawImage(art.ink,416+Math.round(-26*(1-settled)),288+Math.round(20*(1-settled)));
+        ctx.restore();
+      }
+      caption(s.caption);
       el('[data-time]').value=fmt(time)+' / '+fmt(total());
       canvas.setAttribute('aria-label',s.name+'. '+s.caption);
       el('.fs-mobile-caption').textContent=s.caption;
@@ -129,13 +164,27 @@
       stop();const token=++generation;pending=true;key=next;project.value=key;
       if(!drafts.has(key))drafts.set(key,fresh(key));
       shots=drafts.get(key);images=[];selected=0;time=0;ctx.clearRect(0,0,1280,720);
-      el('video').pause();el('[data-finished]').open=false;el('[data-finished]').hidden=key!=='ike';
+      const video=el('video');video.pause();
+      video.poster='studio-ike-placement-1.webp';
+      el('[data-finished]').open=false;el('[data-finished]').hidden=key!=='ike';
       const track=el('.fs-track');track.replaceChildren();
       shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;
         b.onclick=()=>{stop();time=offset(i);draw();};track.append(b);});
       editor();controls();note('Loading artwork…');
       try{
-        const pics=await Promise.all(shots.map((_,i)=>photo('studio-'+next+'-'+(i+1)+'.webp')));
+        const pics=await Promise.all(shots.map((_,i)=>{
+          if(!letteringCut())return photo('studio-'+next+'-'+(i+1)+'.webp');
+          if(ikeVersion===2){
+            const file='studio-ike-fonts-'+(i+1);
+            if(i===3)return Promise.all(['swash','block','script'].map(face=>photo(file+'-'+face+'.webp?rev=centered-audio')));
+            return photo(file+'.webp?rev=centered-audio');
+          }
+          const file='studio-ike-placement-'+(i+1);
+          if(i===2)return Promise.all(['swash','block','script'].map(face=>photo(file+'-'+face+'.webp')));
+          if(i===3)return Promise.all([photo(file+'.webp'),photo('studio-ike-placement-ink.webp')]).then(([base,ink])=>({base,ink}));
+          return photo(file+'.webp');
+
+        }));
         if(closed||token!==generation)return;
         images=pics;draw();note('');
       }catch{if(!closed&&token===generation)note('Artwork could not load. Reopen this production to retry.');}
@@ -195,7 +244,7 @@
     on('textarea','input',e=>{stop();clearFilm();shots[selected].caption=e.target.value;time=offset(selected);draw();});
     on('[data-move]','change',e=>{stop();clearFilm();shots[selected].move=e.target.value;time=offset(selected);draw();});
     on('[data-seconds]','change',e=>{stop();clearFilm();shots[selected].seconds=Number(e.target.value);time=offset(selected);draw();});
-    on('[data-save]','click',()=>{download(new Blob([JSON.stringify({schema:'fleet-studio/1',production:key,shots},null,2)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');note('Your storyboard is ready to save.');});
+    on('[data-save]','click',()=>{download(new Blob([JSON.stringify({schema:'fleet-studio/'+(key==='ike'?ikeVersion:1),production:key,shots},null,2)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');note('Your storyboard is ready to save.');});
     on('[data-load]','click',()=>el('[type=file]').click());
     on('[type=file]','change',async e=>{
       const input=e.target,f=input.files[0];input.value='';if(!f)return;
@@ -203,17 +252,31 @@
         if(f.size>24000)throw Error();
         const d=JSON.parse(await f.text());
         if(closed||!current()||exportJob)return;
-        if(d.schema!=='fleet-studio/1'||!Object.hasOwn(projects,d.production)||!Array.isArray(d.shots))throw Error();
-        const defaults=fresh(d.production);
+        const version=['fleet-studio/1','fleet-studio/2','fleet-studio/3'].indexOf(d.schema)+1;
+        const supported=version===1||(version>=2&&d.production==='ike');
+        if(!supported||!Object.hasOwn(projects,d.production)||!Array.isArray(d.shots))throw Error();
+        const defaults=fresh(d.production,version);
         if(d.shots.length!==defaults.length)throw Error();
         const imported=d.shots.map((s,i)=>{
           if(typeof s.caption!=='string'||s.caption.length>120||!moves.includes(s.move)||!Number.isInteger(s.seconds)||s.seconds<1||s.seconds>10)throw Error();
           return {...defaults[i],caption:s.caption,move:s.move,seconds:s.seconds};
         });
+        if(d.production==='ike')ikeVersion=version;
         drafts.set(d.production,imported);await selectProject(d.production);
       }catch{note('Choose a Fleet Studio storyboard saved from one of these productions.');}
     });
-    on('[data-finished]','toggle',()=>{const v=el('video');if(el('[data-finished]').open&&!v.getAttribute('src'))v.src='studio-ikes-sign.mp4';
+    const pitchFile='studio-ike-font-guide.mp4?voice=michael-1';
+    on('[data-narrate]','click',()=>{
+      if(key!=='ike'||exportJob||!current())return;
+      stop();
+      const details=el('[data-finished]'),v=el('video');
+      details.open=true;
+      if(!v.getAttribute('src'))v.src=pitchFile;
+      if(v.ended)v.currentTime=0;
+      v.play().catch(()=>{if(details.open&&!closed)note('Tap Play on the film to hear the narration.');});
+      v.scrollIntoView({block:'nearest'});
+    });
+    on('[data-finished]','toggle',()=>{const v=el('video');if(el('[data-finished]').open&&!v.getAttribute('src'))v.src=pitchFile;
       if(!el('[data-finished]').open)v.pause();});
     on('video','play',()=>{if(exportJob)el('video').pause();else stop();});
     const end=()=>{if(dialog.open)dialog.close();};

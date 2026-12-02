@@ -30,6 +30,20 @@
     return hasStyle ? 'Letter shapes from Ike’s finished SMOKE HOLE! sign.' : '';
   }
 
+  function photoMeasurements(snapshot) {
+    const evidence = snapshot.plankEvidence?.[0];
+    const size = evidence?.layoutSize;
+    const note = g.CountercraftCore.photoSizeNote(snapshot);
+    if (!note || !size || !evidence || evidence.photoId !== size.photoId) return null;
+    if (size.source === 'matched-tape' && evidence.sizeScan?.reference !== size.referenceId) return null;
+    if (size.source === 'photo-card' && !['index-3x5','index-4x6'].includes(size.referenceType)) return null;
+    return {note, mm:[size.lengthMm, size.widthMm, size.source === 'matched-tape' ? size.thicknessMm : null]};
+  }
+
+  function inchesForReview(mm) {
+    return mm.map(value => Number.isFinite(value) ? String(Number((value / 25.4).toFixed(8))) : '');
+  }
+
   function card(snapshot, title) {
     const request = snapshot.request;
     const text = g.CarvewrightCore.layerList(request.design).filter(layer => layer.type === 'text');
@@ -61,5 +75,5 @@
       (photos ? '<details><summary>Compare with the original board</summary>' + photos + '</details>' : '') +
       '<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
   }
-  g.IkeBoardProof = Object.freeze({card, letteringNote, stationStyle});
+  g.IkeBoardProof = Object.freeze({card, letteringNote, stationStyle, photoMeasurements, inchesForReview});
 })(globalThis);

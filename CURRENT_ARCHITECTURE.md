@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — Fleet Studio 8.8.20.189
+# Current architecture — Ike Board Size 8.8.20.191
 
 Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.182; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-Fleet Studio produces captioned storyboards and silent film exports from three fleet examples. Ike’s includes a narrated sign film. Wonderwake adds count-on feedback and Regatta adds a steering demonstration.
+Carry a confirmed photo match, card-based measurement or Sightline reading into a one-board shop review. Show the source and keep missing thickness open for Ike.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

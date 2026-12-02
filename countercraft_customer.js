@@ -154,7 +154,7 @@ function scaleMarkup(st){
  const possibleFamily=!knownFamily&&[2,4,6].includes(length?.candidateFeet)&&length.score>=.62;
  const headline=first.nativeScan?'Sightline measurement':matched?'Looks like your measured board':
    knownFamily||possibleFamily?'Looks like '+(knownFamily?length.feet:length.candidateFeet)+' ft stock':'Board size still open';
- const hint=knownFamily||possibleFamily?'This is a stock length suggested by the board’s shape. Ike checks the exact size.':'You can start lettering on this photo now.';
+ const hint=knownFamily||possibleFamily?'This is a stock length suggested by the board’s shape. Ike checks the exact size.':'You can place lettering now. For dimensions in inches, use a Sightline scan or a photo with a known-size card.';
  const species=g.CountercraftRecognition?.species(first.species,secondary?.species);
  const wood=species?.speciesResolved?'<p>Photo suggests '+esc(species.speciesName)+'.</p>':'';
  const moreView=!secondary&&length?.needsSecondPhoto&&photos.length<3?'<button type="button" id="ccSecondView" class="cc-inline">Add another view of this board</button>':'';
@@ -166,7 +166,7 @@ function scaleMarkup(st){
    ['3x5','4x6'].map(size=>'<button class="cc-secondary" data-card-size="index-'+size+'" data-photo="'+scaleIndex+'">'+size.replace('x',' × ')+' in</button>').join('')+'</div>':'';
  const manual=photo?'<button id="ccMarkEdges" class="cc-inline">Mark the edges yourself</button><div id="ccEdgePicker"></div>':'';
  return '<div class="cc-size-result"><strong>'+esc(headline)+'</strong>'+result+matchChoice+(!first.nativeScan&&!matched?sweepOption(true):'')+
-  '<details '+(card&&info.scaleView?'open':'')+'><summary>Optional index-card measurement</summary>'+
+  '<details '+(card?'open':'')+'><summary>Optional index-card measurement</summary>'+
   '<p>Lay a blank 3 × 5 or 4 × 6 in index card flat on the wood, near the middle. Take a photo straight down with both ends in view.</p>'+detected+upload+manual+'</details></div>';
 }
 function openEdgePicker(photo,info,stillCurrent) {
@@ -201,7 +201,10 @@ function openEdgePicker(photo,info,stillCurrent) {
 }
 function photoTools(st){
  const stock=pub.stocks.filter(x=>x.available);
- return '<details id="ccBoardOptions" class="cc-photo-tools"><summary>Board photo &amp; measurements</summary>'+scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
+ const evidence=st.plankEvidence[0], scale=st.plankEvidence[1]?.scaleView?st.plankEvidence[1]:evidence;
+ const match=evidence?.sizeScan?.reference===g.IkePhotoSize?.referenceId&&!!evidence?.sizeScan?.reference&&!evidence.dismissedMatch;
+ const sizeAvailable=st.boardSpec||(!st.stockId&&(C.photoSizeNote(st)||evidence?.nativeScan||scale?.sizeScan?.card||match));
+ return '<details id="ccBoardOptions" class="cc-photo-tools"'+(sizeAvailable?' open':'')+'><summary>Board photo &amp; measurements</summary>' +scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
  (stock.length?'<label>Shop inventory (optional)<select id="ccStock"><option value="">Use photographed board</option>'+stock.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===st.stockId?'selected':'')+'>'+esc(s.id+' · '+s.species+' · '+s.nominalInches+' in')+'</option>').join('')+'</select></label>':'')+
  (st.request.photos.length<3?'<button id="ccAddReference" class="cc-secondary">Add a reference photo</button>':'')+'</details>'+photoInputs();
 }
@@ -411,6 +414,25 @@ function stopCamera(){
 }
 $('ccCapture').onclick=()=>run(async()=>{const captureEpoch=cameraEpoch,v=$('ccVideo');if(!v.videoWidth)throw Error('The camera is not ready yet.');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const blob=await active(new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9)));if(captureEpoch!==cameraEpoch||document.hidden)return;if(!blob)throw Error('The photograph could not be saved. Try again.');stopCamera();await addPhoto(new File([blob],'my-plank.jpg',{type:'image/jpeg'}));});$('ccCloseCamera').onclick=stopCamera;$('ccCamera').oncancel=stopCamera;
 function nextStep(){return run(async()=>{const st=flow.state();status('');if(st.step===1){C.checkBoard(snapshot(),pub);const layout=D.layout(st.request.design,F);if(!layout.ok)throw Error(layout.errors.join(' '));if(!st.request.board?.frameConfirmed)throw Error('Check the placement on your photo, or open the layout tools.');}if(st.step<3){const previousStep=st.step;flow.next();if(st.step===3){try{st.request=await active(S.review(st.request,F));}catch(e){st.step=previousStep;throw e;}}await checkpoint();render();return;}if(!$('ccApproval')?.checked)throw Error('Check the approval box after reviewing your sign and details.');const approved=await active(C.approve(snapshot(),F));if(preview){flow.freeze();showPreviewHandoff(approved);return;}await active(client.prepare(approved));flow.freeze();try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}
+let testBook=null, testSelection=null;
+function clearBook(){testBook?.clear();testBook=null;testSelection=null;}
+function testInbox(){
+ if(!preview||!testBook)return;
+ testSelection=null;const book=testBook,app=$('ccApp');
+ app.dataset.step='test-inbox';app.innerHTML='<section class="cc-card"><div class="cc-eyebrow">Engine rehearsal · this tab only</div><h1>Ike’s test inbox</h1><p>Choose a request to compare its original proof and shop revision.</p><div class="cc-list" id="ccTestJobs"></div></section>';
+ for(const number of book.numbers()){
+   const job=book.read(number),b=document.createElement('button');b.type='button';b.className='cc-job-row';
+   b.textContent=number+' · '+g.IkeHandoff.wording(job.versions[0])+' · revision '+job.versions.length;
+   b.onclick=()=>{
+     testSelection=number;const panel=document.createElement('section');app.replaceChildren(panel);
+     g.IkeHandoff.shopTest({host:panel,book,number,guard:()=>testBook===book&&testSelection===number&&panel.isConnected&&!expired,showList:testInbox});
+   };$('ccTestJobs').append(b);
+ }
+ $('ccActions').innerHTML='<button id="ccEndTest" class="cc-next">End rehearsal</button>'+(book.numbers().length<2?'<button id="ccNextTest" class="cc-secondary">Start another test</button>':'<span class="cc-save">Two requests in this rehearsal</span>');
+ $('ccEndTest').onclick=()=>nextCustomer();
+ if($('ccNextTest'))$('ccNextTest').onclick=()=>nextCustomer(false,true);
+ window.scrollTo({top:0,behavior:'instant'});
+}
 function showPreviewHandoff(approved) {
  stopCamera();
  const r=approved.request,price=approved.price;
@@ -431,6 +453,13 @@ function showPreviewHandoff(approved) {
    '<div class="cc-grid"><div class="cc-preview"><img src="'+esc(r.proof.dataUrl)+'" alt="The sign proof you approved"></div>'+
    '<dl class="cc-summary">'+fields.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl></div></section>';
  $('ccActions').innerHTML='<span class="cc-save">Private Preview · memory only</span><button type="button" id="ccShopReview" class="cc-secondary">See Ike’s review</button><button id="ccAgain" class="cc-next">Start another preview</button>';
+ if(testBook){
+   const number=testBook.receive(approved);
+   $('ccApp').querySelector('h1').textContent='Test request '+number;
+   $('ccShopReview').textContent='Open Ike’s test inbox';$('ccShopReview').onclick=testInbox;
+   $('ccAgain').textContent='End rehearsal';$('ccAgain').onclick=()=>nextCustomer();
+   return;
+ }
  $('ccShopReview').onclick=()=>showShopRehearsal(approved);
  $('ccAgain').onclick=()=>nextCustomer();
  $('ccApp').focus({preventScroll:true});
@@ -477,6 +506,7 @@ function welcome(){
        <h1 id="ccWelcomeTitle">Make a sign<br><em>with Ike.</em></h1>
        <p class="cc-lead">Start with a photo of your board. See your words on the wood before Ike reviews your design.</p>
        <button id="ccBegin" type="button">Design my sign <span aria-hidden="true">→</span></button>
+       ${preview?'<p><button type="button" id="ccRunHandoff" class="cc-secondary">Test the shop handoff</button></p>':''}
      </div>
      <div class="cc-ike-panel">
        <div class="cc-ike-portrait">
@@ -487,10 +517,12 @@ function welcome(){
  $('ccActions').replaceChildren();
  if(g.BlackFlagViewport)g.BlackFlagViewport.landAtHeader($('ccWelcomeTitle'));
  else window.scrollTo({top:0,behavior:'instant'});
+ if($('ccRunHandoff'))$('ccRunHandoff').onclick=()=>{testBook=g.IkeHandoff.rehearsal();$('ccBegin').click();};
  $('ccBegin').onclick=()=>{expired=false;return run(async()=>{if(!preview){await active(g.CountercraftPrivacy.sealBrowser());store=g.CountercraftStore.create({scope});session=await active(g.CountercraftClient.start(scope,store,call));if(session.sessionPolicy!=='idle-v1'){const token=session.token;session=null;void rawCall('end',{token}).catch(()=>{});throw Error('Ike needs to update this station’s privacy service before customer use.');}pub=session.publication;client=g.CountercraftClient.create({scope,session,store,call});saveText='Protected on this iPad';if(resumeToken){const restored=await call('resume',{token:session.token,resumeToken});resumeToken=null;flow.restore(restored.snapshot);const updated=flow.reconcileStock(pub);if(flow.state().request.photos.length)flow.next();if(updated.changed)status(updated.message);}}started=true;lastActivity=Date.now();await checkpoint();render();armIdle();});};}
-async function nextCustomer(automatic=false){
+async function nextCustomer(automatic=false,continueTest=false){
  if(ending)return;
  if(!automatic&&!receipt&&started&&!preview&&!confirm('Finish this customer session? Protected unfinished work stays on this iPad for Ike.'))return;
+ if(!continueTest)clearBook();else testSelection=null;
  ending=true;const detached=!$('ccApp'),departingClient=client,token=session?.token,reviewToken=tokenSession;
  // Capture the latest draft before blanking the screen. Recovery is owner-only.
  const saved=started&&!receipt&&departingClient?departingClient.checkpoint(snapshot()).catch(()=>{}):Promise.resolve();
@@ -501,6 +533,7 @@ async function nextCustomer(automatic=false){
  // UI is already blank. A slow network must never keep the previous customer visible.
  void saved.finally(()=>departingClient?.end());if(token)void rawCall('end',{token}).catch(()=>{});if(reviewToken)void rawCall('token-end',{token:reviewToken}).catch(()=>{});
  g.CountercraftPrivacy.release();ending=false;if(detached)return;expired=false;welcome();
+ if(continueTest&&preview&&testBook)$('ccBegin').click();
  if(automatic)status('This station is ready for a new customer. Ask Ike about unfinished work.');
 }
 function showReceipt(){stopCamera();$('ccApp').dataset.step='complete';window.scrollTo({top:0,behavior:'instant'});const r=flow.state().request;$('ccApp').innerHTML='<div class="cc-grid"><section class="cc-card cc-success"><div class="cc-success-mark">✓</div><div class="cc-eyebrow" style="margin-top:20px">'+esc(receipt.number)+'</div><h1>Received by Ike’s shop.</h1><p class="cc-lead">Your request is awaiting review.</p><p>Ike will check the wood, design and price, then get back to you using your chosen contact method.</p><p class="cc-note">This receipt confirms your complete request arrived. It does not mean the job has been accepted for production.</p><button id="ccKeep" class="cc-secondary">Keep a receipt on my phone</button><div id="ccTransfer" class="cc-transfer"></div></section><section class="cc-card"><div class="cc-preview"><img src="'+r.proof.dataUrl+'" alt="Your submitted sign proof"></div><p class="cc-price">'+esc(money(currentPrice()))+'</p><p>'+esc(words(r.design))+'</p><p>'+esc(C.photoSizeNote(flow.state()))+'</p></section></div>';$('ccActions').innerHTML='<span class="cc-save">Verified shop receipt · revision '+receipt.revision+'</span><button id="ccDone" class="cc-next">Next customer →</button>';$('ccDone').onclick=nextCustomer;$('ccKeep').onclick=()=>run(async()=>{transfer=await call('receipt-token',{token:session.token});const url=new URL(g.CountercraftConfig.link('?receipt=1',scope,transfer.token));const box=$('ccTransfer');box.innerHTML=g.CountercraftQR.svg(url.href)+'<p class="cc-note">Scan with your phone within 15 minutes. This private link opens once. No phone is needed to finish.</p>';});status('Your complete request and its proof were received.');}
@@ -523,7 +556,7 @@ function activity(){
 for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,activity,{passive:true,capture:true});
 g.addEventListener('countercraft:locked',()=>{if(started)void nextCustomer(true);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)armIdle();else stopCamera();});
-g.addEventListener('pagehide',()=>{sessionEpoch++;expired=true;clearTimeout(idleTimer);clearTimeout(checkpointTimer);stopCamera();client?.end();tokenSession=null;tokenRecord=null;$('ccApp')?.replaceChildren();$('ccActions')?.replaceChildren();});g.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+g.addEventListener('pagehide',()=>{clearBook();sessionEpoch++;expired=true;clearTimeout(idleTimer);clearTimeout(checkpointTimer);stopCamera();client?.end();tokenSession=null;tokenRecord=null;$('ccApp')?.replaceChildren();$('ccActions')?.replaceChildren();});g.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 $('ccMode').textContent=preview?'Engine preview · nothing sent':scope.mode==='sea_trial'?'Controlled trial · synthetic customers only':'Your private session';
 if(params.has('receipt')||params.has('review'))run(tokenBoot);else welcome();
 })(globalThis);

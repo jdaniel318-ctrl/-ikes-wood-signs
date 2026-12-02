@@ -50,5 +50,32 @@
   },
   "release_suites": 92,
   "protected_voyage_media": "Byte-identical to Wingspan.",
-  "assets": "Pre-existing published demo images and artwork. Shop and learner checks use synthetic fixtures."
+  "assets": "Pre-existing published demo images and artwork. Shop and learner checks use synthetic fixtures.",
+  "current_ike_cut": {
+    "name": "Choose your font and placement",
+    "asset": "studio-ike-font-guide.mp4",
+    "revision": "male-narrated-font-guide",
+    "sample_text": "Andie Rose",
+    "styles": [
+      "Swash",
+      "Block",
+      "Script"
+    ],
+    "master": "25 seconds; 1280 x 720 H.264 at 24 fps, mono AAC and optional English subtitles.",
+    "narration": "The opening line names font and placement. Swash, Block and Script are each spoken over the matching lettering. Narrator: Michael, an American male studio voice.",
+    "voice_preference": "Use the American male shop narrator for this Ike\u2019s pitch.",
+    "mix": "Decoded film measured -17.4 LUFS integrated and -1.5 dB true peak.",
+    "lettering": "Keep the photographed board and the shop mark fixed. Show three centered font choices, move Script on the wood, and settle it at the shop-mark-aware center.",
+    "browser_export": "Decoded the new 960 x 540, 25-second silent export and compared frames at three font selections and two lettering positions.",
+    "audio_verification": "Blind transcription of audio decoded from the final MP4 recognized font and placement in the opening line, plus Swash, Block and Script at 8, 10 and 13 seconds.",
+    "checks": [
+      "Verified the encoded video is identical to the approved cut.",
+      "Confirmed the primary Play narrated pitch action opens the male-narrated revision of studio-ike-font-guide.mp4 and plays unmuted.",
+      "Narrated film played in Fleet Studio at 1280 x 720.",
+      "Opened saved Ike storyboards from versions 1, 2 and 3 with their original captions.",
+      "Verified Wonderwake and Regatta can still be opened.",
+      "Verified the overlay file hashes and HTML script integrity."
+    ],
+    "physical_ipad": "Pending upload and review."
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "build": "8.8.20.191",
+  "scope": "Local single-board customer-to-shop browser rehearsals. Private owner setup uses a simulated read-only job transport.",
+  "browser_cases": {
+    "matched_reference": "Original-board-photo.jpg selected, accepted saved tape record, shop received 23.5625 \u00d7 9.25 \u00d7 1.375 in, saved layout in Carvewright",
+    "index_card": "Generated 24 \u00d7 9 in board with 3 \u00d7 5 in card: photo returned 23.95 \u00d7 8.90 in. Thickness blank.",
+    "ordinary_photo": "Synthetic board without scale: no inches or preset thickness in shop fields."
+  },
+  "saved_scan": "Simulated 24 \u00d7 9 in cardless Sightline file imported through the customer screen; 24 \u00d7 9 and blank thickness in the test inbox. Stale and mismatched records also rejected in logic tests.",
+  "original_record": "Recomputed the archived photo corners using its 3 \u00d7 5 in reference card: 22.54 \u00d7 9.67 in.",
+  "pending": [
+    "Deployment and user test on iPad",
+    "New native camera capture",
+    "Physical or VCarve bench acceptance"
+  ],
+  "owner_setup": "Matched tape record filled three draft fields with explicit confirmation pending; cancel returned to the job without publication."
+}

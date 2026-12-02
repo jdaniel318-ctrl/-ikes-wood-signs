@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Fleet Studio 8.8.20.189
+# Black Flag Ike Board Size 8.8.20.191
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.188. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.190. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Fleet Studio produces captioned storyboards and silent film exports from three fleet examples. Ike’s includes a narrated sign film. Wonderwake adds count-on feedback and Regatta adds a steering demonstration.
+Carry a confirmed photo match, card-based measurement or Sightline reading into a one-board shop review. Show the source and keep missing thickness open for Ike.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

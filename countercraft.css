@@ -513,3 +513,15 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
 @media (max-width: 520px) {
   .cc-customer main[data-step="1"] .cc-board-work .cc-preview { height: clamp(145px, 28svh, 245px); }
 }
+
+.ike-proof-pair,.ike-measures{display:grid;gap:1rem;margin:1rem 0}
+.ike-proof-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.ike-proof-figure{margin:0;border:1px solid #d5dce0;border-radius:.6rem;overflow:hidden;background:#fff}
+.ike-proof-figure img{display:block;width:100%;height:clamp(9rem,20vw,16rem);object-fit:contain;background:#f6f2e8}
+.ike-proof-figure figcaption{font-size:.95rem;font-weight:650;padding:.65rem .8rem;color:#173047}
+.ike-measures{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.ike-outline-frame{border:1px solid #c9d3d8;border-radius:.6rem;background:white;padding:1rem;margin:.6rem 0}
+.ike-outline-frame svg{display:block;width:100%;max-height:18rem}
+.ike-outline-frame path{fill:none;stroke:#172c3a;stroke-width:1.3px;vector-effect:non-scaling-stroke}
+#ccHandoff{padding:.7rem 1rem}#ccHandoff summary{cursor:pointer;font-weight:700}
+#ccHandoffBody{padding-bottom:.7rem}
