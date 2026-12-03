@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.198",
-  "version": "8.8.20.198",
-  "release_name": "Vine Current",
-  "releaseName": "Vine Current",
-  "release_seal": "vine-current-8820198",
+  "build": "8.8.20.199",
+  "version": "8.8.20.199",
+  "release_name": "Bonus Passage",
+  "releaseName": "Bonus Passage",
+  "release_seal": "bonus-passage-8820199",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -173,8 +173,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "In Jungle Crown, the monkey carries his swing speed and direction into each jump. The guide traces the flight, and the landing earns the points.",
-  "release_note": "In Jungle Crown, the monkey carries his swing speed and direction into each jump. The guide traces the flight, and the landing earns the points.",
+  "release_focus": "Each Brassline cabinet has a featured three-round bonus with a practice entry. Gold landings in Vine Swing have a bounce and chime.",
+  "release_note": "Each Brassline cabinet has a featured three-round bonus with a practice entry. Gold landings in Vine Swing have a bounce and chime.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -296,8 +296,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "fab8bc41eb9b5a4ab01df5e5d1363fec2ad078aec99a136955faf29d18109b6e",
-        "build": "8.8.20.198",
+        "sha256": "82227edf6c9e55987b92b953586f784afc568e4b97d0bdc199e2f3d57cc2fce6",
+        "build": "8.8.20.199",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -344,14 +344,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "af89f9a892ec8f7b020252c1a56cd7aced069f38edfa6f1bb412750afb858807",
-        "build": "8.8.20.198",
+        "sha256": "7978ce016dfb92f72e1eb2f6103e30228ccd13e48ed17e06cbe5af2b4b43810c",
+        "build": "8.8.20.199",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "5fd623344442435dd51395c7ed375d31a869a1bc8db81ce2e0ed89f0c91f847b",
-        "build": "8.8.20.198",
+        "sha256": "5a7ad4e32d66ed5176cb51c4c54275be944003934316ec7b0aff4ff5c7ffa6ed",
+        "build": "8.8.20.199",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -410,8 +410,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "03dbf9c2247eb64c854cc1a3b8c62c4005ac17441ef29a29102a19fc8dd60f23",
-        "build": "8.8.20.198",
+        "sha256": "22d7d40fb67a2f90c79eedb1a75fa2488554a63d6cc5e20aa65f6024ae4634e9",
+        "build": "8.8.20.199",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -576,14 +576,14 @@
       "app.js": "0e883d189e9ff70299099955cdb5a0be4fbaf0ae293072db52f06fc0516d9f73",
       "captain.js": "69f1b2e7c147191b991aa89c71299b23aa3104ae72a466731c7b3f11221705ea",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "205f43591c37affe5d2a945109c4019038a57d3c97187fc8e20a388d1d613e48",
-      "manifest.webmanifest": "5b55f2001e2468347563c941d2752bb29e7203dc944550390beba4178610e028",
+      "owner.html": "90fbc3cc3157df04894a05adf564efb76d0451f16b0f17dd9cf3a9ffd56f253f",
+      "manifest.webmanifest": "d720ff5daf0ae2fe51ca93db1ff7a3fbef91210191cebc430cf97bb4854a002d",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "665c4743ab20ebc6b8ded7e33b046b398b9316f79109a22744f3e843310c290d",
-      "FLEET_DOCTRINE_REGISTRY.json": "5fd623344442435dd51395c7ed375d31a869a1bc8db81ce2e0ed89f0c91f847b",
-      "GOLDEN_VOYAGES.json": "03dbf9c2247eb64c854cc1a3b8c62c4005ac17441ef29a29102a19fc8dd60f23",
-      "FLEET_COMMAND_MODEL.json": "af89f9a892ec8f7b020252c1a56cd7aced069f38edfa6f1bb412750afb858807",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "fab8bc41eb9b5a4ab01df5e5d1363fec2ad078aec99a136955faf29d18109b6e",
+      "sw.js": "b1614af311515652ac122177136139db67a930c393bc2118b90d7f9df59bb04c",
+      "FLEET_DOCTRINE_REGISTRY.json": "5a7ad4e32d66ed5176cb51c4c54275be944003934316ec7b0aff4ff5c7ffa6ed",
+      "GOLDEN_VOYAGES.json": "22d7d40fb67a2f90c79eedb1a75fa2488554a63d6cc5e20aa65f6024ae4634e9",
+      "FLEET_COMMAND_MODEL.json": "7978ce016dfb92f72e1eb2f6103e30228ccd13e48ed17e06cbe5af2b4b43810c",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "82227edf6c9e55987b92b953586f784afc568e4b97d0bdc199e2f3d57cc2fce6",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -592,7 +592,7 @@
       "headway_contracts.js": "e79286db1785fa95038bbda65c83e0d36ada63b2d402dffad695e4866062c09c",
       "woodwright_fit.js": "f54cc58b1e76eb3d78070a00e01105a12dd642ada125d62006ce3e79c615a06a",
       "fun_core.js": "b21a909fa3dccf44b2d02d4a8243a91fd260b70db2edfc35338f3fd330c810e4",
-      "fun_program.js": "be353f47f6f14bde742d4f65ca69b597df0bc19737a81dc3680cb3e1e2db4958",
+      "fun_program.js": "0aed6d2c654ae9d8e9a17dc7094cd70f2fed701b80c9507696d558f97c2fc026",
       "fun_program.css": "5426df73fe625f936bcc5f114ea6706aa316641db30e012c9633121432288fd3",
       "fun_player.html": "fcfc2d06cdf204f4591a9717968a027facf170e6e0be32d9151ef847870a0fb7",
       "stormwake_core.js": "b0193108053c9ddd067dc100bb9d820292e970ad2c316512b8456e359820b405",
@@ -1105,7 +1105,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Vine Current",
+  "release": "Bonus Passage",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",
@@ -1343,9 +1343,9 @@
       "load": "on selection of its Arcade game"
     },
     "brassline.ship.json": {
-      "sha256": "1429f5f2447f5804901de715ce019b679a83406ac75e9eb672cce66c46d52013",
+      "sha256": "dedeecfd085cd7e50395d3cf5d751da5bcd527fb248596bb5a148960a8c18372",
       "load": "after existing verified Admiral entry",
-      "bytes": 1987970
+      "bytes": 1998872
     },
     "wonderwake.ship.json": {
       "sha256": "fe8c1d311b82a3a8404a6b94cc5731d66ead1791055fb571cf55719b9e3605a1",

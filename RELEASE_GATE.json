@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.198",
-  "release": "Vine Current",
+  "build": "8.8.20.199",
+  "release": "Bonus Passage",
   "pass": true,
-  "pass_scope": "98 offline suites and four Chromium cabinet rehearsals.",
+  "pass_scope": "99 offline suites and 12 Chromium gameplay rehearsals.",
   "verification_status": "OFFLINE_AND_BROWSER_PASSED",
-  "evidence_file": "VINE_CURRENT_CHECK.json",
+  "evidence_file": "BONUS_PASSAGE_CHECK.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Static Brassline cartridge update.",
@@ -15,7 +15,7 @@
   "backup_restore": "Software-only patch for the current GitHub main tree. Prior server records and roles are outside this release.",
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
-  "hosted_sandbox_acceptance": "Chromium tablet and phone viewport practice and earned bonus checks passed. Physical iPad playtest pending.",
-  "offline_suite_count": 98,
-  "offline_suites_passed": 98
+  "hosted_sandbox_acceptance": "Six practice and six earned bonus rehearsals passed in Chromium with phone and tablet viewport fixtures. Physical iPad feel pending.",
+  "offline_suite_count": 99,
+  "offline_suites_passed": 99
 }

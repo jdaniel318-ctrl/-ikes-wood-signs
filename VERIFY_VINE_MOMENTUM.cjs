@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const cart=JSON.parse(fs.readFileSync(__dirname+'/brassline.ship.json'));
-assert.equal(cart.edition,18);
+assert(cart.edition>=18);
 const runtime=vm.createContext({Image:class {}});
 for(const id of ['rules','cabinet-model','bonus-model','canopy-swing']){
   vm.runInContext(cart.player.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1],runtime);

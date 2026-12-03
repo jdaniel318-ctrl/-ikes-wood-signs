@@ -1,0 +1,117 @@
+{
+  "build": "8.8.20.199",
+  "base": "8.8.20.198",
+  "brassline_edition": 19,
+  "offline_checks": 99,
+  "animated_scene_inputs": 1470,
+  "browser": "Chromium",
+  "browser_rehearsals": [
+    {
+      "cabinet": "vault",
+      "entry": "practice",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "jungle",
+      "entry": "practice",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "pirate",
+      "entry": "practice",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "buffalo",
+      "entry": "practice",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "harbor",
+      "entry": "practice",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "train",
+      "entry": "practice",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 35,
+      "pass": true
+    },
+    {
+      "cabinet": "vault",
+      "entry": "earned",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 70,
+      "pass": true
+    },
+    {
+      "cabinet": "jungle",
+      "entry": "earned",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 70,
+      "pass": true
+    },
+    {
+      "cabinet": "pirate",
+      "entry": "earned",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 70,
+      "pass": true
+    },
+    {
+      "cabinet": "buffalo",
+      "entry": "earned",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 70,
+      "pass": true
+    },
+    {
+      "cabinet": "harbor",
+      "entry": "earned",
+      "viewport": "390x844",
+      "motion": "normal",
+      "points": 70,
+      "pass": true
+    },
+    {
+      "cabinet": "train",
+      "entry": "earned",
+      "viewport": "1024x768",
+      "motion": "reduced preference fixture",
+      "points": 70,
+      "pass": true
+    }
+  ],
+  "rounds_per_rehearsal": 3,
+  "coverage": [
+    "practice entry on all six cabinet cards",
+    "winning ordinary reel spin to earned feature on all six cabinets",
+    "gold, green, miss in each feature",
+    "pause during action",
+    "single award and final balance",
+    "isolated practice points",
+    "shared sound opt-in, mute, and background handling"
+  ],
+  "physical_ipad": "pending"
+}

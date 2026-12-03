@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.198",
-  "release": "Vine Current",
-  "seal": "vine-current-8820198",
+  "build": "8.8.20.199",
+  "release": "Bonus Passage",
+  "seal": "bonus-passage-8820199",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Vine Current",
-  "name": "Vine Current",
-  "releaseName": "Vine Current"
+  "release_name": "Bonus Passage",
+  "name": "Bonus Passage",
+  "releaseName": "Bonus Passage"
 }
