@@ -187,8 +187,8 @@ document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.c
 const LANTERN_LEVEL_COUNT = 36;
 const arcadeEditions = {
   lantern: {name:'Lantern Run', file:'lantern-run.ship.json', id:'lantern-run', edition:9, levels:LANTERN_LEVEL_COUNT, limit:250000, digest:'7c81e62bdea891478f90319a275038ef897eba5c149969c2f8df25c7782e0a17'},
-  brassline: {name:'Brassline', file:'brassline.ship.json', id:'brassline', edition:15, levels:6, limit:2000000, digest:'057a472783659eba9e3ba7ecf45d6b1ae2b5244a7b0b426ad106c4e313104712'},
-  collection: {name:'Fleet Arcade', file:'fleet-arcade.ship.json', id:'six-bells', edition:19, levels:25, limit:3600000, digest:'f27c45ef543964f5784471b6b5e2c4089f7381e186d36fcc7c8a51390b98168d'}
+  brassline: {name:'Brassline', file:'brassline.ship.json', id:'brassline', edition:16, levels:6, limit:2000000, digest:'ec615c4ce46932eaedc68226bf9c7e7a091144232404d03e2ca4c271de14c9be'},
+  collection: {name:'Fleet Arcade', file:'fleet-arcade.ship.json', id:'six-bells', edition:20, levels:25, limit:3600000, digest:'50ab8a3e531e6df3654e9bb8f1a6b16bda8e0f63fd7116e61066c4496f913bf3'}
 };
 const arcadeArtFiles = {
   "dockmaster": {

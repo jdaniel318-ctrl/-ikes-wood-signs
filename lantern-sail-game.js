@@ -26,7 +26,7 @@
       </main>
       <div class="ls-water" hidden>
         <canvas id="ls-view" width="960" height="540" aria-label="Your boat racing across Lantern Harbor"></canvas>
-        <div class="ls-hud"><span class="ls-place"></span><span class="ls-range"></span><button data-act="pause" aria-label="Pause race">Pause</button></div>
+        <div class="ls-hud"><span class="ls-place"></span><span class="ls-range"></span><div class="ls-course" role="img" aria-label="Course positions"><i></i><i></i><i></i></div><button data-act="pause" aria-label="Pause race">Pause</button></div>
         <div class="ls-caption" aria-live="polite"></div>
         <div class="ls-helm"><button data-steer="left" aria-label="Steer left">←</button><button class="ls-gold" data-act="gust">Catch the gust</button><button data-steer="right" aria-label="Steer right">→</button></div>
         <div class="ls-overlay" hidden><div><h2>Race paused</h2><button class="ls-gold" data-act="resume">Resume race</button></div></div>
@@ -49,6 +49,7 @@
     const cloth=$('#ls-cloth'),water=$('#ls-view'),movie=$('#ls-movie');
     const strokes=[], actions=[], palette=[['Pine','#246345'],['Coral','#b84639'],['Ocean','#295e9a'],['Sun','#db8c14'],['Midnight','#162b3b']];
     let color=palette[0][1], phase='paint', art, run, loop=0, last=0, filmClock=0,playing=false,pointing=null,stroke=null;
+    let playback=window.FleetReplay.clock(10), captionUntil=0;
     let worker, exportTimer, url, generation=0, pixelBudget=960, slowFrames=0;
     function stopExport(){
       generation++;clearTimeout(exportTimer);worker?.terminate();worker=null;
@@ -103,7 +104,7 @@
     act('stamp').onclick=()=>{actions.push(strokes.length);strokes.push(...Art.starterDino());paint();};
     act('undo').onclick=()=>{if(actions.length)strokes.splice(actions.pop());paint();};
     function page(mode){
-      phase=mode;$('.ls-work').hidden=mode!=='paint';$('.ls-water').hidden=mode!=='race';$('.ls-end').hidden=mode!=='film';
+      phase=mode;dialog.dataset.page=mode;$('.ls-work').hidden=mode!=='paint';$('.ls-water').hidden=mode!=='race';$('.ls-end').hidden=mode!=='film';
     }
     function launch(){
       if(!art||phase!=='paint')return;
@@ -112,6 +113,8 @@
       const caption=$('.ls-caption'), pauseLayer=$('.ls-overlay');
       page('race');act('gust').disabled=true;pauseLayer.hidden=true;
       model.start(0,(type,value)=>{
+        if(type==='count')captionUntil=Infinity;
+        if(type==='go'||(type==='notice'&&value!=='GO!'))captionUntil=model.state.clock+(type==='go'?2.3:1.55);
         if(type==='count')caption.textContent='Sails up in '+value;
         if(type==='go'){act('gust').disabled=false;caption.textContent='Steer toward the glowing currents';}
         if(type==='notice'&&value!=='GO!')caption.textContent=({'POWER GUST!':'Wind in your sail!','BUOY CLIP':'Brushed a buoy','CURRENT CAUGHT':'Caught the current!'})[value]||value;
@@ -129,6 +132,12 @@
       model.draw(water.getContext('2d'),w,h);
       $('.ls-place').textContent=rank[model.position()]+' / 3';
       $('.ls-range').textContent=Math.min(1200,Math.floor(model.state.racers[0].s))+' / 1200 m';
+      const course=$('.ls-course'), racers=model.state.racers;
+      for(let i=0;i<racers.length;i++)course.children[i].style.left=(100*racers[i].s/model.length)+'%';
+      const positions=racers.map(r=>Math.floor(r.s/20)*20);
+      const label='Course in meters. You '+positions[0]+', Petal '+positions[1]+', Knot '+positions[2];
+      if(course.getAttribute('aria-label')!==label)course.setAttribute('aria-label',label);
+      if(model.state.clock>=captionUntil && $('.ls-caption').textContent)$('.ls-caption').textContent='';
     }
     function tick(now){
       if(phase!=='race'||!dialog.open)return;
@@ -177,14 +186,14 @@
       if(e.key==='ArrowLeft'||e.key==='ArrowRight')model.steering(e.key==='ArrowLeft'?'left':'right',false);
     },opts);
     function still(){Film.draw(movie.getContext('2d'),movie.width,movie.height,run,filmClock);}
-    function stopFilm(){playing=false;cancelAnimationFrame(loop);act('play').textContent=filmClock>=10?'Replay film':'Play film';}
+    function stopFilm(){playback.pause();playing=false;cancelAnimationFrame(loop);act('play').textContent=filmClock>=10?'Replay film':'Play film';}
     function play(){
       if(playing){stopFilm();return;}
       if(filmClock>=10)filmClock=0;
-      playing=true;act('play').textContent='Pause film';let before=performance.now();
+      playback.play();playing=true;act('play').textContent='Pause film';
       function frame(now){
         if(!playing||phase!=='film')return;
-        filmClock=Math.min(10,filmClock+(now-before)/1000);before=now;still();
+        filmClock=playback.tick(now);still();
         if(filmClock>=10)stopFilm();else loop=requestAnimationFrame(frame);
       }
       loop=requestAnimationFrame(frame);
@@ -193,7 +202,7 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(playing)stopFilm();}},opts);
     window.addEventListener('blur',()=>{if(phase==='race')pause();},opts);
     act('again').onclick=()=>{
-      cancelAnimationFrame(loop);playing=false;filmClock=0;stopExport();run=null;
+      cancelAnimationFrame(loop);playing=false;filmClock=0;playback=window.FleetReplay.clock(10);stopExport();run=null;
       $('.ls-status').textContent='';act('export').hidden=false;act('export').disabled=false;
       page('paint');paint();act('launch').focus({preventScroll:true});
     };

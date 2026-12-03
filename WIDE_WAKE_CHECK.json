@@ -1,0 +1,84 @@
+{
+  "build": "8.8.20.196",
+  "base": "8.8.20.195",
+  "brassline": {
+    "edition": 16,
+    "cabinets": 6,
+    "browser_viewports": [
+      [
+        1024,
+        768
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "browser_actions": [
+      "Enter BAR practice from the chooser",
+      "Raise the middle reel",
+      "Read Before and After and return",
+      "Play and Stop in all six cabinets at each viewport",
+      "Reconcile actual free-credit balance, last win and paytable"
+    ],
+    "practice_center": [
+      "Gold bars, Ace, Gold bars",
+      "Gold bars, Gold bars, Gold bars"
+    ],
+    "practice_points": 10,
+    "model_checks": "Six cabinets at each of three stake levels",
+    "webkit": [
+      "All six ordinary cabinets",
+      "390-pixel-wide phone",
+      "44-pixel nudge controls",
+      "System reduced motion and manual five-line selection"
+    ]
+  },
+  "lantern_run": {
+    "scenes": [
+      "close finish",
+      "victory sweep",
+      "ordinary finish"
+    ],
+    "race_export": "Real browser worker generated 10 seconds at 768 × 432",
+    "art": "Gust-responsive sail cloth, hull heel and wake",
+    "browser_viewports": [
+      [
+        1024,
+        768
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  "harbor_sluggers": {
+    "edition": 20,
+    "outcomes": [
+      "safe",
+      "out",
+      "hold at third"
+    ],
+    "browser_viewports": [
+      [
+        1024,
+        768
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "playback": [
+      "half speed",
+      "pause",
+      "resume",
+      "restart",
+      "return to inning"
+    ]
+  },
+  "offline_suites": 96,
+  "physical_iPad_Safari": "pending",
+  "deployment": "upload package only"
+}

@@ -59,3 +59,18 @@
  #lantern-sail .ls-kit p,#lantern-sail .ls-tools{margin:4px 0}
  #lantern-sail .ls-endtext{padding:4px 12px}#lantern-sail .ls-endtext h1{font-size:22px}
 }
+
+/* Put the race on the water, with the helm in reach of either thumb. */
+#lantern-sail[data-page="race"]{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+#lantern-sail[data-page="race"] .ls-bar{position:absolute;z-index:1;bottom:max(13px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:0;background:transparent;border:0}
+#lantern-sail[data-page="race"] .ls-bar span{display:none}
+#lantern-sail .ls-helm{bottom:max(13px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));justify-content:space-between;pointer-events:none}
+#lantern-sail .ls-helm button{pointer-events:auto;border-radius:24px;min-height:54px}
+#lantern-sail .ls-helm .ls-gold{position:absolute;right:0;bottom:64px;min-height:44px}
+#lantern-sail .ls-hud{top:max(12px,env(safe-area-inset-top));gap:8px}
+#lantern-sail .ls-course{position:relative;flex:1;max-width:250px;height:28px;margin:0 10px;background:linear-gradient(transparent 48%,#fbe3aa 48% 55%,transparent 55%),#0d2935df;box-shadow:0 0 0 6px #0d2935df;border-radius:3px;border-right:2px dashed #ffe2a5}
+#lantern-sail .ls-course i{position:absolute;top:1px;width:10px;height:10px;transform:translateX(-50%);background:#ffd778;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#lantern-sail .ls-course i:nth-child(2){top:12px;width:7px;height:7px;background:#ffbcb7;clip-path:none;border-radius:50%}
+#lantern-sail .ls-course i:nth-child(3){top:21px;width:7px;height:7px;background:#b8efec;clip-path:none;transform:translateX(-50%) rotate(45deg)}
+#lantern-sail .ls-caption:empty{display:none}
+@media(max-width:560px){#lantern-sail .ls-hud{flex-wrap:wrap}#lantern-sail .ls-course{order:3;flex-basis:100%;max-width:none;margin:4px 6px}#lantern-sail .ls-caption{top:110px}}

@@ -27,6 +27,27 @@
     }
     return run.frames[lo];
   }
+  function highlight(run){
+    if(run.highlight)return run.highlight;
+    const finish=run.finish.time, final=run.frames.at(-1), me=final.racers[0];
+    const rivals=final.racers.slice(1).map(r=>({
+      id:r.id, gap:r.done==null?(me.s-r.s)/Math.max(1,r.v):Math.abs(finish-r.done)
+    })).sort((a,b)=>Math.abs(a.gap)-Math.abs(b.gap));
+    const close=rivals[0] && Math.abs(rivals[0].gap)<=.62;
+    const late=run.frames.filter(f=>f.clock>=finish-4.8);
+    let sweepStart=null;
+    for(const frame of late){
+      const boat=frame.racers[0];
+      if(late.some(f=>f.clock>frame.clock && Math.abs(f.racers[0].x-boat.x)>.62)){
+        sweepStart=frame.clock;
+        break;
+      }
+    }
+    const wide=run.finish.rank===1 && sweepStart!==null && !close;
+    const start=wide?sweepStart:Math.max(0,finish-(close?2.5:3.3));
+    const title=close?'Side by side':wide?'The victory sweep':['','First across!','Second across!','Third across!'][run.finish.rank];
+    return run.highlight={title,start,view:close?{rival:rivals[0].id}:wide?{}:null};
+  }
   function cover(ctx,image,w,h,zoom=1,anchor=.5){
     const scale=Math.max(w/image.width,h/image.height)*zoom;
     ctx.drawImage(image,(w-image.width*scale)*.5,(h-image.height*scale)*anchor,image.width*scale,image.height*scale);
@@ -81,26 +102,27 @@
     ctx.save();
     if(t<1.12){
       rigged(ctx,w,h,run,t,false);title(ctx,w,h,'WONDERWAKE  /  BLACK FLAG REGATTA','The Lantern Run');
-    }else if(t<2.65){
+    }else if(t<2.2){
       Race.model.drawScene(ctx,w,h,at(run,(t-1.12)*1.45));
       title(ctx,w,h,'BLACK FLAG REGATTA','Off the dock');
-    }else if(t<5.9){
+    }else if(t<4.65){
       const story=run.gustTime ?? run.finish.time*.56;
       const start=clamp(story-.70,0,Math.max(0,run.finish.time-3.25));
-      Race.model.drawScene(ctx,w,h,at(run,start+t-2.65));
+      Race.model.drawScene(ctx,w,h,at(run,start+t-2.2));
       title(ctx,w,h,'OUT ON THE WATER',run.gustTime===null?'You held your course':'You called the gust');
-    }else if(t<8.05){
-      Race.model.drawScene(ctx,w,h,at(run,run.finish.time-2.15+(t-5.9)));
-      title(ctx,w,h,'THE FINISH LINE',['','First across!','Second across!','Third across!'][run.finish.rank]);
+    }else if(t<8.75){
+      const cut=highlight(run), progress=clamp((t-4.65)/3.84,0,1);
+      Race.model.drawScene(ctx,w,h,at(run,cut.start+(run.finish.time-cut.start)*progress),cut.view);
+      title(ctx,w,h,'THE FINISH LINE',cut.title);
     }else{
-      rigged(ctx,w,h,run,t-8.05,true);
+      rigged(ctx,w,h,run,t-8.75,true);
       title(ctx,w,h,'FLEET STUDIO   /   '+run.finish.time.toFixed(1)+' SEC','Home in Lantern Harbor');
     }
     // Short dissolves to black join the three takes and the closing portrait.
     let fade=Math.max(0,1-t/.18);
-    for(const cut of [1.12,2.65,5.9,8.05])fade=Math.max(fade,1-Math.abs(t-cut)/.14);
+    for(const cut of [1.12,2.2,4.65,8.75])fade=Math.max(fade,1-Math.abs(t-cut)/.14);
     if(fade>0){ctx.fillStyle='rgba(4,17,27,'+(.62*fade)+')';ctx.fillRect(0,0,w,h);}
     ctx.restore();
   }
-  window.LanternSailFilm={record,at,draw,rigged};
+  window.LanternSailFilm={record,at,draw,rigged,highlight};
 })();

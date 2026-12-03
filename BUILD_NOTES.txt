@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Lantern Sail 8.8.20.195
+# Black Flag Wide Wake 8.8.20.196
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.194. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.195. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Paint a sail in Wonderwake, race three fleet boats using one gust, and save a ten-second Fleet Studio race film.
+Brassline lets you practice the BAR gap, replay a nudge and follow the winning symbols. Lantern Run frames the finish you sailed. Harbor Sluggers replays the actual throw home.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

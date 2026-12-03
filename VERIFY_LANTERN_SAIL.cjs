@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const realm={};realm.window=realm;vm.createContext(realm);
-for(const name of ['art','race','film','game'])vm.runInContext(read('lantern-sail-'+name+'.js'),realm);
+for(const name of ['art','wind','race','film','game'])vm.runInContext(read('lantern-sail-'+name+'.js'),realm);
 const art=realm.LanternSailArt, Race=realm.LanternSailRace, model=Race.model;
 assert(art.contains(.5,.5));assert(!art.contains(.001,.001));assert(art.starterDino().length>4);
 function play(boost,steer){

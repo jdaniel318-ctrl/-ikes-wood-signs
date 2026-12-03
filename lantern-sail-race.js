@@ -159,7 +159,7 @@ const HarborView = (() => {
     const head=m.project(r.s,r.x), sides=[[],[]], hot=r.flow>0||r.boost>0;
     for(let i=r.trail.length-1;i>=0;i--){
       const mark=r.trail[i], age=r.s-mark.s;
-      if(mark.s<m.p.s-30||age>27)break;
+      if(mark.s<m.near||age>(m.wide?46:27))break;
       const q=m.project(mark.s,mark.x);
       const spread=(baseSize*.19 + age*baseSize*.008)*q.scale;
       const curl=Math.sin(t*4+age*.52+r.phase)*q.scale*baseSize*.008;
@@ -179,8 +179,12 @@ const HarborView = (() => {
     const q=m.project(r.s,r.x),size=base*q.scale, art=r.player ? Art.player : Art.boats[r.id];
     ctx.save();ctx.translate(q.x,q.y+Math.sin(t*2.2+r.phase)*size*.006);
     ellipse(ctx,0,1,size*.28,size*.039,"rgba(1,32,37,.42)");
-    ctx.rotate(clamp(r.dx*.075,-.14,.14)+Math.sin(t*2+r.phase)*.015);
-    if(art && (art.width || art.naturalWidth))ctx.drawImage(art,-size/2,-size*.937,size,size);
+    if(r.player)window.LanternWind.drawWake(ctx,0,0,size,r.boost,t);
+    ctx.rotate(clamp(r.dx*.075,-.14,.14)+Math.sin(t*2+r.phase)*.015+(r.player?window.LanternWind.heel(r.boost):0));
+    if(art && (art.width || art.naturalWidth)){
+      if(r.player)window.LanternWind.drawBoat(ctx,art,-size/2,-size*.937,size,r.boost);
+      else ctx.drawImage(art,-size/2,-size*.937,size,size);
+    }
     ctx.restore();
     const speed=clamp(r.v/29,0,1.3);
     ellipse(ctx,q.x,q.y+size*.003,size*.242,size*.012,"rgba(169,211,198,.28)");
@@ -233,7 +237,7 @@ const HarborView = (() => {
   }
   function draw(ctx,w,h,state,m,lanes,length) {
     ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="medium";ctx.lineCap="round";ctx.lineJoin="round";
-    const t=state.clock,near=m.p.s-30,far=m.p.s+380,base=Math.min(w*.39,h*.36);
+    const t=state.clock,near=m.near,far=m.p.s+380,base=Math.min(w*.39,h*.36);
     backdrop(ctx,w,h,state,m);
     const dusk=ctx.createLinearGradient(0,0,0,h);
     dusk.addColorStop(0,"rgba(43,22,68,.39)");dusk.addColorStop(.44,"rgba(185,87,58,.14)");dusk.addColorStop(1,"rgba(10,26,50,.26)");
@@ -333,7 +337,7 @@ const Regatta = (() => {
     r.v+=clamp(target-r.v,-accel*dt,accel*dt);r.s+=Math.max(0,r.v)*dt;
     if(r.s-r.lastTrail>=1.2){
       r.trail.push({s:r.s,x:r.x});r.lastTrail=r.s;
-      if(r.trail.length>25)r.trail.shift();
+      if(r.trail.length>40)r.trail.shift();
     }
     for(let i=0;i<lanes.length;i++){
       let [s,flow,buoy]=lanes[i];
@@ -378,21 +382,24 @@ const Regatta = (() => {
     if(p.done!==null){state.phase="finish";resetControls();emit("finish",{id:p.id,time:p.done,rank:position(),currents:p.collected,hits:p.buoys})}
   }
   const bend=s=>.56*Math.sin(s/171)-.29*Math.cos(s/99);
-  function metrics(w,h,scene=state){
+  function metrics(w,h,scene=state,view){
     const p=scene.racers[0],horizon=h*.42,bottom=horizon+(h-horizon)*.75;
     const unit=Math.min(w*.46,h*1.04);
-    return {p,horizon,bottom,unit,project(s,x=0){
-      const d=s-p.s,k=1/(1+d/57);
+    const rival=view?.rival===undefined?null:scene.racers.find(r=>r.id===view.rival);
+    const wide=Boolean(view), cameraS=wide?Math.min(p.s,rival?.s??p.s)-24:p.s;
+    const center=wide?(p.x+(rival?.x??0))*.44:p.x*.48;
+    return {p,horizon,bottom,unit,wide,near:cameraS-30,project(s,x=0){
+      const d=s-cameraS,k=1/(1+d/57);
       const shift=(bend(s)-bend(p.s))*Math.min(d/70,1)*.9;
-      return {x:w*(.5-.14*(1-k))+unit*(x-p.x*.48+shift)*k,y:horizon+(bottom-horizon)*k,scale:k};
+      return {x:w*(.5-.14*(1-k))+unit*(x-center+shift)*k,y:horizon+(bottom-horizon)*k,scale:k};
     }};
   }
   function draw(context,width,height){
     if(!state)return;
     HarborView.draw(context,width,height,state,metrics(width,height),lanes,LENGTH);
   }
-  function drawScene(ctx,w,h,scene){
-    HarborView.draw(ctx,w,h,scene,metrics(w,h,scene),lanes,LENGTH);
+  function drawScene(ctx,w,h,scene,view){
+    HarborView.draw(ctx,w,h,scene,metrics(w,h,scene,view),lanes,LENGTH);
   }
   function end(){resetControls();state=null;events=()=>{};Art.player=null;}
   return {start,tick,draw,drawScene,end,pause,resume,steering,drag,gust,position,currentHint,resetControls,length:LENGTH,get state(){return state}};
@@ -401,8 +408,8 @@ const Regatta = (() => {
   function snapshot(){
     const {clock,racers}=Regatta.state;
     return {clock,racers:racers.map(r=>{
-      const {id,x,s,v,dx,boost,flow,hit,phase,player,trail}=r;
-      return {id,x,s,v,dx,boost,flow,hit,phase,player,trail:trail.slice()};
+      const {id,x,s,v,dx,boost,flow,hit,phase,player,trail,done}=r;
+      return {id,x,s,v,dx,boost,flow,hit,phase,player,done,trail:trail.slice()};
     })};
   }
   window.LanternSailRace={model:Regatta,snapshot,setArt(images,player){
