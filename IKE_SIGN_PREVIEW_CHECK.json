@@ -1,0 +1,18 @@
+{
+  "build": "8.8.20.193",
+  "baseline": "8.8.20.192",
+  "offline_suites_passed": 94,
+  "browser": "Chrome",
+  "mode": "Private Engine preview, sample plank and sample contact",
+  "verified": [
+    "Board measurement tools start closed.",
+    "Customers see lettering samples and font names.",
+    "The lettering editor omits the outline count.",
+    "Contact details include the sign preview.",
+    "Final review carries the selected font, pickup request and note.",
+    "The approved sign and original board photo reach the private test inbox.",
+    "An offline regression check covers the shop lettering source note and unsupported lettering."
+  ],
+  "iPad Safari": "pending device review",
+  "live customer submission": false
+}

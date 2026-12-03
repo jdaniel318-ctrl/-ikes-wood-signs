@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.192';
-const RELEASE_SEAL='ike-sightline-8820192';
+const RELEASE_BUILD='8.8.20.194';
+const RELEASE_SEAL='ike-shop-review-8820194';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

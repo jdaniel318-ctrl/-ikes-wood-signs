@@ -26,7 +26,7 @@ let pub=emptyPublication;const rawCall=g.CountercraftClient.transport(scope),cal
 function status(text,error=false){
  if(expired||!$('ccStatus'))return;
  const local=$('ccFieldError'),step=flow.state().step;
- const field=error?(/Enter your name/.test(text)?'ccName':/email address or phone/.test(text)?'ccEmail':/available contact/.test(text)?'ccContact':/placement on your photo/.test(text)?'ccPlacement':/approval box/.test(text)?'ccApproval':''):'';
+ const field=error?(/Enter your name/.test(text)?'ccName':/email address or phone/.test(text)?'ccEmail':/available contact/.test(text)?'ccContact':/confirm the placement/i.test(text)?'ccPlacement':/approval box/.test(text)?'ccApproval':''):'';
  document.querySelectorAll('[aria-invalid="true"]').forEach(n=>{n.removeAttribute('aria-invalid');n.removeAttribute('aria-describedby');});
  if(local){local.textContent=field?text:'';local.hidden=!field;}
  $('ccStatus').textContent=field?'':text;$('ccStatus').dataset.error=String(error&&!field);
@@ -36,7 +36,23 @@ const fieldError='<p id="ccFieldError" class="cc-field-error" role="alert" hidde
 function words(d){return D.layerList(d).filter(l=>l.type==='text').map(l=>l.text.value).join('\n');}
 function currentPrice(){const st=flow.state();return C.price(pub,st.stockId,st.request.details.quantity);}
 function snapshot(){const st=flow.state();return {schema:'countercraft-request-v1',request:S.clone(st.request),stockId:st.stockId,boardSpec:S.clone(st.boardSpec),price:currentPrice(),contactPreference:st.contactPreference,requestedPickup:st.requestedPickup,plankEvidence:S.clone(st.plankEvidence),lettering:S.clone(st.lettering),approval:null};}
-function savedSpecs(s){const b=C.boardSummary(s),letterShapes=g.IkeBoardProof.letteringNote(s.request.design);return (letterShapes?'<dt>Style B letter shapes</dt><dd>'+esc(letterShapes)+'</dd>':'')+ (b.measured?'<dt>Measured shop board</dt><dd>'+esc(b.dimensions)+' (length × width × thickness) · recorded by Ike</dd>':'<dt>Board size</dt><dd>'+esc(C.photoSizeNote(s)||'Ike will confirm the actual board size.')+'</dd>')+'<dt>'+(b.measured?'Confirmed wood':'Wood appearance')+'</dt><dd>'+esc(b.species)+'</dd><dt>Board / rack</dt><dd>'+esc(b.stockId)+'</dd>'+(b.measured?'<dt>Layout edge margin</dt><dd>'+esc(b.marginInches)+' in on each edge · keep the layout on usable wood</dd>':'')+'<dt>Lettering request</dt><dd>'+esc(s.lettering?'Ike’s Style '+s.lettering.style+(s.lettering.resolved?' · matching proof shown':' · matching proof still needed'):'As shown in this proof')+'</dd>';}
+function savedSpecs(s){
+ const board=C.boardSummary(s);
+ const fields=[];
+ const design=s.request.design;
+ if(s.lettering){
+   const style='Ike’s Style '+s.lettering.style;
+   fields.push(['Lettering',s.lettering.resolved?style:style+' · Ike will send a proof'] );
+ }else{
+   const labels=g.CarvewrightCore.layerList(design)
+     .filter(layer=>layer.type==='text'&&layer.text?.value?.trim())
+     .map(layer=>g.IkeCarveFonts.fonts[layer.text.fontId]?.name).filter(Boolean);
+   if(labels.length)fields.push(['Lettering',[...new Set(labels)].join(', ')]);
+ }
+ if(s.stockId)fields.push(['Your plank',[board.species,s.stockId].join(' · ')]);
+ if(board.measured)fields.push(['Board size',board.dimensions]);
+ return fields.map(([name,value])=>'<dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd>').join('');
+}
 function boardNote(){const b=C.boardSummary(snapshot());return b.measured?'Shop measurements: '+b.dimensions+' · '+b.species+'. Your design uses this size.':'Ike will confirm your board’s measurements before production.';}
 
 
@@ -64,10 +80,9 @@ function availableFonts(){
 function styleNote(){
  const r=flow.state().request;
  if(!isStyleB(r.design.text.fontId))return '';
- const missing=D.validate(r.design,F).missingGlyphs;
- if(missing?.length)return 'Style B has no outline for '+missing.map(c=>'“'+c+'”').join(', ')+'. Choose another lettering style to keep your wording.';
- if(r.design.text.fontId==='ike-style-b')return 'From Ike’s SMOKE HOLE! sign. Available letters: E H K L M O S and !';
- return g.IkeBoardProof.letteringNote(r.design);
+ const missing=D.validate(r.design,F).missingGlyphs||[];
+ if(!missing.length)return '';
+ return 'Choose another lettering style for '+missing.map(c=>'“'+c+'”').join(', ')+'.';
 }
 const swatches = new Map();
 function letteringChoices(selected) {
@@ -110,7 +125,7 @@ function captureStep(){
        <h1 id="ccPhotoHeading">Let’s see <em>your board.</em></h1>
        <div class="cc-photo-advice">
          <span class="cc-ike-tip-portrait" aria-hidden="true"></span>
-         <div><strong>Ike’s photo tip</strong><p>Hold the camera straight above your board. Leave room around every edge.</p></div>
+         <div><strong>Ike’s photo tip</strong><p>Set the board the way you want your sign to read. Take the photo from above with every edge in view.</p></div>
        </div>
        <div class="cc-buttons">
          <button type="button" id="ccTake"><span class="cc-camera-icon" aria-hidden="true"></span>Take a photo</button>
@@ -201,18 +216,15 @@ function openEdgePicker(photo,info,stillCurrent) {
 }
 function photoTools(st){
  const stock=pub.stocks.filter(x=>x.available);
- const evidence=st.plankEvidence[0], scale=st.plankEvidence[1]?.scaleView?st.plankEvidence[1]:evidence;
- const match=evidence?.sizeScan?.reference===g.IkePhotoSize?.referenceId&&!!evidence?.sizeScan?.reference&&!evidence.dismissedMatch;
- const sizeAvailable=st.boardSpec||(!st.stockId&&(C.photoSizeNote(st)||evidence?.nativeScan||scale?.sizeScan?.card||match));
- return '<details id="ccBoardOptions" class="cc-photo-tools"'+(sizeAvailable?' open':'')+'><summary>Board photo &amp; measurements</summary>' +scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
+ return '<details id="ccBoardOptions" class="cc-photo-tools"><summary>Board photo &amp; measurements</summary>' +scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
  (stock.length?'<label>Shop inventory (optional)<select id="ccStock"><option value="">Use photographed board</option>'+stock.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===st.stockId?'selected':'')+'>'+esc(s.id+' · '+s.species+' · '+s.nominalInches+' in')+'</option>').join('')+'</select></label>':'')+
  (st.request.photos.length<3?'<button id="ccAddReference" class="cc-secondary">Add a reference photo</button>':'')+'</details>'+photoInputs();
 }
 function designStep(st) {
  const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id;
  return '<h1>Design your sign</h1><div class="cc-grid cc-design-grid"><section class="cc-card cc-board-work">'+
-  '<div class="cc-proof-heading"><h2>Your plank</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
-  '<label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Type your wording">'+esc(r.design.text.value)+'</textarea></label>'+
+  '<div class="cc-proof-heading"><h2>Your sign</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
+  '<label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Your words here">'+esc(r.design.text.value)+'</textarea></label>'+
   '<div class="cc-design-actions"><button type="button" id="ccLayout">Position lettering</button>'+
   '<button type="button" id="ccAddArtwork" class="cc-secondary">Add artwork</button></div></section>'+
   '<section class="cc-card cc-board-settings"><h2>Lettering</h2>'+
@@ -223,6 +235,36 @@ function designStep(st) {
   letteringMarkup()+'<label>Finish<input id="ccFinish" value="'+esc(r.details.finish)+'" maxlength="120"></label></details>'+
   photoTools(st)+'</section></div>';
 }
+function contactStep(st){
+ const r=st.request;
+ return '<h1>How can Ike reach you?</h1><div class="cc-grid cc-contact-grid">'+
+   '<section class="cc-card cc-contact-form">'+
+   (preview?'<button type="button" id="ccSampleContact" class="cc-secondary">Use sample contact details</button>':'')+
+   '<label>Your name<input id="ccName" autocomplete="off" maxlength="160" value="'+esc(r.customer.name)+'"></label>'+
+   '<div class="cc-row"><label>Email<input id="ccEmail" type="email" autocomplete="off" maxlength="254" value="'+esc(r.customer.email)+'"></label>'+
+   '<label>Phone<input id="ccPhone" type="tel" autocomplete="off" maxlength="80" value="'+esc(r.customer.phone)+'"></label></div>'+
+   '<label>Best way to reach you<select id="ccContact"><option value="email" '+(st.contactPreference==='email'?'selected':'')+'>Email</option>'+
+   '<option value="phone" '+(st.contactPreference==='phone'?'selected':'')+'>Phone</option></select></label>'+fieldError+
+   '<details class="cc-pickup" '+(r.details.notes||st.requestedPickup?'open':'')+'><summary>Add a note or pickup request</summary>'+
+   '<label>Note for Ike<textarea id="ccNotes" maxlength="5000">'+esc(r.details.notes)+'</textarea></label>'+
+   '<label>Requested pickup<input id="ccPickup" maxlength="120" value="'+esc(st.requestedPickup)+'" placeholder="For example, before next weekend"></label>'+
+   '<p class="cc-note">Ike will confirm your pickup date.</p></details></section>'+
+   '<figure class="cc-card cc-contact-sign"><figcaption>Your sign</figcaption><div class="cc-preview">'+proofMarkup()+'</div></figure></div>';
+}
+function reviewStep(st){
+ const r=st.request,price=currentPrice();
+ return '<h1>Is this your sign?</h1><div class="cc-grid">'+
+   '<section class="cc-card"><div class="cc-preview">'+proofMarkup()+'</div><dl class="cc-summary">'+
+   '<dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork only')+'</dd>'+savedSpecs(snapshot())+
+   '<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd></dl></section>'+
+   '<section class="cc-card"><h2>Your request</h2><dl class="cc-summary">'+
+   '<dt>Name</dt><dd>'+esc(r.customer.name)+'</dd><dt>Contact</dt><dd>'+esc(r.customer[st.contactPreference])+'</dd>'+
+   (r.details.notes?'<dt>Note for Ike</dt><dd>'+esc(r.details.notes)+'</dd>':'')+
+   (st.requestedPickup?'<dt>Requested pickup</dt><dd>'+esc(st.requestedPickup)+'</dd>':'')+'</dl>'+
+   '<p class="cc-price">'+(preview&&price.totalCents!==null?'Example price · ':'')+esc(money(price))+'</p>'+
+   '<label class="cc-check"><input id="ccApproval" type="checkbox">This is the sign I want Ike to review.</label>'+fieldError+
+   '<p class="cc-note">Ike will confirm your order and pickup date. No payment is due now.</p></section></div>';
+}
 function refreshProof(){
  const n=$('ccProof'),compare=$('ccCompare');
  if(n){delete n.dataset.original;n.innerHTML=proofMarkup(true);}
@@ -231,8 +273,8 @@ function refreshProof(){
 function render(){if(expired||ending)return;$('ccExit').hidden=!started;if(!started)return welcome();if(receipt)return showReceipt();const st=flow.state(),r=st.request;$('ccApp').dataset.step=String(st.step);$('ccApp').classList.toggle('cc-plank-step',st.step===0);document.body.classList.toggle('cc-plank-screen',st.step===0);let html=steps();
  if(st.step===0){html+=captureStep();$('ccActions').replaceChildren();}
  if(st.step===1){html+=designStep(st);buttons('Add contact info →');}
- if(st.step===2){html+='<div class="cc-eyebrow">So Ike can review your sign request and get back to you</div><h1>A few details.</h1><p class="cc-lead">'+(preview?'Use made-up contact details for this preview.':'Ike will use your chosen contact method to follow up about this sign.')+'</p>'+(preview?'<button type="button" id="ccSampleContact" class="cc-secondary">Use sample contact details</button>':'')+'<div class="cc-grid"><section class="cc-card"><label>Your name<input id="ccName" autocomplete="off" maxlength="160" value="'+esc(r.customer.name)+'"></label><div class="cc-row"><label>Email<input id="ccEmail" type="email" autocomplete="off" maxlength="254" value="'+esc(r.customer.email)+'"></label><label>Phone<input id="ccPhone" type="tel" autocomplete="off" maxlength="80" value="'+esc(r.customer.phone)+'"></label></div><label>Best way to reach you<select id="ccContact"><option value="email" '+(st.contactPreference==='email'?'selected':'')+'>Email</option><option value="phone" '+(st.contactPreference==='phone'?'selected':'')+'>Phone</option></select></label>'+fieldError+'</section><section class="cc-card"><label>Anything Ike should know?<textarea id="ccNotes" maxlength="5000">'+esc(r.details.notes)+'</textarea></label><label>Requested pickup timing (optional)<input id="ccPickup" maxlength="120" value="'+esc(st.requestedPickup)+'" placeholder="For example, before next weekend"></label><p class="cc-note">This is your request. Ike confirms when the sign can be ready.</p></section></div>';buttons('Review my sign →');}
- if(st.step===3){html+='<div class="cc-eyebrow">One last look</div><h1>Is this your sign?</h1><p class="cc-lead">Check the wording, layout and details below. This exact proof goes to Ike.</p><div class="cc-grid"><section class="cc-card"><div class="cc-preview">'+proofMarkup()+'</div><dl class="cc-summary"><dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork design')+'</dd>'+savedSpecs(snapshot())+'<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd><dt>Requested pickup</dt><dd>'+esc(st.requestedPickup||'No preference')+'</dd></dl></section><section class="cc-card"><h2>Ready for Ike’s review</h2><p class="cc-price">'+esc(money(currentPrice()))+'</p><p class="cc-note">'+(currentPrice().totalCents===null?'Your design request can be sent now. Ike will confirm the material and price with you.':preview?'Example price for this preview board.':'Published price for this selection. Ike still reviews the board and accepts the job.')+'</p><dl class="cc-summary"><dt>Name</dt><dd>'+esc(r.customer.name)+'</dd><dt>Contact</dt><dd>'+esc(r.customer[st.contactPreference])+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl><label class="cc-check"><input id="ccApproval" type="checkbox">I approve this design and these request details for Ike to review.</label>'+fieldError+'<p class="cc-note">Ike may accept or decline your request. Sending it does not take payment or promise a pickup date.</p></section></div>';buttons(preview?'Finish preview':'Send this design to Ike');}
+ if(st.step===2){html+=contactStep(st);buttons('Review my sign →');}
+ if(st.step===3){html+=reviewStep(st);buttons(preview?'Finish preview':'Send this design to Ike');}
  const keepBoardOptions=st.step===1&&$('ccBoardOptions')?.open;
  $('ccApp').innerHTML=html;if(keepBoardOptions&&$('ccBoardOptions'))$('ccBoardOptions').open=true;bind();$('ccApp').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});readyControls();}
 function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===sessionEpoch&&started&&!ending&&!expired&&!flow.state().frozen;document.querySelectorAll('[data-shop-style]').forEach(n=>n.onclick=()=>run(async()=>{const style=n.dataset.shopStyle;
@@ -421,50 +463,53 @@ function stopCamera(){
  if($('ccVideo'))$('ccVideo').srcObject=null;if($('ccCamera')?.open)$('ccCamera').close();
 }
 $('ccCapture').onclick=()=>run(async()=>{const captureEpoch=cameraEpoch,v=$('ccVideo');if(!v.videoWidth)throw Error('The camera is not ready yet.');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const blob=await active(new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9)));if(captureEpoch!==cameraEpoch||document.hidden)return;if(!blob)throw Error('The photograph could not be saved. Try again.');stopCamera();await addPhoto(new File([blob],'my-plank.jpg',{type:'image/jpeg'}));});$('ccCloseCamera').onclick=stopCamera;$('ccCamera').oncancel=stopCamera;
-function nextStep(){return run(async()=>{const st=flow.state();status('');if(st.step===1){C.checkBoard(snapshot(),pub);const layout=D.layout(st.request.design,F);if(!layout.ok)throw Error(layout.errors.join(' '));if(!st.request.board?.frameConfirmed)throw Error('Check the placement on your photo, or open the layout tools.');}if(st.step<3){const previousStep=st.step;flow.next();if(st.step===3){try{st.request=await active(S.review(st.request,F));}catch(e){st.step=previousStep;throw e;}}await checkpoint();render();return;}if(!$('ccApproval')?.checked)throw Error('Check the approval box after reviewing your sign and details.');const approved=await active(C.approve(snapshot(),F));if(preview){flow.freeze();showPreviewHandoff(approved);return;}await active(client.prepare(approved));flow.freeze();try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}
+function nextStep(){return run(async()=>{const st=flow.state();status('');if(st.step===1){C.checkBoard(snapshot(),pub);const layout=D.layout(st.request.design,F);if(!layout.ok)throw Error(styleNote()||layout.errors.join(' '));if(!st.request.board?.frameConfirmed)throw Error('Check the box to confirm the placement you see.');}if(st.step<3){const previousStep=st.step;flow.next();if(st.step===3){try{st.request=await active(S.review(st.request,F));}catch(e){st.step=previousStep;throw e;}}await checkpoint();render();return;}if(!$('ccApproval')?.checked)throw Error('Check the approval box after reviewing your sign and details.');const approved=await active(C.approve(snapshot(),F));if(preview){flow.freeze();showPreviewHandoff(approved);return;}await active(client.prepare(approved));flow.freeze();try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}
 let testBook=null, testSelection=null;
 function clearBook(){testBook?.clear();testBook=null;testSelection=null;}
-function testInbox(){
+function testInbox(openNumber){
  if(!preview||!testBook)return;
  testSelection=null;const book=testBook,app=$('ccApp');
- app.dataset.step='test-inbox';app.innerHTML='<section class="cc-card"><div class="cc-eyebrow">Engine rehearsal · this tab only</div><h1>Ike’s test inbox</h1><p>Choose a request to compare its original proof and shop revision.</p><div class="cc-list" id="ccTestJobs"></div></section>';
+ app.dataset.step='test-inbox';app.innerHTML='<section class="cc-card"><div class="cc-eyebrow">Engine rehearsal · this tab only</div><h1>Simulated shop orders</h1><div class="cc-list" id="ccTestJobs"></div></section>';
  for(const number of book.numbers()){
    const job=book.read(number),b=document.createElement('button');b.type='button';b.className='cc-job-row';
    b.textContent=number+' · '+g.IkeHandoff.wording(job.versions[0])+' · revision '+job.versions.length;
-   b.onclick=()=>{
-     testSelection=number;const panel=document.createElement('section');app.replaceChildren(panel);
-     g.IkeHandoff.shopTest({host:panel,book,number,guard:()=>testBook===book&&testSelection===number&&panel.isConnected&&!expired,showList:testInbox});
-   };$('ccTestJobs').append(b);
+   b.onclick=()=>openTestOrder(number);
+   $('ccTestJobs').append(b);
+ }
+ function openTestOrder(number){
+   if(!book.numbers().includes(number))return;
+   testSelection=number;
+   const panel=document.createElement('section');
+   app.replaceChildren(panel);
+   g.IkeHandoff.shopTest({host:panel,book,number,guard:()=>testBook===book&&testSelection===number&&panel.isConnected&&!expired,showList:()=>testInbox()});
+   app.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
  }
  $('ccActions').innerHTML='<button id="ccEndTest" class="cc-next">End rehearsal</button>'+(book.numbers().length<2?'<button id="ccNextTest" class="cc-secondary">Start another test</button>':'<span class="cc-save">Two requests in this rehearsal</span>');
  $('ccEndTest').onclick=()=>nextCustomer();
  if($('ccNextTest'))$('ccNextTest').onclick=()=>nextCustomer(false,true);
+ if(openNumber)openTestOrder(openNumber);
  window.scrollTo({top:0,behavior:'instant'});
 }
 function showPreviewHandoff(approved) {
  stopCamera();
  const r=approved.request,price=approved.price;
- const lettering=D.layerList(r.design).filter(layer=>layer.type==='text'&&layer.text.value.trim())
-   .map(layer=>F.fonts[layer.text.fontId].name);
- const fields=[
-   ['Exact wording',words(r.design)||'Artwork only'],
-   ['Lettering',Array.from(new Set(lettering)).join(', ')||'Artwork only'],
-   ['Board',approved.stockId||'Ike will match the photographed plank'],
-   [price.totalCents===null?'Price':'Example price',money(price)],
-   ['Finish',r.details.finish]
- ];
- const size=C.photoSizeNote(approved);if(size)fields.push(['Board size',size]);
- if(approved.lettering)fields.push(['Shop lettering request','Style '+approved.lettering.style+' · matching proof still needed']);
+ const fields='<dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork only')+'</dd>'+savedSpecs(approved)+
+   '<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd>'+
+   (approved.requestedPickup?'<dt>Requested pickup</dt><dd>'+esc(approved.requestedPickup)+'</dd>':'')+
+   '<dt>'+(price.totalCents===null?'Price':'Example price')+'</dt><dd>'+esc(money(price))+'</dd>';
  $('ccApp').dataset.step='complete';
  $('ccApp').innerHTML='<section class="cc-card cc-success"><div class="cc-eyebrow">Private Preview · nothing sent</div>'+
-   '<h1>Your preview is complete.</h1><p class="cc-lead">Here’s the design Ike would receive.</p>'+
+   '<h1>Your preview is complete.</h1><p class="cc-lead">This rehearsal stays on this device. It sends no order or email.</p>'+
    '<div class="cc-grid"><div class="cc-preview"><img src="'+esc(r.proof.dataUrl)+'" alt="The sign proof you approved"></div>'+
-   '<dl class="cc-summary">'+fields.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl></div></section>';
+   '<dl class="cc-summary">'+fields+'</dl></div></section>';
  $('ccActions').innerHTML='<span class="cc-save">Private Preview · memory only</span><button type="button" id="ccShopReview" class="cc-secondary">See Ike’s review</button><button id="ccAgain" class="cc-next">Start another preview</button>';
  if(testBook){
    const number=testBook.receive(approved);
-   $('ccApp').querySelector('h1').textContent='Test request '+number;
-   $('ccShopReview').textContent='Open Ike’s test inbox';$('ccShopReview').onclick=testInbox;
+   $('ccApp').querySelector('h1').textContent='Preview complete';
+   $('ccActions').querySelector('.cc-save').textContent=number;
+   $('ccShopReview').textContent='View simulated order';$('ccShopReview').className='cc-next';
+   $('ccShopReview').onclick=()=>testInbox(number);
+   $('ccAgain').className='cc-secondary';
    $('ccAgain').textContent='End rehearsal';$('ccAgain').onclick=()=>nextCustomer();
    return;
  }
@@ -479,7 +524,7 @@ function showShopRehearsal(approved){
  app.innerHTML='<div class="cc-eyebrow">Private Preview · shop rehearsal</div><h1>Ike’s review</h1>'+
    '<div class="cc-grid">'+g.IkeBoardProof.card(approved,'Customer-approved proof')+
    '<section class="cc-card"><h2>Review &amp; next step</h2><p class="cc-price">'+esc(money(approved.price))+'</p>'+
-   '<dl class="cc-summary"><dt>Customer</dt><dd>'+esc(request.customer.name)+'</dd><dt>Preferred contact</dt><dd>'+esc(request.customer[approved.contactPreference])+'</dd></dl>'+
+   '<p>'+esc(request.customer.name)+'</p>'+g.IkeBoardProof.requestDetails(approved)+
    '<fieldset><legend>Before production approval</legend>'+[
    'I checked this plank and its actual dimensions.','I confirmed the approved price.','I reviewed the artwork, fit and production feasibility.'
    ].map(text=>'<label class="cc-check"><input type="checkbox">'+text+'</label>').join('')+'</fieldset>'+
@@ -544,7 +589,7 @@ async function nextCustomer(automatic=false,continueTest=false){
  if(continueTest&&preview&&testBook)$('ccBegin').click();
  if(automatic)status('This station is ready for a new customer. Ask Ike about unfinished work.');
 }
-function showReceipt(){stopCamera();$('ccApp').dataset.step='complete';window.scrollTo({top:0,behavior:'instant'});const r=flow.state().request;$('ccApp').innerHTML='<div class="cc-grid"><section class="cc-card cc-success"><div class="cc-success-mark">✓</div><div class="cc-eyebrow" style="margin-top:20px">'+esc(receipt.number)+'</div><h1>Received by Ike’s shop.</h1><p class="cc-lead">Your request is awaiting review.</p><p>Ike will check the wood, design and price, then get back to you using your chosen contact method.</p><p class="cc-note">This receipt confirms your complete request arrived. It does not mean the job has been accepted for production.</p><button id="ccKeep" class="cc-secondary">Keep a receipt on my phone</button><div id="ccTransfer" class="cc-transfer"></div></section><section class="cc-card"><div class="cc-preview"><img src="'+r.proof.dataUrl+'" alt="Your submitted sign proof"></div><p class="cc-price">'+esc(money(currentPrice()))+'</p><p>'+esc(words(r.design))+'</p><p>'+esc(C.photoSizeNote(flow.state()))+'</p></section></div>';$('ccActions').innerHTML='<span class="cc-save">Verified shop receipt · revision '+receipt.revision+'</span><button id="ccDone" class="cc-next">Next customer →</button>';$('ccDone').onclick=nextCustomer;$('ccKeep').onclick=()=>run(async()=>{transfer=await call('receipt-token',{token:session.token});const url=new URL(g.CountercraftConfig.link('?receipt=1',scope,transfer.token));const box=$('ccTransfer');box.innerHTML=g.CountercraftQR.svg(url.href)+'<p class="cc-note">Scan with your phone within 15 minutes. This private link opens once. No phone is needed to finish.</p>';});status('Your complete request and its proof were received.');}
+function showReceipt(){stopCamera();$('ccApp').dataset.step='complete';window.scrollTo({top:0,behavior:'instant'});const r=flow.state().request;$('ccApp').innerHTML='<div class="cc-grid"><section class="cc-card cc-success"><div class="cc-success-mark">✓</div><div class="cc-eyebrow" style="margin-top:20px">'+esc(receipt.number)+'</div><h1>Received by Ike’s shop.</h1><p>Your request is in Ike’s shop order list. Ike will get in touch about price and pickup.</p><button id="ccKeep" class="cc-secondary">Keep a receipt on my phone</button><div id="ccTransfer" class="cc-transfer"></div></section><section class="cc-card"><div class="cc-preview"><img src="'+r.proof.dataUrl+'" alt="Your submitted sign proof"></div><p class="cc-price">'+esc(money(currentPrice()))+'</p><p>'+esc(words(r.design))+'</p></section></div>';$('ccActions').innerHTML='<span class="cc-save">Verified shop receipt · revision '+receipt.revision+'</span><button id="ccDone" class="cc-next">Next customer →</button>';$('ccDone').onclick=nextCustomer;$('ccKeep').onclick=()=>run(async()=>{transfer=await call('receipt-token',{token:session.token});const url=new URL(g.CountercraftConfig.link('?receipt=1',scope,transfer.token));const box=$('ccTransfer');box.innerHTML=g.CountercraftQR.svg(url.href)+'<p class="cc-note">Scan with your phone within 15 minutes. This private link opens once. No phone is needed to finish.</p>';});status('Your complete request and its proof were received.');}
 async function tokenBoot(){const fragment=new URLSearchParams(location.hash.slice(1)),token=fragment.get('token');history.replaceState({},'',location.pathname+location.search);$('ccMode').textContent='Your private receipt';if(!token)throw Error('This private link is missing or already used. Ask Ike for a fresh link.');const exchanged=await call('exchange',{token});tokenSession=exchanged.token;if(exchanged.kind==='review-session')await active(g.CountercraftPrivacy.sealBrowser());tokenRecord=await call('token-read',{token:tokenSession});const r=tokenRecord.record.snapshot.request,p=tokenRecord.record.snapshot.price,isReview=tokenRecord.kind==='review-session';if(isReview&&tokenRecord.sessionPolicy!=='idle-v1')throw Error('Ike needs to update this station’s privacy service before customer review.');if(isReview){started=true;$('ccExit').hidden=false;lastActivity=Date.now();armIdle();}$('ccMode').textContent=isReview?'Review with Ike':'Your receipt';$('ccApp').innerHTML='<section class="cc-card"><div class="cc-eyebrow">'+esc(tokenRecord.number)+' · revision '+tokenRecord.revision+'</div><h1>'+(isReview?'Check the updated sign.':'Your sign request.')+'</h1><div class="cc-preview"><img src="'+r.proof.dataUrl+'" alt="Exact saved sign proof"></div><dl class="cc-summary"><dt>Wording</dt><dd>'+esc(words(r.design))+'</dd><dt>Finish / quantity</dt><dd>'+esc(r.details.finish)+' · '+r.details.quantity+'</dd>'+savedSpecs(tokenRecord.record.snapshot)+(isReview?'<dt>Ike’s change summary</dt><dd>'+esc(tokenRecord.correctionSummary||'Ask Ike to explain this revision before approving.')+'</dd>':'')+'<dt>Price</dt><dd>'+esc(money(p))+'</dd><dt>Requested pickup</dt><dd>'+esc(tokenRecord.record.snapshot.requestedPickup||'No preference')+'</dd></dl>'+(isReview?'<label class="cc-check"><input type="checkbox" id="ccAmendApprove">I have reviewed this proof, dimensions, material, lettering, quantity and price.</label>':'<p>Received by Ike’s shop. Ike reviews the request before accepting production.</p>')+'</section>';$('ccActions').innerHTML=isReview?'<button id="ccDecline" class="cc-secondary">Ask for another change</button><button id="ccAccept" class="cc-next">Approve this revision</button>':'<button id="ccPrint" class="cc-next">Save / print my receipt</button>';if(isReview){for(const [id,answer]of [['ccDecline','decline'],['ccAccept','accept']])$(id).onclick=()=>run(async()=>{if(answer==='accept'&&!$('ccAmendApprove').checked)throw Error('Review the updated proof and specifications, then check the box.');await call('review-respond',{token:tokenSession,answer,digest:tokenRecord.record.snapshot.approval.digest});tokenSession=null;g.CountercraftPrivacy.release();$('ccActions').innerHTML='<a class="cc-link" href="countercraft.html?shop=1">Finish customer review</a>';status(answer==='accept'?'Your approval was recorded for this revision. Ike still confirms production.':'Your request for another change was recorded.');});}else $('ccPrint').onclick=()=>window.print();}
 $('ccExit').onclick=()=>nextCustomer(false);
 $('ccHelp').onclick=()=>status('Ask Ike for a hand with this step. Your sign stays on this screen.');$('ccContinue').onclick=()=>{if(Date.now()-lastActivity>=idleExpiryMs)return nextCustomer(true);$('ccCover').close();activity();};$('ccFresh').onclick=()=>nextCustomer(true);$('ccCover').oncancel=e=>e.preventDefault();

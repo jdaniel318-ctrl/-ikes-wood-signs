@@ -10,7 +10,7 @@ jobs.unshift(['VERIFY_TOPSIDE_OWNER.cjs',[]],['VERIFY_LIVERY_OWNER.cjs',[]],['VE
 jobs.unshift(['VERIFY_PILOTHOUSE_STATION.cjs',[]],['VERIFY_PILOTHOUSE_ADMIRAL.cjs',[]],['VERIFY_PILOTHOUSE_DOCUMENTS.cjs',[]]);
 jobs.unshift(['VERIFY_TREASURY.cjs',[]],['VERIFY_RATEBOOK.cjs',[]],['VERIFY_FIRST_BERTH.cjs',[]],['VERIFY_BERTHLIGHT.cjs',[]],['VERIFY_PORTSTEP.cjs',[]],['VERIFY_CHANGE_OF_WATCH.cjs',[]],['VERIFY_FLEETGUARD.cjs',[]]);
 jobs.unshift(['VERIFY_FLEET_HARBOR.cjs',[]],['VERIFY_OWNER_INVITATIONS.cjs',[]],['VERIFY_OWNER_ROSTER.cjs',[]],['VERIFY_COUNTERCRAFT_PRIVACY.cjs',[]]);
-jobs.unshift(['VERIFY_SIGHTLINE_BOARD.cjs',[]]);
+jobs.unshift(['VERIFY_IKE_SIGN_PREVIEW.cjs',[]],['VERIFY_SIGHTLINE_BOARD.cjs',[]]);
 let failed=0;const results=[];
 for(const [name,args]of jobs){const r=spawnSync(process.execPath,[path.join(root,name),...args],{cwd:root,encoding:'utf8',timeout:120000});fs.writeFileSync(path.join(out,name+'.log'),(r.stdout||'')+(r.stderr||''));const pass=r.status===0;failed+=!pass;results.push({name,pass,exit_code:r.status,error:r.error?.message||null});console.log(pass?'PASS':'FAIL',name);}
 const py=process.env.PYTHON||'python3';

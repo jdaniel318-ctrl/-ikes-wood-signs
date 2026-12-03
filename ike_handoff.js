@@ -116,12 +116,17 @@
   function shopTest({host,book,number,guard,showList}) {
     const active=()=>host.isConnected&&guard();
     const job=book.read(number), revision=job.versions.length, current=job.versions.at(-1);
-    host.replaceChildren();host.append(button('← Test inbox',showList),element('h1',wording(current)),
+    host.replaceChildren();host.append(button('Back to simulated orders',showList),element('h1',wording(current)),
       element('p',number+' · Revision '+revision+' · '+(job.accepted===revision?'Customer approved':'Proposed change')));
     const styles=design.layerList(current.request.design).filter(l=>l.type==='text'&&l.text.value.trim())
       .map(l=>fonts.fonts[l.text.fontId]?.name||l.text.fontId);
     host.append(element('p',[...new Set(styles)].join(' · ')+' · '+(current.request.customer.name||'Test customer'),'cc-note'));
     proofPair(host,job.versions[0],current,revision);
+    const requestCard=element('section',undefined,'cc-card');
+    requestCard.append(element('h2','Customer request'));
+    requestCard.insertAdjacentHTML('beforeend',g.IkeBoardProof.requestDetails(current));
+    requestCard.append(element('p','Finish · '+current.request.details.finish));
+    host.append(requestCard);
     const photoSize=g.IkeBoardProof.photoMeasurements(current);
     const measurements=g.IkeBoardProof.inchesForReview(current.boardSpec?.actualMm || photoSize?.mm || []);
     const card=element('section',undefined,'cc-card'), tools=element('section',undefined,'cc-card');

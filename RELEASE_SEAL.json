@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.192",
-  "release": "Ike Sightline",
-  "seal": "ike-sightline-8820192",
+  "build": "8.8.20.194",
+  "release": "Ike Shop Review",
+  "seal": "ike-shop-review-8820194",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Ike Sightline",
-  "name": "Ike Sightline",
-  "releaseName": "Ike Sightline"
+  "release_name": "Ike Shop Review",
+  "name": "Ike Shop Review",
+  "releaseName": "Ike Shop Review"
 }

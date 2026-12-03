@@ -1,0 +1,16 @@
+{
+  "build": "8.8.20.194",
+  "offline_suites_passed": 94,
+  "local_chrome_rehearsal": {
+    "passed": true,
+    "checks": [
+      "Selected lettering and approved sign remain visible through customer review.",
+      "The preview receipt shows the requested pickup and identifies the local simulation.",
+      "View simulated order opens the approved order in one tap.",
+      "The shop view shows the matching proof, font, preferred contact, pickup request and customer note.",
+      "The simulated order can be reopened from the list."
+    ]
+  },
+  "real_order_or_email_sent": false,
+  "iPad Safari": "Pending device review"
+}

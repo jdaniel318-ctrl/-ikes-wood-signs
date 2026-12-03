@@ -1,18 +1,23 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.192",
-  "target_seal": "ike-sightline-8820192",
+  "target_build": "8.8.20.194",
+  "target_seal": "ike-shop-review-8820194",
   "supported_bases": [
     {
-      "build": "8.8.20.191",
-      "source_sha256": "f60805b060ae225ce3c4cd0e14d7f983f5590fe6e0e8caf6c61ef45ce82ea8d3",
-      "file_count": 1238
+      "build": "8.8.20.192",
+      "source_sha256": "dd33939f5c3bb0f531f4d7327def062438a7c8bf535de1ef046db7054677457d",
+      "file_count": 1241
+    },
+    {
+      "build": "8.8.20.193",
+      "source_sha256": "66df9e13820e0006ec980f696ddc7372150a2d978fa32a702dc272e8c1195bd6",
+      "file_count": 1243
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.191. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload the cumulative files over 8.8.20.192 or 8.8.20.193. Keep other files in place.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

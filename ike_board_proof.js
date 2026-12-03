@@ -71,6 +71,23 @@ function scaleImage(photo,card,profile=false) {
     return mm.map(value => Number.isFinite(value) ? String(Number((value / 25.4).toFixed(8))) : '');
   }
 
+  function requestDetails(snapshot) {
+    const request = snapshot.request;
+    const customer = request.customer || {};
+    const preference = snapshot.contactPreference;
+    const fields = [];
+    for (const method of (preference === 'phone' ? ['phone', 'email'] : ['email', 'phone'])) {
+      if (!customer[method]) continue;
+      const label = method === 'phone' ? 'Phone' : 'Email';
+      fields.push([method === preference ? label + ' (preferred)' : label, customer[method]]);
+    }
+    if (snapshot.requestedPickup) fields.push(['Requested pickup', snapshot.requestedPickup]);
+    if (request.details?.notes) fields.push(['Customer note', request.details.notes]);
+    if (!fields.length) return '';
+    return '<dl class="cc-summary cc-order-details">' + fields.map(([label, value]) =>
+      '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl>';
+  }
+
   function card(snapshot, title) {
     const request = snapshot.request;
     const text = g.CarvewrightCore.layerList(request.design).filter(layer => layer.type === 'text');
@@ -84,8 +101,7 @@ function scaleImage(photo,card,profile=false) {
       ['Finish / quantity', request.details.finish + ' · ' + request.details.quantity],
       ['Lettering request', snapshot.lettering ? 'Ike Style ' + snapshot.lettering.style +
         (snapshot.lettering.resolved ? ' · matching proof proposed' : ' · matching proof needed') : 'As shown in proof'],
-      ['Plank', snapshot.stockId || 'Photographed board'], ['Board size', size],
-      ['Requested pickup', snapshot.requestedPickup || 'No preference'], ['Notes', request.details.notes || 'None']
+      ['Plank', snapshot.stockId || 'Photographed board'], ['Board size', size]
     ];
     const source = letteringNote(request.design);
     if (source) fields.splice(2, 0, ['Style B letter shapes', source]);
@@ -102,5 +118,5 @@ function scaleImage(photo,card,profile=false) {
       (photos ? '<details><summary>Compare with the original board</summary>' + photos + '</details>' : '') +
       measurementOverlay(snapshot)+'<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
   }
-  g.IkeBoardProof = Object.freeze({card, scaleImage, measurementOverlay, letteringNote, stationStyle, photoMeasurements, inchesForReview});
+  g.IkeBoardProof = Object.freeze({card, requestDetails, scaleImage, measurementOverlay, letteringNote, stationStyle, photoMeasurements, inchesForReview});
 })(globalThis);
