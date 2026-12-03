@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.197';
-const RELEASE_SEAL='canopy-gold-8820197';
+const RELEASE_BUILD='8.8.20.198';
+const RELEASE_SEAL='vine-current-8820198';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

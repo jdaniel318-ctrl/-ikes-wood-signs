@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Canopy Gold 8.8.20.197
+# Black Flag Vine Current 8.8.20.198
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.196. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.197. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Six Brassline cabinets have illustrated reel glass and a shared bonus reveal. In Jungle Crown, release a gibbon over the falls, bamboo bridge and temple gate. Try the three swings from the cabinet chooser.
+In Jungle Crown, the monkey carries his swing speed and direction into each jump. The guide traces the flight, and the landing earns the points.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

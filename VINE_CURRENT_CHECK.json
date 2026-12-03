@@ -1,0 +1,51 @@
+{
+  "build": "8.8.20.198",
+  "edition": 18,
+  "baseline": "8.8.20.197",
+  "verified_baseline_files": 1262,
+  "offline_suites_passed": 98,
+  "physics_samples": 1800,
+  "target_round_combinations": 147,
+  "browser": "Chromium",
+  "browser_rehearsals": [
+    {
+      "viewport": "1024x768",
+      "mode": "normal",
+      "entry": "practice",
+      "rounds": 3,
+      "points": 25
+    },
+    {
+      "viewport": "390x844",
+      "mode": "normal",
+      "entry": "earned",
+      "rounds": 3,
+      "points": 25
+    },
+    {
+      "viewport": "1024x768",
+      "mode": "reduced",
+      "entry": "earned",
+      "rounds": 3,
+      "points": 25
+    },
+    {
+      "viewport": "390x844",
+      "mode": "reduced",
+      "entry": "practice",
+      "rounds": 3,
+      "points": 25
+    }
+  ],
+  "covered": [
+    "forward at bottom",
+    "backward at bottom",
+    "turning point drop",
+    "guide and touchdown agree",
+    "pause before landing",
+    "double release ignored",
+    "green, gold, miss",
+    "single credit award"
+  ],
+  "physical_ipad": "pending"
+}

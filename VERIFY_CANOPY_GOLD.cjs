@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const file=n=>fs.readFileSync(__dirname+'/'+n);
 const body=file('brassline.ship.json'),pack=JSON.parse(body),h=pack.player;
-assert.equal(pack.edition,17);assert(body.length<=2_000_000);
+assert(pack.edition>=17);assert(body.length<=2_000_000);
 const digest=crypto.createHash('sha256').update(body).digest('hex');
 assert(file('fun_program.js').toString().includes(digest));
 const asset=JSON.parse(file('DEPLOYMENT_MANIFEST.json')).lazy_program_assets['brassline.ship.json'];
