@@ -592,7 +592,7 @@
       "headway_contracts.js": "e79286db1785fa95038bbda65c83e0d36ada63b2d402dffad695e4866062c09c",
       "woodwright_fit.js": "f54cc58b1e76eb3d78070a00e01105a12dd642ada125d62006ce3e79c615a06a",
       "fun_core.js": "b21a909fa3dccf44b2d02d4a8243a91fd260b70db2edfc35338f3fd330c810e4",
-      "fun_program.js": "0aed6d2c654ae9d8e9a17dc7094cd70f2fed701b80c9507696d558f97c2fc026",
+      "fun_program.js": "8583310d4ba6f2657ef54fb236c81ade76c5711a9c5d7fd2e035333fa068de82",
       "fun_program.css": "5426df73fe625f936bcc5f114ea6706aa316641db30e012c9633121432288fd3",
       "fun_player.html": "fcfc2d06cdf204f4591a9717968a027facf170e6e0be32d9151ef847870a0fb7",
       "stormwake_core.js": "b0193108053c9ddd067dc100bb9d820292e970ad2c316512b8456e359820b405",
@@ -1343,9 +1343,9 @@
       "load": "on selection of its Arcade game"
     },
     "brassline.ship.json": {
-      "sha256": "dedeecfd085cd7e50395d3cf5d751da5bcd527fb248596bb5a148960a8c18372",
+      "sha256": "1914549dfaa717e62fd5f3059249299ab4377ae9f26c28fb80b439d0a0ee9884",
       "load": "after existing verified Admiral entry",
-      "bytes": 1998872
+      "bytes": 2380727
     },
     "wonderwake.ship.json": {
       "sha256": "fe8c1d311b82a3a8404a6b94cc5731d66ead1791055fb571cf55719b9e3605a1",
