@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.191",
-  "release": "Ike Board Size",
+  "build": "8.8.20.192",
+  "release": "Ike Sightline",
   "pass": true,
-  "pass_scope": "One-board browser cases and photo-evidence validation.",
+  "pass_scope": "Local photo calibration, kiosk-to-Carvewright WebKit rehearsal and offline release checks.",
   "verification_status": "OFFLINE_VERIFIED",
-  "evidence_file": "IKE_BOARD_SIZE_EVIDENCE.json",
+  "evidence_file": "IKE_SIGHTLINE_BOARD_EVIDENCE.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Private Preview uses the included catalog. Published customer stations require the matching Countercraft service and font catalog.",
@@ -16,6 +16,6 @@
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
   "hosted_sandbox_acceptance": "Pending upload and device review.",
-  "offline_suite_count": 92,
-  "offline_suites_passed": 92
+  "offline_suite_count": 93,
+  "offline_suites_passed": 93
 }

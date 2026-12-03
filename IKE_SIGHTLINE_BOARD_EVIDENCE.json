@@ -1,0 +1,22 @@
+{
+  "build": "8.8.20.192",
+  "scope": "Local Ike private rehearsal; no live submissions or machine operations.",
+  "native_safari": "pending",
+  "shop_reference_inches": {
+    "nominal_photo_length": 24,
+    "saved_center_width": 9.25,
+    "earlier_recorded_length": 23.5625
+  },
+  "two_view_webkit": {
+    "length_inches": 24.04,
+    "center_width_inches": 9.23,
+    "thickness": "blank until shop entry",
+    "result": "Reached the embedded Carvewright editor after shop confirmation."
+  },
+  "single_view_canvas_test": "Three photos of one plank were marked uncertain for shop use. A repeated photo at the same card position was rejected.",
+  "third_tape_photo": "Held out from the two-view calculation; shows about 24 in.",
+  "sample_photos_in_patch": false,
+  "desktop_webkit": "WebKitGTK private preview at 1024 x 768. Single-photo warning, two-photo overlay, customer proof, fake contact details, test inbox, shop overlay and edited thickness through to embedded Carvewright.",
+  "second_canvas": "Same two originals returned 24.10 \u00d7 9.23 in; quarter-turned secondary photo returned 24.07 in long. Unrelated texture and repeated card position rejected.",
+  "profile": "5% in from each end of the original view. WebKit showed 9.7 in and 8.6 in. Center width transfers to the shop draft; end widths are layout evidence only."
+}

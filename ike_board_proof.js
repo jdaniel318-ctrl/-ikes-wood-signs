@@ -30,6 +30,30 @@
     return hasStyle ? 'Letter shapes from Ike’s finished SMOKE HOLE! sign.' : '';
   }
 
+function scaleTrace(card,profile) {
+ const pair = p=>p.map(n=>Number(n).toFixed(2)).join(',');
+ const endMarks=[...card.across,...card.down].map(p=>'<circle cx="'+Number(p[0])+'" cy="'+Number(p[1])+'" r="3" fill="white"/>').join('');
+ const widths=profile&&card.endWidths?card.endWidths.map(line=>'<polyline points="'+line.map(pair).join(' ')+'" stroke="#ffffff" stroke-dasharray="5 3"/>').join(''):'';
+ return widths+'<polygon points="'+card.reference.map(pair).join(' ')+'" fill="none" stroke="#ffe760"/><polyline points="'+card.across.map(pair).join(' ')+'" stroke="#00eaff"/><polyline points="'+card.down.map(pair).join(' ')+'" stroke="#00eaff"/>'+endMarks;
+}
+function scaleImage(photo,card,profile=false) {
+ const width=card?.w||photo.width,height=card?.h||photo.height;
+ return '<svg class="cc-scale-image" role="img" aria-label="Scale photograph of your board" viewBox="0 0 '+Number(width)+' '+Number(height)+'"><image href="'+esc(photo.dataUrl)+'" width="100%" height="100%"/><g stroke-width="2.3" fill="none">'+(card?scaleTrace(card,profile):'')+'</g></svg>';
+}
+  function measurementOverlay(snapshot) {
+    const primary=snapshot.plankEvidence?.[0], size=primary?.layoutSize;
+    if(size?.source!=='photo-card'||!g.CountercraftCore.photoSizeNote(snapshot))return '';
+    const paired=size.method==='sightline-pair', id=paired?primary.photoId:size.scalePhotoId;
+    const photo=snapshot.request.photos.find(p=>p.id===id);
+    const card=snapshot.plankEvidence.find(e=>e?.photoId===id)?.sizeScan?.card;
+    const pointsValid=(line,n)=>Array.isArray(line)&&line.length===n&&line.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite));
+    if(!photo||!card||!pointsValid(card.reference,4)||!pointsValid(card.down,2)||!pointsValid(card.across,2))return '';
+    const profile=paired&&Array.isArray(size.profile)&&size.profile.length===2&&size.profile.every(Number.isFinite)
+      &&Array.isArray(card.endWidths)&&card.endWidths.length===2&&card.endWidths.every(line=>pointsValid(line,2));
+    const note=profile?' Widths at the dashed lines, 5% in from each end: '+size.profile.map(v=>(v/25.4).toFixed(1)+' in').join(' / ')+'.':'';
+    return '<details class="cc-shop-edges"><summary>See where the board was measured</summary>'+scaleImage(photo,card,profile)+'<p>Blue marks length and center width.'+note+'</p></details>';
+  }
+
   function photoMeasurements(snapshot) {
     const evidence = snapshot.plankEvidence?.[0];
     const size = evidence?.layoutSize;
@@ -37,6 +61,9 @@
     if (!note || !size || !evidence || evidence.photoId !== size.photoId) return null;
     if (size.source === 'matched-tape' && evidence.sizeScan?.reference !== size.referenceId) return null;
     if (size.source === 'photo-card' && !['index-3x5','index-4x6'].includes(size.referenceType)) return null;
+    if(size.method==='sightline-single'&&size.layoutOnly)return {note,mm:[null,null,null]};
+    if(size.source==='matched-tape')return {note:note+' Later tape photo reads about 24 in. Check the length on this board.',mm:[null,size.widthMm,size.thicknessMm]};
+    if(size.method==='sightline-pair')return {note,mm:[size.lengthMm,size.widthMm,null].map(v=>v===null?null:Math.round(v/25.4*100)/100*25.4)};
     return {note, mm:[size.lengthMm, size.widthMm, size.source === 'matched-tape' ? size.thicknessMm : null]};
   }
 
@@ -73,7 +100,7 @@
     return '<section class="cc-card cc-shop-proof"><h3>' + esc(title) + '</h3><div class="cc-preview"><img src="' +
       esc(request.proof.dataUrl) + '" alt="Exact saved proof"></div>' +
       (photos ? '<details><summary>Compare with the original board</summary>' + photos + '</details>' : '') +
-      '<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
+      measurementOverlay(snapshot)+'<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
   }
-  g.IkeBoardProof = Object.freeze({card, letteringNote, stationStyle, photoMeasurements, inchesForReview});
+  g.IkeBoardProof = Object.freeze({card, scaleImage, measurementOverlay, letteringNote, stationStyle, photoMeasurements, inchesForReview});
 })(globalThis);

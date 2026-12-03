@@ -525,3 +525,7 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
 .ike-outline-frame path{fill:none;stroke:#172c3a;stroke-width:1.3px;vector-effect:non-scaling-stroke}
 #ccHandoff{padding:.7rem 1rem}#ccHandoff summary{cursor:pointer;font-weight:700}
 #ccHandoffBody{padding-bottom:.7rem}
+
+.cc-pair-check{min-width:0;border:1px solid #b3c7ce;border-radius:.7rem;padding:1rem;margin:1rem 0;background:#f3f8f7}
+.cc-pair-check legend{font-weight:700;color:#153d58;padding:0 .35rem}
+.cc-pair-check p{margin:.2rem 0 .7rem}

@@ -216,6 +216,38 @@
   function faceArea(photo,scan) {
     return scan?.faceRegion?{photoId:photo.id,region:scan.faceRegion,source:'woodwright-face-candidate',requiresVisualReview:true,productionCertified:false}:null;
   }
+  function measureBoardEnds(scene, box, horizontal) {
+    const {width:w,mask}=scene;
+    const [lo,hi,min,max]=horizontal?[box.top,box.bottom,box.left,box.right]:[box.left,box.right,box.top,box.bottom];
+    const rows=[];
+    for(let t=lo;t<=hi;t++){
+      let left=Infinity,right=-Infinity,count=0;
+      for(let v=min;v<=max;v++){
+        if(!mask[horizontal?t*w+v:v*w+t])continue;
+        left=Math.min(left,v);right=v;count++;
+      }
+      if(count>(max-min)*.35)rows.push({t,left,right});
+    }
+    if(rows.length<25)return null;
+    const median=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)];
+    const center=rows[Math.floor(rows.length/2)].t;
+    const middle=rows.slice(Math.floor(rows.length*.18),Math.ceil(rows.length*.82));
+    function atCenter(field){
+      const slopes=[];
+      for(let i=0;i<middle.length;i+=2)for(let j=i+1;j<middle.length;j+=2){
+        const dy=middle[j].t-middle[i].t;
+        if(dy>=middle.length*.25)slopes.push((middle[j][field]-middle[i][field])/dy);
+      }
+      const slope=median(slopes);
+      const offsets=middle.map(row=>row[field]-slope*(row.t-center));
+      const end=median(offsets);
+      return offsets.filter(v=>Math.abs(v-end)<3).length>=middle.length*.65?end:null;
+    }
+    const left=atCenter('left'),right=atCenter('right');
+    if(left===null||right===null)return null;
+    return horizontal?[[left,center],[right,center]]:[[center,left],[center,right]];
+  }
+
   function inspect(data,w,h,wood) {
     const empty={reference:null,card:null};
     // Remove warm countertop pixels before asking the fleet boundary detector for a face.
@@ -227,13 +259,34 @@
     const scene=wood.detectPixels(filtered,w,h);
     if(!scene)return empty;
     const c=scene.contour,box={left:Math.round(c.x*w),top:Math.round(c.y*h),right:Math.round((c.x+c.w)*w)-1,bottom:Math.round((c.y+c.h)*h)-1};
-    if(Math.min(box.left,w-1-box.right,box.top,h-1-box.bottom)<Math.max(3,Math.min(w,h)*.012))return empty;
+    const clearance=Math.max(3,Math.min(w,h)*.012);
+    const horizontal=c.w*w>=c.h*h, ends=measureBoardEnds(scene,box,horizontal);
+    const sideMargin=horizontal?Math.min(box.top,h-1-box.bottom):Math.min(box.left,w-1-box.right);
+    const endMargin=ends?(horizontal?Math.min(ends[0][0],w-1-ends[1][0]):Math.min(ends[0][1],h-1-ends[1][1])):0;
+    const rawMargin=Math.min(box.left,w-1-box.right,box.top,h-1-box.bottom);
+    if(sideMargin<clearance||rawMargin<clearance&&endMargin<clearance)return empty;
     const aspect=c.w*w/(c.h*h),elongation=Math.max(aspect,1/aspect);
     const turns=aspect>=1?[0,2]:[1,3];
     const matched=elongation>1.9&&elongation<3.2&&turns.some(t=>matchGrain(data,w,h,c,t));
     const ref=rectangleCard(data,scene,box);
-    const across=midline(scene,box,true),down=midline(scene,box,false);
+    const faceBox={...box};
+    if(ends&&horizontal){faceBox.left=Math.round(ends[0][0]);faceBox.right=Math.round(ends[1][0]);}
+    if(ends&&!horizontal){faceBox.top=Math.round(ends[0][1]);faceBox.bottom=Math.round(ends[1][1]);}
+    const across=(horizontal&&ends)||midline(scene,faceBox,true);
+    const down=(!horizontal&&ends)||midline(scene,faceBox,false);
     const card=ref&&across&&down&&alignedFace(scene)?{reference:ref,across,down,w,h}:null;
+    if(card&&ends){
+      const axis=horizontal?0:1, a=ends[0][axis], b=ends[1][axis];
+      const edgeAt=fraction=>{
+        const at=Math.round(a+(b-a)*fraction);
+        const strip=horizontal?{...faceBox,left:at,right:at}:{...faceBox,top:at,bottom:at};
+        return midline(scene,strip,!horizontal);
+      };
+      const nearEnds=[edgeAt(.05),edgeAt(.95)];
+      if(nearEnds.every(line=>line&&distance(...line)>.4*distance(...(horizontal?down:across)))){
+        card.endWidths=nearEnds;
+      }
+    }
     return {reference:matched?referenceId:null,card,region:scene.region,faceRegion:letteringFace(scene,box)};
   }
   function measure(candidate,type,C) {
@@ -284,7 +337,10 @@
       if(low>=135&&high-low<54)group.push(i/4);
     }
     const refined=cardCorners(group,ref.map(([x,y])=>[x-left,y-top]),patch.width,Math.max(xs,ys));
-    if(refined)result.card.reference=refined.map(([x,y])=>[(x+left+.5)/xs-.5,(y+top+.5)/ys-.5]);
+    if(refined){
+      result.card.reference=refined.map(([x,y])=>[(x+left+.5)/xs-.5,(y+top+.5)/ys-.5]);
+      result.card.sourcePixel=1/Math.min(xs,ys);
+    }
     return result;
   }
   return Object.freeze({referenceId,referenceMm,analyze,inspect,measure,faceArea});

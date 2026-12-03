@@ -1,28 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.191",
-  "target_seal": "ike-board-size-8820191",
+  "target_build": "8.8.20.192",
+  "target_seal": "ike-sightline-8820192",
   "supported_bases": [
     {
-      "build": "8.8.20.190",
-      "source_sha256": "ceacac05c49d26e4db1df030bd77300bc7c35a3d57276564b9f94d691e598d11",
-      "file_count": 1237
-    },
-    {
-      "build": "8.8.20.189",
-      "source_sha256": "d43c4b8edfb377e9ceb4b17f533ba94068c21f455552d46b310467c7b55fce93",
-      "file_count": 1218
-    },
-    {
-      "build": "8.8.20.189",
-      "source_sha256": "e66d5c31eb7313f57a9953a043b186d5c7d166672b377804b7dca3c17bb4753b",
-      "file_count": 1235
+      "build": "8.8.20.191",
+      "source_sha256": "f60805b060ae225ce3c4cd0e14d7f983f5590fe6e0e8caf6c61ef45ce82ea8d3",
+      "file_count": 1238
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload all changed files over an intact supported installation and keep all other files. The archive performs no database operations.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.191. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

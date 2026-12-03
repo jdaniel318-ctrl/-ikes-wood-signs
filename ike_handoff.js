@@ -127,10 +127,12 @@
     const card=element('section',undefined,'cc-card'), tools=element('section',undefined,'cc-card');
     host.append(card,tools);card.append(element('h2','Ike’s board check'),
       element('p',photoSize ? photoSize.note+' Check these readings against this plank and fill in any missing dimension.' : current.boardSpec ? 'These dimensions were confirmed by the shop.' : 'This photo has no applied scale. Enter the dimensions from this plank.','cc-note'));
-    const fields=element('div',undefined,'ike-measures'), indexes=['Length (in)','Width (in)','Thickness (in)'];
+    const fields=element('div',undefined,'ike-measures'), indexes=['Length (in)','Width at center (in)','Thickness (in)'];
     const inputs=indexes.map((label,i)=>{const wrap=element('label',label),input=element('input');input.type='text';input.inputMode='decimal';
       input.value=measurements[i] || '';
       wrap.append(input);fields.append(wrap);return input;});
+    const trace=g.IkeBoardProof.measurementOverlay(current);
+    if(trace)card.insertAdjacentHTML('beforeend',trace);
     card.append(fields);
     const error=element('p',undefined,'cc-note');error.setAttribute('role','status');
     card.append(button(photoSize?'Confirm size and open Carvewright':'Open layout in Carvewright',()=>{

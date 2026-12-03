@@ -127,15 +127,7 @@ function captureStep(){
    <div class="cc-saved-scan">${sweepOption(false)}</div>
    ${photoInputs()}`;
 }
-function scaleTrace(card) {
- const pair = p=>p.map(n=>Number(n).toFixed(2)).join(',');
- const endMarks=[...card.across,...card.down].map(p=>'<circle cx="'+Number(p[0])+'" cy="'+Number(p[1])+'" r="3" fill="white"/>').join('');
- return '<polygon points="'+card.reference.map(pair).join(' ')+'" fill="none" stroke="#ffe760"/><polyline points="'+card.across.map(pair).join(' ')+'" stroke="#00eaff"/><polyline points="'+card.down.map(pair).join(' ')+'" stroke="#00eaff"/>'+endMarks;
-}
-function scaleImage(photo,card) {
- const width=card?.w||photo.width,height=card?.h||photo.height;
- return '<svg class="cc-scale-image" role="img" aria-label="Scale photograph of your board" viewBox="0 0 '+Number(width)+' '+Number(height)+'"><image href="'+esc(photo.dataUrl)+'" width="100%" height="100%"/><g stroke-width="2.3" fill="none">'+(card?scaleTrace(card):'')+'</g></svg>';
-}
+const scaleImage=g.IkeBoardProof.scaleImage;
 function scaleMarkup(st){
  const photos=st.request.photos, first=st.plankEvidence[0]||{}, applied=C.photoSizeNote(st);
  if(st.boardSpec)return '<p class="cc-size-result">'+esc(boardNote())+'</p>';
@@ -143,9 +135,15 @@ function scaleMarkup(st){
  const scaleIndex=st.plankEvidence[1]?.scaleView?1:0;
  const info=st.plankEvidence[scaleIndex]||{}, photo=photos[scaleIndex], card=info.sizeScan?.card;
  if(applied){
-   const trace=first.layoutSize.source==='photo-card'&&card&&info.photoId===first.layoutSize.scalePhotoId
-     ?'<details><summary>See measured edges</summary>'+scaleImage(photo,card)+'</details>':'';
-   return '<div class="cc-size-result"><strong>'+esc(applied)+'</strong>'+trace+'<button class="cc-inline" id="ccClearSize">Clear this size</button></div>';
+   const size=first.layoutSize, paired=size.method==='sightline-pair';
+   const traceCard=paired?first.sizeScan?.card:card, tracePhoto=paired?photos[0]:photo;
+   const widths=paired&&Array.isArray(size.profile)&&size.profile.length===2&&size.profile.every(Number.isFinite)
+     ?'<p>Width at the dashed lines, 5% in from each end: '+size.profile.map(v=>(v/25.4).toFixed(1)+' in').join(' / ')+'.</p>':'';
+   const trace=size.source==='photo-card'&&traceCard&&info.photoId===size.scalePhotoId
+     ?'<details open><summary>Length and center width</summary>'+scaleImage(tracePhoto,traceCard,!!widths)+'<p>Blue marks the length and center width. Yellow outlines the card.</p>'+widths+'</details>':'';
+   const crossCheck=size.method==='sightline-single'&&!scaleIndex&&photos.length<3
+     ?'<p>For a cross-check, move the same card to the opposite end and photograph the same face.</p><button id="ccScaleView" class="cc-secondary">Add second scale photo</button>':'';
+   return '<div class="cc-size-result"><strong>'+esc(applied)+'</strong>'+trace+crossCheck+'<button class="cc-inline" id="ccClearSize">Clear this size</button></div>';
  }
  const matched=first.sizeScan?.reference&&first.sizeScan.reference===g.IkePhotoSize?.referenceId&&!first.dismissedMatch;
  const secondary=st.plankEvidence[1];
@@ -159,15 +157,17 @@ function scaleMarkup(st){
  const wood=species?.speciesResolved?'<p>Photo suggests '+esc(species.speciesName)+'.</p>':'';
  const moreView=!secondary&&length?.needsSecondPhoto&&photos.length<3?'<button type="button" id="ccSecondView" class="cc-inline">Add another view of this board</button>':'';
  const result=first.nativeScan?'<p>'+esc((first.nativeScan.lengthMm/25.4).toFixed(1))+' × '+esc((first.nativeScan.widthMm/25.4).toFixed(1))+' in from your saved scan.</p><button class="cc-secondary" id="ccUseSweep">Use scan measurements</button>':matched?'':'<p>'+hint+'</p>'+wood+moreView;
- const matchChoice=matched&&!first.nativeScan?'<p>23 9/16 in long × 9 1/4 in wide at center. From the saved tape readings.</p><div class="cc-buttons"><button type="button" id="ccUseMatch" class="cc-secondary">Use these measurements</button><button id="ccDifferent" class="cc-inline">Different board</button></div>':'';
+ const matchChoice=matched&&!first.nativeScan?'<p>Earlier shop record: 23 9/16 in long × 9 1/4 in wide at center. A later tape photo reads about 24 in long. Ike will verify the length.</p><div class="cc-buttons"><button type="button" id="ccUseMatch" class="cc-secondary">Use earlier size for lettering</button><button id="ccDifferent" class="cc-inline">Different board</button></div>':'';
  const replace=scaleIndex===1;
  const upload=(replace||photos.length<3)?'<button id="ccScaleView" class="cc-secondary">'+(replace?'Replace scale photo':'Add scale photo')+'</button>':'';
  const detected=card?'<p>Check the yellow card outline and the two blue board measurements. Select the actual size of your card.</p>'+scaleImage(photo,card)+'<div class="cc-buttons">'+
    ['3x5','4x6'].map(size=>'<button class="cc-secondary" data-card-size="index-'+size+'" data-photo="'+scaleIndex+'">'+size.replace('x',' × ')+' in</button>').join('')+'</div>':'';
+ const pairReady=scaleIndex===1&&first.sizeScan?.card&&card;
+ const pairChoice=pairReady?'<fieldset class="cc-pair-check"><legend>Cross-check both views</legend><p>Use the same card on opposite ends of the same face. Choose its size.</p><div class="cc-buttons">'+['3x5','4x6'].map(size=>'<button type="button" class="cc-secondary" data-pair-size="index-'+size+'">Compare both · '+size.replace('x',' × ')+' in</button>').join('')+'</div></fieldset>':'';
  const manual=photo?'<button id="ccMarkEdges" class="cc-inline">Mark the edges yourself</button><div id="ccEdgePicker"></div>':'';
  return '<div class="cc-size-result"><strong>'+esc(headline)+'</strong>'+result+matchChoice+(!first.nativeScan&&!matched?sweepOption(true):'')+
   '<details '+(card?'open':'')+'><summary>Optional index-card measurement</summary>'+
-  '<p>Lay a blank 3 × 5 or 4 × 6 in index card flat on the wood, near the middle. Take a photo straight down with both ends in view.</p>'+detected+upload+manual+'</details></div>';
+  '<p>Lay a blank 3 × 5 or 4 × 6 in index card flat on the wood. Keep both ends in view. For a two-photo check, place the card near one end, then move it to the opposite end.</p>'+pairChoice+detected+upload+manual+'</details></div>';
 }
 function openEdgePicker(photo,info,stillCurrent) {
  const host=$('ccEdgePicker'),points=[];
@@ -193,7 +193,7 @@ function openEdgePicker(photo,info,stillCurrent) {
  type.onchange=update;
  $('ccMarkUse').onclick=()=>run(async()=>{
    if(!stillCurrent()||points.length!==8||!type.value)return;
-   const card=geometry(), result=g.IkePhotoSize.measure(card,type.value,g.CarvewrightCapture);
+   const card=geometry(), result=g.SightlineBoard.sensitivity(card,type.value,g.CarvewrightCapture,g.IkePhotoSize.measure);
    flow.applyPhotoSize({...result,scalePhotoId:photo.id});info.sizeScan={...info.sizeScan,card};
    changed();await checkpoint();render();
  });
@@ -297,9 +297,17 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  if($('ccClearSize'))$('ccClearSize').onclick=()=>run(async()=>{flow.clearPhotoSize();changed();await checkpoint();render();});
  document.querySelectorAll('[data-card-size]').forEach(button=>button.onclick=()=>run(async()=>{
    const info=flow.state().plankEvidence[Number(button.dataset.photo)];
-   const result=g.IkePhotoSize.measure(info.sizeScan.card,button.dataset.cardSize,g.CarvewrightCapture);
+   const result=g.SightlineBoard.sensitivity(info.sizeScan.card,button.dataset.cardSize,g.CarvewrightCapture,g.IkePhotoSize.measure);
    flow.applyPhotoSize({...result,scalePhotoId:info.photoId});
    changed();await checkpoint();render();
+ }));
+ document.querySelectorAll('[data-pair-size]').forEach(button=>button.onclick=()=>run(async()=>{
+   const st=flow.state(), [first,second]=st.request.photos, [a,b]=st.plankEvidence;
+   if(!first||!second||!a?.sizeScan?.card||!b?.scaleView||!b.sizeScan?.card)return;
+   status('Comparing wood grain and the card positions…');
+   const result=await active(g.SightlineBoard.measurePair(first,second,a.sizeScan.card,b.sizeScan.card,button.dataset.pairSize,g.CarvewrightCapture));
+   if(flow.state()!==st||st.request.photos[0]!==first||st.request.photos[1]!==second)return;
+   flow.applyPhotoSize(result);changed();await checkpoint();render();status('Both views checked. Review the measured spans.');
  }));
  if($('ccMarkEdges'))$('ccMarkEdges').onclick=()=>{
    if(!sessionCurrent()||busy)return;
