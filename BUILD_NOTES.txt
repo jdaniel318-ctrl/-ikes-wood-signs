@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Wide Wake 8.8.20.196
+# Black Flag Canopy Gold 8.8.20.197
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.195. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.196. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Brassline lets you practice the BAR gap, replay a nudge and follow the winning symbols. Lantern Run frames the finish you sailed. Harbor Sluggers replays the actual throw home.
+Six Brassline cabinets have illustrated reel glass and a shared bonus reveal. In Jungle Crown, release a gibbon over the falls, bamboo bridge and temple gate. Try the three swings from the cabinet chooser.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

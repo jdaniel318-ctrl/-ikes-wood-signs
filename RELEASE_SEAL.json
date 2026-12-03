@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.196",
-  "release": "Wide Wake",
-  "seal": "wide-wake-8820196",
+  "build": "8.8.20.197",
+  "release": "Canopy Gold",
+  "seal": "canopy-gold-8820197",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Wide Wake",
-  "name": "Wide Wake",
-  "releaseName": "Wide Wake"
+  "release_name": "Canopy Gold",
+  "name": "Canopy Gold",
+  "releaseName": "Canopy Gold"
 }

@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.196';
-const RELEASE_SEAL='wide-wake-8820196';
+const RELEASE_BUILD='8.8.20.197';
+const RELEASE_SEAL='canopy-gold-8820197';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

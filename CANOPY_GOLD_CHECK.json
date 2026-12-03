@@ -1,0 +1,49 @@
+{
+  "build": "8.8.20.197",
+  "base": "8.8.20.196",
+  "brassline_edition": 17,
+  "main_reels": {
+    "cabinet_count": 6,
+    "presentation": "Existing landscape art in the reel glass, theme-specific finishes, matching center-line emphasis derived from marked paid symbols.",
+    "webkit": "Six cabins checked for symbol identity and score. Phone and reduced-motion five-line checks completed."
+  },
+  "earned_bonus": {
+    "announce_on_reels": true,
+    "explicit_start": "Start bonus",
+    "three_feature_families": [
+      "catch",
+      "memory",
+      "timing"
+    ],
+    "vine_swing": [
+      "The falls",
+      "Bamboo crossing",
+      "Temple gate"
+    ],
+    "deterministic_model": "75 + 30 + 30 bonus and 30 reel credits gives 165. Duplicate collection rejected.",
+    "webkit_capture": "Earned line win, three successful gold landings, separate reel and bonus amounts."
+  },
+  "browser_viewports": [
+    [
+      1024,
+      768
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "browser_actions": [
+    "Start practice from cabinet chooser",
+    "Pause moving vine, resume and finish early",
+    "Return to chooser with focus restored",
+    "Check live cabinet balance after practice",
+    "Earn Vine Swing through paid spin and Stop",
+    "See bonus announced on reels and in full playable area",
+    "Play three swings and check each award",
+    "Check final receipt and single credit posting after return"
+  ],
+  "offline_suites": 97,
+  "physical_ipad_safari": "pending",
+  "deployment": "ZIP prepared for manual upload"
+}
