@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.194",
-  "release": "Ike Shop Review",
-  "seal": "ike-shop-review-8820194",
+  "build": "8.8.20.195",
+  "release": "Lantern Sail",
+  "seal": "lantern-sail-8820195",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Ike Shop Review",
-  "name": "Ike Shop Review",
-  "releaseName": "Ike Shop Review"
+  "release_name": "Lantern Sail",
+  "name": "Lantern Sail",
+  "releaseName": "Lantern Sail"
 }

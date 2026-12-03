@@ -1,9 +1,9 @@
-# Ike Shop Review 8.8.20.194
+# Lantern Sail 8.8.20.195
 
-1. Extract Ike-Shop-Review.zip and open the Ike-Shop-Review folder.
-2. Upload the files inside to the existing repository root over 8.8.20.192 or 8.8.20.193. Replace matching files and keep the other files. This upload includes the earlier sign preview update.
-3. Open Ike’s private shop handoff. Add a note and pickup request, finish the preview and tap **View simulated order**. Check that the same sign, note and requested pickup reach the shop screen.
+Open Lantern-Sail.zip and upload the files inside Lantern-Sail over the complete 8.8.20.194 site. Keep the existing folder structure.
 
-The private rehearsal stays on the device. The live order flow saves the request in Ike’s order list. Automatic orders email is a separate feature.
+In Wonderwake, choose The Lantern Run in the harbor header. Draw or stamp a sail and choose Hoist my sail. The same activity opens from the Black Flag Regatta dock. After the finish, Save film prepares a ten-second silent MP4 and Download MP4 saves it.
 
-Recover the previous software using its saved source. Never restore old permissions or business data.
+The drawing and current run last for this visit. Leaving the harbor clears the race. No SQL or service activation is needed for this feature.
+
+Rollback restores only the affected software files. Never restore old permissions or business data.

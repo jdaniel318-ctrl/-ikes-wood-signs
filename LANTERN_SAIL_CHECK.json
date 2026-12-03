@@ -1,0 +1,23 @@
+{
+  "build": "8.8.20.195",
+  "target_base": "8.8.20.194",
+  "offline_suites_passed": 95,
+  "browser": "Local Chrome preview of the released activity and MP4 worker",
+  "browser_checks": [
+    "Dinosaur stamp and undo",
+    "Race pause and resume",
+    "Single-use gust",
+    "Actual finish recorded",
+    "Downloaded MP4 bytes and 10-second video metadata, 768 × 432",
+    "Same drawing available for another race",
+    "Focus returned to harbor"
+  ],
+  "sample_film": {
+    "seconds": 10,
+    "width": 960,
+    "height": 540,
+    "frames": 240
+  },
+  "live_deployment": false,
+  "ipad_safari": "Pending device review"
+}

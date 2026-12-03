@@ -1,0 +1,61 @@
+#lantern-sail{color-scheme:dark;--cream:#fff2d6;--gold:#ffda8c;--ink:#10262e;position:fixed;inset:0;margin:auto;width:min(1200px,96vw);height:min(790px,94dvh);max-width:100vw;max-height:100dvh;overflow:hidden;border:1px solid #78887d;border-radius:18px;padding:0;background:#112730;color:var(--cream);box-shadow:0 22px 90px #001016b5;font:500 16px/1.4 system-ui,sans-serif}
+#lantern-sail::backdrop{background:#030e16dd}
+#lantern-sail *{box-sizing:border-box}#lantern-sail [hidden]{display:none!important}
+#lantern-sail .ls-shell{height:100%;display:flex;flex-direction:column;overflow:auto}
+#lantern-sail h1,#lantern-sail h2,#lantern-sail p{margin:0;color:inherit}
+#lantern-sail h1,#lantern-sail h2{font:normal clamp(36px,4.6vw,66px)/1.04 Georgia,serif;letter-spacing:-.047em}
+#lantern-sail button,#lantern-sail .ls-download{appearance:none;min-height:44px;border:1px solid #86999488;border-radius:9px;padding:.65em 1.05em;background:#203b41;color:var(--cream);font:650 15px/1.25 system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+#lantern-sail button:hover,#lantern-sail .ls-download:hover{filter:brightness(1.13)}
+#lantern-sail button:disabled{opacity:.45;cursor:default}
+#lantern-sail button:focus-visible,#lantern-sail .ls-download:focus-visible{outline:3px solid #adefd3;outline-offset:3px}
+#lantern-sail .ls-gold,#lantern-sail .ls-download{background:var(--gold);color:#142b32;border-color:#f5d89a}
+#lantern-sail .ls-bar{flex:none;padding:8px clamp(12px,2.3vw,32px);display:flex;align-items:center;gap:16px;background:#10262ef5;border-bottom:1px solid #81928555}
+#lantern-sail .ls-bar>span:nth-child(2){font:normal clamp(20px,2.5vw,31px)/1 Georgia,serif;color:#fff2d6}
+#lantern-sail .ls-brand{margin-left:auto;font:700 12px system-ui,sans-serif;color:#b9d8ca;letter-spacing:.09em;text-transform:uppercase}
+#lantern-sail .ls-work{flex:1;min-height:0;display:flex;align-items:stretch;background:linear-gradient(90deg,#0b22232e 0%,#0c202a55 40%,#10262ef0 88%),linear-gradient(0deg,#102831e6,#11253117 88%),url("lantern-harbor.webp") 50% 55%/cover}
+#lantern-sail .ls-studio{flex:1;display:grid;align-items:center;grid-template-columns:minmax(0,1.42fr) minmax(245px,1fr);gap:clamp(12px,4vw,54px);padding:clamp(15px,4vw,55px)}
+#lantern-sail .ls-sheet{width:100%;min-width:0;max-height:100%;display:flex;justify-content:center;align-items:center}
+#lantern-sail #ls-cloth{width:min(100%,calc((94dvh - 130px)*1.2));max-height:100%;height:auto;aspect-ratio:6/5;display:block;touch-action:none;filter:drop-shadow(0 12px 9px #071017ac);cursor:crosshair}
+#lantern-sail .ls-kit{max-width:380px;padding:24px 22px;background:#112933ed;border:1px solid #94a59766;border-radius:16px;box-shadow:0 12px 28px #08212b45}
+#lantern-sail .ls-kit p{margin:13px 0 19px;color:#e4e4cd;font-size:16px;max-width:31ch}
+#lantern-sail .ls-colors,#lantern-sail .ls-tools,#lantern-sail .ls-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#lantern-sail .ls-colors button{height:44px;width:44px;min-height:44px;padding:0;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 52%,#e8dfc3 54% 63%,transparent 65%);border:2px solid transparent}
+#lantern-sail .ls-colors button[aria-pressed=true]{border-color:#ffdb90}
+#lantern-sail .ls-tools{margin:13px 0 24px}
+#lantern-sail .ls-kit>.ls-gold{width:100%;justify-content:space-between;font-size:17px}
+#lantern-sail .ls-water{flex:1;position:relative;min-height:190px;isolation:isolate;background:#193b44}
+#lantern-sail #ls-view{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+#lantern-sail .ls-hud,#lantern-sail .ls-helm{position:absolute;left:14px;right:14px;display:flex;gap:8px;align-items:center}
+#lantern-sail .ls-hud{top:12px;font-variant-numeric:tabular-nums}#lantern-sail .ls-hud span,#lantern-sail .ls-caption:not(:empty){background:#102632db;border:1px solid #b6d1bf7a;border-radius:12px;padding:7px 11px;font-weight:700;color:#fff0d5}
+#lantern-sail .ls-hud button{margin-left:auto}
+#lantern-sail .ls-caption{position:absolute;left:50%;top:68px;transform:translateX(-50%);text-align:center;pointer-events:none;font-size:clamp(14px,2.3vw,23px);width:max-content;max-width:80%}
+#lantern-sail .ls-helm{bottom:max(10px,env(safe-area-inset-bottom));justify-content:center}
+#lantern-sail .ls-helm button{min-width:64px;touch-action:none;user-select:none;-webkit-user-select:none}
+#lantern-sail .ls-helm [data-steer]{font-size:24px;padding:4px 20px}
+#lantern-sail .ls-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#081923a8;text-align:center}#lantern-sail .ls-overlay button{margin-top:20px}
+#lantern-sail .ls-end{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:#142a32}
+#lantern-sail .ls-frame{flex:1;min-height:135px;display:flex;align-items:center;justify-content:center;background:#0b1d26;padding:6px}
+#lantern-sail #ls-movie{max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:16/9;min-height:0}
+#lantern-sail .ls-endtext{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(14px,2.5vw,34px)}
+#lantern-sail .ls-endtext h1{font-size:clamp(28px,3.5vw,42px)}
+#lantern-sail .ls-endtext p,#lantern-sail .ls-status{font-size:14px;color:#cbd9c9}
+#lantern-sail .ls-status:not(:empty){padding:0 18px 10px}
+@media(max-width:650px) and (orientation:portrait){
+ #lantern-sail{width:100%;height:100dvh;border:0;border-radius:0}
+ #lantern-sail .ls-bar{padding-top:max(8px,env(safe-area-inset-top));gap:9px}
+ #lantern-sail .ls-brand{font-size:10px}
+ #lantern-sail .ls-work{min-height:0;overflow:auto;background-position:47% 40%}
+ #lantern-sail .ls-studio{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px 13px 14px;min-height:min-content}
+ #lantern-sail .ls-sheet{flex:1;min-height:120px}#lantern-sail #ls-cloth{width:min(100%,calc((100dvh - 350px)*1.2));max-height:39dvh}
+ #lantern-sail .ls-kit{width:100%;max-width:430px;padding:14px 16px}
+ #lantern-sail .ls-kit h1{font-size:34px}#lantern-sail .ls-kit p{margin:5px 0 8px;max-width:none;font-size:14px}
+ #lantern-sail .ls-tools{margin:6px 0 10px}
+ #lantern-sail .ls-endtext{display:block}#lantern-sail .ls-actions{margin-top:10px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #lantern-sail{width:100%;height:100dvh;border:0;border-radius:0}
+ #lantern-sail .ls-bar{padding:2px 12px}#lantern-sail .ls-studio{padding:5px 15px;gap:10px}
+ #lantern-sail .ls-kit{padding:9px 14px}#lantern-sail .ls-kit h1{font-size:30px}
+ #lantern-sail .ls-kit p,#lantern-sail .ls-tools{margin:4px 0}
+ #lantern-sail .ls-endtext{padding:4px 12px}#lantern-sail .ls-endtext h1{font-size:22px}
+}

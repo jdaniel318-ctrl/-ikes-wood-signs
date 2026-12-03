@@ -1728,6 +1728,9 @@ const admiralVesselLogos = new Map([
           frame.contentWindow.postMessage({type:'regatta:enter', state:raceState(data)}, '*');
           break;
         }
+        case 'regatta:lantern-sail':
+          window.LanternSail?.open(frame,dialog);
+          break;
         case 'regatta:save':
           try { localStorage.setItem(key, JSON.stringify(raceState(event.data.state))); } catch (_) {
             status.textContent = 'This browser could not save your race log.';
@@ -1766,7 +1769,7 @@ const admiralVesselLogos = new Map([
         } finally { clearTimeout(timer); }
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
           byte => byte.toString(16).padStart(2,'0')).join('');
-        if (digest !== '9a1c9d64e78fec9fadaadbe5e04392390e2ef19c69fc5bd0f6a6302d0ce912e6') throw Error();
+        if (digest !== 'fa358c6a22380d8c9b887106e85c55cc238f0d2a3e3f69b87f97edc1c6de407c') throw Error();
         const player = JSON.parse(new TextDecoder().decode(bytes));
         if (!current(entry) || !button.getClientRects().length) throw Error();
         frame = document.createElement('iframe');
