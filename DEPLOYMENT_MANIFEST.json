@@ -576,7 +576,7 @@
       "app.js": "0e883d189e9ff70299099955cdb5a0be4fbaf0ae293072db52f06fc0516d9f73",
       "captain.js": "69f1b2e7c147191b991aa89c71299b23aa3104ae72a466731c7b3f11221705ea",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "90fbc3cc3157df04894a05adf564efb76d0451f16b0f17dd9cf3a9ffd56f253f",
+      "owner.html": "d646df11afe40554204cca625d7a49154fd6fdefee699f8b66646d546e4e370a",
       "manifest.webmanifest": "d720ff5daf0ae2fe51ca93db1ff7a3fbef91210191cebc430cf97bb4854a002d",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
       "sw.js": "b1614af311515652ac122177136139db67a930c393bc2118b90d7f9df59bb04c",
@@ -588,11 +588,11 @@
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
       "fleet_viewport.js": "5eef4c55250c33a2f7af1247ab7b2ec72d560e2490e3644b6e489818f4597556",
-      "fleet_viewport.css": "e3645eb5e7c848d741960ca7a32fff6a2c80309bc23b7d3ccea2bd43c722e174",
+      "fleet_viewport.css": "205d9e37a851b1ddfe36d47213f221f7c3103d0da3e0397d4a04daabfa77874e",
       "headway_contracts.js": "e79286db1785fa95038bbda65c83e0d36ada63b2d402dffad695e4866062c09c",
       "woodwright_fit.js": "f54cc58b1e76eb3d78070a00e01105a12dd642ada125d62006ce3e79c615a06a",
       "fun_core.js": "b21a909fa3dccf44b2d02d4a8243a91fd260b70db2edfc35338f3fd330c810e4",
-      "fun_program.js": "8583310d4ba6f2657ef54fb236c81ade76c5711a9c5d7fd2e035333fa068de82",
+      "fun_program.js": "832da651f576702facf15ef8f06edbe358ba430e9809a1115e4338b593ab579f",
       "fun_program.css": "5426df73fe625f936bcc5f114ea6706aa316641db30e012c9633121432288fd3",
       "fun_player.html": "fcfc2d06cdf204f4591a9717968a027facf170e6e0be32d9151ef847870a0fb7",
       "stormwake_core.js": "b0193108053c9ddd067dc100bb9d820292e970ad2c316512b8456e359820b405",
@@ -668,7 +668,7 @@
       "harbor.js": "a9dd4cd02cafceb220351fedcbbe60953b2582716dfc30048d66f80467936a04",
       "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6",
       "admiral_deck.js": "e448999a5094721c9e46fbcd07b31ce00f0769b3051c1bf626ff7c8b9bc756e1",
-      "admiral_deck.css": "4c40662f36dc81c5c9762df0fad22728869aab069456f393aa197365d0889b85",
+      "admiral_deck.css": "6374d882e0e061081e2fddb28d2aa892923ac16807ad8efc8066fb4c463c8d04",
       "ike_board_proof.js": "8cd90d3ea4706ba7d64bec54ff8ad1f2984296530032100f02cc211e76cf82df",
       "sightline_board.js": "dd22c64d67d92dbb405c439a602da0b09d3be3968f13040142d2a83c2db788ab"
     }
@@ -959,7 +959,7 @@
     "scope": "project-owned canonical logo routing and Fleet Mission presentation",
     "logo_source": "existing projectGraphics/projectLogo exact-vessel store",
     "fleet_mission_display": true,
-    "quick_route": "Fleet Mission LOGO \u2192 exact vessel Project Control \u2192 Marketing \u2192 Project Logo / Mark",
+    "quick_route": "Fleet Mission LOGO → exact vessel Project Control → Marketing → Project Logo / Mark",
     "cross_vessel_copy": false,
     "authority_changes": false,
     "business_record_changes": false,
@@ -1343,9 +1343,9 @@
       "load": "on selection of its Arcade game"
     },
     "brassline.ship.json": {
-      "sha256": "1914549dfaa717e62fd5f3059249299ab4377ae9f26c28fb80b439d0a0ee9884",
+      "sha256": "07115ab72fadb0ed449d7469a6a3e1d0c9ea825466e3fb7dfd15a8404560d791",
       "load": "after existing verified Admiral entry",
-      "bytes": 2380727
+      "bytes": 2989858
     },
     "wonderwake.ship.json": {
       "sha256": "fe8c1d311b82a3a8404a6b94cc5731d66ead1791055fb571cf55719b9e3605a1",

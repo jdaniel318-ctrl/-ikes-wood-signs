@@ -147,3 +147,29 @@ body.ikes-project #photoFrame.has-photo { padding:0; }
   text-transform:none;
   letter-spacing:normal;
 }
+
+/* Bring the existing primary control forward across customer, owner and Admiral surfaces. */
+.hw-viewport :is(button.primary-btn,button.pirate-primary-btn,button.contractor-primary-cta,button.bor-primary,.btn.primary,button.primary[data-do]):not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+  outline:1px solid color-mix(in srgb,currentColor 45%,transparent);
+  outline-offset:-2px;
+}
+.hw-viewport :is(button,a[href],input,select,textarea,summary,[role="button"]):focus-visible {
+  outline:3px solid CanvasText;
+  outline-offset:2px;
+  box-shadow:0 0 0 3px Canvas;
+}
+@media (any-pointer:coarse) {
+  .hw-viewport :is(button.primary-btn,button.secondary-btn,button.contractor-secondary-cta,button.pirate-primary-btn,button.contractor-primary-cta,button.bor-primary,.btn.primary,
+    .nav-row button,.workspace-head button,.portal-head button,button[data-do],#lanternArcade header button) {
+    min-height:44px;
+    min-width:44px;
+    touch-action:manipulation;
+  }
+  .hw-viewport :is(button.primary-btn,button.pirate-primary-btn,button.contractor-primary-cta,button.bor-primary,.btn.primary,button.primary[data-do]):not(:disabled):not([aria-disabled="true"]):active {
+    outline:3px solid currentColor;
+    outline-offset:-4px;
+  }
+}
+@media(forced-colors:active) {
+  .hw-viewport :is(button,a[href],input,select,textarea,summary,[role="button"]):focus-visible {outline:3px solid Highlight}
+}

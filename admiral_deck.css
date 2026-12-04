@@ -760,3 +760,9 @@ summary {
   padding: 6px 0 0;
   margin-top: 14px;
 }
+
+/* Touch targets and focus stay inside this deck's shadow root. */
+button.primary:enabled:not(:focus-visible) {outline:1px solid currentColor;outline-offset:-3px}
+button:focus-visible,a[href]:focus-visible {outline:3px solid #fff0b5;outline-offset:2px;box-shadow:0 0 0 3px #132127}
+@media(any-pointer:coarse){button[data-do],button[data-tab]{min-height:44px;min-width:44px;touch-action:manipulation}
+button.primary:enabled:active {outline:3px solid currentColor;outline-offset:-4px}}
