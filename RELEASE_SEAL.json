@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.199",
-  "release": "Bonus Passage",
-  "seal": "bonus-passage-8820199",
+  "build": "8.8.20.200",
+  "release": "Fleet Touch",
+  "seal": "fleet-touch-8820200",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Bonus Passage",
-  "name": "Bonus Passage",
-  "releaseName": "Bonus Passage"
+  "release_name": "Fleet Touch",
+  "name": "Fleet Touch",
+  "releaseName": "Fleet Touch"
 }

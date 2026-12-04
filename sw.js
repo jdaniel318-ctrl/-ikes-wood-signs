@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.199';
-const RELEASE_SEAL='bonus-passage-8820199';
+const RELEASE_BUILD='8.8.20.200';
+const RELEASE_SEAL='fleet-touch-8820200';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

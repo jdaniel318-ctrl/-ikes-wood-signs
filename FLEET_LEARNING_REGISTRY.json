@@ -61,7 +61,10 @@
       "id": "readable-feedback",
       "class": "capability",
       "origin": "fleet",
-      "title": "Durable Action Feedback"
+      "title": "Durable Action Feedback",
+      "fieldEvidence": "Brassline Payroll Rush on iPad",
+      "sharedImplementation": "fleet_touch.js",
+      "missionAdapter": "Show contact immediately. Let each ship or service confirm its own result after the action completes."
     },
     {
       "id": "doctrine-inheritance",

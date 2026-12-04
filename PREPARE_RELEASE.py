@@ -6,6 +6,7 @@ python3 -B PREPARE_RELEASE.py SOURCE [--seal-only]
 """
 from __future__ import annotations
 import argparse, datetime, hashlib, importlib.util, json, re
+from BUILD_FLEET_TOUCH import sync as sync_fleet_touch
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('blackflag_package_tools',Path(__file__).with_name('BUILD_RELEASE.py'))
 package=importlib.util.module_from_spec(spec);spec.loader.exec_module(package)
@@ -43,10 +44,13 @@ def current_block(files,name,body):
  else:text=block+'\n## Retained historical notes\n\n'+text
  files[name]=text.encode('utf-8')
 def seal(files):
- out=dict(files);m=get(out,'DEPLOYMENT_MANIFEST.json')
+ out=sync_fleet_touch(files);m=get(out,'DEPLOYMENT_MANIFEST.json')
  for name in m['runtime_integrity']['files']:
   if name not in out:raise ValueError('Missing runtime '+name)
   m['runtime_integrity']['files'][name]=sha(out[name])
+ for name,item in m.get('lazy_program_assets',{}).items():
+  if name not in out:raise ValueError('Missing on-demand asset '+name)
+  item.update(sha256=sha(out[name]),bytes=len(out[name]))
  for name,item in m['model_integrity']['files'].items():
   if name not in out:raise ValueError('Missing model '+name)
   item['sha256']=sha(out[name])

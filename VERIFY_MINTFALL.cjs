@@ -22,12 +22,12 @@ for(const id of Object.keys(R.games)){
 }
 function win(s){assert.ok(C.paidSpin(s));Object.assign(s,{phase:'settled',outcome:'nudged',win:25});}
 const pig=C.create('vault'),pirate=C.create('pirate');win(pig);
-assert.ok(B.earn(pig,()=>0));assert.ok(!B.earn(pig));assert.ok(!B.ready(pirate));
+const mintDraws=[0,.65];assert.ok(B.earn(pig,()=>mintDraws.shift()));assert.ok(B.ready(pig,'mint'));assert.ok(!B.earn(pig));assert.ok(!B.ready(pirate));
 const b=B.begin(pig);
 for(let n=0;n<3;n++){assert.ok(B.wave(b));assert.ok(B.take(b,b.sequence.indexOf(25)));assert.ok(!B.take(b,2));}
 assert.ok(B.finish(b));assert.equal(pig.score,75);assert.ok(!B.finish(b));assert.equal(pig.keys,0);assert.ok(!B.ready(pig));assert.ok(!B.earn(pig));
 assert.equal(B.begin(pirate),null);
-win(pirate);const draws=[0,.5];assert.ok(B.earn(pirate,()=>draws.shift()));const test=B.begin(pirate);
+win(pirate);const draws=[0,.80];assert.ok(B.earn(pirate,()=>draws.shift()));const test=B.begin(pirate);
 for(let n=0;n<3;n++){B.wave(test,()=>0);test.phase='choose';if(n===0)B.take(test,2);else for(const i of test.sequence)B.take(test,i);}
 assert.ok(B.finish(test));assert.equal(test.points,75);assert.equal(pirate.score,75);assert.equal(B.begin(pirate),null);
 for(let i=0;i<4;i++){win(pirate);assert.ok(!B.earn(pirate,()=>0));}

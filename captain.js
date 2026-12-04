@@ -1776,7 +1776,7 @@ const admiralVesselLogos = new Map([
         frame.title = 'Sunset Harbor race';
         frame.setAttribute('sandbox','allow-scripts');
         frame.referrerPolicy = 'no-referrer';
-        frame.srcdoc = player.document;
+        frame.srcdoc = window.BlackFlagTouch?.playerDocument(player.document) ?? player.document;
         dialog.appendChild(frame);
         dialog.showModal();
         status.textContent = '';

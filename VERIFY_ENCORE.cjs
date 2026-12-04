@@ -24,7 +24,9 @@ for(const id of ids){
    C.stop(s);C.land(s);assert.equal(s.phase,'nudge');
    C.nudge(s,R.moves(id,s.board,level).find(m=>m.value));assert.ok(s.win>0);
    const before=C.balance(s);
-   const draws=[0,(index+.5)/3];assert.ok(B.earn(s,()=>draws.shift()));assert.ok(!B.earn(s));s.nextLevel=4-level;
+   // Cabinet-specific featured bonuses share the draw with these three classic families.
+   const classicDraws=['vault','pirate','train'].includes(id)?[.65,.80,.95]:[.70,.90,.30];
+   const draws=[0,classicDraws[index]];assert.ok(B.earn(s,()=>draws.shift()));assert.ok(!B.earn(s));s.nextLevel=4-level;
    const feature=B.begin(s);assert.equal(feature.title,B.themes[id].titles[index]);assert.equal(feature.kind,kind);assert.equal(feature.level,level);
    assert.equal(B.begin(s),null);assert.ok(!B.finish(feature));
    for(let r=0;r<3;r++){

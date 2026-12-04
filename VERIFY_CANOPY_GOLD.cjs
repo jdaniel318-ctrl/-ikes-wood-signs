@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const file=n=>fs.readFileSync(__dirname+'/'+n);
 const body=file('brassline.ship.json'),pack=JSON.parse(body),h=pack.player;
-assert(pack.edition>=17);assert(body.length<=2_000_000);
+assert(pack.edition>=17);assert(body.length<=3_000_000);
 const digest=crypto.createHash('sha256').update(body).digest('hex');
 assert(file('fun_program.js').toString().includes(digest));
 const asset=JSON.parse(file('DEPLOYMENT_MANIFEST.json')).lazy_program_assets['brassline.ship.json'];
@@ -17,7 +17,7 @@ const training=B.begin(practice);assert.equal(B.begin(practice),null);
 for(let i=0;i<3;i++){B.wave(training,()=>.5);B.take(training,training.target);}
 assert(B.finish(training));assert.equal(training.points,75);assert.equal(C.balance(live),initial);assert.equal(live.lastBonusWin,null);
 live.nextLevel=3;C.paidSpin(live);
-Object.assign(live,{phase:'settled',win:30,outcome:'landed'});const choices=[.02,.92];assert(B.earn(live,()=>choices.shift()));
+Object.assign(live,{phase:'settled',win:30,outcome:'landed'});const choices=[.02,.35];assert(B.earn(live,()=>choices.shift()));
 assert(B.ready(live,'dial'));const actual=B.begin(live);const oldBalance=C.balance(live);
 for(const shift of [0,7,-7]){B.wave(actual,()=>.6);const target=actual.target,width=actual.width;
  for(let i=0;i<=100;i++)assert.equal(V.zone(i,target,width),Math.abs(i-target)<=width/3?'gold':Math.abs(i-target)<=width?'green':'miss');

@@ -137,7 +137,7 @@ async function checkDeviceChange(reopening=false){
 try{deviceNotice=new BroadcastChannel('blackflag-stormwake-save-events-v1');deviceNotice.onmessage=event=>{if(event.data?.type==='voyage-changed')checkDeviceChange();};}catch(_){}
 function attachPlayer(html,turn){
  frame?.remove();channel=crypto.randomUUID();frame=document.createElement('iframe');frame.id='funFrame';frame.title=legacyMode?'FUN original adventure':'Black Flag Stormwake — The Broken Passage';frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('allow',(legacyMode?'':'gamepad *; ')+"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");frame.referrerPolicy='no-referrer';
- const thisFrame=frame;frame.addEventListener('load',()=>{if(turn!==epoch||frame!==thisFrame||!localValid())return;if(!legacyMode&&(document.activeElement===priorFocus||document.activeElement===$('funExit')||document.activeElement===document.body))thisFrame.focus({preventScroll:true});thisFrame.contentWindow.postMessage({channel,type:'start',state:legacyMode&&SW?G.validate(memo.get(voyageKey)).legacy:G.validate(memo.get(voyageKey))},'*');});frame.srcdoc=html;dialog.insertBefore(frame,$('funImport'));
+ const thisFrame=frame;frame.addEventListener('load',()=>{if(turn!==epoch||frame!==thisFrame||!localValid())return;if(!legacyMode&&(document.activeElement===priorFocus||document.activeElement===$('funExit')||document.activeElement===document.body))thisFrame.focus({preventScroll:true});thisFrame.contentWindow.postMessage({channel,type:'start',state:legacyMode&&SW?G.validate(memo.get(voyageKey)).legacy:G.validate(memo.get(voyageKey))},'*');});frame.srcdoc= window.BlackFlagTouch?.playerDocument(html) ?? html;dialog.insertBefore(frame,$('funImport'));
 }
 async function applyVoyage(next){
  writeGeneration++;stopDeviceWork();const c=contextNow();importGuard=c;
@@ -403,7 +403,7 @@ async function openLantern(button,kind=button.hasAttribute('data-fleet-collectio
       const start = kind==='collection' ? {records:arcadeRecords(run)} : kind==='lantern' ? {best:lanternBest(run),cleared:run.cleared} : {};
       player.contentWindow.postMessage({type:'init',channel:run.channel,...start,canSave:run.canSave},'*');
     };
-    player.srcdoc = playerSource;
+    player.srcdoc = window.BlackFlagTouch?.playerDocument(playerSource) ?? playerSource;
     status.replaceWith(player);
   } catch (error) {
     clearTimeout(run.loadTimer);

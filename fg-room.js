@@ -118,7 +118,7 @@
           const frame = document.createElement('iframe');
           frame.title = 'Voyage Keeper marketplace simulation'; frame.setAttribute('sandbox','allow-scripts');
           const packageData=JSON.parse(new TextDecoder().decode(plain));
-          frame.referrerPolicy='no-referrer'; frame.srcdoc=packageData.html;
+          frame.referrerPolicy='no-referrer'; frame.srcdoc= window.BlackFlagTouch?.playerDocument(packageData.html) ?? packageData.html;
           stage.append(frame);
           replay.hidden=false; replay.disabled=!sound.checked;
           const raw=Uint8Array.from(atob(packageData.entryCall), c => c.charCodeAt(0));

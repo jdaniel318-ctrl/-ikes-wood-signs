@@ -19,7 +19,7 @@ function recorded(level){
 }
 for(const level of [1,2,3]){
  const s=recorded(level);C.nudge(s,{reel:2,dir:'up'});C.nudge(s,{reel:2,dir:'up'});
- assert.equal(C.balance(s),500+20*level);assert.equal(s.win,30*level);assert.ok(B.earn(s,()=>0));
+ assert.equal(C.balance(s),500+20*level);assert.equal(s.win,30*level);const draws=[0,.65];assert.ok(B.earn(s,()=>draws.shift()));assert.ok(B.ready(s,'mint'));
  s.nextLevel=level===3?1:3;s.level=s.nextLevel;
  const b=B.begin(s);assert.equal(b.level,level);
  for(let i=0;i<3;i++){B.wave(b,()=>0);B.take(b,b.sequence.indexOf(25*level));}
