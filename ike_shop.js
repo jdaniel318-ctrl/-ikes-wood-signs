@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   if (!g.document || g.IkeShop) return;
-  const BUILD='8.8.20.87',LIMIT=5*1024*1024;
+  const BUILD='8.8.20.87';
   const core=()=>g.IkeShopCore,fonts=()=>g.IkeCarveFonts;
   const clone=value=>g.structuredClone?g.structuredClone(value):JSON.parse(JSON.stringify(value));
   const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}':JSON.stringify(value);
@@ -14,11 +14,10 @@
   function assertLive(s){if(!alive(s))throw Object.assign(Error('The shop context changed. Reopen a fresh sign request to continue.'),{code:'AUTH'});}
   function canSend(s){try{return s.options.mode==='deployed'&&alive(s)&&typeof s.options.canSend==='function'&&s.options.canSend()===true;}catch(_){return false;}}
   function locked(s){return ['attempted','provider-accepted','unconfirmed'].includes(s.request.delivery.status);}
-  function ceiling(s){return Math.min(LIMIT,Number.isFinite(s.config.maxBytes)&&s.config.maxBytes>0?s.config.maxBytes:LIMIT);}
   function status(s,message,tone='info'){if(current!==s||s.closed)return;node(s,'ishStatus').textContent=message;node(s,'ishStatus').dataset.tone=tone;}
   function revoke(s){for(const url of s.urls)URL.revokeObjectURL(url);s.urls=[];}
   function clearPackage(s){revoke(s);s.bundle=null;s.bundleRequest=null;s.handoff=null;s.shareReady=false;node(s,'ishPackage').hidden=true;node(s,'ishFiles').replaceChildren();}
-  const steps=[['Your board','ishPhotoSection','ishChoosePhoto'],['Your design','ishDesignSection','ishEditDesign'],['Your details','ishDetailsSection','ishName'],['Review','ishReviewSection','ishApproval'],['Mail','ishPackage','ishShare']];
+  const steps=[['Your board','ishPhotoSection','ishChoosePhoto'],['Your design','ishDesignSection','ishEditDesign'],['Your details','ishDetailsSection','ishName'],['Review','ishReviewSection','ishApproval'],['Confirmation','ishPackage','ishPackageTitle']];
   function showStep(s){
     steps.forEach((item,i)=>{node(s,item[1]).hidden=i!==s.step||(i===4&&!s.bundle);});
     s.root.querySelector('.ish-art-column').hidden=s.step>1;
@@ -28,7 +27,7 @@
     node(s,'ishNext').hidden=s.step>=3;
     if(s.step===3){
       const r=s.request,words=g.CarvewrightCore.layerList(r.design).filter(x=>x.type==='text').map(x=>x.text.value).join(' · ');
-      node(s,'ishReviewSummary').innerHTML='<div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
+      node(s,'ishReviewSummary').innerHTML='<div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd><dt>Price</dt><dd>'+esc(core().priceSummary(r.details))+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
     }
   }
   function navigate(s,step){
@@ -58,7 +57,7 @@
     s.step=Math.max(0,Math.min(s.bundle?4:3,step));controls(s);
     s.root.querySelector('.ish-main').scrollTop=0;
     const heading=node(s,steps[s.step][1]).querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});
-    status(s,'Step '+(s.step+1)+' of 5 · '+steps[s.step][0]);
+    status(s,s.step===4?deliveryText(s):'Step '+(s.step+1)+' of 4 · '+steps[s.step][0]);
   }
   function draftStatus(s,text,state){if(!alive(s))return;const n=node(s,'ishDraftStatus');n.textContent=text;n.dataset.state=state;}
   function queueDraft(s){
@@ -106,20 +105,22 @@
     node(s,'ishDiscard').disabled=unavailable||!s.draftReady;
     node(s,'ishPrevious').disabled=unavailable||s.step===0;
     node(s,'ishNext').disabled=unavailable||s.step>=(s.bundle?4:3);
-    node(s,'ishNext').textContent=s.step===4?'Ready for Mail':'Next: '+steps[Math.min(s.step+1,4)][0];
+    node(s,'ishNext').textContent=s.step===4?'Confirmation':'Next: '+steps[Math.min(s.step+1,4)][0];
     node(s,'ishStepLabel').textContent=steps[s.step][0];
     node(s,'ishPhotoInput').disabled=unavailable||frozen||s.conflict||s.request.photos.length>=3;
     for(const id of ['ishCameraInput','ishTakePhoto','ishChoosePhoto'])node(s,id).disabled=node(s,'ishPhotoInput').disabled;
     node(s,'ishApproval').disabled=unavailable||frozen||s.conflict||!check.ok;
     node(s,'ishPrepare').disabled=unavailable||frozen||s.conflict||!check.ok||!s.approved||!!s.bundle;
-    node(s,'ishPrepare').textContent=s.busy?'Working…':s.bundle?'Ready for Mail':'Prepare for Mail';
+    node(s,'ishPrepare').textContent=s.busy?'Working…':s.options.mode==='deployed'?'Submit order request':'Finish preview';
     node(s,'ishDownload').disabled=unavailable||s.conflict||!s.bundle;
-    node(s,'ishSend').disabled=unavailable||frozen||s.conflict||!s.bundle||s.bundle.bytes.byteLength>ceiling(s)||!canSend(s);
+    node(s,'ishSend').disabled=unavailable||frozen||s.conflict||!s.bundle||!canSend(s);
+    node(s,'ishSend').hidden=!['failed','blocked'].includes(s.request.delivery.status);
+    node(s,'ishManual').hidden=!['failed','blocked'].includes(s.request.delivery.status);
     node(s,'ishSend').textContent=s.request.delivery.status==='failed'||s.request.delivery.status==='blocked'?'Try sending this request again':'Send request to Ike';
     node(s,'ishShare').disabled=unavailable||frozen||s.conflict||!s.handoff||!s.shareReady||!canSend(s);
     node(s,'ishShare').hidden=!s.shareReady;
     node(s,'ishMailHelp').textContent=s.shareReady?'Choose Mail to attach the complete file. Mail may leave To and Subject blank: enter Ike’s address above and your sign name, then tap Send.':'Download the complete ZIP, open the addressed email below, attach your download and tap Send.';
-    node(s,'ishDownload').className=s.shareReady?'':'ish-primary';
+    node(s,'ishDownload').className='';
     node(s,'ishMail').disabled=unavailable||frozen||s.conflict||!s.handoff||!canSend(s);
     node(s,'ishApproval').checked=s.approved;
     const errors=node(s,'ishValidation');errors.hidden=check.ok;errors.textContent=check.ok?'':check.errors.join(' ');
@@ -148,26 +149,29 @@
   }
   function deliveryText(s){
     const result=s.deliveryView||s.request.delivery;
-    if(result.status==='provider-accepted')return 'The email provider accepted the complete request package. Inbox receipt is not yet confirmed. Ike will review the wood and machine setup before accepting production.';
+    if(result.status==='provider-accepted')return 'Ike will review your approved proof and contact you to confirm the sign and price.';
     if(result.status==='unconfirmed')return 'Delivery is unconfirmed. The provider may already have received this request. Check with Ike before sending another copy. Your complete package is still available to download.';
     if(result.status==='attempted')return 'This request has a recorded send attempt. Keep this page open for the result. If the result cannot be confirmed, check with Ike before sending another copy.';
     if(result.status==='failed'||result.status==='blocked')return result.message||'This request was not accepted by the email provider. You can download the complete package or deliberately try sending again.';
     if(s.options.mode!=='deployed')return (s.options.mode==='sea_trial'?'Sea Trial':'Private Preview')+' — this request stays in memory and cannot send email.';
-    if(s.bundle&&s.bundle.bytes.byteLength>ceiling(s))return 'This complete package is larger than the '+size(ceiling(s))+' direct-email attachment limit. Use the complete ZIP with Mail, or download it to attach yourself.';
     if(!canSend(s))return 'Sending is unavailable in this shop context. You can keep the complete package by downloading it.';
-    return 'Send one complete ZIP with your approved preview, board pictures, sign details and editable artwork. Ike reviews it before production.';
+    return 'Ike reviews your approved design before confirming the order.';
   }
   function packageView(s){
     const section=node(s,'ishPackage');section.hidden=!s.bundle;if(!s.bundle)return;
     node(s,'ishPackageMeta').textContent=s.bundle.name+' · '+size(s.bundle.bytes.byteLength)+' · saved request revision '+s.bundleRequest.revision;
-    node(s,'ishRecipient').textContent='Intended recipient: '+(s.config.recipient||'Not configured');
+    const state=(s.deliveryView||s.request.delivery).status;
+    node(s,'ishPackageTitle').textContent=state==='provider-accepted'?'Order request submitted':state==='unconfirmed'||state==='attempted'?'Checking your order':s.options.mode!=='deployed'?'Your preview is complete':'Order request pending';
+    node(s,'ishRecipient').textContent='Request '+s.request.id;
+    const image=node(s,'ishReceiptProof');
+    if(s.request.proof && image.getAttribute('src')!==s.request.proof.dataUrl)image.src=s.request.proof.dataUrl;
     node(s,'ishPackageSummary').textContent=s.request.customer.name+' · '+[s.request.customer.email,s.request.customer.phone].filter(Boolean).join(' · ')+' · Quantity '+s.request.details.quantity+' · Finish: '+s.request.details.finish;
     node(s,'ishPackageNotes').textContent=s.request.details.notes||'No additional notes.';
     const list=node(s,'ishFiles');list.replaceChildren();for(const file of s.bundle.files){const row=document.createElement('li'),name=document.createElement('span'),bytes=document.createElement('span');name.textContent=file.name;bytes.textContent=size(file.bytes.byteLength);row.append(name,bytes);list.append(row);}
     node(s,'ishPackageHash').textContent='Archive SHA-256: '+s.bundle.sha256;
   }
-  function render(s,visual=true){if(current!==s||s.closed)return;s.root.dataset.requestId=s.request.id;if(visual){preview(s);photos(s);}packageView(s);node(s,'ishDelivery').textContent=deliveryText(s);node(s,'ishDelivery').dataset.state=(s.deliveryView||s.request.delivery).status;controls(s);}
-  function fields(s){for(const [id,value]of Object.entries({ishName:s.request.customer.name,ishEmail:s.request.customer.email,ishPhone:s.request.customer.phone,ishQuantity:s.request.details.quantity,ishFinish:s.request.details.finish,ishNotes:s.request.details.notes}))node(s,id).value=value;node(s,'ishPhotoInput').value='';node(s,'ishCameraInput').value='';}
+  function render(s,visual=true){if(current!==s||s.closed)return;s.root.dataset.requestId=s.request.id;priceView(s);if(visual){preview(s);photos(s);}packageView(s);node(s,'ishDelivery').textContent=deliveryText(s);node(s,'ishDelivery').dataset.state=(s.deliveryView||s.request.delivery).status;controls(s);}
+  function fields(s){priceFields(s);for(const [id,value]of Object.entries({ishName:s.request.customer.name,ishEmail:s.request.customer.email,ishPhone:s.request.customer.phone,ishQuantity:s.request.details.quantity,ishFinish:s.request.details.finish,ishNotes:s.request.details.notes}))node(s,id).value=value;node(s,'ishPhotoInput').value='';node(s,'ishCameraInput').value='';}
   async function run(s,action){
     if(s.busy||s.editing)return;try{assertLive(s);}catch(_){close(true);return;}
     s.busy=true;controls(s);let generation=s.generation;
@@ -191,7 +195,14 @@
     const reviewed=await core().review(clone(s.request),fonts());valid();
     const request=await s.store.save(reviewed,s.request.revision);valid();saved(s,request);
     if(s.remember){await flushDraft(s).catch(()=>{});valid();}
-    const bundle=await core().buildPackage(clone(request),fonts());valid();s.bundle=bundle;s.bundleRequest=clone(request);await prepareHandoff(s,valid);valid();render(s);status(s,'Ready to send. Attach the complete request and send it to Ike in Mail. The shop has not confirmed receipt.','success');s.pendingStep=4;
+    const bundle=await core().buildPackage(clone(request),fonts());valid();s.bundle=bundle;s.bundleRequest=clone(request);s.pendingStep=4;render(s);
+  }
+  async function submitReview(s,valid,generation){
+    await prepare(s,valid);
+    if(s.options.mode==='deployed'){
+      status(s,'Submitting your order request…');
+      await send(s,valid,generation);
+    }
   }
   async function prepareHandoff(s,valid){
     s.handoff=null;s.shareReady=false;if(!canSend(s)||locked(s)||!s.bundle)return;
@@ -202,8 +213,69 @@
   function useEditor(s){
     if(s.busy||s.editing||locked(s)||s.conflict)return;assertLive(s);s.editing=true;controls(s);
     const photo=s.request.board&&s.request.photos.find(p=>p.id===s.request.board.photoId);
-    try{const opened=g.CarvewrightStudio.openEmbedded({draft:clone(s.request.design),suppliedStock:s.request.boardSetup?clone(s.request.design.stock):null,...(photo?{boardPhoto:{photo:clone(photo),board:clone(s.request.board),boardArea:s.boardArea?.photoId===photo.id?s.boardArea:null}}:{}),parent:s.root,guard:()=>alive(s),onUse:(design,board,area)=>{assertLive(s);const check=g.CarvewrightCore.validate(design,fonts());if(!check.ok)throw Error(check.errors.join(' '));if(photo){g.BoardcraftPhoto.checkHandoff(design,photo,board,area,fonts());s.boardArea=clone(area);const b=g.BoardcraftPhoto.validate(design,photo,board,fonts(),{requireConfirmed:true});if(!b.ok)throw Error(b.errors.join(' '));}const nextBoard=photo?board:null;if(canonical(design)!==canonical(s.request.design)||canonical(nextBoard)!==canonical(s.request.board)){if(s.request.boardSetup&&['widthMm','heightMm','thicknessMm'].some(k=>design.stock[k]!==s.request.design.stock[k]))delete s.request.boardSetup;s.request.design=clone(design);if(s.request.design.title==='Untitled design'&&design.text.value.trim())s.request.design.title=design.text.value.trim().slice(0,120);s.request.board=nextBoard?clone(nextBoard):null;invalidate(s);}},onClose:()=>{s.editing=false;if(alive(s)){render(s);node(s,'ishEditDesign').focus({preventScroll:true});}}});if(opened===false){s.editing=false;controls(s);}}
+    try{const opened=g.CarvewrightStudio.openEmbedded({preferLetteringOnDetectedBoard:true,draft:clone(s.request.design),suppliedStock:s.request.boardSetup?clone(s.request.design.stock):null,...(photo?{boardPhoto:{photo:clone(photo),board:clone(s.request.board),boardArea:s.boardArea?.photoId===photo.id?s.boardArea:null}}:{}),parent:s.root,guard:()=>alive(s),onUse:(design,board,area)=>{assertLive(s);const check=g.CarvewrightCore.validate(design,fonts());if(!check.ok)throw Error(check.errors.join(' '));if(photo){g.BoardcraftPhoto.checkHandoff(design,photo,board,area,fonts());s.boardArea=clone(area);const b=g.BoardcraftPhoto.validate(design,photo,board,fonts(),{requireConfirmed:true});if(!b.ok)throw Error(b.errors.join(' '));}const nextBoard=photo?board:null;if(canonical(design)!==canonical(s.request.design)||canonical(nextBoard)!==canonical(s.request.board)){if(s.request.boardSetup&&['widthMm','heightMm','thicknessMm'].some(k=>design.stock[k]!==s.request.design.stock[k]))delete s.request.boardSetup;s.request.design=clone(design);if(s.request.design.title==='Untitled design'&&design.text.value.trim())s.request.design.title=design.text.value.trim().slice(0,120);s.request.board=nextBoard?clone(nextBoard):null;invalidate(s);}},onClose:()=>{s.editing=false;if(alive(s)){render(s);node(s,'ishEditDesign').focus({preventScroll:true});}}});if(opened===false){s.editing=false;controls(s);}}
     catch(error){s.editing=false;controls(s);throw error;}
+  }
+  function localShopRates(s){
+    return (s.options.shopRates||[]).filter(row=>row.enabled && Number.isFinite(row.rate) && row.rate>0)
+      .map(row=>({species:row.name,centsPerFoot:Math.round(row.rate*100)}));
+  }
+  async function loadPlankRates(s){
+    if(s.options.mode!=='deployed')return localShopRates(s);
+    try{
+      const published=await g.FleetProofLinks.ikeRates(()=>alive(s));
+      return published===null?localShopRates(s):Array.isArray(published)?published:[];
+    }catch(_){return [];}
+  }
+  function applyPlankRate(s){
+    const q=s.request.details.plankQuote;
+    if(!q)return;
+    const rate=s.plankRates?.find(r=>r.species.toLowerCase()===q.species.toLowerCase());
+    q.centsPerFoot=Number.isSafeInteger(rate?.centsPerFoot)&&rate.centsPerFoot>0&&rate.centsPerFoot<=1000000?rate.centsPerFoot:0;
+  }
+  async function priceBoard(s,photo,valid,reportedFeet=0){
+    let wood='',feet=0;
+    const recognition=g.CountercraftRecognition;
+    const readPhoto=async()=>{
+      if(!recognition)return;
+      try{
+        const info=await recognition.analyze(photo);
+        const species=recognition.species(info.species),length=recognition.length(info.length);
+        if(species.speciesResolved||species.speciesScore>=.78){
+          wood=core().priceSpecies.find(name=>name.toLowerCase()===(species.speciesName||'').toLowerCase())||'';
+        }
+        feet=length.resolved?length.feet:(length.score>=.62?length.candidateFeet:0);
+      }catch(_){ /* The customer can read or correct the information on the plank. */ }
+    };
+    const [rates]=await Promise.all([loadPlankRates(s),readPhoto()]);
+    valid();s.plankRates=rates;
+    s.request.details.plankQuote={species:wood,feet:reportedFeet||feet||0,centsPerFoot:0,basis:'photo'};
+    applyPlankRate(s);
+    priceFields(s);
+  }
+  function priceFields(s){
+    const q=s.request.details.plankQuote;
+    node(s,'ishWoodSpecies').value=q?.species||'';
+    node(s,'ishPlankFeet').value=q?.feet||'';
+  }
+  function priceView(s){
+    const summary=core().priceSummary(s.request.details);
+    node(s,'ishPlankPrice').textContent=summary;
+    node(s,'ishDetailsPrice').textContent='Wood price · '+summary;
+    node(s,'ishReceiptPrice').textContent='Wood price · '+summary;
+  }
+  async function locateBoard(s,photo,valid){
+    await priceBoard(s,photo,valid);
+    let area=null;
+    if(g.IkePhotoSize && g.BlackFlagWoodwright){
+      try{
+        const scan=await g.IkePhotoSize.analyze(photo,g.BlackFlagWoodwright);
+        area=g.IkePhotoSize.faceArea(photo,scan);
+      }catch(_){ /* The editor can mark the usable wood by hand. */ }
+    }
+    valid();
+    s.boardArea=area;
+    return g.BoardcraftPhoto.createBoard(s.request.design,photo,0,area);
   }
   async function addPhotos(s,files,valid){
     if(locked(s)||s.conflict||!files.length)return;
@@ -233,7 +305,7 @@
       return;
     }
     if(s.request.photos.length+added.length>3)throw Error('Keep up to three different photographs. Choose fewer pictures or remove an existing reference.');
-    const board=s.request.board||g.BoardcraftPhoto.createBoard(s.request.design,added[0]);
+    const board=s.request.board||await locateBoard(s,added[0],valid);
     s.request.photos.push(...added);
     s.request.board=board;
     invalidate(s);
@@ -245,8 +317,7 @@
     link.addEventListener('click',event=>{try{valid();}catch(_){event.preventDefault();}});s.root.append(link);valid();link.click();link.remove();status(s,'Complete ZIP download started. Keep this file as your copy of the request.','success');
   }
   async function send(s,valid,generation){
-    if(s.draftStore){await forgetDraft(s);valid();}
-    if(locked(s)||s.conflict)return;if(!canSend(s))throw Error('Sending is unavailable in this shop context.');if(!s.bundle||s.bundle.bytes.byteLength>ceiling(s))throw Error('The complete package must fit the email attachment limit.');
+    if(locked(s)||s.conflict)return;if(!canSend(s))throw Error('Sending is unavailable in this shop context.');if(!s.bundle)throw Error('Review the current proof before submitting.');
     await recheck(s,valid);valid();
     const attempt=clone(s.request);attempt.delivery={status:'attempted',attemptId:g.crypto.randomUUID(),attemptedAt:new Date().toISOString(),recipient:s.config.recipient};
     const attempted=await s.store.save(attempt,s.request.revision);valid();saved(s,attempted);render(s);
@@ -258,6 +329,7 @@
     valid();s.deliveryView=clone(result);render(s);
     const finished=clone(s.request);finished.delivery={status:result.status,attemptedAt:attempt.delivery.attemptedAt};for(const key of ['message','attemptId','providerAcceptedAt','packageSha256','recipient'])if(result[key]!==undefined)finished.delivery[key]=result[key];
     const recorded=await s.store.save(finished,s.request.revision);valid();saved(s,recorded);s.deliveryView=null;
+    if(result.status==='provider-accepted'&&s.remember){await forgetDraft(s).catch(()=>{});valid();}
     if(['failed','blocked'].includes(result.status)){s.bundle=await core().buildPackage(clone(recorded),fonts());valid();s.bundleRequest=clone(recorded);await prepareHandoff(s,valid);valid();}
     render(s);status(s,deliveryText(s),result.status==='provider-accepted'?'success':result.status==='failed'||result.status==='blocked'?'error':'info');
   }
@@ -271,7 +343,12 @@
     const contact={ishName:'name',ishEmail:'email',ishPhone:'phone'},details={ishFinish:'finish',ishNotes:'notes'};
     if(contact[target.id])s.request.customer[contact[target.id]]=target.value;
     else if(details[target.id])s.request.details[details[target.id]]=target.value;
-    else if(target.id==='ishQuantity')s.request.details.quantity=target.value.trim()===''?NaN:Number(target.value);
+    else if(target.id==='ishWoodSpecies'||target.id==='ishPlankFeet'){
+      const q=s.request.details.plankQuote||{species:'',feet:0,centsPerFoot:0,basis:'selected'};
+      if(target.id==='ishWoodSpecies')q.species=target.value;
+      else q.feet=target.value===''?0:Number(target.value);
+      q.basis='selected';s.request.details.plankQuote=q;applyPlankRate(s);
+    }else if(target.id==='ishQuantity')s.request.details.quantity=target.value.trim()===''?NaN:Number(target.value);
     else return;invalidate(s,false);
   }
   async function click(s,event){
@@ -291,7 +368,8 @@
           if(!same)throw Error('This request changed in another operation. Keep your downloaded package or start a new request.');
           recovered=clone(committed);
         }
-        s.request=recovered;s.request.approval=null;s.request.proof=null;s.approved=false;s.dirty=true;s.savedSignature=null;s.recovery=null;s.remember=true;s.generation++;valid.acceptContentChange();
+        s.plankRates=await loadPlankRates(s);valid();
+        s.request=recovered;applyPlankRate(s);s.request.approval=null;s.request.proof=null;s.approved=false;s.dirty=true;s.savedSignature=null;s.recovery=null;s.remember=true;s.generation++;valid.acceptContentChange();
         node(s,'ishRecovery').hidden=true;node(s,'ishRemember').checked=true;fields(s);render(s);queueDraft(s);status(s,'Your progress is restored. Check your design and details before approving again.','success');
       });return;
     }
@@ -332,18 +410,28 @@
       finally{if(alive(s)){s.busy=false;controls(s);}}return;
     }
     if(button.id==='ishEditDesign'){try{useEditor(s);}catch(error){status(s,error.message,'error');}return;}
-    if(button.dataset.photoBoard){const photo=s.request.photos.find(p=>p.id===button.dataset.photoBoard);if(photo){s.request.board=g.BoardcraftPhoto.createBoard(s.request.design,photo);delete s.request.boardSetup;invalidate(s);status(s,'This is now your board photograph. Open the editor to position your design.');}return;}
-    if(button.dataset.photoRemove){const primary=s.request.board?.photoId===button.dataset.photoRemove;s.request.photos=s.request.photos.filter(photo=>photo.id!==button.dataset.photoRemove);if(primary){s.request.board=s.request.photos[0]?g.BoardcraftPhoto.createBoard(s.request.design,s.request.photos[0]):null;delete s.request.boardSetup;}invalidate(s);return;}
-    await run(s,(valid,generation)=>button.id==='ishPrepare'?prepare(s,valid):button.id==='ishDownload'?download(s,valid):button.id==='ishSend'?send(s,valid,generation):undefined);
+    if(button.dataset.photoBoard){const photo=s.request.photos.find(p=>p.id===button.dataset.photoBoard);if(photo)await run(s,async valid=>{s.request.board=await locateBoard(s,photo,valid);delete s.request.boardSetup;invalidate(s);valid.acceptContentChange();status(s,'This photo is now your board.');});return;}
+    if(button.dataset.photoRemove){
+      await run(s,async valid=>{
+        const remaining=s.request.photos.filter(photo=>photo.id!==button.dataset.photoRemove);
+        if(s.request.board?.photoId===button.dataset.photoRemove){
+          s.request.board=remaining.length?await locateBoard(s,remaining[0],valid):null;
+          if(!remaining.length){s.boardArea=null;delete s.request.details.plankQuote;priceFields(s);}
+          delete s.request.boardSetup;
+        }
+        s.request.photos=remaining;invalidate(s);valid.acceptContentChange();
+      });return;
+    }
+    await run(s,(valid,generation)=>button.id==='ishPrepare'?submitReview(s,valid,generation):button.id==='ishDownload'?download(s,valid):button.id==='ishSend'?send(s,valid,generation):undefined);
   }
   function shell(){return `<div class="ish-shell"><header class="ish-header"><div class="ish-brand"><img class="ish-ike-character" src="ike_character.png" width="48" height="66" alt="Ike’s Wood Signs"><div><span class="ish-eyebrow">IKE’S WOOD SIGNS</span><h1 id="ishTitle" tabindex="-1">Your custom sign</h1></div></div><div class="ish-header-actions"><button id="ishNewRequest" type="button">New request</button><button id="ishClose" type="button" aria-label="Close sign request">Close</button></div></header>
     <main class="ish-main"><div id="ishRecovery" class="ish-recovery" hidden><p>Saved progress is available on this device. Resume only if this is your private device.</p><button id="ishResume" type="button">Resume my request</button><button id="ishDiscard" type="button">Remove saved progress</button></div><section class="ish-intro"><span class="ish-review-badge">MADE PERSONAL. REVIEWED BY IKE.</span><h2>Start with your board. Make the words your own.</h2><p>Photograph the piece of wood you have chosen, then try your words, lettering and artwork on it. Ike gets your complete design to review, refine and make.</p></section>
     <div class="ish-workgrid"><div class="ish-art-column">
     <section id="ishPhotoSection" class="ish-card"><div class="ish-section-heading"><span class="ish-step">1</span><h2>Your piece of wood</h2></div><p class="ish-note">Take a straight-on photo with the whole board in view. Its grain, knots and edges stay visible while you design.</p><div class="ish-photo-buttons"><button id="ishTakePhoto" class="ish-primary" type="button">Take a photo of my board</button><button id="ishChoosePhoto" type="button">Choose my own photo</button></div><input id="ishCameraInput" type="file" accept="image/*" capture="environment" aria-label="Take a photo of this board" hidden><input id="ishPhotoInput" type="file" accept="image/*" multiple aria-label="Choose my own photographs" hidden><span id="ishPhotoLimit" class="ish-caption"></span><div id="ishPhotoList" class="ish-photo-list"></div><button id="ishOpenDesign" type="button">Open saved design</button><input id="ishOpenDesignInput" type="file" accept=".json,application/json" aria-label="Open a saved Ike or Carvewright design" hidden><p class="ish-note">You can add two more pictures for Ike. This request starts fresh with your photos.</p></section>
-    <section id="ishDesignSection" class="ish-card"><div class="ish-section-heading"><span class="ish-step">2</span><h2>Make it yours</h2></div><div id="ishDesignPreview" class="ish-design-preview"></div><p id="ishProofState" class="ish-caption"></p><p id="ishSpecs" class="ish-specs"></p><button id="ishEditDesign" class="ish-primary ish-wide" type="button">Create sign design</button><button id="ishSaveDesign" type="button">Save design for later</button><p class="ish-note">Try your own words, lettering, colors and graphics. Move the layout to suit your board; Ike confirms the finished size.</p></section></div>
-    <section id="ishDetailsSection" class="ish-card ish-details"><div class="ish-section-heading"><span class="ish-step">3</span><h2>How can Ike reach you?</h2></div><p class="ish-note">Leave your name and an email address or phone number so Ike can follow up.</p><label for="ishName">Your name<input id="ishName" maxlength="160" autocomplete="off" data-bf-trim="preserve"></label><label for="ishEmail">Email address<input id="ishEmail" type="email" maxlength="254" autocomplete="off" autocapitalize="off" inputmode="email" data-bf-trim="preserve"></label><label for="ishPhone">Phone number<input id="ishPhone" type="tel" maxlength="80" autocomplete="off" inputmode="tel" data-bf-trim="preserve"></label><div class="ish-two-fields"><label for="ishQuantity">Quantity<input id="ishQuantity" type="number" min="1" max="100" step="1" inputmode="numeric"></label><label for="ishFinish">Requested finish<input id="ishFinish" maxlength="120" autocomplete="off" data-bf-trim="preserve"></label></div><label for="ishNotes">Anything Ike should know?<textarea id="ishNotes" rows="5" maxlength="4000" placeholder="Wood preferences, mounting, timing or other details…" data-bf-trim="preserve"></textarea></label><label class="ish-check ish-remember"><input id="ishRemember" type="checkbox"><span>Remember progress on my private device</span></label><p class="ish-note">Includes your photos and contact details. Leave off on a shared device. A download is still your backup.</p><p id="ishDraftStatus" class="ish-caption" role="status" data-state="off">Progress is not kept on this device.</p><p class="ish-note">One sign is all you need to start. Quantity is for additional copies of this design.</p></section></div>
-    <section id="ishReviewSection" class="ish-card ish-approval"><div class="ish-section-heading"><span class="ish-step">4</span><h2>Review your sign</h2></div><div id="ishReviewSummary"></div><p id="ishValidation" class="ish-validation" role="status"></p><label class="ish-check" for="ishApproval"><input id="ishApproval" type="checkbox"><span>I checked my words, layout, details and pictures. I’m ready for Ike to review this design and confirm the wood, size and price.</span></label><button id="ishPrepare" class="ish-primary" type="button">Prepare complete package</button></section>
-    <section id="ishPackage" class="ish-card ish-package" hidden aria-labelledby="ishPackageTitle"><div class="ish-section-heading"><span class="ish-step">5</span><h2 id="ishPackageTitle">Send your design to Ike</h2></div><strong id="ishRecipient" class="ish-recipient"></strong><div class="ish-mail-handoff"><p id="ishMailHelp" class="ish-note">Choose Mail to attach the complete file. Mail may leave To and Subject blank: enter Ike’s address above and your sign name, then tap Send.</p><div class="ish-package-actions"><button id="ishShare" class="ish-primary" type="button">Share with Mail…</button><button id="ishDownload" type="button">Download complete ZIP</button></div><p class="ish-note">No Mail sharing option? Download the ZIP, then open the addressed email below and attach your download.</p><button id="ishMail" type="button">Open addressed email…</button><p class="ish-note">An email draft does not attach the ZIP automatically. Finish sending in Mail.</p></div><p id="ishPackageSummary"></p><p id="ishPackageNotes" class="ish-package-notes"></p><details class="ish-file-details"><summary>File contents and request details</summary><p id="ishPackageMeta" class="ish-package-meta"></p><ul id="ishFiles" class="ish-files"></ul><p class="ish-note">Includes the approved preview, photographs, sign details, editable design and SVG/DXF artwork. Ike confirms the size and machine setup before production.</p><p id="ishPackageHash" class="ish-hash"></p></details><details class="ish-file-details"><summary>Other delivery options</summary><p class="ish-note">Direct sending requires compatible shop delivery settings. Mail above is the free route. Do not send another copy if delivery is uncertain.</p><button id="ishSend" type="button">Send request to Ike</button></details></section>
+    <section id="ishDesignSection" class="ish-card"><div class="ish-section-heading"><span class="ish-step">2</span><h2>Make it yours</h2></div><div id="ishDesignPreview" class="ish-design-preview"></div><p id="ishProofState" class="ish-caption"></p><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Pricing length in feet<input type="number" inputmode="decimal" min="0.01" max="100" step="any" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the length on the plank or its tag. Ike checks the wood before production.</small></details></div><button id="ishEditDesign" class="ish-primary ish-wide" type="button">Create sign design</button><button id="ishSaveDesign" type="button">Save design for later</button><p class="ish-note">Try your own words, lettering, colors and graphics. Move the layout to suit your board; Ike confirms the finished size.</p></section></div>
+    <section id="ishDetailsSection" class="ish-card ish-details"><div class="ish-section-heading"><span class="ish-step">3</span><h2>How can Ike reach you?</h2></div><p class="ish-note">Leave your name and an email address or phone number so Ike can follow up.</p><label for="ishName">Your name<input id="ishName" maxlength="160" autocomplete="off" data-bf-trim="preserve"></label><label for="ishEmail">Email address<input id="ishEmail" type="email" maxlength="254" autocomplete="off" autocapitalize="off" inputmode="email" data-bf-trim="preserve"></label><label for="ishPhone">Phone number<input id="ishPhone" type="tel" maxlength="80" autocomplete="off" inputmode="tel" data-bf-trim="preserve"></label><div class="ish-two-fields"><label for="ishQuantity">Quantity<input id="ishQuantity" type="number" min="1" max="100" step="1" inputmode="numeric"></label><label for="ishFinish">Requested finish<input id="ishFinish" maxlength="120" autocomplete="off" data-bf-trim="preserve"></label></div><p id="ishDetailsPrice" class="ish-wood-total" role="status"></p><label for="ishNotes">Anything Ike should know?<textarea id="ishNotes" rows="5" maxlength="4000" placeholder="Wood preferences, mounting, timing or other details…" data-bf-trim="preserve"></textarea></label><label class="ish-check ish-remember"><input id="ishRemember" type="checkbox"><span>Remember progress on my private device</span></label><p class="ish-note">Includes your photos and contact details. Leave off on a shared device. A download is still your backup.</p><p id="ishDraftStatus" class="ish-caption" role="status" data-state="off">Progress is not kept on this device.</p><p class="ish-note">One sign is all you need to start. Quantity is for additional copies of this design.</p></section></div>
+    <section id="ishReviewSection" class="ish-card ish-approval"><div class="ish-section-heading"><span class="ish-step">4</span><h2>Review your sign</h2></div><div id="ishReviewSummary"></div><p id="ishValidation" class="ish-validation" role="status"></p><label class="ish-check" for="ishApproval"><input id="ishApproval" type="checkbox"><span>I checked my words, layout, details and pictures. I’m ready for Ike to review this design and confirm the wood, size and price.</span></label><button id="ishPrepare" class="ish-primary" type="button">Submit order request</button></section>
+    <section id="ishPackage" class="ish-card ish-package" hidden aria-labelledby="ishPackageTitle"><div class="ish-section-heading"><h2 id="ishPackageTitle" tabindex="-1">Order request</h2></div><strong id="ishRecipient" class="ish-recipient"></strong><div class="ish-review-proof"><img id="ishReceiptProof" alt="Your approved sign"></div><button id="ishDownload" type="button">Download complete ZIP</button><button id="ishSend" class="ish-primary" type="button" hidden>Retry submission</button><details id="ishManual" class="ish-file-details" hidden><summary>Send a copy manually</summary><div class="ish-mail-handoff"><p id="ishMailHelp" class="ish-note">Choose Mail to attach the complete file. Mail may leave To and Subject blank: enter Ike’s address above and your sign name, then tap Send.</p><div class="ish-package-actions"><button id="ishShare" class="ish-primary" type="button">Share with Mail…</button></div><p class="ish-note">No Mail sharing option? Download the ZIP, then open the addressed email below and attach your download.</p><button id="ishMail" type="button">Open addressed email…</button><p class="ish-note">An email draft does not attach the ZIP automatically. Finish sending in Mail.</p></div></details><p id="ishReceiptPrice" class="ish-wood-total"></p><p id="ishPackageSummary"></p><p id="ishPackageNotes" class="ish-package-notes"></p><details class="ish-file-details"><summary>File contents and request details</summary><p id="ishPackageMeta" class="ish-package-meta"></p><ul id="ishFiles" class="ish-files"></ul><p class="ish-note">Includes the approved preview, photographs, sign details, editable design and SVG/DXF artwork. Ike confirms the size and machine setup before production.</p><p id="ishPackageHash" class="ish-hash"></p></details></section>
     <p id="ishDelivery" class="ish-delivery" role="status"></p></main><footer class="ish-footer"><nav class="ish-navigation" aria-label="Sign request steps"><button id="ishPrevious" type="button">Back</button><span id="ishStepLabel">Your board</span><button id="ishNext" type="button" class="ish-primary">Next: Your design</button></nav><p id="ishStatus" role="status" aria-live="polite">Start with your board photo, then make your sign your own.</p></footer></div>`;}
   function open(options){
     if(options?.sharedDevice===true)throw Error('Use the protected shop kiosk for a shared device. Mail tools are for a personal device.');
@@ -354,7 +442,11 @@
     const s={root,parent,options:{...options,scope:clone(options.scope)},step:0,pendingStep:null,draftStore:null,draftReady:false,draftFailure:false,draftQueue:Promise.resolve(),draftToken:null,draftTimer:null,draftSavedGeneration:-1,remember:false,recovery:null,config:clone(options.deliveryConfig||{}),request:core().createRequest(),origin:document.activeElement,store:null,bundle:null,bundleRequest:null,handoff:null,shareReady:false,savedSignature:null,deliveryView:null,approved:false,dirty:false,conflict:false,busy:false,editing:false,closed:false,generation:0,urls:[],timer:null};current=s;root.showModal();
     try{s.store=g.IkeShopStore.create({scope:s.options.scope,guard:()=>{assertLive(s);return true;},memoryOnly:options.mode!=='deployed'});}catch(error){close(true);throw error;}
     root.addEventListener('input',event=>{event.stopPropagation();input(s,event);});root.addEventListener('click',event=>{event.stopPropagation();click(s,event);});
-    root.addEventListener('change',event=>{event.stopPropagation();if(event.target.id==='ishOpenDesignInput'){const input=event.target,file=input.files?.[0];input.value='';if(!file||s.busy||s.editing||locked(s)||s.conflict||!alive(s))return;if(s.dirty&&!g.confirm('Open this saved design? It replaces this request’s artwork and board pictures. Contact details stay as entered.'))return;run(s,async valid=>{if(file.size>8*1024*1024)throw Error('Choose a saved design smaller than 8 MiB.');const text=await file.text();valid();const imported=await core().importStart(text,fonts());valid();s.request.design=imported.design;s.request.photos=imported.photos;s.request.board=imported.board;if(imported.boardSetup)s.request.boardSetup=imported.boardSetup;else delete s.request.boardSetup;invalidate(s);valid.acceptContentChange();status(s,'Saved design opened. Your board size and artwork are ready; check the placement before using this design.','success');});return;}if(!['ishPhotoInput','ishCameraInput'].includes(event.target.id)||s.busy||s.editing||locked(s)||!alive(s))return;const input=event.target,files=Array.from(input.files||[]);if(files.length)run(s,valid=>addPhotos(s,files,valid)).finally(()=>{if(alive(s))input.value='';});});
+    root.addEventListener('change',event=>{event.stopPropagation();if(event.target.id==='ishOpenDesignInput'){const input=event.target,file=input.files?.[0];input.value='';if(!file||s.busy||s.editing||locked(s)||s.conflict||!alive(s))return;if(s.dirty&&!g.confirm('Open this saved design? It replaces this request’s artwork and board pictures. Contact details stay as entered.'))return;run(s,async valid=>{if(file.size>8*1024*1024)throw Error('Choose a saved design smaller than 8 MiB.');const text=await file.text();valid();const imported=await core().importStart(text,fonts());valid();s.request.design=imported.design;s.request.photos=imported.photos;s.request.board=imported.board;if(imported.boardSetup)s.request.boardSetup=imported.boardSetup;else delete s.request.boardSetup;
+      const primary=imported.photos.find(p=>p.id===imported.board?.photoId)||imported.photos[0];
+      if(primary)await priceBoard(s,primary,valid,imported.boardSetup?.pricingLengthFt);
+      else{delete s.request.details.plankQuote;priceFields(s);}
+      invalidate(s);valid.acceptContentChange();status(s,'Saved design opened. Your board size and artwork are ready; check the placement before using this design.','success');});return;}if(!['ishPhotoInput','ishCameraInput'].includes(event.target.id)||s.busy||s.editing||locked(s)||!alive(s))return;const input=event.target,files=Array.from(input.files||[]);if(files.length)run(s,valid=>addPhotos(s,files,valid)).finally(()=>{if(alive(s))input.value='';});});
     root.addEventListener('cancel',event=>{event.stopPropagation();if(event.target!==root)return;event.preventDefault();close();});root.addEventListener('close',()=>{if(current===s)close(true);});
     if(options.mode==='deployed'&&options.sharedDevice!==true){s.draftStore=g.IkeShopStore.create({scope:s.options.scope,guard:()=>{assertLive(s);return true;},draftStore:true});offerDraft(s);}
     else draftStatus(s,'Device recovery is off in previews and shared shop sessions.','off');

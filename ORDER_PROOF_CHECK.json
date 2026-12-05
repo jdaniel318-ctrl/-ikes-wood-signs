@@ -1,0 +1,40 @@
+{
+  "build": "8.8.20.203",
+  "baseline": "8.8.20.202",
+  "offline_release_suites": 100,
+  "public_shop_browser_checks": 7,
+  "delivery_guard_checks": 9,
+  "browser": "Chromium, tablet and phone touch viewports",
+  "scenarios": [
+    "Approved proof pixel equality in the emailed link and customer receipt",
+    "Fresh board photo starts in lettering when wood is detected",
+    "Previous saved design can still be opened and manually positioned",
+    "Web3Forms JSON notification and supplied customer Reply-To",
+    "Storage failure sends zero notifications",
+    "Retry after definite rejection or storage failure",
+    "Repeated tap and unknown email outcome prevent duplicate submission",
+    "Private preview and sea trial perform zero uploads and zero mail sends"
+  ],
+  "database": "Disposable PostgreSQL 16.2. Installed twice. Verified byte-identical ZIP recovery, incorrect key rejection, expiration and denial of direct table reads to the public app roles.",
+  "physical_ipad": "pending",
+  "live_yahoo_delivery_and_reply": "pending",
+  "database_installed_in_production": false,
+  "emailed_customers_during_verification": false,
+  "pricing": {
+    "source": "Ike\u2019s live location publication or saved local store pricing when no publication exists",
+    "calculations": [
+      "Cedar at 900 cents per foot, 2 feet, quantity 1 = $18.00",
+      "Same board, quantity 3 = $54.00"
+    ],
+    "agreement": [
+      "design",
+      "details",
+      "review",
+      "receipt",
+      "regular email",
+      "downloaded archive",
+      "owner proof page"
+    ],
+    "scope": "Other locations and device enrollment do not affect the public counter price. A saved empty publication takes precedence over local rates."
+  }
+}

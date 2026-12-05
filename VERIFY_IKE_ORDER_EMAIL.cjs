@@ -1,0 +1,118 @@
+'use strict';
+// Run with Playwright and Chromium. The only email address used belongs to a fixture.
+// Both remote services are intercepted before any network traffic leaves the browser.
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const root=__dirname,origin='https://ike-fixture.invalid';
+const scripts=['carve_fonts','fleet_design_assets','carve_core','carvewright_core','woodwright_fit','ike_photo_size','countercraft_recognition','boardcraft_photo','carvewright_clipper','carvewright_cam','carvewright_portable','ike_shop_core','ike_shop_store','fleet_proof_links','ike_shop_delivery','carvewright_studio','ike_shop'];
+const shell='<main id="host">Ike’s test shop</main>'+scripts.map(s=>'<script src="/'+s+'.js"></script>').join('');
+async function exercise(browser,width,mode,outcome){
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:true});
+  const encrypted=new Map(),emails=[],errors=[];
+  let writes=0,rateReads=0,fail=outcome;
+  await context.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url()),name=url.pathname.slice(1);
+    if(url.pathname.endsWith('/rpc/ike_order_shop_rates')){
+      rateReads++;
+      return route.fulfill({json:[{species:'Cedar',centsPerFoot:900},{species:'Pine',centsPerFoot:700}]});
+    }
+    if(url.pathname.endsWith('/rpc/ike_save_order_proof')){
+      writes++;const {p_id,p_data}=req.postDataJSON();
+      if(fail==='storage')return route.fulfill({status:503,json:{}});
+      encrypted.set(p_id,p_data);return route.fulfill({json:p_id});
+    }
+    if(url.pathname.endsWith('/rpc/ike_open_order_proof')) return route.fulfill({json:encrypted.get(req.postDataJSON().p_id)||null});
+    if(url.origin==='https://api.web3forms.com'){
+      assert.equal(req.headers()['content-type'],'application/json');
+      emails.push(req.postDataJSON());
+      if(fail==='uncertain')return route.abort();
+      return route.fulfill({status:fail==='rejected'?400:200,json:{success:fail!=='rejected'}});
+    }
+    if(url.origin!==origin)throw Error('Unexpected remote resource '+url.origin);
+    if(!name)return route.fulfill({contentType:'text/html; charset=utf-8',body:shell});
+    if(!scripts.map(s=>s+'.js').includes(name)&&!['ike-proof.html','ike_proof_view.js','ike_character.png'].includes(name))return route.abort();
+    return route.fulfill({path:path.join(root,name),...(name.endsWith('.js')?{contentType:'text/javascript; charset=utf-8'}:{})});
+  });
+  try{
+    const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+    await p.goto(origin);const seed=await p.evaluate(async mode=>{
+      const scope={projectId:'ikes-wood-signs',backend:'offline',environment:'test',site:location.origin,deploymentId:'fixture'};
+      IkeShop.open({scope,parent:document.getElementById('host'),guard:()=>true,canSend:()=>true,mode,deliveryConfig:{accessKey:'test',recipient:'shop@example.invalid'}});
+      const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#dedacb';ctx.fillRect(0,0,640,480);ctx.fillStyle='#a06331';ctx.fillRect(60,230,510,170);
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
+      const photo=await IkeShopCore.normalizePhoto(new File([jpeg],'board.jpg',{type:'image/jpeg'}));
+      const d=CarvewrightCore.createDraft();d.text.value='Order proof';d.title='Order proof';
+      let r=IkeShopCore.createRequest(d);r.photos=[photo];r.board=BoardcraftPhoto.createBoard(d,photo);r.board.frameConfirmed=true;
+      return {saved:await IkeShopCore.exportStart(r,IkeCarveFonts),photo:photo.dataUrl.split(',')[1]};
+    },mode);
+    if(width===390){
+      await p.locator('#ishPhotoInput').setInputFiles({name:'board.jpg',mimeType:'image/jpeg',buffer:Buffer.from(seed.photo,'base64')});
+    }else{
+      await p.locator('#ishOpenDesignInput').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(seed.saved))});
+    }
+    await p.waitForFunction(()=>document.querySelector('#ishPhotoList img'));
+    await p.locator('#ishNext').click();
+    if(outcome==='accepted'){
+      await p.locator('.ish-plank-price summary').click();
+      await p.locator('#ishWoodSpecies').selectOption('Cedar');await p.locator('#ishPlankFeet').fill('2');
+      assert.match(await p.locator('#ishPlankPrice').innerText(),/\$18\.00/);
+    }
+    await p.locator('#ishEditDesign').click();
+    if(width===390){
+      assert.equal(await p.locator('#cweLetteringTab').getAttribute('aria-selected'),'true','Detected board starts with lettering');
+      await p.locator('#cweWording').fill('Order proof');
+    }else{
+      await p.locator('#cweFrameY').fill('70');await p.locator('#cweFrameApply').click();
+    }
+    await p.locator('#cweSave').click();
+    await p.waitForFunction(()=>!document.querySelector('#carvewrightStudio'),{},{timeout:2000}).catch(async e=>{throw Error((await p.locator('#carvewrightStudio').innerText()).slice(-1400));});
+    await p.locator('#ishNext').click();
+    await p.locator('#ishName').fill('Test customer');await p.locator('#ishEmail').fill('customer@example.invalid');
+    if(width===390)await p.locator('#ishQuantity').fill('3');
+    const price=await p.locator('#ishDetailsPrice').innerText();
+    if(outcome==='accepted')assert(price.includes(width===390?'$54.00':'$18.00'));
+    await p.locator('#ishNotes').fill('Email test only');await p.locator('#ishNext').click();
+    assert((await p.locator('#ishReviewSummary').innerText()).includes(price.replace('Wood price · ','')));
+    await p.locator('#ishApproval').check();const submit=p.locator('#ishPrepare');
+    assert.equal(await submit.innerText(),mode==='deployed'?'Submit order request':'Finish preview');
+    await submit.evaluate(b=>{b.click();b.click();});
+    await p.waitForFunction(()=>document.querySelector('#ikeShop').getAttribute('aria-busy')==='false'&&!document.querySelector('#ishPackage').hidden);
+    if(mode!=='deployed'){
+      assert.equal(writes,0);assert.equal(rateReads,0);assert.equal(emails.length,0);
+      assert.match(await p.locator('#ishPackageTitle').innerText(),/preview is complete/i);return;
+    }
+    assert.equal(writes,1);
+    assert.equal(emails.length,outcome==='storage'?0:1);
+    if(outcome==='storage'||outcome==='rejected'){
+      assert.match(await p.locator('#ishDelivery').innerText(),outcome==='storage'?/save its proof link/:/declined/);
+      assert(await p.locator('#ishDownload').isEnabled());fail='';
+      await p.locator('#ishSend').click();
+      await p.waitForFunction(()=>document.getElementById('ishPackageTitle').textContent==='Order request submitted');
+      assert.equal(emails.length,outcome==='storage'?1:2);
+    }
+    if(outcome==='uncertain'){
+      assert.match(await p.locator('#ishDelivery').innerText(),/unconfirmed/i);
+      assert(await p.locator('#ishSend').isHidden());return;
+    }
+    const message=emails.at(-1);assert.equal('Wood price · '+message.price,price);assert.equal(await p.locator('#ishReceiptPrice').innerText(),price);assert.equal(message.replyto,'customer@example.invalid');assert.equal(message.email,message.replyto);
+    assert.equal(message.exact_wording,'Order proof');assert.equal(message.notes,'Email test only');assert(!('attachment' in message));
+    assert.equal(await p.locator('#ishPackageTitle').innerText(),'Order request submitted');
+    const owner=await context.newPage();await owner.goto(message.approved_proof);
+    await owner.locator('#proof:visible').waitFor();
+    assert.equal(await owner.locator('#woodPrice').innerText(),price);
+    const pixels=page=>page.evaluate(async()=>{
+      const img=document.getElementById('proof')||document.getElementById('ishReceiptProof');await img.decode();
+      const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',ctx.getImageData(0,0,c.width,c.height).data)));
+    });
+    assert.deepEqual(await pixels(owner),await pixels(p));assert(await owner.locator('#package').isVisible());
+    assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  try{for(const [width,mode,outcome] of [[1024,'deployed','accepted'],[390,'deployed','accepted'],[1024,'deployed','storage'],[1024,'deployed','rejected'],[1024,'deployed','uncertain'],[1024,'preview',''],[1024,'sea_trial','']]){
+    await exercise(browser,width,mode,outcome);console.log('PASS',width,mode,outcome);
+  }}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

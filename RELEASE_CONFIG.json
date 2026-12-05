@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.202",
-  "name": "Proof Check",
-  "seal": "proof-check-8820202",
-  "base": "8.8.20.200",
-  "base_sha256": "72ad2c94cf1a923dea94723ed9d57f3ea79c66d90e762884e7418c3422f20e5c",
-  "base_files": 1271,
-  "prepared_at": "2026-12-05T01:57:22.860804+00:00",
+  "build": "8.8.20.203",
+  "name": "Order Proof",
+  "seal": "order-proof-8820203",
+  "base": "8.8.20.202",
+  "base_sha256": "d78f28db0c0e722968bd943f9f7a3fdb54bf270ea29e895f3eab5fa852010a6c",
+  "base_files": 1273,
+  "prepared_at": "2026-12-05T14:40:24.533490+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Carvewright checks all lettering and artwork against the usable wood before returning a photo design. Ike\u2019s kiosk and shop revisions use the same check. Includes the Board Center photo placement update.",
+  "feature_notes": "Ike's public storefront submits the approved order from review, sends an ordinary email with a private link to its proof and full package, and uses the supplied customer email for replies. Private rehearsals stay local. Other vessels can opt into the proof-link helper using their own storage and recipient. The price uses the selected species, board length, quantity and shop rate, and travels with the approved design.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -101,10 +101,17 @@
       "status": "existing_admiral_gate_with_new_content_release",
       "automatic_execution_by_upload": false,
       "content_release": "vk-188"
+    },
+    "ike_order_proof": {
+      "project": "sjgqqtnuttnkwsoebbqf",
+      "migration": "IKE_ORDER_PROOF.sql",
+      "sql_sha256": "ed674b190c1a443e7b61ded072f569d4cb0a8e49a40788a7ee3bcf545f94e7d2",
+      "status": "manual_install_required",
+      "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Retest a photo in Ike\u2019s private preview. In Position lettering, move the board outline off the wood and choose Use this design. Correct the frame and try again.",
-  "evidence_file": "PROOF_CHECK.json",
+  "install_step": "Run IKE_ORDER_PROOF.sql on Fleet Core before uploading. Verify the exact proof and customer Reply address in the live shop inbox.",
+  "evidence_file": "ORDER_PROOF_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -115,5 +122,7 @@
       "automatic_execution_by_upload": false,
       "public_configuration": "fleet-payments-service.json"
     }
-  }
+  },
+  "base_git_tree": "d2639327a70461e7dfc917f6fd40f8ac008b54cc",
+  "base_git_commit": "b429eb8455f8a66ae03eedaef30f3cac62f9aee0"
 }

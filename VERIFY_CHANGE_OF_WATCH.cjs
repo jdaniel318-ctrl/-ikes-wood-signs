@@ -86,7 +86,8 @@ const act=(action,id)=>context.preparationAction({dataset:{prepAction:action,pro
   assert.match(owner,/livery==='voyagekeeper'\?'<span class="captain-stage-tag">Exercise vessel/);
   assert.match(owner,/watch\?\.has_report && issueCount>0/);assert.match(owner,/Work order from the published Watch report/);
   assert.match(source('fleet_help.js'),/role !== 'admiral' && row.project_id===projectId/);
-  assert.match(source('ike_shop.js'),/Ready to send\. Attach the complete request/);
+  assert.match(source('ike_shop.js'),/Submit order request/);
+  assert.match(source('ike_shop.js'),/state==='provider-accepted'\?'Order request submitted'/);
   assert.match(source('countercraft_customer.js'),/Received by Ike’s shop/);
   class Element{
     constructor(tag){this.tag=tag;this.children=[];this.isConnected=true;this.handlers={};this.classList={add(){}};}

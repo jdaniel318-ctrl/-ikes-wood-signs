@@ -1,4 +1,4 @@
-/* One complete ZIP, one guarded submission. No text-only downgrade or retry.
+/* Save the verified package before sending a regular order email with its private link.
  * Provider acknowledgement is not evidence of delivery to Ike's inbox. */
 (function(root,factory){
   'use strict';
@@ -15,10 +15,6 @@
     try{return guard()===true&&canSend()===true;}catch(_){return false;}
   }
   function remember(key,status){outcomes.set(key,status);while(outcomes.size>64)outcomes.delete(outcomes.keys().next().value);}
-  function summary(r,b,attemptId,recipient){
-    const s=r.design.stock;
-    return ["Ike's Wood Signs — sign design request",'Ike reviews before production. This request is not an accepted production order.','', 'Request: '+r.id,'Saved revision: '+r.revision,'Attempt: '+attemptId,'Customer: '+r.customer.name,'Email: '+(r.customer.email||'Not supplied'),'Phone: '+(r.customer.phone||'Not supplied'),'Design: '+r.design.title,'Quantity: '+r.details.quantity,'Requested finish: '+r.details.finish,'Requested blank: '+s.widthMm+' × '+s.heightMm+' × '+s.thicknessMm+' mm','Requested species: '+s.species,'Reference photographs: '+r.photos.length,'','Customer notes:',r.details.notes||'No additional notes.','','Customer-approved layout: '+r.approval.approvedAt,'Content fingerprint: '+b.manifest.contentFingerprint,'Complete attachment: '+b.name,'ZIP SHA-256: '+b.sha256,'Intended shop recipient: '+recipient,'','The ZIP contains the frozen PNG preview, every normalized reference photograph, HTML/text brief, outlined SVG, millimeter DXF, editable design and checksum manifest. Extract it before opening the HTML brief.','Pictures are references, not calibrated measurements. Ike confirms actual material and machine setup before production. No universal executable CNC program is included.'].join('\n');
-  }
   async function prepareHandoff(options){
     if(!options||typeof options!=='object')throw Error('Prepare the complete saved request before opening an email handoff.');
     // Verify private copies now; the final user tap must not wait on hashing or ZIP creation.
@@ -76,10 +72,7 @@
       if(!allowed(options.guard,options.canSend))return result('blocked','Sending is available only from the active deployed Ike shop.');
       if(!Core.emailValid(config?.recipient))return result('blocked','The shop recipient is missing or invalid. Keep the package and ask the shop owner to confirm delivery settings.');
       if(typeof config.accessKey!=='string'||!config.accessKey.trim()||config.accessKey.length>512||/[\u0000-\u0020\u007f]/.test(config.accessKey))return result('blocked','The shop delivery service is not configured. Keep the complete package.');
-      if(config.maxBytes!==undefined&&(!Number.isSafeInteger(config.maxBytes)||config.maxBytes<1))return result('blocked','The delivery attachment limit is invalid.');
-      const maxBytes=Math.min(Core.limits.transportBytes,config.maxBytes===undefined?Core.limits.transportBytes:config.maxBytes);
       bundle=Core.copyPackage(options.bundle);base.packageSha256=bundle.sha256;
-      if(bundle.bytes.length>maxBytes)return result('blocked','The complete ZIP exceeds the delivery attachment limit. Download the package and reduce its photographs or artwork before another review.');
       if(request.projectId!=='ikes-wood-signs'||!Number.isSafeInteger(request.revision)||request.revision<1||request.design?.revision!==request.revision)return result('blocked','Save the current Ike request before sending its complete package.');
       if(['provider-accepted','unconfirmed'].includes(request.delivery?.status))return result('blocked','This request was already accepted by the provider or has an unconfirmed attempt. Check with Ike before sending it again.');
       if(request.delivery?.status!=='attempted'||!Core.attemptIdValid(request.delivery.attemptId))return result('blocked','Save the delivery attempt identifier and timestamp before sending this complete request.');
@@ -95,29 +88,44 @@
       // Copy/compare caller-owned bytes after all asynchronous checks. A changed source is never sent.
       if(JSON.stringify(Core.clone(options.request))!==initialRequest||!samePackage(bundle,Core.copyPackage(options.bundle)))return result('blocked','The request or attachment changed while it was being checked. Prepare the current package again.');
       const fetcher=options.fetchImpl===undefined?(typeof root.fetch==='function'?root.fetch.bind(root):null):options.fetchImpl;
-      if(typeof fetcher!=='function'||typeof FormData==='undefined'||typeof Blob==='undefined')return result('blocked','This browser cannot submit the complete attachment. Download the prepared package.');
-      const body=new FormData();body.append('access_key',config.accessKey);body.append('subject',"Ike's sign request — "+request.design.title+' — '+request.id);body.append('from_name',"Ike's Wood Signs request");body.append('name',request.customer.name);
-      if(request.customer.email){body.append('email',request.customer.email);body.append('replyto',request.customer.email);}
-      if(request.customer.phone)body.append('phone',request.customer.phone);
-      body.append('request_id',request.id);body.append('request_revision',String(request.revision));body.append('attempt_id',attemptId);body.append('package_sha256',bundle.sha256);body.append('message',summary(request,bundle,attemptId,config.recipient));
-      body.append('attachment',new Blob([bundle.bytes],{type:'application/zip'}),bundle.name);
+      if(typeof fetcher!=='function'||!root.FleetProofLinks)return result('blocked','Proof storage is unavailable. Your package is ready to download.');
+      if(!allowed(options.guard,options.canSend))return result('blocked','The shop session changed before proof storage.');
+      let proofLink;
+      try {
+        proofLink = await root.FleetProofLinks.save(root.FleetProofLinks.ike, bundle.bytes,
+          () => allowed(options.guard, options.canSend), fetcher);
+      } catch (_) {
+        return result('failed','Your order email has not been sent. The shop could not save its proof link. Your design is still here.');
+      }
+      const wording = root.CarvewrightCore.layerList(request.design)
+        .filter(layer => layer.type === 'text').map(layer => layer.text.value).join(' · ');
+      const order = {
+        access_key: config.accessKey, subject: "NEW IKE'S WOOD SIGN ORDER — " + request.id,
+        from_name: "Ikes Wood Signs Online Orders", order_number: request.id, customer_name: request.customer.name,
+        ...(request.customer.email ? {email: request.customer.email, replyto: request.customer.email} : {}),
+        customer_phone: request.customer.phone || 'Not supplied', exact_wording: wording || 'Artwork only',
+        quantity: request.details.quantity, finish: request.details.finish, price: Core.priceSummary(request.details),
+        approved_proof: proofLink, attempt_id: attemptId, notes: request.details.notes || 'None',
+        message: 'Open the approved proof or download the complete order ZIP using the private link above. The link is available for 30 days.'
+      };
       // The host provides exact project/deployment/session guards. Run them immediately
       // before calling fetch; there is no await between this check and dispatch.
       if(!allowed(options.guard,options.canSend))return result('blocked','The Ike shop session changed before sending. The complete package remains available.');
+      if(JSON.stringify(Core.clone(options.request))!==initialRequest||!samePackage(bundle,Core.copyPackage(options.bundle)))return result('blocked','The approved request changed before sending. Review the current design.');
       const controller=typeof AbortController==='function'?new AbortController():null;let timer;
       const timeout=new Promise(resolve=>{timer=setTimeout(()=>{controller?.abort();resolve({kind:'uncertain'});},TIMEOUT_MS);});
       dispatched=true;
       try{
         const network=(async()=>{
-          const response=await fetcher(ENDPOINT,{method:'POST',body,headers:{Accept:'application/json'},...(controller?{signal:controller.signal}:{})});
+          const response=await fetcher(ENDPOINT,{method:'POST',body:JSON.stringify(order),headers:{'Content-Type':'application/json',Accept:'application/json'},...(controller?{signal:controller.signal}:{})});
           let value;try{value=await response.json();}catch(_){return {kind:'uncertain'};}
           if(response.ok===true&&response.status>=200&&response.status<300&&value?.success===true)return {kind:'accepted'};
           if(response.status>=200&&response.status<500&&value?.success===false)return {kind:'rejected',httpStatus:response.status};
           return {kind:'uncertain'};
         })();
         const response=await Promise.race([network,timeout]);
-        if(response.kind==='accepted'){remember(contentKey,'provider-accepted');return result('provider-accepted','The email provider accepted the complete ZIP request. Inbox receipt has not been confirmed.',{providerAcceptedAt:new Date().toISOString()});}
-        if(response.kind==='rejected')return result('failed','The provider rejected the complete ZIP attachment. Keep the ZIP and use Mail, or ask the shop owner to check delivery settings. Nothing was resent.',{httpStatus:response.httpStatus});
+        if(response.kind==='accepted'){remember(contentKey,'provider-accepted');return result('provider-accepted','Your order request was submitted for Ike to review.',{providerAcceptedAt:new Date().toISOString()});}
+        if(response.kind==='rejected')return result('failed','The email service declined the order notification. Your proof is saved. You can retry this request.',{httpStatus:response.httpStatus});
         remember(contentKey,'unconfirmed');return result('unconfirmed','The provider response did not confirm the result. The request may have been accepted. Check with Ike before sending again; the complete ZIP is retained.');
       }catch(_){remember(contentKey,'unconfirmed');return result('unconfirmed','The delivery response was interrupted. The request may have been accepted. Check with Ike before sending again; the complete ZIP is retained.');}
       finally{clearTimeout(timer);}

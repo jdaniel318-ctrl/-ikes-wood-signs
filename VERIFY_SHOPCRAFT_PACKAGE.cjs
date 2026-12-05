@@ -8,7 +8,7 @@ const runtimeRequire=createRequire(path.join(process.env.CODEX_PRIMARY_RUNTIME_N
 const {chromium}=runtimeRequire('playwright');
 const ROOT=path.resolve(process.argv[2]||__dirname),OUT=path.resolve(process.argv[3]||path.join(ROOT,'../shopcraft-package-evidence'));
 const ORIGIN='https://shopcraft-package-fixture.invalid';
-const names=['carve_fonts.js','fleet_design_assets.js','carve_core.js','carvewright_core.js','carvewright_clipper.js','carvewright_cam.js','carvewright_portable.js','ike_shop_core.js','ike_shop_delivery.js'];
+const names=['carve_fonts.js','fleet_design_assets.js','carve_core.js','carvewright_core.js','boardcraft_photo.js','carvewright_clipper.js','carvewright_cam.js','carvewright_portable.js','ike_shop_core.js','ike_shop_delivery.js'];
 async function fixture(){
   const executable=process.env.CHROMIUM_PATH||['/tmp/carvewright-signcraft-browser/chrome-linux64/chrome','/usr/bin/chromium','/usr/bin/chromium-browser',chromium.executablePath()].find(p=>fs.existsSync(p));
   const browser=await chromium.launch({headless:true,executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});

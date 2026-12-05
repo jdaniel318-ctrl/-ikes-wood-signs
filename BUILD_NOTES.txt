@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Proof Check 8.8.20.202
+# Black Flag Order Proof 8.8.20.203
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.200. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.202. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Carvewright checks all lettering and artwork against the usable wood before returning a photo design. Ike’s kiosk and shop revisions use the same check. Includes the Board Center photo placement update.
+Ike's public storefront submits the approved order from review, sends an ordinary email with a private link to its proof and full package, and uses the supplied customer email for replies. Private rehearsals stay local. Other vessels can opt into the proof-link helper using their own storage and recipient. The price uses the selected species, board length, quantity and shop rate, and travels with the approved design.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

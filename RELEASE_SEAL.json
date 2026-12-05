@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.202",
-  "release": "Proof Check",
-  "seal": "proof-check-8820202",
+  "build": "8.8.20.203",
+  "release": "Order Proof",
+  "seal": "order-proof-8820203",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Proof Check",
-  "name": "Proof Check",
-  "releaseName": "Proof Check"
+  "release_name": "Order Proof",
+  "name": "Order Proof",
+  "releaseName": "Order Proof"
 }

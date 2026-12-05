@@ -1,18 +1,21 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.202",
-  "target_seal": "proof-check-8820202",
+  "target_build": "8.8.20.203",
+  "target_seal": "order-proof-8820203",
   "supported_bases": [
     {
-      "build": "8.8.20.200",
-      "source_sha256": "72ad2c94cf1a923dea94723ed9d57f3ea79c66d90e762884e7418c3422f20e5c",
-      "file_count": 1271
+      "build": "8.8.20.202",
+      "source_sha256": "d78f28db0c0e722968bd943f9f7a3fdb54bf270ea29e895f3eab5fa852010a6c",
+      "file_count": 1273,
+      "source_format": "git-tree-regular-v1",
+      "git_tree_sha1": "d2639327a70461e7dfc917f6fd40f8ac008b54cc",
+      "git_commit": "b429eb8455f8a66ae03eedaef30f3cac62f9aee0"
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.200. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.202. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -104,6 +107,13 @@
       "status": "existing_admiral_gate_with_new_content_release",
       "automatic_execution_by_upload": false,
       "content_release": "vk-188"
+    },
+    "ike_order_proof": {
+      "project": "sjgqqtnuttnkwsoebbqf",
+      "migration": "IKE_ORDER_PROOF.sql",
+      "sql_sha256": "ed674b190c1a443e7b61ded072f569d4cb0a8e49a40788a7ee3bcf545f94e7d2",
+      "status": "manual_install_required",
+      "automatic_execution_by_upload": false
     }
   },
   "private_services": {

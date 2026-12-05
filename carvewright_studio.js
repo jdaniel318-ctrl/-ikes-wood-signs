@@ -428,6 +428,8 @@
       node(s,'cweTitle').textContent='Position lettering';
       setPanel(s,'lettering');
       node(s,'cweTransform').open=true;
+    }else if(embedded&&boardPhoto&&options.preferLetteringOnDetectedBoard){
+      setPanel(s,'lettering');
     }else if(boardPhoto&&!boardPhoto.board.frameConfirmed)setPanel(s,'stock');
     node(s,'cweTitle').focus({preventScroll:true});
     s.timer=setInterval(()=>{if(!alive(s))close(true);},500);

@@ -5051,7 +5051,7 @@ const engineCodePads = (() => {
         if(!station||station.deploymentId!==context.deploymentId||station.mode!==(mode==='sea_trial'?'sea_trial':'live'))throw Error('Ask Ike to open this station from the shop workspace.');
         location.assign('countercraft.html');return true;
       }
-      const opened=window.IkeShop.open({scope,guard,canSend,mode,parent,sharedDevice,deliveryConfig:{accessKey:LEGACY_IKE_WEB3FORMS_ACCESS_KEY,recipient:LEGACY_IKE_ORDER_EMAIL,maxBytes:5*1024*1024},onClose:()=>{if(note)note.textContent='';}});
+      const opened=window.IkeShop.open({scope,guard,canSend,mode,parent,sharedDevice,shopRates:normalizeIkeSpeciesRates(businessConfig.ikeSpeciesRates),deliveryConfig:{accessKey:LEGACY_IKE_WEB3FORMS_ACCESS_KEY,recipient:LEGACY_IKE_ORDER_EMAIL},onClose:()=>{if(note)note.textContent='';}});
       if(opened!==false&&note)note.textContent='';
       return opened;
     }catch(error){if(note)note.textContent=String(error?.message||'The sign request could not open.');return false;}

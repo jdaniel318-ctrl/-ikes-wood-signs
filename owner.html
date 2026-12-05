@@ -164,7 +164,7 @@
 .station-completed{margin-top:10px}.station-completed summary{cursor:pointer}.station-completed[open] summary{margin-bottom:8px}
 </style>
 <link rel="stylesheet" href="business_deck.css?v=livery-8820109" onerror="window.__workhorseDeckStylesFailed=true">
-<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.202',seal:'proof-check-8820202',name:'Proof Check'});</script>
+<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.203',seal:'order-proof-8820203',name:'Order Proof'});</script>
 <script src="input_hygiene.js?v=fairlead-882068"></script>
 <script src="service_address_fleet.js?v=streetwise-882096"></script>
 <script src="service_address.js?v=portolan-882098"></script>
@@ -183,7 +183,11 @@
 #captainDocumentTools>details>p{line-height:1.5}
 </style><link rel="stylesheet" href="vessel-letterhead.css?v=watchdesk-8820157">
 <script defer src="fleet_touch.js?v=a0dc38adf91d" integrity="sha384-t1dPASk/lJnNlGTmFMGmbJ5LXoQO46r50E++OWDigXsV3c/qO5akY8a+JHGQnUNz"></script>
-</head>
+<style>
+.cc-card.ike-location-card {background:#fff;color:#19334c}
+.cc-card.ike-location-card label,.cc-card.ike-location-card p {color:#29445b}
+.cc-card.ike-location-card input {display:block;font:inherit;color:#19334c;border:1px solid #788d99;border-radius:.4rem;padding:.5rem;margin:.4rem 0}
+</style></head>
 <body>
 <div id="app" class="shell">
   <section id="safeShell" class="route-safe">
@@ -250,7 +254,7 @@
   <section id="portal" class="portal hidden">
     <div class="portal-wrap">
       <header class="portal-head">
-        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.202 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
+        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.203 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
         <div class="head-actions"><button id="returnEngine" class="btn ghost hidden">RETURN TO BLACK FLAG</button><a href="harbor.html" class="btn ghost">Return to Harbor</a><a href="owners.html" id="ownerShips" class="btn ghost hidden">MY SHIPS</a><a id="shipPayments" class="btn ghost" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">PAYMENTS ↗</a><button id="signOut" class="btn secondary">SIGN OUT</button></div>
       </header>
       <nav id="businessDeckNav" class="bd-owner-nav" aria-label="Business workspace"></nav>
@@ -1325,7 +1329,7 @@ if(k==='countercraft'){
  if(projectId!=='ikes-wood-signs'||!canReadOwnerDeck())return;
  const cfg=window.CountercraftConfig,trial=!!engineTrialLaunch;
  let scope=cfg.checked({...cfg.activeLocation()||cfg.scope,...engineTrialLaunch?.scope,mode:trial?'sea_trial':'live'}),mounted=null;
- workspace('Ike’s shop inbox','Requests and devices are kept within the selected location.',`<section class="cc-card"><label>Shop or mobile location code<input id="ccOwnerLocation" maxlength="80" pattern="[-a-zA-Z0-9_]+" value="${esc(scope.deploymentId)}" ${trial?'readonly':''}></label><p>${trial?'Controlled trial opened by Engine. Use synthetic customer details.':'Use a stable code, such as shop-main or market-van. Each location has its own prices, devices and requests.'}</p><button id="ccOpenLocation" class="btn secondary">OPEN LOCATION</button><p id="ccLocationState" role="status"></p></section><div id="ccLocationMount"></div>`);
+ workspace('Ike’s shop inbox','Requests and devices are kept within the selected location.',`<section class="cc-card ike-location-card"><label>Shop or mobile location code<input id="ccOwnerLocation" maxlength="80" pattern="[-a-zA-Z0-9_]+" value="${esc(scope.deploymentId)}" ${trial?'readonly':''}></label><p>${trial?'Controlled trial opened by Engine. Use synthetic customer details.':'Use a stable code, such as shop-main or market-van. Each location has its own prices, devices and requests.'}</p><button id="ccOpenLocation" class="btn secondary">OPEN LOCATION</button><p id="ccLocationState" role="status"></p></section><div id="ccLocationMount"></div>`);
  const rates=normalizeRates((ownerProjectFromServer?null:await config())?.ikeSpeciesRates||[]);
  if(!current())return;
  function openLocation(){

@@ -1,13 +1,15 @@
-# Upload Proof Check 8.8.20.202
+# Install Order Proof 8.8.20.203
 
-Open ProofCheck.zip in Files. This cumulative update supports 8.8.20.200 Fleet Touch and 8.8.20.201 Board Center.
-1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.202 · PROOF CHECK`. Do not clear Safari data, reset records or change permissions.
-3. Retest a photo in Ike’s private preview. In Position lettering, move the board outline off the wood and choose Use this design. Correct the frame and try again.
+1. Extract `OrderProof.zip`. Open `IKE_ORDER_PROOF.sql` inside its folder, copy the entire script into the Black Flag Fleet Core SQL Editor and select **Run**. Wait for success. The script is safe to run again.
+2. Upload the files **inside** the OrderProof folder to the root of `jdaniel318-ctrl/-ikes-wood-signs`, on `main`, over 8.8.20.202. Commit the upload and allow GitHub Pages to publish.
+3. Open Ike’s customer storefront and create one order with a board photo, an email address you control and the note “EMAIL HANDOFF TEST — please do not produce.” Review the proof and tap **Submit order request** once. Match the request number in Ike’s Yahoo email, open its proof, and send a Reply. The test passes when the design matches what the customer approved and the reply reaches the customer mailbox.
 
-Carvewright checks all lettering and artwork against the usable wood before returning a photo design. Ike’s kiosk and shop revisions use the same check. Includes the Board Center photo placement update.
-The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
+The proof link works for anyone who has the complete link for 30 days. Ike can download the complete ZIP from that page. The approved image, plank references and editable artwork travel together. The design screen shows the wood price from species, pricing length and quantity. Review the suggested species and length on the photographed board, or correct them under **Check plank species and length**. The reviewed wood price is included with the proof, receipt, email and archive. If the board or rate is unknown, the form identifies the missing detail.
 
-Full backup: application source ONLY; not Supabase, customer media or device drafts.
-Rollback: restore prior software files only. Never restore old permissions or business data. New root tooling files remain unused by the old app.
-No passkeys/Face ID or performance gain is claimed.
+The public storefront reads the rates saved under **Shop inbox → Shop iPad & prices → Save shop publication** for the pictured location, countercraft-pilot-1. Saving prices there works independently of iPad enrollment. If there is no publication yet, the storefront can use Ike’s configured rates on the same device. Ike reviews each request before production.
+
+The normal checkout uses an ordinary Web3Forms notification and the customer's email as its reply address. If the outcome is uncertain, use the request number to check Ike’s inbox before resending. The Test Center remains a private rehearsal. The enrolled shop iPad continues to use its location’s shop inbox.
+
+Other vessels can use the same encryption and proof-link functions with their own viewer, storage and recipient. This build enables the email workflow for Ike’s public storefront.
+
+For a software rollback, return the changed site files to their previous GitHub versions. Never restore old permissions or business data. The previous storefront does not use this build’s proof store.

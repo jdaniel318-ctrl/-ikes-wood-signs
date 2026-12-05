@@ -62,3 +62,10 @@
 #ishReviewSummary dt{font-weight:700}#ishReviewSummary dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ish-navigation{margin:0}.ish-footer{flex-wrap:wrap}.ish-footer #ishStatus{flex:1;min-width:180px}
 @media(max-width:580px){#ishReviewSummary dl{grid-template-columns:1fr;gap:4px}#ishReviewSummary dd{margin-bottom:10px}}
+
+#ikeShop .ish-plank-price{margin:.8rem 0;padding:.85rem 1rem;border:1px solid #becfc7;border-radius:.6rem;background:#f0f6ee;color:#19382d}
+#ikeShop .ish-plank-price p{margin:.2rem 0 .5rem}
+#ikeShop .ish-plank-price summary{cursor:pointer;font-weight:650}
+#ikeShop .ish-plank-price .ish-two-fields{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));margin:.6rem 0}
+#ikeShop .ish-plank-price select{min-height:44px;width:100%;font:inherit;background:white;color:#172f49}
+#ikeShop .ish-wood-total{color:#21543d;font-weight:700}
