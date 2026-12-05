@@ -9,7 +9,7 @@ function harness(){
  const ctx={console,engineSessionUnlocked:true,experienceTestDeckRequest:0,experienceTestDeckOrigin:null,experienceTestDeckProjectId:null,fleetWorkstationProjectId:'ike',shown:0,document:{body:{classList:classes},getElementById:id=>id==='experienceTestDeck'?deck:elements[id]||null,activeElement:null},$:id=>elements[id],window:{scrollTo(){}},requestAnimationFrame:f=>f(),engineWorkspaceNavigationToken:()=>({}),engineWorkspaceNavigationCurrent:()=>ctx.engineSessionUnlocked,ensureExperienceTestDeck:()=>deck,setFleetWorkstationView:id=>{ctx.returned=id;return true},scheduleEngineWorkspaceFrame:(n,f)=>f(),escapeHtml:String};
  vm.createContext(ctx);
  vm.runInContext(source.slice(0,source.indexOf('\n(() => {')),ctx);
- for(const n of ['lockEngineSession','bindExperienceTestDeckBus','enterExperienceMode','bindMissionCriticalNavigation','openExperienceTestDeck','closeExperienceTestDeck','renderExperienceTestDeck'])vm.runInContext(fn(n),ctx);
+ for(const n of ['lockEngineSession','bindExperienceTestDeckBus','enterExperienceMode','bindMissionCriticalNavigation','showTestVesselBrand','openExperienceTestDeck','closeExperienceTestDeck','renderExperienceTestDeck'])vm.runInContext(fn(n),ctx);
  ctx.document.addEventListener=(type,fn)=>{ctx.click=fn};ctx.bindMissionCriticalNavigation();
  ctx.renderProduction=ctx.renderExperienceTestDeck;ctx.renderExperienceTestDeck=async p=>{ctx.rendered=p.id};
  return {ctx,elements,flags};
@@ -29,5 +29,37 @@ function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {
  h=harness();pending=deferred();const p={id:'ike',name:'Ike'};Object.assign(h.ctx,{experienceTestDeckProjectId:'ike',experienceDeploymentFor:()=>null,projectById:()=>p,ensureExperienceTestState:()=>({}),experienceConfigurationSignature:()=>'',persistProjectMutation:()=>pending.promise,logActivity:()=>{},projectShellFor:()=>{throw Error('Canceled preview attempted customer launch')}});work=h.ctx.enterExperienceMode(p,'preview');h.ctx.closeExperienceTestDeck();pending.resolve();assert.equal(await work,false,'Back cancels preview after evidence persistence');
  h=harness();h.ctx.experienceTestDeckProjectId='legacy';h.flags.add('experience-test-deck-open');await h.ctx.renderProduction({id:'ike',name:'Ike'});assert.equal(h.ctx.experienceTestDeckProjectId,'legacy','Old renderer cannot claim a newer deck');
  h=harness();h.ctx.invalidateEngineWorkspaceNavigation=()=>{};h.ctx.clearHarborRescueMemory=()=>{};h.ctx.clearIntegrityDiagnostic=()=>{};h.ctx.hidden=false;h.flags.add('experience-test-deck-open');h.ctx.lockEngineSession();assert.equal(h.ctx.hidden,true,'Lock closes already-visible Test Center');assert.ok(!h.flags.has('experience-test-deck-open'));
+ const pendingLogo=deferred();
+ const mark={isConnected:true,replaceChildren(image){this.textContent=image.src}};
+ const brandDeck={dataset:{},style:{setProperty(){}}};
+ const brandContext={
+   document:{getElementById:id=>id==='experienceTestMark'?mark:brandDeck},
+   fleetStableCallsign:project=>project.code,
+   fleetWorkstationBrand:project=>({theme:project.id}),
+   projectBrandVisual:async project=>({logo:project.id+'-mark'}),
+   Image:class {
+     decode(){
+       if(this.src==='ike-mark')return pendingLogo.promise;
+       if(this.src==='unavailable-mark')return Promise.reject(new Error('Missing image'));
+       return Promise.resolve();
+     }
+   }
+ };
+ vm.createContext(brandContext);
+ vm.runInContext(fn('showTestVesselBrand'),brandContext);
+ let selected='ike';
+ const firstLogo=brandContext.showTestVesselBrand({id:'ike',code:'IKE'},()=>selected==='ike');
+ await Promise.resolve();
+ selected='becca';
+ await brandContext.showTestVesselBrand({id:'becca',code:'BBS'},()=>selected==='becca');
+ pendingLogo.resolve();
+ await firstLogo;
+ assert.equal(mark.textContent,'becca-mark','A late logo must stay with its originating vessel');
+ assert.equal(brandDeck.dataset.testBrand,'becca');
+ await brandContext.showTestVesselBrand({id:'unavailable',code:'HHL'},()=>true);
+ assert.equal(mark.textContent,'HHL','An unavailable image leaves this vessel’s callsign');
+ await brandContext.showTestVesselBrand(null,()=>true);
+ assert.ok(mark.hidden);
+ assert.equal(mark.textContent,'');
  console.log('PASS delayed resolution, logout, close cancellation, stale evidence and latest-vessel navigation');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.210",
-  "version": "8.8.20.210",
-  "release_name": "Preview Price",
-  "releaseName": "Preview Price",
-  "release_seal": "previewprice-8820210",
+  "build": "8.8.20.212",
+  "version": "8.8.20.212",
+  "release_name": "Wide Frame",
+  "releaseName": "Wide Frame",
+  "release_seal": "wideframe-8820212",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -177,8 +177,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Ike\u2019s private Test Center uses the wood rate and photo-bound measurements for customer photos. The practice board keeps its example price. The known board\u2019s grain retrieves its saved tape record.",
-  "release_note": "Ike\u2019s private Test Center uses the wood rate and photo-bound measurements for customer photos. The practice board keeps its example price. The known board\u2019s grain retrieves its saved tape record.",
+  "release_focus": "Ike\u2019s Take a photo and Retake photo use the device still camera on iPad, iPhone and Android. The desktop live camera requests an uncropped feed and the track\u2019s lowest available zoom. This upload includes vessel branding for the shared Test Center.",
+  "release_note": "Ike\u2019s Take a photo and Retake photo use the device still camera on iPad, iPhone and Android. The desktop live camera requests an uncropped feed and the track\u2019s lowest available zoom. This upload includes vessel branding for the shared Test Center.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "878bf60e47d21700443e4195a95bf4326c8bbf84e4649b12ed08116853a50312",
-        "build": "8.8.20.210",
+        "sha256": "63b5c551908622008bf758146c7bd3c924daee8e66b5af13223aa81b0d74d415",
+        "build": "8.8.20.212",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "f73d181b38dc25182975891777c14b335ef2a436655f9ce71172227731499f22",
-        "build": "8.8.20.210",
+        "sha256": "b2d781b94a8fb77922e7ca450a4f4e093b38bdfcff7533579689183463df22a9",
+        "build": "8.8.20.212",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "2265c96120b9c08a3d947ca98a147b55ef4446dff04f32cb6e67ddd998526924",
-        "build": "8.8.20.210",
+        "sha256": "2e732f46bbb70233b61c0b98a801539d475d632d6fea839e5550da3a7de6d145",
+        "build": "8.8.20.212",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "47fcfe9ebc0838d1343eb3f620172edd8e13ef7fb1503c1f8994c801db031782",
-        "build": "8.8.20.210",
+        "sha256": "44fec831bb506ad58ceba8540a860815deeebe718111e0bea4fc01f8ea173f3e",
+        "build": "8.8.20.212",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -570,24 +570,24 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "47a34124038c41c559795e52a8fd68891fa89630c5fbf5f3fa5b1334d6c26b25",
+      "styles.css": "6d8298cb9ee9c8845f2ff0c8ae2f00cdfd162e1c1c81abeaaf3b5e55347afba3",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
       "platform_identity.js": "0beacfb452fb0e3e24aea71efd86140b1657560e98fa670a0f3bea428414232d",
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
-      "app.js": "4e891ab115ec7cd282f6df5af02c2f2b9f87a9a0ebe46c3a01b3b4c2aebfd2d5",
+      "app.js": "bf66c4048f99094bd75d53e2b9476a92d4b7e1746f3a70369e9cea6b684cf566",
       "captain.js": "4069d603753e1ff1fb771da1e37a2f747b7c1d94d8e09833f1178506865b2d5f",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "f0f8542b1dd6343f2c442cf64c48fe650cd2f69d2f9feae1f4630977d1fe7f7b",
-      "manifest.webmanifest": "239e750829d65dcfe082f998f6f6dcbd4c08c75907bb71b9a98fd0e95c60fefe",
+      "owner.html": "d9c7adacc64e7aa4137872817e093b14909879b4234e68acd69da41564e47f13",
+      "manifest.webmanifest": "b6006a8e0fe1dba89ed70b323dc1efd94ede3f0efbfae8130b08d26eb7158d2b",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "c443b50114fa249cbc73c459fec583f9fed9203f9fcb85b9e30ae1fb826f1f41",
-      "FLEET_DOCTRINE_REGISTRY.json": "2265c96120b9c08a3d947ca98a147b55ef4446dff04f32cb6e67ddd998526924",
-      "GOLDEN_VOYAGES.json": "47fcfe9ebc0838d1343eb3f620172edd8e13ef7fb1503c1f8994c801db031782",
-      "FLEET_COMMAND_MODEL.json": "f73d181b38dc25182975891777c14b335ef2a436655f9ce71172227731499f22",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "878bf60e47d21700443e4195a95bf4326c8bbf84e4649b12ed08116853a50312",
+      "sw.js": "b5f4ccba30484a637b3ec671b06b7cdfb95f73961a38f00e659310f938f439a0",
+      "FLEET_DOCTRINE_REGISTRY.json": "2e732f46bbb70233b61c0b98a801539d475d632d6fea839e5550da3a7de6d145",
+      "GOLDEN_VOYAGES.json": "44fec831bb506ad58ceba8540a860815deeebe718111e0bea4fc01f8ea173f3e",
+      "FLEET_COMMAND_MODEL.json": "b2d781b94a8fb77922e7ca450a4f4e093b38bdfcff7533579689183463df22a9",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "63b5c551908622008bf758146c7bd3c924daee8e66b5af13223aa81b0d74d415",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -642,7 +642,7 @@
       "countercraft_config.js": "7d6b8ee9a258dc967021bf47ef1a2e20406eb8005999fcbca9bad102fc3ba377",
       "countercraft_core.js": "4b3365fed49e6fb41340fa60121813516139bc19151cf730d627f6c05d0495ad",
       "ike_photo_size.js": "0fb0276ac6f92aaf173f9889c62061983c510c464b305899085ecdb9dce6b0c8",
-      "countercraft_customer.js": "8ed4b697047eabeb6d4c2dc5f961ba9c05eda5393965cd2a04aa26efdfc33cb6",
+      "countercraft_customer.js": "99530136ebe7de3f6f2902f858872993ede930970b815e70d106e86300f39514",
       "countercraft_flow.js": "781b9a722ae9a8fe0811918d1fd89eead652e74ebbe52cbbd0ee50a74307df46",
       "countercraft_owner.js": "e25d589189b6532186057ad1e6cd2aaa6ec5f02dcf1cbe9db80ebe660c0692ff",
       "countercraft_owner_core.js": "098a3ab1f5532266342191af3c45c2b8fa9266d82b8c528a0c0c897247f65ace",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Preview Price",
+  "release": "Wide Frame",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",
@@ -2078,7 +2078,7 @@
   "component_contract": {
     "schema": "blackflag-component-contract-v1",
     "release_binding": "verified-page-context-v1",
-    "app_revision": "8.8.20.210",
+    "app_revision": "8.8.20.211",
     "unchanged_component_policy": "Exact current-manifest SHA-256 required; no version-only rewrites",
     "owner_helper_revision": "8.8.20.68",
     "scope": "Client code identity only; no server authority"

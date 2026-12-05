@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Preview Price 8.8.20.210
+# Black Flag Wide Frame 8.8.20.212
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.209. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.210. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Ike’s private Test Center uses the wood rate and photo-bound measurements for customer photos. The practice board keeps its example price. The known board’s grain retrieves its saved tape record.
+Ike’s Take a photo and Retake photo use the device still camera on iPad, iPhone and Android. The desktop live camera requests an uncropped feed and the track’s lowest available zoom. This upload includes vessel branding for the shared Test Center.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

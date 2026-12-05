@@ -55,6 +55,43 @@ await test('typing a two-word name preserves the temporary trailing space',async
 await test('edited sign visibly unchecks placement',async()=>{const f=fixture();await f.start();f.flow().state().request.board={frameConfirmed:true};f.el('ccPlacement').checked=true;f.emit('input',false,'ccWording','Fleet Test 4');assert.equal(f.el('ccPlacement').checked,false);});
 await test('design screen has one finish field and no quantity choice',async()=>{const f=fixture();await openDesign(f);f.flow().state().step=2;await f.el('ccBack').onclick();assert(!f.el('ccApp').innerHTML.includes('ccQuantity'));assert.match(f.el('ccActions').innerHTML,/Add contact info/);});
 await test('contact validation appears beside the fields and clears on correction',async()=>{const f=fixture();await openDesign(f);f.flow().state().step=2;f.flow().set('name','');await f.el('ccNext').onclick();assert.match(f.el('ccFieldError').textContent,/Enter your name/);assert.equal(f.el('ccFieldError').hidden,false);f.emit('input',false,'ccName','Fleet Tester');assert.equal(f.el('ccFieldError').hidden,true);});
+await test('mobile still capture opens once on tap in preview and customer sessions',async()=>{
+ for(const [mode,ua,platform,touches] of [
+   ['preview','Mozilla/5.0 (Macintosh; Intel Mac OS X)','MacIntel',5],
+   ['live','Mozilla/5.0 (iPad)','iPad',5],
+   ['sea_trial','Mozilla/5.0 (iPhone)','iPhone',5],
+   ['preview','Mozilla/5.0 (Android)','Linux',3]
+ ]){
+   const f=fixture(mode);
+   await f.start();
+   let picks=0,streams=0;
+   Object.assign(f.c.navigator,{userAgent:ua,platform,maxTouchPoints:touches,
+     mediaDevices:{getUserMedia(){streams++;throw Error('Should use still photo capture');}}});
+   f.el('ccCameraFile').click=()=>{picks++;};
+   f.el('ccTake').onclick();
+   assert.equal(picks,1);
+   assert.equal(streams,0);
+   assert.equal(f.el('ccCamera').open,false);
+   f.el('ccCameraFile').onchange({target:{files:[],value:''}});
+   assert.equal(f.flow().state().request.photos.length,0,'Cancel leaves the photo step empty');
+ }
+});
+await test('a desktop Mac uses the whole video frame and the camera’s minimum zoom',async()=>{
+ const f=fixture();
+ await f.start();
+ let acquisition,applied;
+ const track={readyState:'live',getCapabilities:()=>({zoom:{min:0.5,max:4}}),
+   applyConstraints:async value=>{applied=value;},stop(){}};
+ Object.assign(f.c.navigator,{userAgent:'Macintosh',platform:'MacIntel',maxTouchPoints:0,
+   mediaDevices:{getUserMedia:async request=>{
+     acquisition=request;
+     return {getTracks:()=>[track],getVideoTracks:()=>[track]};
+   }}});
+ await f.el('ccTake').onclick();
+ assert.equal(acquisition.video.resizeMode.ideal,'none');
+ assert.equal(applied.advanced[0].zoom,0.5);
+ assert.equal(f.el('ccCamera').open,true);
+});
 await test('shutter releases the camera and retake acquires a new stream',async()=>{
  const f=fixture('preview',c=>{c.IkeShopCore={...c.IkeShopCore,normalizePhoto:async()=>({id:'fixture-photo',width:800,height:600,mime:'image/jpeg',dataUrl:'data:image/jpeg;base64,/9j/2Q==',sha256:'a'.repeat(64)})};});await f.start();const tracks=[];
  f.c.navigator.mediaDevices={getUserMedia:async()=>{const track={readyState:'live',enabled:true,stop(){this.readyState='ended';}};tracks.push(track);return {getTracks:()=>[track],getVideoTracks:()=>[track]};}};f.c.File=File;f.c.document.createElement=()=>({getContext:()=>({drawImage(){}}),toBlob:cb=>cb(new Blob(['fixture']))});

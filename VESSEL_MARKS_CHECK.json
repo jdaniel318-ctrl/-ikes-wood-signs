@@ -1,0 +1,23 @@
+{
+  "build": "8.8.20.211",
+  "base": "8.8.20.210",
+  "scope": "Selected-vessel branding in the shared Fleet Test Center",
+  "local_browser": "Chromium, touch-enabled tablet (1194 x 834) and phone (393 x 852) viewports",
+  "cases": [
+    "PASS 1194 Ike's Wood Signs own logo rgb(255, 218, 54)",
+    "PASS 1194 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+    "PASS 1194 HouseHull callsign rgb(22, 117, 168)",
+    "PASS 393 Ike's Wood Signs own logo rgb(255, 218, 54)",
+    "PASS 393 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+    "PASS 393 HouseHull callsign rgb(22, 117, 168)"
+  ],
+  "transitions": "Delayed logo load after switching vessels, missing artwork and clearing the vessel selection were checked.",
+  "price_regression": [
+    "PASS private workstation photo through shop review 1194 $17.67",
+    "PASS private workstation photo through shop review 393 $23.56",
+    "PASS private workstation photo through shop review 393 No current rate for Cedar"
+  ],
+  "physical_device_observation": "In the preceding 8.8.20.210 release the owner photographed the known cedar plank in iPad Safari and the private preview displayed the saved measurements and $17.67 wood price.",
+  "local_suites_passed": 100,
+  "acceptance": "Field check of the 8.8.20.211 header in Safari is pending manual upload."
+}

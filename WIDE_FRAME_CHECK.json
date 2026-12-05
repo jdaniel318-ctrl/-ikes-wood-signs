@@ -1,0 +1,31 @@
+{
+  "build": "8.8.20.212",
+  "upload_over": "8.8.20.210",
+  "changes": [
+    "Ike’s workstation requests the rear still camera directly on a mobile tap, including desktop-mode iPad Safari. The public storefront already uses rear still capture.",
+    "Desktop video requests no capture-side resizing or crop and the minimum supported zoom.",
+    "Includes the selected vessel’s branding in the Test Center."
+  ],
+  "browser": "Locally served release in Chromium at 1194 x 834 and 393 x 852. Device properties simulate mobile browsers; the operating system picker is intercepted.",
+  "customer_path": [
+    "PASS private workstation photo through shop review 1194 $17.67 iPad",
+    "PASS private workstation photo through shop review 393 $23.56 iPhone",
+    "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo"
+  ],
+  "checks": [
+    "The Take a photo button opens a single-image file chooser with rear capture requested, without opening a web video stream.",
+    "Selecting one known cedar photo carries its tape record and calculated price through the private shop review.",
+    "Canceling a retake preserves the current photo measurement and wood price.",
+    "Camera unit checks cover iPad desktop and mobile identities, iPhone, Android, a single desktop lens and a camera reporting zoom down to 0.5."
+  ],
+  "vessel_branding": [
+    "PASS 1194 Ike's Wood Signs own logo rgb(255, 218, 54)",
+    "PASS 1194 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+    "PASS 1194 HouseHull callsign rgb(22, 117, 168)",
+    "PASS 393 Ike's Wood Signs own logo rgb(255, 218, 54)",
+    "PASS 393 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+    "PASS 393 HouseHull callsign rgb(22, 117, 168)"
+  ],
+  "offline_suites_passed": 100,
+  "device_acceptance": "Physical iPad camera framing and the usable distance for a two-foot board require the owner’s field test."
+}

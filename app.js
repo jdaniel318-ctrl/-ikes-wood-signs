@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.210';
+  const APP_COMPONENT_REVISION='8.8.20.211';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5182,10 +5182,33 @@ const engineCodePads = (() => {
   function ensureExperienceTestDeck(){
     let deck=document.getElementById('experienceTestDeck');if(deck)return deck;
     deck=document.createElement('section');deck.id='experienceTestDeck';deck.className='experience-test-deck hidden';
-    deck.innerHTML='<div class="experience-test-shell"><header><div><span>FLEET TEST CENTER</span><h2 id="experienceTestTitle">Project Experience</h2><p>Preview, run a controlled trial, or record what you learned.</p></div><button type="button" id="closeExperienceTestDeck" class="secondary-btn">← BACK TO VESSEL</button></header><div id="experienceTestDeckBody"></div></div>';
+    deck.innerHTML='<div class="experience-test-shell"><header class="test-vessel-header"><div class="test-vessel-identity"><div id="experienceTestMark" class="test-vessel-mark" aria-hidden="true" hidden></div><div class="test-vessel-heading"><span class="test-fleet-label"><img src="black_flag_platform_icon.png" alt="">Black Flag · Fleet Test Center</span><h2 id="experienceTestTitle">Test Center</h2></div></div><button type="button" id="closeExperienceTestDeck" class="secondary-btn">← BACK TO VESSEL</button></header><div id="experienceTestDeckBody"></div></div>';
     document.body.appendChild(deck);return deck;
   }
 
+
+  async function showTestVesselBrand(p,current){
+    const mark=document.getElementById('experienceTestMark');
+    if(!mark)return;
+    const deck=document.getElementById('experienceTestDeck');
+    const brand=p?fleetWorkstationBrand(p):null;
+    deck.dataset.testBrand=brand?.theme||'';
+    const primary=p?.branding?.primary;
+    deck.style.setProperty('--test-accent',/^#[0-9a-f]{6}$/i.test(primary||'')?primary:'#b7d4d1');
+    mark.textContent=p?fleetStableCallsign(p):'';
+    mark.hidden=!p;
+    if(!p)return;
+    try{
+      const visual=await projectBrandVisual(p);
+      const src=visual.logo||brand.image;
+      if(!src||!current())return;
+      const image=new Image();
+      image.alt='';
+      image.src=src;
+      await image.decode();
+      if(current()&&mark.isConnected)mark.replaceChildren(image);
+    }catch(_){ /* The current vessel's callsign is already visible. */ }
+  }
 
   async function renderExperienceTestDeck(p){
     if(!p||String(p.id)!==String(experienceTestDeckProjectId)||!document.body.classList.contains('experience-test-deck-open'))return false;
@@ -5235,7 +5258,8 @@ const engineCodePads = (() => {
     const p=resolution.project;
     experienceTestDeckOrigin={fromVessel,projectId:originProjectId,focus:source,navigation};
     const deck=ensureExperienceTestDeck();
-    const heading=document.getElementById('experienceTestTitle');if(heading)heading.textContent='Test Center';
+    const heading=document.getElementById('experienceTestTitle');if(heading)heading.textContent=p?.name||'Test Center';
+    void showTestVesselBrand(p,current);
     deck.classList.remove('hidden');
     deck.scrollTop=0;
     deck.setAttribute('aria-hidden','false');
@@ -5250,7 +5274,6 @@ const engineCodePads = (() => {
       throw new Error(`Experience Test Deck could not resolve Project reference ${requested||'(missing)'} after canonical registry lookup.`);
     }
     experienceTestDeckProjectId=p.id;
-    const title=document.getElementById('experienceTestTitle');if(title)title.textContent=p.name;
     try{
       await renderExperienceTestDeck(p);
       if(!current())return false;

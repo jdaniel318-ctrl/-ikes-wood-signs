@@ -21,8 +21,17 @@ function serveRelease(request, response) {
   fs.createReadStream(file).pipe(response);
 }
 
-async function run(browser, origin, width, height, centsPerFoot, expected) {
-  const context = await browser.newContext({viewport: {width, height}, hasTouch: true});
+async function run(browser, origin, width, height, centsPerFoot, expected, mobile) {
+  const options = {viewport: {width, height}, hasTouch: true};
+  if (mobile) {
+    options.userAgent = mobile === 'iPad' ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit/605.1.15 Safari/605.1.15'
+      : 'Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1';
+  }
+  const context = await browser.newContext(options);
+  if (mobile) await context.addInitScript(device => {
+    Object.defineProperty(navigator, 'platform', {get: () => device === 'iPad' ? 'MacIntel' : 'iPhone'});
+    Object.defineProperty(navigator, 'maxTouchPoints', {get: () => 5});
+  }, mobile);
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -51,13 +60,35 @@ async function run(browser, origin, width, height, centsPerFoot, expected) {
     await page.waitForURL('**/countercraft.html?preview=1*');
     stationOpened = true;
     await page.locator('#ccBegin').click();
-    await page.locator('#ccFile').setInputFiles(photo);
+    if (mobile) {
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser'), page.locator('#ccTake').click()
+      ]);
+      assert.equal(await picker.element().getAttribute('capture'), 'environment');
+      assert.equal(picker.isMultiple(), false);
+      assert(!await page.locator('#ccCamera').isVisible());
+      await picker.setFiles(photo);
+    } else {
+      await page.locator('#ccFile').setInputFiles(photo);
+    }
     assert((await page.locator('#ccPrice').innerText()).includes(expected));
     assert(rateReads > 0);
     assert.equal(await page.locator('#ccBoardOptions').evaluate(el => el.open), false);
     assert.match(await page.locator('#ccPhotoMeasurement').innerText(), /23 9\/16 in long × 9 1\/4 in wide/);
     assert.equal(await page.locator('#ccApp').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
+    if (mobile) {
+      const proof = await page.locator('#ccPhotoMeasurement').innerText();
+      await page.locator('#ccBoardOptions summary').first().click();
+      const [retake] = await Promise.all([
+        page.waitForEvent('filechooser'), page.locator('#ccTake').click()
+      ]);
+      assert.equal(await retake.element().getAttribute('capture'), 'environment');
+      await retake.setFiles([]);
+      await page.locator('#ccBoardOptions summary').first().click();
+      assert.equal(await page.locator('#ccPhotoMeasurement').innerText(), proof);
+      assert((await page.locator('#ccPrice').innerText()).includes(expected));
+    }
     await page.locator('#ccWording').fill('Test sign');
     await page.locator('#ccPlacement').check();
     await page.locator('#ccNext').click();
@@ -72,7 +103,7 @@ async function run(browser, origin, width, height, centsPerFoot, expected) {
     assert((await page.locator('.cc-price').innerText()).includes(expected));
     assert.match(await page.locator('#ccApp').innerText(),/23 9\/16/);
     assert.equal(externalStationRequests, 0);
-    console.log('PASS private workstation photo through shop review', width, expected);
+    console.log('PASS private workstation photo through shop review', width, expected, mobile || 'saved photo');
   } finally {
     await context.close();
   }
@@ -84,8 +115,8 @@ async function run(browser, origin, width, height, centsPerFoot, expected) {
   try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = 'http://127.0.0.1:' + server.address().port;
-    await run(browser,origin,1194,834,900,'$17.67');
-    await run(browser,origin,393,852,1200,'$23.56');
+    await run(browser,origin,1194,834,900,'$17.67','iPad');
+    await run(browser,origin,393,852,1200,'$23.56','iPhone');
     await run(browser,origin,393,852,0,'No current rate for Cedar');
   } finally {
     await browser.close();

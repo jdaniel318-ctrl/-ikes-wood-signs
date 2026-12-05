@@ -435,7 +435,16 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  for(const [id,tool] of [['ccProof','lettering'],['ccLayout','lettering'],['ccAddArtwork','artwork']]){
    const button=$(id);if(button)button.onclick=()=>openDesignTool(tool,id);
  }
- if($('ccTake'))$('ccTake').onclick=()=>sessionCurrent()&&run(openCamera);if($('ccChoose'))$('ccChoose').onclick=()=>{if(sessionCurrent())$('ccFile').click();};
+ if($('ccTake'))$('ccTake').onclick=()=>{
+   if(!sessionCurrent()||busy||editing)return;
+   // iPad Safari can identify itself as a desktop Mac.
+   const deviceCamera=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||
+     (/Mac/i.test(navigator.platform||navigator.userAgent)&&navigator.maxTouchPoints>1);
+   // The native camera picker needs the button's original user gesture.
+   if(deviceCamera)return $('ccCameraFile').click();
+   return run(openCamera);
+ };
+ if($('ccChoose'))$('ccChoose').onclick=()=>{if(sessionCurrent())$('ccFile').click();};
  for(const id of ['ccFile','ccCameraFile'])if($(id))$(id).onchange=e=>{
    if(!sessionCurrent())return;
    const file=e.target.files?.[0];e.target.value='';if(file)run(()=>addPhoto(file));
@@ -490,15 +499,27 @@ async function addPhoto(file,sample=false,nativeScan=null){
 }
 async function openCamera(){const request=++cameraEpoch;try{
  if(!stream?.getVideoTracks().some(t=>t.readyState==='live')){
-  const acquired=await active(navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}},audio:false}));
+  const acquired=await active(navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3},resizeMode:{ideal:'none'}},audio:false}));
   if(request!==cameraEpoch||document.hidden){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;
  }
  const track=stream.getVideoTracks()[0];
  const zoom=track?.getCapabilities?.().zoom;
- if(zoom&&track.applyConstraints)await active(track.applyConstraints({advanced:[{zoom:Math.max(zoom.min,Math.min(1,zoom.max))}]}).catch(()=>{}));
+ if(Number.isFinite(zoom?.min)&&track.applyConstraints){
+   await active(track.applyConstraints({advanced:[{zoom:zoom.min}]}).catch(()=>{}));
+ }
  if(request!==cameraEpoch||document.hidden)return;
  stream.getTracks().forEach(t=>t.enabled=true);$('ccVideo').srcObject=stream;$('ccCamera').showModal();
- }catch(e){if(request!==cameraEpoch)return;const current=!document.hidden;stopCamera();if(current&&!expired&&e.code!=='STALE_CUSTOMER')$('ccCameraFile')?.click();}}
+ }catch(e){if(request!==cameraEpoch)return;const current=!document.hidden;stopCamera();if(current&&!expired&&e.code!=='STALE_CUSTOMER'){
+    const picker=$('ccCameraFile'),button=$('ccTake');
+    if(!picker||!button)return;
+    const epoch=sessionEpoch;
+    button.onclick=()=>{
+      if(epoch===sessionEpoch&&started&&!ending&&!expired&&!busy&&!editing)picker.click();
+    };
+    picker.disabled=false;
+    picker.click();
+    status('If the camera didn’t open, tap the photo button again or choose a saved photo.');
+  }}}
 function stopCamera(){
  cameraEpoch++;stream?.getTracks().forEach(track=>track.stop());stream=null;
  if($('ccVideo'))$('ccVideo').srcObject=null;if($('ccCamera')?.open)$('ccCamera').close();
