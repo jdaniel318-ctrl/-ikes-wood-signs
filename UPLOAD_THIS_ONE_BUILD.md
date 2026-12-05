@@ -1,9 +1,9 @@
-# Workbench 8.8.20.213
+# Sign Bench 8.8.20.208
 
-Extract Workbench.zip. Upload the files inside the Workbench folder to the root of jdaniel318-ctrl/-ikes-wood-signs on main over 8.8.20.212.
+1. Extract SignBench.zip. Upload the files inside SignBench to the root of jdaniel318-ctrl/-ikes-wood-signs on main. Replace matching files and keep existing project files. The upload supports 8.8.20.205, .206 and .207.
+2. Open Ike’s sign shop and add one plank photo. Try your wording, lettering, size and placement. The wood price uses the shop’s current species rate and pricing length.
+3. Check the proof and wood price at Review. The existing private preview stays local. A live submission uses the existing shop delivery settings.
 
-1. Open the Engine Room and check for 8.8.20.213 · WORKBENCH. Open Ike’s Wood Signs → Test Center → Open private preview.
-2. Tap Design my sign. Choose the wider cedar photo if available, or take one at a comfortable height with both ends visible. The wood price appears under the photo. At $9 per foot this known plank should show $17.67.
-3. Add lettering and continue to review. Check that the wood price follows the design.
+The Engine release label reads 8.8.20.208 · SIGN BENCH. This update uses the existing database setup.
 
-Rollback applies to software files only. Never restore old permissions or business data.
+A rollback restores the previous application files. Never restore old permissions or business data during a software rollback.

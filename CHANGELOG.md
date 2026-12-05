@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Workbench 8.8.20.213
+# Black Flag Sign Bench 8.8.20.208
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.212. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.207. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-A simpler Test Center and sign welcome. Compare grain over small areas of the plank to recognize it across photo sizes. Use a matched cedar record and supporting species evidence to price the measured length at the shop rate.
+Design directly on one plank photo. Choose exact vector lettering, placement and size. The wood price, reviewed proof and order handoff use the existing shop rules. Carvewright shares lettering samples and an opt-in return to lettering after a board adjustment. Each vessel controls its own experience.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

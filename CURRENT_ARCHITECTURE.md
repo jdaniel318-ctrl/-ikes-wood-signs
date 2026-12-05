@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — Workbench 8.8.20.213
+# Current architecture — Sign Bench 8.8.20.208
 
-Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.213; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
+Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.182; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-A simpler Test Center and sign welcome. Compare grain over small areas of the plank to recognize it across photo sizes. Use a matched cedar record and supporting species evidence to price the measured length at the shop rate.
+Design directly on one plank photo. Choose exact vector lettering, placement and size. The wood price, reviewed proof and order handoff use the existing shop rules. Carvewright shares lettering samples and an opt-in return to lettering after a board adjustment. Each vessel controls its own experience.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

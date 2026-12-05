@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.213",
-  "release": "Workbench",
-  "seal": "workbench-8820213",
+  "build": "8.8.20.208",
+  "release": "Sign Bench",
+  "seal": "signbench-8820208",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Workbench",
-  "name": "Workbench",
-  "releaseName": "Workbench"
+  "release_name": "Sign Bench",
+  "name": "Sign Bench",
+  "releaseName": "Sign Bench"
 }

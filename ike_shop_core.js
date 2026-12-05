@@ -300,19 +300,14 @@
       Number.isSafeInteger(q.centsPerFoot) && q.centsPerFoot>=0 && q.centsPerFoot<=1000000 &&
       ['photo','measured','selected'].includes(q.basis);
   }
-  function woodTotalCents(q,quantity){
-    if(!validPriceInputs(q)||!q.species||!q.feet||!q.centsPerFoot||
-       !Number.isSafeInteger(quantity)||quantity<1||quantity>100)return null;
-    return Math.round(q.feet*q.centsPerFoot)*quantity;
-  }
   function priceSummary(details){
     const q=details.plankQuote;
     if(!q || !validPriceInputs(q) || !q.species || !q.feet)
       return 'Ike will confirm the price · '+(!q?.species && !q?.feet?'wood species and length needed':!q?.species?'wood species needed':'plank length needed');
     if(!q.centsPerFoot)return 'Ike will confirm the price · no current rate for '+q.species;
     if(!Number.isSafeInteger(details.quantity)||details.quantity<1||details.quantity>100)return 'Enter a quantity from 1 to 100 to see the total.';
-    const cents=woodTotalCents(q,details.quantity);
-    return '$'+(cents/100).toFixed(2)+' · '+q.species+' · '+Number(q.feet.toFixed(4))+(q.basis==='measured'?' measured ft each · quantity ':' ft each · quantity ')+details.quantity+(q.basis==='photo'?' · photo-based, subject to Ike’s review':'');
+    const cents=Math.round(q.feet*q.centsPerFoot)*details.quantity;
+    return '$'+(cents/100).toFixed(2)+' · '+q.species+' · '+q.feet+(q.basis==='measured'?' measured ft each · quantity ':' ft each · quantity ')+details.quantity+(q.basis==='photo'?' · photo-based, subject to Ike’s review':'');
   }
   function briefText(r){
     const s=r.design.stock;
@@ -371,5 +366,5 @@
   async function verifyPackage(request,bundle,fonts){
     try{const r=clone(request),actual=copyPackage(bundle),expected=await buildPackage(r,fontsOrDefault(fonts));if(actual.name!==expected.name||actual.sha256!==expected.sha256||!equalBytes(actual.bytes,expected.bytes)||canonical(actual.manifest)!==canonical(expected.manifest)||actual.files.length!==expected.files.length)return false;for(let i=0;i<actual.files.length;i++){const a=actual.files[i],e=expected.files[i];if(a.name!==e.name||a.mime!==e.mime||a.sha256!==e.sha256||!equalBytes(a.bytes,e.bytes))return false;}return true;}catch(_){return false;}
   }
-  return Object.freeze({measureSummary,priceSummary,woodTotalCents,priceSpecies,createRequest,exportStart,importStart,clone,validate,normalizePhoto,renderProof,review,approvalMatches,fingerprint,buildPackage,verifyPackage,copyPackage,zipFiles:zip,sha256,emailValid:email,attemptIdValid,limits:LIMITS});
+  return Object.freeze({measureSummary,priceSummary,priceSpecies,createRequest,exportStart,importStart,clone,validate,normalizePhoto,renderProof,review,approvalMatches,fingerprint,buildPackage,verifyPackage,copyPackage,zipFiles:zip,sha256,emailValid:email,attemptIdValid,limits:LIMITS});
 });
