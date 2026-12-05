@@ -54,11 +54,11 @@ function photoSizeNote(s){
    const other=s.plankEvidence?.[1];
    if(other?.scaleView!==true||other.photoId!==e.scalePhotoId||s.request.photos[1]?.id!==e.scalePhotoId||e.scalePhotoId===e.photoId||
       !other.sizeScan?.card||!s.plankEvidence[0].sizeScan?.card||!Number.isInteger(e.matchedPoints)||e.matchedPoints<16||
-      !['index-3x5','index-4x6'].includes(e.referenceType)||![e.widthMm,e.lengthMm].every(v=>Number.isFinite(v)&&v>=25.4&&v<=3048))return '';
+      !['index-3x5','index-4x6','half-letter','us-letter'].includes(e.referenceType)||![e.widthMm,e.lengthMm].every(v=>Number.isFinite(v)&&v>=25.4&&v<=3048))return '';
    return 'About '+(e.lengthMm/25.4).toFixed(1)+' in long × '+(e.widthMm/25.4).toFixed(1)+' in wide at center. Two Sightline photos · Ike confirms shop size.';
  }
  if(e.source==='photo-card'&&s.request.photos.some(p=>p.id===e.scalePhotoId)&&[e.lengthMm,e.widthMm].every(v=>Number.isFinite(v)&&v>=25.4&&v<=3048))
-   return 'About '+(e.lengthMm/25.4).toFixed(1)+' in long × '+(e.widthMm/25.4).toFixed(1)+' in wide at center. '+(e.layoutOnly?'Single-photo scale is uncertain · for lettering placement. Ike measures the plank.':'Card-scaled photo · thickness to check.');
+   return 'About '+(e.lengthMm/25.4).toFixed(1)+' in long × '+(e.widthMm/25.4).toFixed(1)+' in wide at center. '+(e.layoutOnly?'Single-photo scale is uncertain · for lettering placement. Ike measures the plank.':['us-letter','half-letter'].includes(e.referenceType)?'Shop reference sheet · thickness to check.':'Card-scaled photo · thickness to check.');
  return '';
 }
 function metadata(snapshot){const n=clone(snapshot);for(const p of n.request.photos||[])delete p.dataUrl;if(n.request.proof)delete n.request.proof.dataUrl;return n;}

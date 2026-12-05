@@ -35,7 +35,7 @@ function applyPhotoSize(size){
  const values=[size.lengthMm,size.widthMm];
  if(values.some(v=>!Number.isFinite(v)||v<25.4||v>3048)||!['photo-card','matched-tape','native-sweep'].includes(size.source))throw Error('Invalid photo dimensions.');
  if(size.source==='matched-tape'&&(!Number.isFinite(size.thicknessMm)||size.thicknessMm<1||size.thicknessMm>150))throw Error('Invalid recorded thickness.');
- if(size.source==='photo-card'&&(!['index-3x5','index-4x6'].includes(size.referenceType)||!r.photos.some(p=>p.id===size.scalePhotoId)))throw Error('Select the scale photo and its card size.');
+ if(size.source==='photo-card'&&(!['index-3x5','index-4x6','half-letter','us-letter'].includes(size.referenceType)||!r.photos.some(p=>p.id===size.scalePhotoId)))throw Error('Select the scale photo and its card size.');
  if(size.source==='matched-tape'&&(!size.referenceId||size.referenceId!==first.sizeScan?.reference))throw Error('The photographed board could not be matched.');
  if(size.source==='native-sweep'){
   const scan=first.nativeScan;

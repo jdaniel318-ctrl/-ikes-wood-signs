@@ -189,3 +189,70 @@ body.ikes-project #app .welcome-screen.active { padding: 0; background: #fcf9f2;
  #ikeShop[data-plank="true"] .ish-header{padding:6px 16px}#ikeShop[data-plank="true"] .ish-brand{gap:6px}#ikeShop[data-plank="true"] .ish-brand img{width:29px;height:40px}
  #ikeShop[data-plank="true"] #ishClose{font-size:13px;padding:5px}#ikeShop[data-plank="true"] .ish-main{padding-top:12px}
 }
+
+/* Carry the storefront masthead, paper and type through the request. */
+#ikeShop[data-order-step] { width:100vw; height:100dvh; max-height:100dvh; border:0; border-radius:0; background:#fcf9f2; color:#102e4f; }
+#ikeShop .ish-header { background:#ffcf23; border-bottom:3px solid #102e4f; padding:7px clamp(16px,4vw,66px); min-height:62px; }
+#ikeShop .ish-brand h1 { font:700 clamp(26px,3.1vw,42px)/1 "Ike Welcome Barlow",system-ui,sans-serif; color:#102e4f; letter-spacing:-.025em; }
+#ikeShop .ish-brand img { width:40px; height:48px; object-fit:cover; object-position:center 17%; mix-blend-mode:multiply; }
+#ikeShop .ish-eyebrow { display:none; }
+#ikeShop .ish-header-actions { flex-direction:row; }
+#ikeShop .ish-header-actions button { color:#102e4f; font-size:14px; }
+#ikeShop .ish-plank-steps { margin-bottom:clamp(14px,2vw,28px); }
+#ikeShop .ish-plank-steps li { border-color:#d5d0c6; color:#57636a; }
+#ikeShop .ish-plank-steps li[aria-current="step"] { border-color:#102e4f; color:#102e4f; }
+#ikeShop[data-order-step="1"] .ish-main { max-width:1410px; padding:18px clamp(18px,4vw,64px) 20px; }
+#ikeShop #ishDesignSection { padding:0; border:0; box-shadow:none; background:transparent; color:#102e4f; }
+#ikeShop #ishDesignHeading { margin:0 0 17px; font:700 clamp(34px,3.6vw,54px)/1.06 "Ike Welcome Barlow",system-ui,sans-serif; letter-spacing:-.03em; }
+#ikeShop .ish-bench { display:grid; grid-template-columns:minmax(0,1.38fr) minmax(0,1fr); gap:clamp(20px,3.8vw,55px); align-items:start; }
+#ikeShop .ish-bench-proof { margin:0; border:1px solid #cfc9ba; border-radius:12px; background:white; overflow:hidden; }
+#ikeShop #ishDesignPreview { padding:0; border:0; border-radius:0; background:#e9e5db; min-height:0; }
+#ikeShop #ishDesignPreview :is(svg,img) { width:100%; height:clamp(210px,31vw,415px); display:block; max-height:none; object-fit:contain; }
+#ikeShop #ishProofState { padding:10px 16px; color:#304453; font-size:14px; }
+#ikeShop .ish-bench-inputs { min-width:0; }
+#ikeShop .ish-bench-inputs :is(label,legend) { font:650 16px/1.35 system-ui,sans-serif; color:#102e4f; }
+#ikeShop .ish-bench-inputs label { display:flex; justify-content:space-between; margin:0 0 7px; }
+#ikeShop #ishWords { display:block; min-height:56px; width:100%; margin:0 0 16px; padding:10px 14px; resize:vertical; border:1px solid #8b99a0; border-radius:8px; background:white; color:#102e4f; font:500 18px/1.35 system-ui,sans-serif; }
+#ikeShop .ish-bench-inputs fieldset { min-width:0; border:0; margin:0 0 15px; padding:0; }
+#ikeShop .ish-bench-inputs legend { padding:0 0 7px; }
+#ikeShop .ish-font-choices,#ikeShop .ish-align-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+#ikeShop .ish-bench-inputs [aria-pressed] { min-height:44px; border:1px solid #9ba7aa; border-radius:8px; background:#fffefa; color:#183753; padding:8px; font-size:15px; font-weight:650; }
+#ikeShop .ish-font-choices button { flex-direction:column; gap:4px; }
+#ikeShop .ish-font-choices svg { width:56px; height:26px; fill:currentColor; }
+#ikeShop .ish-bench-inputs [aria-pressed="true"] { background:#153954; color:white; border-color:#153954; }
+#ikeShop #ishLetterSize { display:block; margin:0; padding:0; width:100%; height:35px; accent-color:#153954; }
+#ikeShop #ishSizeValue,#ikeShop #ishCurrentStyle { font-weight:450; color:#445b68; }
+#ikeShop #ishEditDesign { margin:0; color:#174565; }
+#ikeShop .ish-fit-message { padding:8px 12px; border-left:3px solid #a96713; background:#fff1cc; color:#543b14; }
+#ikeShop .ish-plank-price { margin:18px 0 5px; border:0; border-top:1px solid #cecaba; border-radius:0; padding:11px 0; background:transparent; }
+#ikeShop .ish-plank-price strong,#ikeShop #ishPlankPrice { display:inline; }
+#ikeShop #ishPlankPrice { margin-left:10px; }
+#ikeShop .ish-plank-price summary { padding:6px 0; font-size:14px; }
+#ikeShop[data-plank="false"] .ish-footer { align-items:center; background:#fffefa; padding:8px clamp(15px,4vw,60px); border-top:1px solid #c9c9bf; }
+#ikeShop[data-plank="false"] .ish-navigation { width:100%; }
+#ikeShop .ish-navigation #ishNext { margin-left:auto; background:#153954; color:white; border-color:#153954; }
+#ikeShop .ish-navigation #ishStepLabel { display:none; }
+#ikeShop .ish-footer #ishStatus[data-routine="true"] { position:absolute; width:1px; height:1px; min-width:0; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+#ikeShop[data-order-step="0"] .ish-footer #ishStatus,#ikeShop[data-order-step="4"] .ish-footer #ishStatus { position:static; width:auto; height:auto; margin:0; clip-path:none; }
+#ikeShop .ish-footer #ishStatus[data-tone="error"] { color:#8b2e16; max-height:72px; flex-basis:100%; }
+#ikeShop[data-order-step="4"] .ish-plank-steps { display:none; }
+@media(max-width:720px){
+  #ikeShop .ish-bench { grid-template-columns:1fr; gap:14px; }
+  #ikeShop[data-order-step="1"] .ish-main { padding:8px 16px 20px; }
+  #ikeShop .ish-header { padding:6px 14px; min-height:52px; }
+  #ikeShop .ish-brand { gap:7px; }
+  #ikeShop .ish-brand img { width:28px; height:36px; }
+  #ikeShop .ish-header-actions button { min-height:44px; padding:6px; font-size:12px; }
+  #ikeShop #ishDesignHeading { font-size:35px; margin:0 0 10px; }
+  #ikeShop #ishDesignPreview :is(svg,img) { height:clamp(145px,43vw,235px); }
+  #ikeShop #ishProofState { padding:5px 10px; font-size:12px; }
+}
+#ikeShop .ish-bench-proof figcaption { padding:10px 14px; }
+#ikeShop .ish-bench-proof #ishProofState { display:block; padding:0; color:#455762; font-size:13px; }
+#ikeShop .ish-bench-proof .ish-plank-price { border:0; margin:4px 0 0; padding:0; line-height:1.45; font-size:14px; }
+#ikeShop .ish-bench-proof .ish-plank-price summary { width:fit-content; padding:6px 0; color:#28445b; }
+#ikeShop #ishDesignSection > .ish-photo-tools { margin-top:18px; }
+@media(max-width:720px){
+  #ikeShop .ish-bench-proof figcaption { padding:7px 10px; }
+  #ikeShop .ish-bench-proof .ish-plank-price { font-size:13px; }
+}

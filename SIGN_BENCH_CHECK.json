@@ -1,0 +1,87 @@
+{
+  "build": "8.8.20.208",
+  "scope": "Ike storefront using shared Carvewright vector software.",
+  "browsers": "Offline Chromium at 1194 × 834 and 393 × 852 with touch enabled.",
+  "storefront_entry": [
+    "iPad storefront to real planner outline count 10 price $18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review",
+    "iPhone storefront to real planner outline count 10 price $18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review"
+  ],
+  "source_of_test_quote": "Cedar at the test shop rate of $9 per linear foot, two-foot pricing length, one sign.",
+  "design": [
+    "PASS iPad 1194×834 one photo, three fonts, three placements, size, $18 wood price, approval reset, packaged proof, clean next request and vessel isolation",
+    "PASS iPhone 393×852 one photo, three fonts, three placements, size, $18 wood price, approval reset, packaged proof, clean next request and vessel isolation"
+  ],
+  "additional_checks": [
+    "Blank plank has no vector outlines. Unsupported lettering is explained and cannot advance.",
+    "The approved review uses the same paths and coordinates as the live preview. Changing wording clears the earlier approval.",
+    "When a board face cannot be identified the customer marks the same photograph. Confirming its area returns to lettering.",
+    "Starting again clears the photograph and wording. A different vessel id is refused without taking over the open request."
+  ],
+  "email_simulation": [
+    "PASS 1024 deployed accepted ",
+    "PASS 390 deployed accepted ",
+    "PASS 390 deployed accepted tape",
+    "PASS 390 deployed accepted sheet",
+    "PASS 1024 deployed storage ",
+    "PASS 1024 deployed rejected ",
+    "PASS 1024 deployed uncertain ",
+    "PASS 1024 preview  ",
+    "PASS 1024 sea_trial  "
+  ],
+  "cnc_file_readback": {
+    "geometry": {
+      "cadReader": "ezdxf 1.4.5",
+      "repairs": 0,
+      "contours": 16,
+      "artworkSpanMm": [
+        492.82590000000005,
+        72.75299999999999
+      ],
+      "maxSampledOutlineDifferenceMm": 0.010349417324163347,
+      "curveToleranceMm": 0.02
+    },
+    "operation": "pocket",
+    "toolpathToleranceMm": 0.02,
+    "programs": [
+      {
+        "profile": "shopbot-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      },
+      {
+        "profile": "shopbot-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "grbl-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "grbl-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      },
+      {
+        "profile": "linuxcnc-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "linuxcnc-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      }
+    ],
+    "physicalMachineTested": false
+  },
+  "fleet_regressions": 100,
+  "release_base": "8.8.20.207",
+  "remaining_field_checks": [
+    "iPad and iPhone Safari acceptance",
+    "Live email and Reply-To mailbox confirmation",
+    "Representative shop measurement accuracy and fallback frequency",
+    "Physical CNC controller and cut"
+  ]
+}

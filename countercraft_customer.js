@@ -115,7 +115,7 @@ function photoInputs(){
  return '<input hidden id="ccFile" type="file" accept="image/*"><input hidden id="ccCameraFile" type="file" accept="image/*" capture="environment">';
 }
 function sweepOption(replacePhotos){
- const hint=replacePhotos?'Use the scan’s board photo and face measurements in place of your current board photos. Your wording carries over.':'Use a scan from the Sightline app to bring in a rectangular board’s photo and measured face dimensions.';
+ const hint=replacePhotos?'Use the scan’s board photo and face measurements in place of your current board photo. Your wording carries over.':'Use a scan from the Sightline app to bring in a rectangular board’s photo and measured face dimensions.';
  return '<details class="cc-sweep-option"><summary>Have a saved Sightline scan?</summary><p>'+hint+'</p>'+
    '<button type="button" id="ccChooseSweep" class="cc-secondary">Open saved scan</button><input type="file" id="ccSweepFile" accept=".json,application/json" hidden></details>';
 }
@@ -135,7 +135,7 @@ function captureStep(){
        <h1 id="ccPhotoHeading">Let’s see <em>your board.</em></h1>
        <div class="cc-photo-advice">
          <span class="cc-ike-tip-portrait" aria-hidden="true"></span>
-         <div><strong>Ike’s photo tip</strong><p>Set the board the way you want your sign to read. Take the photo from above with every edge in view.</p></div>
+         <div><strong>Ike’s photo tip</strong><p>Take one photo from above with every edge in view. Keep the shop reference on the plank if one is supplied.</p></div>
        </div>
        <div class="cc-buttons">
          <button type="button" id="ccTake"><span class="cc-camera-icon" aria-hidden="true"></span>Take a photo</button>
@@ -166,9 +166,7 @@ function scaleMarkup(st){
      ?'<p>Width at the dashed lines, 5% in from each end: '+size.profile.map(v=>(v/25.4).toFixed(1)+' in').join(' / ')+'.</p>':'';
    const trace=size.source==='photo-card'&&traceCard&&info.photoId===size.scalePhotoId
      ?'<details open><summary>Length and center width</summary>'+scaleImage(tracePhoto,traceCard,!!widths)+'<p>Blue marks the length and center width. Yellow outlines the card.</p>'+widths+'</details>':'';
-   const crossCheck=size.method==='sightline-single'&&!scaleIndex&&photos.length<3
-     ?'<p>For a cross-check, move the same card to the opposite end and photograph the same face.</p><button id="ccScaleView" class="cc-secondary">Add second scale photo</button>':'';
-   return '<div class="cc-size-result"><strong>'+esc(applied)+'</strong>'+trace+crossCheck+'<button class="cc-inline" id="ccClearSize">Clear this size</button></div>';
+   return '<div class="cc-size-result"><strong>'+esc(applied)+'</strong>'+trace+'<button class="cc-inline" id="ccClearSize">Clear this size</button></div>';
  }
  const matched=first.sizeScan?.reference&&first.sizeScan.reference===g.IkePhotoSize?.referenceId&&!first.dismissedMatch;
  const secondary=st.plankEvidence[1];
@@ -180,19 +178,14 @@ function scaleMarkup(st){
  const hint=knownFamily||possibleFamily?'This is a stock length suggested by the board’s shape. Ike checks the exact size.':'You can place lettering now. For dimensions in inches, use a Sightline scan or a photo with a known-size card.';
  const species=g.CountercraftRecognition?.species(first.species,secondary?.species);
  const wood=species?.speciesResolved?'<p>Photo suggests '+esc(species.speciesName)+'.</p>':'';
- const moreView=!secondary&&length?.needsSecondPhoto&&photos.length<3?'<button type="button" id="ccSecondView" class="cc-inline">Add another view of this board</button>':'';
- const result=first.nativeScan?'<p>'+esc((first.nativeScan.lengthMm/25.4).toFixed(1))+' × '+esc((first.nativeScan.widthMm/25.4).toFixed(1))+' in from your saved scan.</p><button class="cc-secondary" id="ccUseSweep">Use scan measurements</button>':matched?'':'<p>'+hint+'</p>'+wood+moreView;
+ const result=first.nativeScan?'<p>'+esc((first.nativeScan.lengthMm/25.4).toFixed(1))+' × '+esc((first.nativeScan.widthMm/25.4).toFixed(1))+' in from your saved scan.</p><button class="cc-secondary" id="ccUseSweep">Use scan measurements</button>':matched?'':'<p>'+hint+'</p>'+wood;
  const matchChoice=matched&&!first.nativeScan?'<p>Earlier shop record: 23 9/16 in long × 9 1/4 in wide at center. A later tape photo reads about 24 in long. Ike will verify the length.</p><div class="cc-buttons"><button type="button" id="ccUseMatch" class="cc-secondary">Use earlier size for lettering</button><button id="ccDifferent" class="cc-inline">Different board</button></div>':'';
- const replace=scaleIndex===1;
- const upload=(replace||photos.length<3)?'<button id="ccScaleView" class="cc-secondary">'+(replace?'Replace scale photo':'Add scale photo')+'</button>':'';
- const detected=card?'<p>Check the yellow card outline and the two blue board measurements. Select the actual size of your card.</p>'+scaleImage(photo,card)+'<div class="cc-buttons">'+
+ const detected=card&&!first.weakShopSheet?'<p>Check the yellow card outline and the two blue board measurements. Select the actual size of your card.</p>'+scaleImage(photo,card)+'<div class="cc-buttons">'+
    ['3x5','4x6'].map(size=>'<button class="cc-secondary" data-card-size="index-'+size+'" data-photo="'+scaleIndex+'">'+size.replace('x',' × ')+' in</button>').join('')+'</div>':'';
- const pairReady=scaleIndex===1&&first.sizeScan?.card&&card;
- const pairChoice=pairReady?'<fieldset class="cc-pair-check"><legend>Cross-check both views</legend><p>Use the same card on opposite ends of the same face. Choose its size.</p><div class="cc-buttons">'+['3x5','4x6'].map(size=>'<button type="button" class="cc-secondary" data-pair-size="index-'+size+'">Compare both · '+size.replace('x',' × ')+' in</button>').join('')+'</div></fieldset>':'';
  const manual=photo?'<button id="ccMarkEdges" class="cc-inline">Mark the edges yourself</button><div id="ccEdgePicker"></div>':'';
  return '<div class="cc-size-result"><strong>'+esc(headline)+'</strong>'+result+matchChoice+(!first.nativeScan&&!matched?sweepOption(true):'')+
   '<details '+(card?'open':'')+'><summary>Optional index-card measurement</summary>'+
-  '<p>Lay a blank 3 × 5 or 4 × 6 in index card flat on the wood. Keep both ends in view. For a two-photo check, place the card near one end, then move it to the opposite end.</p>'+pairChoice+detected+upload+manual+'</details></div>';
+  '<p>Lay a blank 3 × 5 or 4 × 6 in index card flat on the wood. Keep both ends in view. Choose the size only if the reference is already in your board photo.</p>'+detected+manual+'</details></div>';
 }
 function openEdgePicker(photo,info,stillCurrent) {
  const host=$('ccEdgePicker'),points=[];
@@ -219,6 +212,7 @@ function openEdgePicker(photo,info,stillCurrent) {
  $('ccMarkUse').onclick=()=>run(async()=>{
    if(!stillCurrent()||points.length!==8||!type.value)return;
    const card=geometry(), result=g.SightlineBoard.sensitivity(card,type.value,g.CarvewrightCapture,g.IkePhotoSize.measure);
+   if(result.layoutOnly)throw Error('The scale check was inconclusive. You can keep designing.');
    flow.applyPhotoSize({...result,scalePhotoId:photo.id});info.sizeScan={...info.sizeScan,card};
    changed();await checkpoint();render();
  });
@@ -228,7 +222,7 @@ function photoTools(st){
  const stock=pub.stocks.filter(x=>x.available);
  return '<details id="ccBoardOptions" class="cc-photo-tools"><summary>Board photo &amp; measurements</summary>' +scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
  (stock.length?'<label>Shop inventory (optional)<select id="ccStock"><option value="">Use photographed board</option>'+stock.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===st.stockId?'selected':'')+'>'+esc(s.id+' · '+s.species+' · '+s.nominalInches+' in')+'</option>').join('')+'</select></label>':'')+
- (st.request.photos.length<3?'<button id="ccAddReference" class="cc-secondary">Add a reference photo</button>':'')+'</details>'+photoInputs();
+ '</details>'+photoInputs();
 }
 function designStep(st) {
  const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id;
@@ -336,7 +330,7 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
    const response=await active(fetch('ike_calibration_2ft_cedar_reference.jpg'));
    if(!response.ok)throw Error('The sample photo could not load. Try again or choose a photo.');
    const blob=await active(response.blob());
-   await addPhoto(new File([blob],'sample-cedar.jpg',{type:'image/jpeg'}),false,true);
+   await addPhoto(new File([blob],'sample-cedar.jpg',{type:'image/jpeg'}),true);
  });
  if($('ccResumeBoard'))$('ccResumeBoard').onclick=()=>run(async()=>{flow.next();render();});
  if($('ccUseMatch'))$('ccUseMatch').onclick=()=>run(async()=>{
@@ -351,16 +345,9 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  document.querySelectorAll('[data-card-size]').forEach(button=>button.onclick=()=>run(async()=>{
    const info=flow.state().plankEvidence[Number(button.dataset.photo)];
    const result=g.SightlineBoard.sensitivity(info.sizeScan.card,button.dataset.cardSize,g.CarvewrightCapture,g.IkePhotoSize.measure);
+   if(result.layoutOnly)throw Error('The scale check was inconclusive. You can keep designing.');
    flow.applyPhotoSize({...result,scalePhotoId:info.photoId});
    changed();await checkpoint();render();
- }));
- document.querySelectorAll('[data-pair-size]').forEach(button=>button.onclick=()=>run(async()=>{
-   const st=flow.state(), [first,second]=st.request.photos, [a,b]=st.plankEvidence;
-   if(!first||!second||!a?.sizeScan?.card||!b?.scaleView||!b.sizeScan?.card)return;
-   status('Comparing wood grain and the card positions…');
-   const result=await active(g.SightlineBoard.measurePair(first,second,a.sizeScan.card,b.sizeScan.card,button.dataset.pairSize,g.CarvewrightCapture));
-   if(flow.state()!==st||st.request.photos[0]!==first||st.request.photos[1]!==second)return;
-   flow.applyPhotoSize(result);changed();await checkpoint();render();status('Both views checked. Review the measured spans.');
  }));
  if($('ccMarkEdges'))$('ccMarkEdges').onclick=()=>{
    if(!sessionCurrent()||busy)return;
@@ -378,8 +365,6 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
    const scan=flow.state().plankEvidence[0]?.nativeScan;
    if(scan){flow.applyPhotoSize({source:'native-sweep',...scan});changed();await checkpoint();render();}
  });
- if($('ccSecondView'))$('ccSecondView').onclick=()=>{if(sessionCurrent()){$('ccFile').dataset.extra='1';$('ccFile').click();}};
- if($('ccScaleView'))$('ccScaleView').onclick=()=>{if(sessionCurrent()){$('ccFile').dataset.extra='scale';$('ccFile').click();}};
  if($('ccStock'))$('ccStock').onchange=()=>run(async()=>{flow.selectStock(pub,$('ccStock').value);changed();await checkpoint();render();status(flow.state().boardSpec?'Your shop board’s measurements are ready. Position your design on the photo.':'Board selected. Continue your design; measurements remain to be confirmed.');});
  if($('ccPlacement'))$('ccPlacement').onchange=()=>{
    if(!sessionCurrent())return;
@@ -420,7 +405,12 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  for(const [id,tool] of [['ccProof','lettering'],['ccLayout','lettering'],['ccAddArtwork','artwork']]){
    const button=$(id);if(button)button.onclick=()=>openDesignTool(tool,id);
  }
- if($('ccTake'))$('ccTake').onclick=()=>sessionCurrent()&&run(openCamera);if($('ccChoose'))$('ccChoose').onclick=()=>{$('ccFile').dataset.extra='';$('ccFile').click();};if($('ccAddReference'))$('ccAddReference').onclick=()=>{$('ccFile').dataset.extra='1';$('ccFile').click();};for(const id of ['ccFile','ccCameraFile'])if($(id))$(id).onchange=e=>{if(!sessionCurrent())return;const f=e.target.files?.[0],extra=e.target.dataset.extra||false;if(f)run(()=>addPhoto(f,extra));};if($('ccRotate'))$('ccRotate').onclick=()=>run(async()=>{const r=flow.state().request;r.board=B.createBoard(r.design,r.photos[0],((r.board?.quarterTurns||0)+1)%4,flow.state().plankEvidence[0]?.boardArea);changed();render();status('Board orientation updated. Check the lettering on your board.');});}
+ if($('ccTake'))$('ccTake').onclick=()=>sessionCurrent()&&run(openCamera);if($('ccChoose'))$('ccChoose').onclick=()=>{if(sessionCurrent())$('ccFile').click();};
+ for(const id of ['ccFile','ccCameraFile'])if($(id))$(id).onchange=e=>{
+   if(!sessionCurrent())return;
+   const file=e.target.files?.[0];e.target.value='';if(file)run(()=>addPhoto(file));
+ };
+ if($('ccRotate'))$('ccRotate').onclick=()=>run(async()=>{const r=flow.state().request;r.board=B.createBoard(r.design,r.photos[0],((r.board?.quarterTurns||0)+1)%4,flow.state().plankEvidence[0]?.boardArea);changed();render();status('Board orientation updated. Check the lettering on your board.');});}
 async function importSweep(file){
  if(file.size>9*1024*1024)throw Error('Choose a Sightline scan smaller than 9 MB.');
  const input=await active(file.text());
@@ -429,15 +419,17 @@ async function importSweep(file){
  const measurement=g.CarvewrightCapture.readNative(packet);
  const jpeg=Uint8Array.from(atob(packet.imageJpegBase64),ch=>ch.charCodeAt(0));
  const face={captureId:measurement.captureId,lengthMm:measurement.widthMm,widthMm:measurement.heightMm};
- await addPhoto(new File([jpeg],'sightline-board.jpg',{type:'image/jpeg'}),false,false,face);
+ await addPhoto(new File([jpeg],'sightline-board.jpg',{type:'image/jpeg'}),false,g.CarvewrightCapture.withinBoardTolerance(packet.spreadMm)?face:null);
 }
-async function addPhoto(file,extra=false,sample=false,nativeScan=null){
+async function addPhoto(file,sample=false,nativeScan=null){
  const p=await active(S.normalizePhoto(file)),st=flow.state(),r=st.request;
  const info=await active(g.CountercraftRecognition.analyze(p).catch(()=>({species:null,length:null,orientation:null})));
  if(g.IkePhotoSize){
    try{
-     const scan=await active(g.IkePhotoSize.analyze(p,g.BlackFlagWoodwright));
+     const scan=await active(g.IkePhotoSize.shopScan(p,g.BlackFlagWoodwright,file));
      info.sizeScan={reference:scan.reference,card:scan.card};
+     if(scan.shopPaperReading||scan.codedGaugeReading)info.shopSheet=scan.shopPaperReading||scan.codedGaugeReading;
+     if((scan.shopPaperType||scan.codedGaugeSeen)&&!info.shopSheet)info.weakShopSheet=true;
      const face=g.IkePhotoSize.faceArea(p,scan);
      if(face)info.boardArea=face;
      else if(scan.region)info.boardArea={photoId:p.id,region:{x:scan.region.x,y:scan.region.y,w:scan.region.w,h:scan.region.h},source:'woodwright-inset-candidate',requiresVisualReview:true,productionCertified:false};
@@ -445,23 +437,7 @@ async function addPhoto(file,extra=false,sample=false,nativeScan=null){
  }
  info.photoId=p.id;
  if(nativeScan)info.nativeScan=nativeScan;
- if(extra){
-   if(extra==='scale'&&r.photos[1]){
-     // Keep references supplied for other purposes when replacing a scale photo.
-     if(st.plankEvidence[1]?.scaleView){r.photos[1]=p;st.plankEvidence[1]=info;}
-     else if(r.photos.length<3){r.photos.splice(1,0,p);st.plankEvidence[1]=info;}
-     else throw Error('Three photos are already attached. Replace the primary photo to start a new size check.');
-   }else{
-     flow.addPhoto(p);
-     if(st.plankEvidence.length<2)st.plankEvidence.push(info);
-   }
-   if(extra==='scale'){
-     info.scaleView=true;
-     if(st.plankEvidence[0]?.layoutSize?.source==='photo-card')flow.clearPhotoSize();
-   }
-   if(r.board)r.board.frameConfirmed=false;
- }else{
-   // A replacement is a new physical board. Drop the previous stock, scale and secondary views.
+ // A replacement starts a fresh physical board and removes previous measurements.
    if(!info.boardArea)info.needsPlacement=true;
    r.photos=[p];st.plankEvidence=[info];
    if(preview)pub=sample?{...emptyPublication,stocks:[sampleStock],rates:[{species:'Cedar',centsPerFoot:1500}]}:emptyPublication;
@@ -469,10 +445,10 @@ async function addPhoto(file,extra=false,sample=false,nativeScan=null){
    if(info.boardArea?.source==='woodwright-inset-candidate')info.boardArea.fit='stock-interior';
    r.board=B.createBoard(r.design,p,0,info.boardArea);
    if(nativeScan)flow.applyPhotoSize({source:'native-sweep',...nativeScan});
+   else if(info.shopSheet&&!st.stockId)flow.applyPhotoSize({...info.shopSheet,scalePhotoId:p.id});
    if(st.step===0)flow.next();
- }
  changed();await checkpoint();render();
- status(sample?'Sample cedar board ready. The $30 price is for practice.':extra==='scale'&&!info.sizeScan?.card?'The card or board edges are unclear. You can keep designing or try a straighter scale photo.':extra?'Reference photograph added.':'');
+ status(sample?'Sample cedar board ready. The $30 price is for practice.':'');
 }
 async function openCamera(){const request=++cameraEpoch;try{
  if(!stream?.getVideoTracks().some(t=>t.readyState==='live')){

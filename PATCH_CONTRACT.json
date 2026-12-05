@@ -1,8 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.206",
-  "target_seal": "boardmeasure-8820206",
+  "target_build": "8.8.20.208",
+  "target_seal": "signbench-8820208",
   "supported_bases": [
+    {
+      "build": "8.8.20.207",
+      "source_sha256": "b35704c4aea15af911e5d1cc51e7c924619ee9c1a6fb60c6f7dafe006663a064",
+      "file_count": 1291
+    },
+    {
+      "build": "8.8.20.206",
+      "source_sha256": "7494b0186bedb9a234f323f2527550848cfb5151f049db46a66ba83040ad1f8c",
+      "file_count": 1287
+    },
     {
       "build": "8.8.20.205",
       "source_sha256": "4b4002ae8644c79c098d8b52861e467b0039cf8f3526c54d6a08d3ad0e8bd9ff",
@@ -12,7 +22,7 @@
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.205. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload the contents of SignBench to the existing repository root over complete 8.8.20.205, 8.8.20.206 or 8.8.20.207.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

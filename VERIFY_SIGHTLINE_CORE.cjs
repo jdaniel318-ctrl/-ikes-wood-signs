@@ -4,6 +4,18 @@ assert.ok(fs.existsSync(__dirname+'/carvewright_capture_core.js'),'capture measu
 const C=require('./carvewright_capture_core.js');
 let count=0;const test=(name,fn)=>{fn();count++;console.log('PASS',name);};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<.001,`${a} != ${b}`);
+test('inch tolerance is inclusive and uses unrounded errors on either side',()=>{
+  for(const sign of [-1,1]){
+    assert(C.withinBoardTolerance(sign*.10*25.4));assert(!C.withinBoardTolerance(sign*.1001*25.4));
+    assert(!C.withinBoardTolerance(sign*.104*25.4));
+  }
+  assert(!C.withinBoardTolerance(NaN));
+});
+test('printer-free folded letter and fractional tape readings',()=>{
+  assert.deepEqual([C.referenceSize('half-letter').widthMm,C.referenceSize('half-letter').heightMm],[215.9,139.7]);
+  near(C.tapeMillimetres('23 9/16'),598.4875);near(C.tapeMillimetres('9.25'),234.95);
+  for(const input of ['4/0','3 8/8','24/garbage','0','121','23 3/7'])assert.throws(()=>C.tapeMillimetres(input));
+});
 // Independent perspective projection of a 600 x 200 mm board and a 3 x 5 inch index card.
 const p=([x,y])=>[(1.2*x+.18*y+80)/(.0002*x+.0001*y+1),(0.1*x+1.3*y+60)/(.0002*x+.0001*y+1)];
 const card=[[40,40],[167,40],[167,116.2],[40,116.2]].map(p);

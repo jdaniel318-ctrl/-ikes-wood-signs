@@ -1,0 +1,90 @@
+'use strict';
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const origin='https://sign-bench.invalid';
+const scripts=['carve_fonts','fleet_design_assets','carve_core','carvewright_core','woodwright_fit','carvewright_capture_core','sightline_board','ike_photo_size','countercraft_recognition','boardcraft_photo','carvewright_clipper','carvewright_cam','carvewright_portable','ike_shop_core','ike_shop_store','fleet_proof_links','ike_shop_delivery','carvewright_studio','ike_shop'];
+const shell='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/ike_shop.css"><main id="host">Shop fixture</main>'+scripts.map(s=>'<script src="/'+s+'.js"></script>').join('');
+const root=__dirname;
+async function exercise(browser,width,height,label){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+  const issues=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    assert.equal(url.origin,origin);
+    if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:shell});
+    const file=path.join(root,path.basename(url.pathname));
+    if(!fs.existsSync(file))return route.abort();
+    return route.fulfill({path:file,contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':undefined});
+  });
+  page.setDefaultTimeout(6500);
+  await page.goto(origin);
+  await page.evaluate(()=>{
+    const options={scope:{projectId:'ikes-wood-signs',site:location.origin,environment:'test',backend:'fixture',deploymentId:'fixture'},mode:'preview',guard:()=>true,parent:document.querySelector('#host'),shopRates:[{enabled:true,rate:9,name:'Cedar'}]};
+    IkeShop.open(options);
+    const first=document.querySelector('#ikeShop').dataset.requestId;
+    try{IkeShop.open({...options,scope:{...options.scope,projectId:'beccas-bloom-shop'}});throw Error('wrong vessel opened');}
+    catch(e){if(!e.message.includes('from Ike’s shop.'))throw e;}
+    if(first!==document.querySelector('#ikeShop').dataset.requestId)throw Error('wrong vessel replaced the request');
+  });
+  await page.locator('#ishPhotoInput').setInputFiles(path.join(root,'Original-board-photo.jpg'));
+  await page.locator('#ishStartDesign').click();
+  const sel=s=>page.locator(s), proof=sel('#ishDesignPreview');
+  const ink=()=>proof.locator('g path').evaluateAll(paths=>paths.map(p=>[p.getAttribute('d'),p.getAttribute('transform')]));
+  assert.equal((await ink()).length,0);
+  await sel('#ishNext').click();assert.match(await sel('#ishFitMessage').innerText(),/words/);
+  await sel('#ishWords').fill('Reid 🎨');
+  assert(await sel('#ishFitMessage').isVisible());assert.equal((await ink()).length,0);
+  await sel('#ishNext').click();assert(await sel('#ishDesignHeading').isVisible());
+  await sel('#ishWords').fill('Reid Daniel');
+  const block=await ink();assert.ok(block.length>=9);
+  await sel('[data-ish-font="berkshire-swash"]').click();
+  const swash=await ink();assert.notDeepEqual(swash,block);
+  await sel('[data-ish-font="lobster"]').click();assert.notDeepEqual(await ink(),swash);
+  await sel('[data-ish-font="berkshire-swash"]').click();assert.deepEqual(await ink(),swash);
+  await sel('[data-ish-align="left"]').click();assert.notDeepEqual(await ink(),swash);
+  await sel('[data-ish-align="right"]').click();assert.notDeepEqual(await ink(),swash);
+  await sel('[data-ish-align="center"]').click();assert.deepEqual(await ink(),swash);
+  await sel('#ishLetterSize').fill('76');const resized=await ink();assert.notDeepEqual(resized,swash);
+  await sel('#ishLetterSize').fill('85');assert.deepEqual(await ink(),swash);
+  assert.match(await sel('#ishPlankPrice').innerText(),/18\.00/);
+  assert.equal(await sel('#ishPhotoList img').count(),1);
+  await page.evaluate(()=>{document.activeElement.blur();document.querySelector('.ish-main').scrollTop=0;});
+  await page.evaluate(()=>document.fonts.ready);
+  assert(await page.evaluate(()=>{const m=document.querySelector('.ish-main');return m.scrollWidth<=m.clientWidth+1;}));
+  if(process.env.BENCH_IMAGES)await page.screenshot({path:path.join(process.env.BENCH_IMAGES,'Ike-Design-'+label+'.png')});
+  await sel('#ishNext').click();await sel('#ishName').waitFor({state:'visible'});
+  await sel('#ishName').fill('Studio test');await sel('#ishEmail').fill('fixture@example.invalid');
+  await sel('#ishNext').click();assert.match(await sel('#ishReviewSummary').innerText(),/Reid Daniel/);
+  assert.match(await sel('#ishReviewSummary').innerText(),/18\.00/);
+  assert.deepEqual(await sel('#ishReviewSummary g path').evaluateAll(paths=>paths.map(p=>[p.getAttribute('d'),p.getAttribute('transform')])),swash);
+  await sel('#ishApproval').check();await sel('#ishPrevious').click();await sel('#ishPrevious').click();
+  await sel('#ishWords').fill('Reid Daniel!');await sel('#ishNext').click();await sel('#ishNext').click();
+  assert.equal(await sel('#ishApproval').isChecked(),false);
+  await sel('#ishApproval').check();await sel('#ishPrepare').click();
+  await sel('#ishReceiptProof[src^="data:image/png"]').waitFor({state:'visible'});
+  assert.match(await sel('#ishPackageTitle').innerText(),/preview is complete/);
+  page.on('dialog',d=>d.accept());await sel('#ishNewRequest').click();
+  await sel('#ishChoosePhoto').waitFor({state:'visible'});
+  assert.equal(await sel('#ishWords').inputValue(),'');assert.equal(await sel('#ishPhotoList img').count(),0);
+  // One photo without a detectable outline can still supply the design. Mark it once.
+  const jpeg=await page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=420;c.height=280;
+    const ctx=c.getContext('2d');ctx.fillStyle='#d8d8d8';ctx.fillRect(0,0,420,280);
+    return c.toDataURL('image/jpeg').split(',')[1];
+  });
+  await sel('#ishPhotoInput').setInputFiles({name:'unidentified.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpeg,'base64')});
+  await sel('#ishStartDesign').click();await sel('#ishWords').fill('One board');
+  await sel('#ishNext').click();assert(await sel('#ishDesignHeading').isVisible());
+  assert.match(await sel('#ishFitMessage').innerText(),/Adjust board area/);
+  await sel('#ishEditDesign').click();await sel('#cweFrameScale').fill('65');
+  await sel('#cweFrameApply').click();
+  assert.equal(await sel('#cweLetteringTab').getAttribute('aria-selected'),'true');
+  await sel('#cweSave').click();await sel('#ishNext').click();
+  await sel('#ishName').waitFor({state:'visible'});assert.equal(await sel('#ishPhotoList img').count(),1);
+  assert.deepEqual(issues,[]);await page.close();
+  console.log('PASS',label,width+'×'+height,'one photo, three fonts, three placements, size, $18 wood price, approval reset, packaged proof, clean next request and vessel isolation');
+}
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{await exercise(browser,1194,834,'iPad');await exercise(browser,393,852,'iPhone');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

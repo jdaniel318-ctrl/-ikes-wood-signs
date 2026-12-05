@@ -1,0 +1,556 @@
+{
+  "build": "8.8.20.207",
+  "baseline": [
+    "8.8.20.205",
+    "8.8.20.206"
+  ],
+  "target": {
+    "first_photo_needing_manual_measurement_max_percent": 1,
+    "field_benchmark_axis_tolerance_in": 0.1,
+    "shop_field_status": "Unverified. The known calibration plank, synthetic cases and deliberate negative controls are distinct from a representative shop trial."
+  },
+  "setup": "Use one reusable folded US Letter sheet with three blue dots or a full US Letter sheet with four blue dots. Place flat on wood with both ends and all corners in one photo.",
+  "geometry": "Camera resolution local to measurement. Check reference identity and board spans at two analysis resolutions, plus sensitivity to individual corner error. Face photo measures length and center width.",
+  "synthetic_cases": {
+    "checkingPrices": false,
+    "needsSizeOrPriceReview": 1,
+    "boards": 7,
+    "automatic": 6,
+    "needsMeasurement": 1,
+    "observedFallbackPercent": 14.285714285714286,
+    "axisToleranceIn": 0.1,
+    "automaticOutsideTolerance": 0,
+    "automaticWrongSpecies": 0,
+    "pricePending": 7,
+    "scope": "First-photo raw millimeter readings and customer-visible dimensions, checked independently on each axis. Rates and stock conventions are supplied by the shop. Batch representativeness and independent tape readings require field confirmation.",
+    "results": [
+      {
+        "id": "18 inch",
+        "read": "18.0 in long × 8.0 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.016778126839714247,
+        "widthErrorIn": -0.02547519303296486,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "24 inch",
+        "read": "24.0 in long × 9.0 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.022138732632125624,
+        "widthErrorIn": -0.02659676427306401,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "30 inch",
+        "read": "30.0 in long × 9.9 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.03794003587447037,
+        "widthErrorIn": -0.05631902410005196,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "48 inch",
+        "read": "48.0 in long × 11.9 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": 0.0013726042524169202,
+        "widthErrorIn": -0.053322630583107156,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "72 inch",
+        "read": "72.0 in long × 14.0 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.03257849085260034,
+        "widthErrorIn": -0.042949984846185174,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "96 inch",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "96 inch / 6048 pixels",
+        "read": "96.0 in long × 15.9 in wide at center · shop reference sheet",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.04727845423838062,
+        "widthErrorIn": -0.05968766483168508,
+        "priceReady": false,
+        "speciesWrong": null
+      }
+    ]
+  },
+  "known_board": {
+    "checkingPrices": true,
+    "needsSizeOrPriceReview": 0,
+    "boards": 1,
+    "automatic": 1,
+    "needsMeasurement": 0,
+    "observedFallbackPercent": 0,
+    "axisToleranceIn": 0.1,
+    "automaticOutsideTolerance": 0,
+    "automaticWrongSpecies": 0,
+    "pricePending": 0,
+    "scope": "First-photo raw millimeter readings and customer-visible dimensions, checked independently on each axis. Rates and stock conventions are supplied by the shop. Batch representativeness and independent tape readings require field confirmation.",
+    "results": [
+      {
+        "id": "known calibration board",
+        "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+        "quote": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review",
+        "outsideTolerance": false,
+        "lengthErrorIn": 0,
+        "widthErrorIn": 0,
+        "priceReady": true,
+        "speciesWrong": false
+      }
+    ]
+  },
+  "legacy_coded_gauges": {
+    "checkingPrices": false,
+    "needsSizeOrPriceReview": 8,
+    "boards": 11,
+    "automatic": 3,
+    "needsMeasurement": 8,
+    "observedFallbackPercent": 72.72727272727273,
+    "axisToleranceIn": 0.1,
+    "automaticOutsideTolerance": 0,
+    "automaticWrongSpecies": 0,
+    "pricePending": 11,
+    "scope": "First-photo raw millimeter readings and customer-visible dimensions, checked independently on each axis. Rates and stock conventions are supplied by the shop. Batch representativeness and independent tape readings require field confirmation.",
+    "results": [
+      {
+        "id": "18x7",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "24x9",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "30x10",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "center48",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "center72-big",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "center96-big",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "long",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "vertical",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "wavy-dark",
+        "read": "23.9 in long × 8.9 in wide at center · shop gauge",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.08580429062125461,
+        "widthErrorIn": -0.07109736059161698,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "wavy-light",
+        "read": "23.9 in long × 8.9 in wide at center · shop gauge",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.08580429062125461,
+        "widthErrorIn": -0.07109736059161698,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "wavy-warm",
+        "read": "24.0 in long × 9.0 in wide at center · shop gauge",
+        "quote": "Ike will confirm the price · wood species needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": -0.03272054025476123,
+        "widthErrorIn": -0.01796587037643782,
+        "priceReady": false,
+        "speciesWrong": null
+      }
+    ]
+  },
+  "negative_controls": {
+    "checkingPrices": true,
+    "needsSizeOrPriceReview": 2,
+    "boards": 3,
+    "automatic": 1,
+    "needsMeasurement": 2,
+    "observedFallbackPercent": 66.66666666666667,
+    "axisToleranceIn": 0.1,
+    "automaticOutsideTolerance": 0,
+    "automaticWrongSpecies": 0,
+    "pricePending": 2,
+    "scope": "First-photo raw millimeter readings and customer-visible dimensions, checked independently on each axis. Rates and stock conventions are supplied by the shop. Batch representativeness and independent tape readings require field confirmation.",
+    "results": [
+      {
+        "id": "known",
+        "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+        "quote": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review",
+        "outsideTolerance": false,
+        "lengthErrorIn": 0,
+        "widthErrorIn": 0,
+        "priceReady": true,
+        "speciesWrong": false
+      },
+      {
+        "id": "cropped",
+        "read": "Size pending · you can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      },
+      {
+        "id": "weak scale",
+        "read": "The scale check was inconclusive. You can keep designing.",
+        "quote": "Ike will confirm the price · wood species and length needed",
+        "outsideTolerance": false,
+        "lengthErrorIn": null,
+        "widthErrorIn": null,
+        "priceReady": false,
+        "speciesWrong": null
+      }
+    ]
+  },
+  "boundary_check": "A purposely introduced 0.104 in error was flagged before rounding.",
+  "stress_and_workflow_checks": [
+    {
+      "width": 1366,
+      "label": "saved board",
+      "value": "23 9/16 in long × 9 1/4 in wide at center · saved tape record"
+    },
+    {
+      "width": 1366,
+      "label": "shop24",
+      "value": "24.0 in long × 9.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "folded",
+      "value": "24.0 in long × 9.0 in wide at center · folded US Letter sheet"
+    },
+    {
+      "width": 1366,
+      "label": "plain4x6",
+      "value": "24.0 in long × 9.0 in wide at center · reference card"
+    },
+    {
+      "width": 1366,
+      "label": "shop18",
+      "value": "18.0 in long × 8.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "shop30",
+      "value": "30.0 in long × 9.9 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "shop48",
+      "value": "48.0 in long × 11.9 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "shop72-full",
+      "value": "72.0 in long × 14.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "shop96-full",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 1366,
+      "label": "shop96",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 1366,
+      "label": "full48",
+      "value": "48.0 in long × 13.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 1366,
+      "label": "full96",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 1366,
+      "label": "wrongformat",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 1366,
+      "label": "shopclip",
+      "value": "Size pending · you can keep designing."
+    },
+    {
+      "width": 1366,
+      "label": "fourmarks",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 1366,
+      "label": "wrongmark",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 1366,
+      "label": "clipped plank",
+      "value": "Size pending · you can keep designing."
+    },
+    {
+      "width": 1366,
+      "label": "customer tape",
+      "value": "23 9/16 in long × 9 1/4 in wide at center · customer tape reading"
+    },
+    {
+      "width": 1366,
+      "label": "actual length × published rate",
+      "value": "$17.67 · Cedar · 1.9635 measured ft each · quantity 1"
+    },
+    {
+      "width": 393,
+      "label": "saved board",
+      "value": "23 9/16 in long × 9 1/4 in wide at center · saved tape record"
+    },
+    {
+      "width": 393,
+      "label": "shop24",
+      "value": "24.0 in long × 9.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "folded",
+      "value": "24.0 in long × 9.0 in wide at center · folded US Letter sheet"
+    },
+    {
+      "width": 393,
+      "label": "plain4x6",
+      "value": "24.0 in long × 9.0 in wide at center · reference card"
+    },
+    {
+      "width": 393,
+      "label": "shop18",
+      "value": "18.0 in long × 8.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "shop30",
+      "value": "30.0 in long × 9.9 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "shop48",
+      "value": "48.0 in long × 11.9 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "shop72-full",
+      "value": "72.0 in long × 14.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "shop96-full",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 393,
+      "label": "shop96",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 393,
+      "label": "full48",
+      "value": "48.0 in long × 13.0 in wide at center · shop reference sheet"
+    },
+    {
+      "width": 393,
+      "label": "full96",
+      "value": "The scale check was inconclusive. You can keep designing."
+    },
+    {
+      "width": 393,
+      "label": "wrongformat",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 393,
+      "label": "shopclip",
+      "value": "Size pending · you can keep designing."
+    },
+    {
+      "width": 393,
+      "label": "fourmarks",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 393,
+      "label": "wrongmark",
+      "value": "Choose your reference size to measure this plank."
+    },
+    {
+      "width": 393,
+      "label": "clipped plank",
+      "value": "Size pending · you can keep designing."
+    },
+    {
+      "width": 393,
+      "label": "customer tape",
+      "value": "23 9/16 in long × 9 1/4 in wide at center · customer tape reading"
+    },
+    {
+      "width": 393,
+      "label": "actual length × published rate",
+      "value": "$17.67 · Cedar · 1.9635 measured ft each · quantity 1"
+    }
+  ],
+  "device_scope": "Offline Chromium at iPad/iPhone viewport sizes.",
+  "order_handoff": [
+    "PASS 1024 deployed accepted ",
+    "PASS 390 deployed accepted ",
+    "PASS 390 deployed accepted tape",
+    "PASS 390 deployed accepted sheet",
+    "PASS 1024 deployed storage ",
+    "PASS 1024 deployed rejected ",
+    "PASS 1024 deployed uncertain ",
+    "PASS 1024 preview  ",
+    "PASS 1024 sea_trial  "
+  ],
+  "shop_kiosk": [
+    "PASS 1366 one-photo kiosk uses marked sheet",
+    "PASS 393 one-photo kiosk uses marked sheet"
+  ],
+  "email_scope": "Intercepted offline email/proof-link handoff.",
+  "cnc": {
+    "geometry": {
+      "cadReader": "ezdxf 1.4.5",
+      "repairs": 0,
+      "contours": 16,
+      "artworkSpanMm": [
+        492.82590000000005,
+        72.75299999999999
+      ],
+      "maxSampledOutlineDifferenceMm": 0.010349417324163347,
+      "curveToleranceMm": 0.02
+    },
+    "operation": "pocket",
+    "toolpathToleranceMm": 0.02,
+    "programs": [
+      {
+        "profile": "shopbot-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      },
+      {
+        "profile": "shopbot-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "grbl-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "grbl-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      },
+      {
+        "profile": "linuxcnc-mm",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0
+      },
+      {
+        "profile": "linuxcnc-inch",
+        "moves": 19484,
+        "maxCoordinateDifferenceMm": 0.00012600000013662793
+      }
+    ],
+    "physicalMachineTested": false
+  },
+  "controller_workflow_checks": 5,
+  "lettering_and_graphic_cam_checks": 28,
+  "field_tool": "CHECK_ONE_PHOTO_FIELD.cjs checks independent tape readings for both axes, unresolved measurements and prices, and species when quoted.",
+  "cnc_tool": "VERIFY_ORDER_CNC.py reads the actual archived proof package, opens the DXF independently, samples outlines against the SVG, imports approved lettering into Carvewright and compares controller coordinates for all six supported profiles. Physical setup and cutting require shop acceptance."
+}

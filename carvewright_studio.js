@@ -63,7 +63,7 @@
   const numberValue=v=>v.trim()===''?NaN:Number(v);
   function physicalInput(s,v){const n=numberValue(v)*(s.unit==='in'?25.4:1);return Number.isFinite(n)?Math.round(n*1e9)/1e9:n;}
   function fontPreview(id){
-    const f=fonts().fonts[id];if(!f)return '';
+    const f=fonts().fonts[id];if(!f?.glyphs)return '';
     let x=0;const paths=[];
     for(const c of f.sample||'Aa'){const glyph=f.glyphs[c];if(!glyph)continue;if(glyph.d)paths.push(`<path d="${esc(glyph.d)}" transform="translate(${x} 0) scale(1 -1)"/>`);x+=glyph.advance;}
     return `<svg class="cwe-font-paths" viewBox="0 ${-f.ascender} ${Math.max(x,1)} ${f.ascender-f.descender}" aria-hidden="true">${paths.join('')}</svg>`;
@@ -263,6 +263,7 @@
             if(validLayout(s))api.checkHandoff(s.draft,picture.photo,board,picture.boardArea,fonts());
             applyBoard(s,board,'',true);
           }
+          if(s.options.letteringAfterArea)setPanel(s,'lettering');
           status(s,'Layout area chosen. The physical board size still needs Ike’s confirmation.');
         }
         else{const next=clone(s.boardPhoto.board);if(b.id!=='cweFrameReset')next.quarterTurns=(next.quarterTurns+(b.id==='cwePhotoRotateRight'?1:3))%4;next.frame=photoCore().createBoard(s.draft,s.boardPhoto.photo,next.quarterTurns,s.boardPhoto.boardArea).frame;applyBoard(s,next);status(s,'Place the blue layout area on usable wood, then choose Use this area.');}
@@ -439,5 +440,5 @@
   for(const event of ['darksky:admiral-session-ended','darksky:admiral-session-unavailable'])g.addEventListener(event,()=>{if(current&&!current.embedded&&!current.options.referenceOnly)close(true);});
   g.addEventListener('darksky:admiral-session-changed',()=>{if(current&&!current.embedded&&!current.options.referenceOnly&&!alive(current))close(true);});
   g.addEventListener('focus',()=>{if(current&&!alive(current))close(true);});
-  g.CarvewrightStudio=Object.freeze({build:BUILD,open,openEmbedded,close,isOpen:()=>!!current&&alive(current)});
+  g.CarvewrightStudio=Object.freeze({build:BUILD,open,openEmbedded,close,fontSampleSvg:fontPreview,isOpen:()=>!!current&&alive(current)});
 })(typeof window!=='undefined'?window:globalThis);

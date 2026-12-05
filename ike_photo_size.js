@@ -322,7 +322,7 @@
     return {reference:matched?referenceId:null,card,region:scene.region,faceRegion:letteringFace(scene,box)};
   }
   function measure(candidate,type,C) {
-    if(!candidate||!['index-3x5','index-4x6'].includes(type))throw Error('Select the size printed on the index card package.');
+    if(!candidate||!['index-3x5','index-4x6','half-letter','us-letter'].includes(type))throw Error('Select the size printed on the index card package.');
     const {reference,across,down,w,h}=candidate;
     const size=candidate.shopGauge===2?{widthMm:254,heightMm:152.4}:C.referenceSize(type),quad=[[0,0],[size.widthMm,0],[size.widthMm,size.heightMm],[0,size.heightMm]];
     if(![...reference,...across,...down].every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=w&&y>=0&&y<=h)||
@@ -345,8 +345,51 @@
     if(!Number.isFinite(lengthMm)||!Number.isFinite(widthMm)||lengthMm>3048||widthMm<25.4)throw Error('The board edges could not be measured.');
     return {source:'photo-card',lengthMm,widthMm,referenceType:type};
   }
-  async function analyze(photo,wood,edge=640,detectGauge=false){
-    const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=photo.dataUrl;});
+  // Identify reusable US Letter references by their ink pattern. The
+  // paper edges supply scale; hand-drawn dots are used only for identification.
+  function shopPaperType(rgba,width,height,corners,capture){
+    const cols=96,rows=64,labels=new Uint8Array(cols*rows);
+    const transform=capture.homography([[0,0],[cols,0],[cols,rows],[0,rows]],corners);
+    for(let y=3;y<rows-3;y++)for(let x=3;x<cols-3;x++){
+      const [u,v]=capture.project(transform,[x+.5,y+.5]).map(Math.round);
+      if(u<0||u>=width||v<0||v>=height)return false;
+      const offset=(v*width+u)*4,red=rgba[offset],green=rgba[offset+1],blue=rgba[offset+2];
+      if(blue>red+24&&blue>green+14)labels[y*cols+x]=1;
+    }
+    const dots=[];
+    for(let i=0;i<labels.length;i++){
+      if(!labels[i])continue;
+      const points=[i];labels[i]=0;
+      let sx=0,sy=0,minX=cols,minY=rows,maxX=0,maxY=0;
+      for(let j=0;j<points.length;j++){
+        const n=points[j],x=n%cols,y=Math.floor(n/cols);sx+=x;sy+=y;
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+        for(const next of [n-1,n+1,n-cols,n+cols])if(labels[next]){points.push(next);labels[next]=0;}
+      }
+      if(points.length<4)continue;
+      const w=maxX-minX+1,h=maxY-minY+1;
+      if(w<3||h<3||w>12||h>12||w/h<.6||w/h>1.7||points.length<.5*w*h)return false;
+      dots.push([(sx/points.length+.5)/cols,(sy/points.length+.5)/rows]);
+    }
+    const patterns=[
+      ['half-letter',[[.25,.50],[.75,.25],[.75,.75]]],
+      ['us-letter',[[.25,.25],[.25,.75],[.75,.25],[.75,.75]]]
+    ];
+    for(const [type,pattern] of patterns){
+      if(dots.length!==pattern.length)continue;
+      const size=capture.referenceSize(type);
+      const ratio=distance(corners[0],corners[1])/distance(corners[1],corners[2]);
+      if(Math.abs(ratio/(size.widthMm/size.heightMm)-1)>.065)continue;
+      if([false,true].some(reverse=>pattern.every(([x,y])=>
+        dots.some(([u,v])=>Math.abs((reverse?1-u:u)-x)<.11&&Math.abs((reverse?1-v:v)-y)<.11))))return type;
+    }
+    return null;
+  }
+  function readImage(url){
+    return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;});
+  }
+  async function analyze(photo,wood,edge=640,detectGauge=false,decoded=null){
+    const img=decoded||await readImage(photo.dataUrl);
     const k=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(596000/(img.naturalWidth*img.naturalHeight)));
     const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
     const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
@@ -361,6 +404,7 @@
     const top=Math.max(0,Math.floor(Math.min(...ref.map(p=>p[1])))-pad);
     const right=Math.min(img.naturalWidth,Math.ceil(Math.max(...ref.map(p=>p[0])))+pad+1);
     const bottom=Math.min(img.naturalHeight,Math.ceil(Math.max(...ref.map(p=>p[1])))+pad+1);
+    if((right-left)*(bottom-top)>2500000)return result;
     const patch=document.createElement('canvas');patch.width=right-left;patch.height=bottom-top;
     const pc=patch.getContext('2d',{willReadFrequently:true});pc.drawImage(img,-left,-top);
     const pixels=pc.getImageData(0,0,patch.width,patch.height).data,group=[];
@@ -381,14 +425,45 @@
         (points,factor)=>measure({...result.card,shopGauge:factor,reference:asScene(points)},'index-3x5',capture));
       if(fit?.corners){result.card.reference=asScene(fit.corners);result.card.shopGauge=fit.factor;}
       else if(fit)result.card.gaugeUnstable=true;
+      else if(refined)result.card.shopPaperType=shopPaperType(pixels,patch.width,patch.height,refined,capture)||null;
     }
     return result;
   }
-  async function shopScan(photo,wood){
-    const first=await analyze(photo,wood,640,true);
-    if(first.reference)return first;
-    const fine=await analyze(photo,wood,1280,true);
-    return {...fine,faceRegion:first.faceRegion||fine.faceRegion};
+  async function shopScan(photo,wood,original=null){
+    // Keep the original local to this measurement. Proofs retain their existing size.
+    let decoded=null;
+    if(original&&original.size<=10*1024*1024){
+      const url=URL.createObjectURL(original);
+      try{
+        const img=await readImage(url);
+        const ratio=(img.naturalWidth/img.naturalHeight)/(photo.width/photo.height);
+        if(img.naturalWidth*img.naturalHeight<=24_000_000&&Math.abs(ratio-1)<.005)decoded=img;
+      }catch{ /* A browser may only be able to read the normalized photo. */ }
+      finally{URL.revokeObjectURL(url);}
+    }
+    decoded||=await readImage(photo.dataUrl);
+    const first=await analyze(photo,wood,960,true,decoded);
+    if(first.reference&&!first.card)return first;
+    const fine=await analyze(photo,wood,1920,true,decoded);
+    const result={...fine,reference:first.reference||fine.reference,faceRegion:first.faceRegion||fine.faceRegion};
+    const gauge=first.card?.shopGauge||fine.card?.shopGauge;
+    const paper=first.card?.shopPaperType||fine.card?.shopPaperType;
+    if(gauge||paper){
+      if(gauge)result.codedGaugeSeen=true;else result.shopPaperType=paper;
+      const capture=globalThis.CarvewrightCapture;
+      const views=[first,fine];
+      const sameReference=views.every(({card})=>card?.gaugeFrameClear&&!card.gaugeUnstable&&
+        (gauge?card.shopGauge===gauge:card.shopPaperType===paper));
+      if(sameReference){
+        try{
+          const [a,b]=views.map(({card})=>globalThis.SightlineBoard.sensitivity(card,gauge?'index-3x5':paper,capture,measure));
+          if(!a.layoutOnly&&!b.layoutOnly&&capture.withinBoardTolerance(a.lengthMm-b.lengthMm)&&capture.withinBoardTolerance(a.widthMm-b.widthMm)){
+            if(gauge)result.codedGaugeReading=b;else result.shopPaperReading=b;
+          }
+        }catch{ /* Keep the photo available for designing even when scale is uncertain. */ }
+      }
+    }
+    return result;
   }
   return Object.freeze({referenceId,referenceMm,shopScan,analyze,inspect,measure,faceArea});
 });

@@ -180,7 +180,7 @@
           const reduced=fit(pairs.filter((p,j)=>j!==i));
           if(!reduced)return false;
           const m=measure(reduced,factor);
-          return Math.max(Math.abs(m.lengthMm-full.lengthMm),Math.abs(m.widthMm-full.widthMm))<=3.175;
+          return capture.withinBoardTolerance(m.lengthMm-full.lengthMm)&&capture.withinBoardTolerance(m.widthMm-full.widthMm);
         });
         if(stable)return {corners,factor};
       }catch{ /* Insufficient view of the face. Leave the reading unresolved. */ }
@@ -241,7 +241,7 @@
         worst=Math.max(worst,Math.abs(sample.lengthMm-nominal.lengthMm),Math.abs(sample.widthMm-nominal.widthMm));
       }
     }catch{worst=Infinity;}
-    return {...nominal,method:'sightline-single',layoutOnly:worst>6.35};
+    return {...nominal,method:'sightline-single',layoutOnly:!capture.withinBoardTolerance(worst)};
   }
   root.SightlineBoard=Object.freeze({measurePair,sensitivity,gaugeCorners});
 })(globalThis);
