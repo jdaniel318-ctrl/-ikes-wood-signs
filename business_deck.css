@@ -172,3 +172,19 @@
 @media (max-width: 600px) {
   #businessHeaderLogo .bd-business-logo, #ownerBrandMark .bd-business-logo {width: 85px; height: 54px; padding: 3px}
 }
+
+.bd-owner-nav button.bd-daily-action {box-shadow:inset 0 -3px 0 var(--owner-accent,#e6bc56);font-weight:750}
+
+#toggleOwnerLinks {display:none}
+#ownerFleetLinks {display:contents}
+@media(max-width:600px){
+  .workhorse-owner .head-actions {max-width:none;width:100%;justify-content:flex-start;flex-wrap:wrap}
+  #portal #toggleOwnerLinks {display:inline-flex}
+  #portal #ownerFleetLinks {display:none}
+  #portal #toggleOwnerLinks[aria-expanded="true"] + #ownerFleetLinks {
+    display:grid;order:3;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+  }
+  #portal .head-actions .btn {flex:0 1 auto;font-size:12px}
+  #portal .bd-owner-nav {display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px}
+  #portal .bd-owner-nav button {flex:0 0 auto;white-space:nowrap}
+}

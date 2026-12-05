@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — Board Rate 8.8.20.214
+# Current architecture — Shop Desk 8.8.20.215
 
 Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.213; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-Quote wood using the species rate and pricing length. Show an approximate price for a fully framed cedar plank that fits the calibrated two-foot stock family. Offer a length check beside the shop rates.
+Give owners a vessel-specific everyday action. Ike can price a board from the owner navigation using shop rates. Customer review groups the wood price and length basis.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

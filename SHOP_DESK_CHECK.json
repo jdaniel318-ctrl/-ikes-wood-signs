@@ -1,0 +1,18 @@
+{
+  "build": "8.8.20.215",
+  "base": "8.8.20.214",
+  "scope": "Headless Chromium with intercepted owner membership and shop rate responses. iPad and iPhone viewports. Physical-device confirmation is pending.",
+  "owner": [
+    "PASS iPad owner navigation, inbox, shop setup, fractions, blank and edited rates, no writes",
+    "PASS iPhone owner navigation, inbox, shop setup, fractions, blank and edited rates, no writes"
+  ],
+  "customer": [
+    "PASS private workstation photo through shop review 1194 $17.67 iPad",
+    "PASS private workstation photo through shop review 393 $23.56 iPhone",
+    "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo",
+    "PASS private workstation photo through shop review 1194 About $18.00 iPad",
+    "PASS private workstation photo through shop review 393 $30.00 · Cedar · 2.5 ft iPhone",
+    "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo"
+  ],
+  "offline_release_checks_passed": 100
+}

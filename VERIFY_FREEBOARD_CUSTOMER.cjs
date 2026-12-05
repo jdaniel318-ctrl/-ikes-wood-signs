@@ -11,7 +11,7 @@ let count=0;async function test(name,fn){await fn();count++;console.log('PASS',n
 (async()=>{
 await test('the welcome lands at the full shop header for each new customer',async()=>{
  const html=require('node:fs').readFileSync(__dirname+'/countercraft.html','utf8');
- assert.match(html,/<script src="fleet_viewport\.js"><\/script>[\s\S]*<script src="countercraft_customer\.js">/);
+ assert.match(html,/<script src="fleet_viewport\.js"><\/script>[\s\S]*<script src="countercraft_customer\.js(?:\?v=[\w-]+)?">/);
  for(const mode of ['preview','live','sea_trial']){
   const arrivals=[];
   const f=fixture(mode,c=>{

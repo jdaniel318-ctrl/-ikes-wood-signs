@@ -297,9 +297,15 @@ function contactStep(st){
    '<p class="cc-note">Ike will confirm your pickup date.</p></details></section>'+
    '<figure class="cc-card cc-contact-sign"><figcaption>Your sign</figcaption><div class="cc-preview">'+proofMarkup()+'</div></figure></div>';
 }
+function reviewWoodPrice(price,example){
+ const [value,...basis]=woodPriceText(price).split(' · ');
+ return '<div class="cc-review-quote"><span class="cc-total-label">'+(example?'Example price':'Wood price')+'</span>'+
+   '<p class="cc-price"><strong>'+esc(value)+'</strong>'+
+   (basis.length?'<small>'+esc(basis.join(' · '))+'</small>':'')+'</p></div>';
+}
 function reviewStep(st){
  const r=st.request,price=currentPrice();
- return '<h1>Is this your sign?</h1><div class="cc-grid">'+
+ return '<h1>Is this your sign?</h1><div class="cc-grid cc-review-grid">'+
    '<section class="cc-card"><div class="cc-preview">'+proofMarkup()+'</div><dl class="cc-summary">'+
    '<dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork only')+'</dd>'+savedSpecs(snapshot())+
    '<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd></dl></section>'+
@@ -307,7 +313,7 @@ function reviewStep(st){
    '<dt>Name</dt><dd>'+esc(r.customer.name)+'</dd><dt>Contact</dt><dd>'+esc(r.customer[st.contactPreference])+'</dd>'+
    (r.details.notes?'<dt>Note for Ike</dt><dd>'+esc(r.details.notes)+'</dd>':'')+
    (st.requestedPickup?'<dt>Requested pickup</dt><dd>'+esc(st.requestedPickup)+'</dd>':'')+'</dl>'+
-   '<p class="cc-price">'+(preview&&st.stockId===sampleStock.id?'Example price · ':'Wood price · ')+esc(woodPriceText(price))+'</p>'+
+   reviewWoodPrice(price,preview&&st.stockId===sampleStock.id)+
    '<label class="cc-check"><input id="ccApproval" type="checkbox">This is the sign I want Ike to review.</label>'+fieldError+
    '<p class="cc-note">Ike will confirm your order and pickup date. No payment is due now.</p></section></div>';
 }

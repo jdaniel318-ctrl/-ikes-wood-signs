@@ -489,3 +489,46 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
   outline: 3px solid #382a18;
   outline-offset: 2px;
 }
+
+/* The quote is a daily owner task. Keep the price and its basis together. */
+.cc-quote-location {margin:0 0 14px}
+.cc-quote-location summary, .cc-rate-details summary {cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.cc-owner-quote .cc-eyebrow, .cc-owner-quote .cc-owner-status:empty {display:none}
+.cc-board-quote {color:#192f49;background:#fffdf6;border:1px solid #cdd5d7;border-top:5px solid #f4c745;
+  border-radius:14px;padding:clamp(16px,3vw,32px);display:grid;gap:20px}
+.cc-quote-fields {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cc-quote-fields label {display:block;margin:0;font-weight:700;color:#213954}
+.cc-quote-fields label span {font-weight:500}
+.cc-quote-fields :is(select,input) {display:block;width:100%;min-width:0;min-height:50px;font-size:17px;margin-top:7px}
+.cc-wood-total {border-radius:10px;background:#183751;color:#fff;padding:18px 22px}
+.cc-total-label {display:block;font-size:15px;font-weight:700;line-height:1.4}
+.cc-wood-total output {display:grid;gap:4px;overflow-wrap:anywhere}
+.cc-wood-total output strong {font-variant-numeric:tabular-nums;font-size:clamp(34px,5vw,55px);letter-spacing:-.035em;line-height:1.12;color:#ffe186}
+.cc-wood-total output strong:empty {display:none}
+.cc-wood-total output span {color:#e6f1f7;font-size:16px;margin-top:3px}
+.cc-rate-details {margin-top:18px}
+.cc-owner-quote #ccOwnerBody {max-width:960px;margin-inline:auto}
+.cc-owner-quote .cc-board-quote {grid-template-columns:minmax(0,1.35fr) minmax(220px,.8fr);align-items:center}
+.cc-review-quote {border-block:1px solid #d3dfd8;padding:12px 0;margin:10px 0 16px}
+.cc-review-quote .cc-price {margin:2px 0;line-height:1.2}
+.cc-review-quote strong,.cc-review-quote small {display:block}
+.cc-review-quote small {margin-top:4px;color:#324c50;font-size:16px;font-weight:600}
+.cc-review-grid .cc-preview {height:clamp(230px,37svh,420px)}
+.cc-review-grid .cc-preview :is(img,svg) {width:100%;height:100%;object-fit:contain}
+@media (min-width:760px){.cc-review-grid {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+@media (max-width:800px){.cc-owner-quote .cc-board-quote {grid-template-columns:minmax(0,1fr)}}
+@media (max-width:540px){.cc-quote-fields {grid-template-columns:1fr;gap:12px}.cc-board-quote {gap:14px}.cc-review-grid .cc-preview{height:clamp(165px,30svh,280px)}}
+
+#workspace:has(.cc-owner-quote) .workspace-head .eyebrow {display:none}
+#workspace:has(.cc-owner-quote) .workspace-head {justify-content:space-between;align-items:center;margin-bottom:14px}
+#workspace:has(.cc-owner-quote) .workspace-back {order:0}
+#workspace:has(.cc-owner-quote) .cc-quote-location {margin:10px 0 0}
+#workspace:has(.cc-owner-quote) .cc-quote-location summary {font-size:14px}
+#workspace .cc-owner.cc-owner-quote {padding:0;background:transparent}
+#workspace .cc-owner-quote #ccOwnerBody {max-width:none}
+#workspace .cc-owner-quote .cc-board-quote {box-shadow:0 3px 12px #001d2917}
+@media(max-width:540px){
+ #workspace:has(.cc-owner-quote) .workspace-head {display:flex;flex-wrap:nowrap;gap:12px}
+ #workspace:has(.cc-owner-quote) .workspace-head h2 {font-size:24px}
+ #workspace:has(.cc-owner-quote) .workspace-head p {font-size:14px}
+}

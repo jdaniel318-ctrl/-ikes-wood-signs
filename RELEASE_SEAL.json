@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.214",
-  "release": "Board Rate",
-  "seal": "boardrate-8820214",
+  "build": "8.8.20.215",
+  "release": "Shop Desk",
+  "seal": "shopdesk-8820215",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Board Rate",
-  "name": "Board Rate",
-  "releaseName": "Board Rate"
+  "release_name": "Shop Desk",
+  "name": "Shop Desk",
+  "releaseName": "Shop Desk"
 }

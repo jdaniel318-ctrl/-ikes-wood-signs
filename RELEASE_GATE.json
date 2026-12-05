@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.214",
-  "release": "Board Rate",
+  "build": "8.8.20.215",
+  "release": "Shop Desk",
   "pass": true,
-  "pass_scope": "Per-foot owner calculations, guarded two-foot cedar stock suggestions and retained measured prices. Verified price through design, review, receipt and shop proof.",
+  "pass_scope": "Customer photo prices and a scoped owner quote at tablet and phone sizes.",
   "verification_status": "OFFLINE_TESTS_PASSED",
-  "evidence_file": "BOARD_RATE_CHECK.json",
+  "evidence_file": "SHOP_DESK_CHECK.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing shop pricing, proof storage and delivery configuration.",
@@ -15,7 +15,7 @@
   "backup_restore": "Software-only patch for the current GitHub main tree. Prior server records and roles are outside this release.",
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
-  "hosted_sandbox_acceptance": "The next check is a physical iPad photo after uploading over Workbench.",
+  "hosted_sandbox_acceptance": "Awaiting manual upload, deployment and physical-device check.",
   "offline_suite_count": 100,
   "offline_suites_passed": 100
 }

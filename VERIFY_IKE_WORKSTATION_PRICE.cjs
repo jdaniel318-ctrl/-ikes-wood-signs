@@ -104,7 +104,7 @@ async function run(browser, origin, width, height, centsPerFoot, expected, mobil
     await page.locator('#ccNext').click();
     await page.locator('#ccSampleContact').click();
     await page.locator('#ccNext').click();
-    assert((await page.locator('.cc-price').innerText()).includes(expected));
+    assert((await page.locator('.cc-price').innerText()).split(/\n+/).join(' · ').includes(expected));
     await page.locator('#ccApproval').check();
     await page.locator('#ccNext').click();
     await page.locator('#ccShopReview').waitFor();

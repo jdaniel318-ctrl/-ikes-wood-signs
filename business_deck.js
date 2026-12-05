@@ -180,6 +180,17 @@
   const mark=(o)=>'<span class="bd-badge bd-'+group(o)+'">'+escape(o.status||'Status not recorded')+'</span>';
   const origin=()=>'<p class="bd-origin">Order source: this browser’s saved business records. A secure owner session is not a cloud-backup claim.</p>';
   function buttons(el,selector,fn){el.querySelectorAll(selector).forEach(b=>b.addEventListener('click',()=>fn(b)));}
+  // Each ship can promote a daily task that its owner already has access to.
+  const dailyTasks = new Map([
+    ['ikes-wood-signs', ['board-price', 'Price a board']],
+    ['legacy-plumbing', ['orders', 'Review service requests']],
+    ['signal-restoration', ['orders', 'Review restoration requests']]
+  ]);
+  function dailyTask(projectId, modules) {
+    const preferred = dailyTasks.get(projectId);
+    if (preferred && modules.some(([key]) => key === preferred[0])) return preferred;
+    return modules.some(([key]) => key === 'orders') ? ['orders', 'Review orders'] : null;
+  }
   function mountHome({container,project,orders,modules,onOpen,onOrders,onDetail,readError=''}) {
     const f=facts(orders,project.id),isIke=project.id==='ikes-wood-signs',canOrders=modules.some(m=>m[0]==='orders');
     const itemNames=isIke?{active:'Open active orders',progress:'In production',ready:'Ready for pickup'}:{active:'Open active work',progress:'In progress',ready:'Ready'};
@@ -190,8 +201,8 @@
       else headline = 'No active orders';
     }
     const queue=select(orders,project.id,{tab:'active',pageSize:3}).rows;
-    const main=['pricing','references','features','branding'].map(k=>modules.find(m=>m[0]===k)).filter(Boolean);
-    const support=modules.filter(m=>!['orders','pricing','references','branding','features'].includes(m[0]));
+    const main=['board-price','pricing','references','features','branding'].map(k=>modules.find(m=>m[0]===k)).filter(Boolean);
+    const support=modules.filter(m=>!['orders','board-price','pricing','references','branding','features'].includes(m[0]));
     container.innerHTML=`<section class="bd-home" data-bd-home><div class="bd-hero bd-today-hero"><div class="bd-hero-copy"><span class="bd-kicker">Today at ${escape(project.name || 'your business')}</span><h2>${escape(headline)}</h2>${!canOrders ? '' : readError ? '' : f.active
       ? '<p>Open an order from the queue below or see all active work.</p><button type="button" class="btn primary" data-home-tab="active">'+itemNames.active+' <span aria-hidden="true">→</span></button>'
       : '<p>New work will appear here when it is saved on this device.</p>'+(f.closed?'<button type="button" class="btn primary" data-home-tab="closed">View completed orders →</button>':'')}</div></div>
@@ -302,5 +313,5 @@
     buttons(overview,'[data-review-style]',b=>{advanced.open=true;const target=document.getElementById('style-pack-'+b.dataset.reviewStyle);target?.scrollIntoView({behavior:'smooth',block:'start'});});
     overview.querySelector('#bdAddExample').onclick=()=>{advanced.open=true;const target=advanced.querySelector('#sfStyle');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus({preventScroll:true});};
   }
-  return {BUILD,publicOwnerNames,escape,amount,money,date,scope,group,payment,facts,select,image,coverage,priceGuide,orderView,logo,logoSources,ownerPalette,mountLogo,mountHome,mountOrders,mountOrderDetail,mountPriceGuide,mountLettering};
+  return {BUILD,dailyTask,publicOwnerNames,escape,amount,money,date,scope,group,payment,facts,select,image,coverage,priceGuide,orderView,logo,logoSources,ownerPalette,mountLogo,mountHome,mountOrders,mountOrderDetail,mountPriceGuide,mountLettering};
 });

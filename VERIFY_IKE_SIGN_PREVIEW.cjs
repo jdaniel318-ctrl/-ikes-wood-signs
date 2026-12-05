@@ -24,7 +24,7 @@ const functions = (source, names) => {
     vm.runInContext(rest.slice(0, match ? match.index : rest.length),context);
   }
 };
-functions(customer, ['woodPriceText','isStyleB','styleNote','savedSpecs','contactStep','reviewStep']);
+functions(customer, ['woodPriceText','isStyleB','styleNote','savedSpecs','contactStep','reviewWoodPrice','reviewStep']);
 const draft = design.createDraft();
 draft.text.fontId = 'ike-style-b-modeled';
 draft.text.value = 'Andie Rose';

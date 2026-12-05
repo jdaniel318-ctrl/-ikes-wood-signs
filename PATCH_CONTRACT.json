@@ -1,18 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.214",
-  "target_seal": "boardrate-8820214",
+  "target_build": "8.8.20.215",
+  "target_seal": "shopdesk-8820215",
   "supported_bases": [
     {
-      "build": "8.8.20.213",
-      "source_sha256": "915feb79df55738a9d2bc4671aa631a83e62a1e2fb07f0e697cacd47871cdd69",
-      "file_count": 1299
+      "build": "8.8.20.214",
+      "source_sha256": "aee23765e20fb7835632ef92cfed54014f423d4b1d3d9a5043bf827f8989abfa",
+      "file_count": 1300
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.213. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.214. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
