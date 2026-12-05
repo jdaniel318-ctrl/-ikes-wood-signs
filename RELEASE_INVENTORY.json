@@ -1,9 +1,9 @@
 {
-  "release": "Sign Bench",
-  "name": "Sign Bench",
-  "build": "8.8.20.208",
-  "seal": "signbench-8820208",
-  "file_count": 1293,
+  "release": "Plank Price",
+  "name": "Plank Price",
+  "build": "8.8.20.209",
+  "seal": "plankprice-8820209",
+  "file_count": 1294,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -388,6 +388,7 @@
     "PLANKFIT_EVIDENCE.json",
     "PLANKFIT_GUIDE.md",
     "PLANKFIT_PLAN.md",
+    "PLANK_PRICE_CHECK.json",
     "PLATFORM_BLUEPRINT.md",
     "PLUMBLINE_EVIDENCE.json",
     "PLUMB_LINE_CALIBRATION_AUDIT.json",

@@ -307,7 +307,7 @@
     if(!q.centsPerFoot)return 'Ike will confirm the price · no current rate for '+q.species;
     if(!Number.isSafeInteger(details.quantity)||details.quantity<1||details.quantity>100)return 'Enter a quantity from 1 to 100 to see the total.';
     const cents=Math.round(q.feet*q.centsPerFoot)*details.quantity;
-    return '$'+(cents/100).toFixed(2)+' · '+q.species+' · '+q.feet+(q.basis==='measured'?' measured ft each · quantity ':' ft each · quantity ')+details.quantity+(q.basis==='photo'?' · photo-based, subject to Ike’s review':'');
+    return '$'+(cents/100).toFixed(2)+' · '+q.species+' · '+Number(q.feet.toFixed(4))+(q.basis==='measured'?' measured ft each · quantity ':' ft each · quantity ')+details.quantity+(q.basis==='photo'?' · photo-based, subject to Ike’s review':'');
   }
   function briefText(r){
     const s=r.design.stock;

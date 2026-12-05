@@ -1,9 +1,7 @@
-# Sign Bench 8.8.20.208
+# Plank Price 8.8.20.209
 
-1. Extract SignBench.zip. Upload the files inside SignBench to the root of jdaniel318-ctrl/-ikes-wood-signs on main. Replace matching files and keep existing project files. The upload supports 8.8.20.205, .206 and .207.
-2. Open Ike’s sign shop and add one plank photo. Try your wording, lettering, size and placement. The wood price uses the shop’s current species rate and pricing length.
-3. Check the proof and wood price at Review. The existing private preview stays local. A live submission uses the existing shop delivery settings.
+1. Extract PlankPrice.zip and open the PlankPrice folder. Upload its files to the root of jdaniel318-ctrl/-ikes-wood-signs on main, over release 8.8.20.208. Commit the upload.
+2. Open the Engine and check for 8.8.20.209 · PLANK PRICE.
+3. In Ike’s Test Center, choose the known cedar plank photo. At the $9 per foot shop rate, its 23 9/16 inch length gives a wood price of $17.67 for one sign. The Test Center can finish a preview privately.
 
-The Engine release label reads 8.8.20.208 · SIGN BENCH. This update uses the existing database setup.
-
-A rollback restores the previous application files. Never restore old permissions or business data during a software rollback.
+This update uses the existing shop rates and proof service. Rollback restores prior software files only. Never restore old permissions or business data.

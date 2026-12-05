@@ -1,0 +1,32 @@
+{
+  "build": "8.8.20.209",
+  "previous_build": "8.8.20.208",
+  "known_board": {
+    "source": "Existing tape record identified by grain on a returned order photograph",
+    "length_inches": 23.5625,
+    "midpoint_width_inches": 9.25,
+    "cents_per_foot": 900,
+    "wood_cents": 1767,
+    "three_signs_wood_cents": 5301,
+    "returned_order": "Cedar and rate present, pricing length zero.",
+    "previous_offline_replay": "The archived JPEG matched but the checkout priced it at two nominal feet. A separate view missed the match.",
+    "new_offline_replay": "Same archived JPEG priced at actual length. Grain recheck on the saved JPEG also recovered the missed match in a separate view."
+  },
+  "checkout": "One photo in the ZIP. Review, receipt, simulated merchant email, private owner proof, HTML brief, text brief and order JSON matched.",
+  "simulated_checkout_cases": 10,
+  "simulated_viewports": [
+    "1194 × 834",
+    "393 × 852"
+  ],
+  "calibrated_synthetic_scenes": {
+    "total": 7,
+    "within_0_10_inches_on_both_axes": 6,
+    "inconclusive": 1
+  },
+  "negative_cases": [
+    "Cropped board held for review",
+    "Weak scale held for review"
+  ],
+  "fleet_offline_suites": 100,
+  "field_limits": "One known physical plank. Physical Safari on this release, representative new-board accuracy and fallback frequency, and a CNC shop-floor trial remain open."
+}

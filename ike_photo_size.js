@@ -441,7 +441,17 @@
       }catch{ /* A browser may only be able to read the normalized photo. */ }
       finally{URL.revokeObjectURL(url);}
     }
+    const originalView=decoded;
     decoded||=await readImage(photo.dataUrl);
+    try{
+      return await inspectShopView(photo,wood,decoded,originalView);
+    }catch(error){
+      if(!originalView)throw error;
+      const savedView=await readImage(photo.dataUrl);
+      return inspectShopView(photo,wood,savedView,null);
+    }
+  }
+  async function inspectShopView(photo,wood,decoded,originalView){
     const first=await analyze(photo,wood,960,true,decoded);
     if(first.reference&&!first.card)return first;
     const fine=await analyze(photo,wood,1920,true,decoded);
@@ -461,6 +471,19 @@
             if(gauge)result.codedGaugeReading=b;else result.shopPaperReading=b;
           }
         }catch{ /* Keep the photo available for designing even when scale is uncertain. */ }
+      }
+    }
+    // Camera originals and the saved JPEG can produce different contour masks.
+    // Check the saved view for the same grain landmarks, keeping scale evidence from the original.
+    if(!result.reference && !first.card && !fine.card){
+      const savedView=originalView ? await readImage(photo.dataUrl) : decoded;
+      const preview=await analyze(photo,wood,640,false,savedView);
+      if(preview.reference && !preview.card){
+        const smaller=await analyze(photo,wood,480,false,savedView);
+        if(smaller.reference===preview.reference && !smaller.card){
+          result.reference=preview.reference;
+          result.faceRegion ||= preview.faceRegion;
+        }
       }
     }
     return result;
