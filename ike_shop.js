@@ -349,7 +349,8 @@
       g.IkePhotoSize?.shopScan(photo,g.BlackFlagWoodwright,original).catch(()=>null)
     ]);
     const species=g.CountercraftRecognition?.species(info?.species);
-    const wood=species?.speciesResolved?core().priceSpecies.find(name=>name.toLowerCase()===species.speciesName.toLowerCase())||'':'';
+    const identified=g.IkePhotoSize?.pricingSpecies?.(skipRecord?null:scan?.reference,info?.species,species) ?? (species?.speciesResolved?species.speciesName:'');
+    const wood=core().priceSpecies.find(name=>name.toLowerCase()===identified?.toLowerCase())||'';
     const matched=!skipRecord && scan?.reference && scan.reference===g.IkePhotoSize.referenceId;
     let measurement=sweep?{...sweep,photoId:photo.id}:null;
     if(!measurement && matched){

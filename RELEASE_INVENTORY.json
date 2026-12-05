@@ -1,9 +1,9 @@
 {
-  "release": "Wide Frame",
-  "name": "Wide Frame",
-  "build": "8.8.20.212",
-  "seal": "wideframe-8820212",
-  "file_count": 1298,
+  "release": "Workbench",
+  "name": "Workbench",
+  "build": "8.8.20.213",
+  "seal": "workbench-8820213",
+  "file_count": 1299,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -917,6 +917,7 @@
     "WOODWRIGHT_REVIEW.md",
     "WOODWRIGHT_TEST_REPORT.md",
     "WOODWRIGHT_TEST_RESULTS.json",
+    "WORKBENCH_CHECK.json",
     "WORKHORSE_FIELD_GUIDE.md",
     "WORKHORSE_TEST_EVIDENCE.json",
     "WORKSTATION_CHECK.json",

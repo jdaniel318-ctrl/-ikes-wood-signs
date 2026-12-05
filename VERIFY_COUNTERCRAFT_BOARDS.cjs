@@ -4,6 +4,12 @@ const scope={projectId:'ikes-wood-signs',backend:'https://sjgqqtnuttnkwsoebbqf.s
 const pub={scope,revision:7,enabled:true,rates:[{species:'Walnut',centsPerFoot:1800}],stocks:[{id:'W30',revision:2,species:'Walnut',nominalInches:30,available:true,actualMm:[762,228.6,19.05]},{id:'U24',revision:1,species:'Pine',nominalInches:24,available:true,actualMm:null}]};
 function testPhotoRuler() {
  const size=require('./ike_photo_size.js'),wood=require('./woodwright_fit.js'),capture=require('./carvewright_capture_core.js');
+ const candidate={candidateId:'cedar'};
+ const unresolved={speciesResolved:false};
+ assert.equal(size.pricingSpecies(size.referenceId,candidate,unresolved),'Cedar');
+ assert.equal(size.pricingSpecies(null,candidate,unresolved),'');
+ assert.equal(size.pricingSpecies(size.referenceId,{candidateId:'walnut'},{speciesResolved:true,speciesName:'Walnut'}),'');
+ assert.equal(size.pricingSpecies(null,{candidateId:'walnut'},{speciesResolved:true,speciesName:'Walnut'}),'Walnut');
  function mockPhoto(cards) {
   const w=560,h=270,pixels=new Uint8ClampedArray(w*h*4);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){

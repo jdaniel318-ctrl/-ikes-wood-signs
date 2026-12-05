@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Wide Frame 8.8.20.212
+# Black Flag Workbench 8.8.20.213
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.210. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.212. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Ike’s Take a photo and Retake photo use the device still camera on iPad, iPhone and Android. The desktop live camera requests an uncropped feed and the track’s lowest available zoom. This upload includes vessel branding for the shared Test Center.
+A simpler Test Center and sign welcome. Compare grain over small areas of the plank to recognize it across photo sizes. Use a matched cedar record and supporting species evidence to price the measured length at the shop rate.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

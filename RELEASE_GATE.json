@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.212",
-  "release": "Wide Frame",
+  "build": "8.8.20.213",
+  "release": "Workbench",
   "pass": true,
-  "pass_scope": "Mobile camera chooser through Ike’s private quote and receipt, live-camera negotiation, and fleet Test Center branding. 100 offline suites.",
+  "pass_scope": "Wider photo grain recognition, evidence-based cedar pricing, Test Center and welcome usability. 100 offline suites.",
   "verification_status": "OFFLINE_TESTS_PASSED",
-  "evidence_file": "WIDE_FRAME_CHECK.json",
+  "evidence_file": "WORKBENCH_CHECK.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing shop pricing, proof storage and delivery configuration.",
@@ -15,7 +15,7 @@
   "backup_restore": "Software-only patch for the current GitHub main tree. Prior server records and roles are outside this release.",
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
-  "hosted_sandbox_acceptance": "Manual upload and a physical iPad Safari framing check on the two-foot cedar plank are pending.",
+  "hosted_sandbox_acceptance": "Manual upload over Wide Frame and follow-up on a physical iPad using a comfortably framed photo remain open.",
   "offline_suite_count": 100,
   "offline_suites_passed": 100
 }

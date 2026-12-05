@@ -57,8 +57,20 @@
   const referenceMm = Object.freeze([598.4875, 234.95, 34.925]);
   const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 
+  // The field-tested reference plank is cedar. Use that identity only when the
+  // full grain match and the current wood evidence point to the same species.
+  function pricingSpecies(reference, evidence, visual) {
+    if (reference === referenceId) {
+      return evidence?.candidateId === 'cedar' ? 'Cedar' : '';
+    }
+    return visual?.speciesResolved ? visual.speciesName : '';
+  }
+
   function matchGrain(data,w,h,box,turn) {
-    function luminance(u,v) {
+    // Sample a small footprint on the plank for each template point. Single
+    // sensor pixels vary with camera resolution, sharpening and JPEG encoding.
+    const offsets = [-.33,.33];
+    function sample(u,v) {
       const fx = [u,1-v,1-u,v][turn], fy = [v,u,1-v,1-u][turn];
       const x = Math.max(0,Math.min(w-1,Math.floor((box.x+fx*box.w)*w)));
       const y = Math.max(0,Math.min(h-1,Math.floor((box.y+fy*box.h)*h)));
@@ -66,12 +78,20 @@
       return .299*data[p]+.587*data[p+1]+.114*data[p+2];
     }
     const scores = landmarks.map(({x,y,pattern})=>{
+      // Every search samples this 23 x 23 neighborhood on half-pixel steps.
+      const side=45, patch=new Float32Array(side*side);
+      for(let row=0;row<side;row++) for(let col=0;col<side;col++) {
+        const u=x+(col-22)/2+.5, v=y+(row-22)/2+.5;
+        let sum=0;
+        for(const du of offsets) for(const dv of offsets) sum+=sample((u+du)/160,(v+dv)/64);
+        patch[row*side+col]=sum*.25;
+      }
       let best = 0;
       // The crop and perspective can move a feature by several thumbnail pixels.
       for(let dy=-5;dy<=5;dy++) for(let dx=-5;dx<=5;dx++) {
         let sum=0,square=0,dot=0,i=0;
         for(let j=-4;j<=4;j++) for(let k=-4;k<=4;k++){
-          const value=luminance((x+dx+k*1.5+.5)/160,(y+dy+j*1.5+.5)/64);
+          const value=patch[(22+2*dy+3*j)*side+22+2*dx+3*k];
           sum+=value;square+=value*value;dot+=value*pattern[i++];
         }
         const variance=square-sum*sum/i;
@@ -488,5 +508,5 @@
     }
     return result;
   }
-  return Object.freeze({referenceId,referenceMm,shopScan,analyze,inspect,measure,faceArea});
+  return Object.freeze({referenceId,referenceMm,pricingSpecies,shopScan,analyze,inspect,measure,faceArea});
 });

@@ -1,7 +1,9 @@
-# Wide Frame 8.8.20.212
+# Workbench 8.8.20.213
 
-1. Extract WideFrame.zip. Open the WideFrame folder and upload the files inside to the root of jdaniel318-ctrl/-ikes-wood-signs on main over build 8.8.20.210. This one upload includes the Vessel Marks branding update.
-2. Check the Engine Room for 8.8.20.212 · WIDE FRAME. Open Ike’s Test Center, tap Open private preview, then Design my sign and Take a photo.
-3. Hold the iPad horizontally at a comfortable height over the cedar board. Check whether both ends fit with a small margin. Use the photo and confirm the wood price of $17.67 at the $9 per foot test rate.
+Extract Workbench.zip. Upload the files inside the Workbench folder to the root of jdaniel318-ctrl/-ikes-wood-signs on main over 8.8.20.212.
+
+1. Open the Engine Room and check for 8.8.20.213 · WORKBENCH. Open Ike’s Wood Signs → Test Center → Open private preview.
+2. Tap Design my sign. Choose the wider cedar photo if available, or take one at a comfortable height with both ends visible. The wood price appears under the photo. At $9 per foot this known plank should show $17.67.
+3. Add lettering and continue to review. Check that the wood price follows the design.
 
 Rollback applies to software files only. Never restore old permissions or business data.

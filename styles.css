@@ -18121,3 +18121,55 @@ body.engine-mode.engine-dock-open #fleetCommissioningDock.helmward-vessel-open {
   #experienceTestDeck .test-vessel-header { gap: .7rem; }
   #experienceTestDeck .test-vessel-heading h2 { font-size: 1.5rem; }
 }
+
+/* Private preview is the primary task. Trial and publication keep their own states. */
+#experienceTestDeck .experience-test-shell {max-width:1040px;}
+#experienceTestDeck .test-vessel-header {
+  position:relative; top:auto; flex-direction:row; align-items:center;
+  margin-bottom:clamp(20px,3vw,36px); padding:10px 0 20px;
+  background:transparent;
+}
+#experienceTestDeck .test-vessel-mark {width:54px;height:54px;border-radius:10px;border-width:1px;}
+#experienceTestDeck .test-vessel-heading h2 {font-size:clamp(21px,3.2vw,34px); letter-spacing:-.025em;line-height:1.15;}
+#experienceTestDeck .test-fleet-label {font-size:10px;letter-spacing:.12em;text-align:left;}
+#experienceTestDeck .test-fleet-label img {width:16px;height:16px;}
+#experienceTestDeck #closeExperienceTestDeck {width:auto!important; min-height:44px!important; padding:5px 12px!important; font-size:14px!important; text-transform:none;box-shadow:none;}
+#experienceTestDeck .experience-mode-grid {display:grid;grid-template-columns:1.06fr 1fr;gap:0 30px;margin:0 0 26px;}
+#experienceTestDeck .experience-mode-card {
+  min-height:0;justify-content:center;align-items:flex-start;text-align:left!important;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+#experienceTestDeck .experience-mode-card h3 {margin:0 0 7px;letter-spacing:-.02em;line-height:1.15;}
+#experienceTestDeck .experience-mode-card p {max-width:42ch;margin:0;color:#bed0d4;font-size:16px!important;line-height:1.5!important;}
+#experienceTestDeck .experience-mode-card button {
+  min-height:44px!important; width:auto!important; margin:8px 0 0!important; text-transform:none;
+  padding:7px 12px!important;line-height:1.3;
+}
+#experienceTestDeck .experience-mode-card.preview {
+  grid-row:span 2;border:1px solid #365159;border-radius:14px;
+  padding:clamp(23px,3.2vw,38px)!important;background:#10282f;
+}
+#experienceTestDeck .preview h3 {font-size:clamp(25px,3vw,34px)!important;}
+#experienceTestDeck .preview button {padding-inline:17px!important;margin-top:24px!important;}
+#experienceTestDeck .preview button i {font-style:normal;margin-left:8px;}
+#experienceTestDeck :is(.sea-trial,.live) {padding:14px 0!important;}
+#experienceTestDeck .sea-trial {border-bottom:1px solid #32494f;}
+#experienceTestDeck :is(.sea-trial,.live) h3 {font-size:20px!important;}
+#experienceTestDeck :is(.sea-trial,.live) p {font-size:15px!important;}
+#experienceTestDeck :is(.sea-trial,.live) button:disabled {
+  background:transparent!important;color:#acc0c4!important;opacity:1!important;
+  border:0!important;box-shadow:none!important;min-height:0!important;
+  margin:6px 0 0!important;padding:0!important;font-size:13px!important;font-weight:600!important;
+}
+#experienceTestDeck .helmward-test-details {margin:0;padding:0;border:0;border-top:1px solid #32494f;border-radius:0;}
+#experienceTestDeck .helmward-test-details>summary {min-height:50px;padding:14px 3px;}
+#experienceTestDeck .helmward-test-details[open] {padding-bottom:16px;}
+@media(max-width:700px){
+  #experienceTestDeck .test-vessel-header {flex-wrap:wrap;gap:8px!important;margin-bottom:16px;}
+  #experienceTestDeck .test-vessel-mark {width:42px;height:42px;}
+  #experienceTestDeck .test-vessel-identity {gap:9px;}
+  #experienceTestDeck .test-fleet-label {letter-spacing:.04em;font-size:9px;}
+  #experienceTestDeck .experience-mode-grid {grid-template-columns:minmax(0,1fr)!important;gap:0;margin-bottom:6px;}
+  #experienceTestDeck .experience-mode-card.preview {grid-row:auto;margin-bottom:8px;}
+  #experienceTestDeck :is(.sea-trial,.live) {padding:16px 3px!important;}
+}

@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.212",
-  "release": "Wide Frame",
-  "seal": "wideframe-8820212",
+  "build": "8.8.20.213",
+  "release": "Workbench",
+  "seal": "workbench-8820213",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Wide Frame",
-  "name": "Wide Frame",
-  "releaseName": "Wide Frame"
+  "release_name": "Workbench",
+  "name": "Workbench",
+  "releaseName": "Workbench"
 }

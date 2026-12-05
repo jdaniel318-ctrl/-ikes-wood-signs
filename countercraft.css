@@ -171,106 +171,49 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
 /* Arrival focus announces the welcome title while the shop header is visible. */
 #ccWelcomeTitle[data-fleet-arrival-title]:focus{outline:none}
 
-/* Ike's welcome is laid out like a painted shop sign. */
+/* One primary action, with the rehearsal tucked below the welcome. */
 .cc-customer main[data-step="welcome"] {
-  max-width: 1300px;
-  padding: clamp(20px, 7.5svh, 80px) clamp(16px, 5vw, 70px);
+  max-width: 960px;
+  padding: clamp(24px, 8vh, 84px) clamp(18px, 5vw, 60px);
 }
 .cc-welcome {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  isolation: isolate;
-  overflow: hidden;
-  background: #fff9e9;
-  border: 2px solid #203f5e;
-  border-radius: 16px;
-  box-shadow: 0 5px 0 #263b4c, 0 18px 36px -24px #3c301f65;
-}
-.cc-welcome::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  z-index: 2;
-  border: 1px solid #203f5e6b;
-  border-radius: 9px;
-  pointer-events: none;
-}
-.cc-welcome-copy {
-  align-self: center;
-  padding: clamp(35px, 5vw, 70px);
-  padding-right: 12px;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:clamp(24px,6vw,80px); padding:clamp(22px,4vw,52px) 0;
 }
 .cc-welcome h1 {
-  margin: 0;
-  font: bold clamp(50px, 5.8vw, 84px)/.99 Georgia, "Times New Roman", serif;
-  letter-spacing: -.05em;
-  color: #173953;
+  margin:0; color:#173953; font:bold clamp(44px,6.7vw,78px)/1.02 Georgia,serif;
+  letter-spacing:-.045em;
 }
-.cc-welcome h1 em { color: #205c57; }
-.cc-welcome .cc-lead {
-  max-width: 38ch;
-  margin: 24px 0;
-  font-size: clamp(16px, 1.35vw, 20px);
-  line-height: 1.55;
-  color: #384d57;
-}
-.cc-welcome #ccBegin {
-  min-height: 50px;
-  padding-inline: 22px;
-  border-radius: 9px;
-}
-.cc-welcome #ccBegin span { margin-inline-start: 9px; }
-.cc-ike-panel {
-  display: grid;
-  place-items: end center;
-  padding-inline-start: 3%;
-  overflow: hidden;
-  background: linear-gradient(100deg, #f5d237, #ffd72a);
-  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
-}
+.cc-welcome h1 em {color:#285852;}
+.cc-welcome .cc-lead {max-width:34ch; margin:18px 0 24px; font-size:clamp(17px,1.7vw,21px); line-height:1.5; color:#465761;}
+.cc-welcome #ccBegin {min-height:48px; padding-inline:22px; border-radius:9px;}
+.cc-welcome #ccBegin span {margin-left:8px;}
+.cc-ike-panel {align-self:center;}
 .cc-ike-portrait {
-  position: relative;
-  overflow: hidden;
-  width: clamp(190px, 20vw, 267px);
-  aspect-ratio: 232/436;
-  margin-top: clamp(20px, 4vh, 42px);
+  position:relative; width:clamp(112px,17vw,190px); aspect-ratio:2 / 3;
+  overflow:hidden; border-radius:45% 45% 11px 11px; background:#ffda39;
 }
-.cc-ike-portrait img {
-  position: absolute;
-  display: block;
-  width: 103.45%;
-  height: auto;
-  max-width: none;
-  left: -2.59%;
-  top: -2.98%;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 97%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 4%, black 97%, transparent);
-}
-@media (max-width: 680px) {
-  .cc-customer main[data-step="welcome"] { max-width: 550px; padding: 20px 14px 24px; }
-  .cc-welcome { grid-template-columns: minmax(0, 1fr) 34%; border-radius: 12px; }
-  .cc-welcome::after { border-radius: 5px; }
-  .cc-welcome-copy { display: contents; }
-  .cc-welcome h1 {
-    grid-area: 1 / 1;
-    align-self: center;
-    padding: 22px 0 8px 23px;
-    font-size: clamp(34px, 8vw, 46px);
+.cc-ike-portrait img {display:block;position:absolute;width:104%;height:auto;max-width:none;left:-2%;top:-2.5%;}
+.cc-welcome-tools {border-top:1px solid #dedbce; padding-top:6px;}
+.cc-welcome-tools #ccRunHandoff {min-height:44px; padding:6px 0; background:transparent; border:0; box-shadow:none; color:#36546a; font-size:15px; text-decoration:underline; text-underline-offset:3px;}
+.cc-plank-caption {padding:8px 2px 0;}
+.cc-plank-caption .cc-note {margin:2px 0 4px;}
+@media(max-width:600px){
+  .cc-customer:has(main[data-step="welcome"]) .cc-header {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 10px;
   }
-  .cc-welcome .cc-lead {
-    grid-area: 2 / 1 / 3 / -1;
-    margin: 15px 23px 17px;
-    max-width: 38ch;
-    line-height: 1.45;
+  .cc-customer:has(main[data-step="welcome"]) .cc-mode-tools {
+    grid-column:1/-1; grid-row:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
   }
-  .cc-welcome #ccBegin {
-    grid-area: 3 / 1 / 4 / -1;
-    justify-self: start;
-    margin: 0 23px 25px;
-  }
-  .cc-ike-panel { grid-area: 1 / 2; height: 154px; border-radius: 0 0 0 25%; }
-  .cc-ike-portrait { width: 84%; height: 141px; margin: 0; }
+  .cc-customer:has(main[data-step="welcome"]) #ccHelp {grid-column:2;grid-row:1;justify-self:end;}
+  .cc-customer main[data-step="welcome"] {max-width:480px; padding:26px 20px 20px;}
+  .cc-welcome {grid-template-columns:minmax(0,1fr) minmax(72px,27%); gap:0 16px; padding:18px 0 26px;}
+  .cc-welcome-copy {display:contents;}
+  .cc-welcome h1 {grid-area:1/1; font-size:clamp(38px,9.6vw,52px);}
+  .cc-ike-panel {grid-area:1/2; justify-self:end;}
+  .cc-ike-portrait {width:clamp(70px,22vw,110px);}
+  .cc-welcome .cc-lead {grid-column:1/-1; margin:18px 0;}
+  .cc-welcome #ccBegin {grid-column:1/-1; justify-self:start;}
 }
 
 /* The customer's blank board stays separate from this framing illustration. */

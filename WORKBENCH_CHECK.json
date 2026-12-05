@@ -1,0 +1,29 @@
+{
+  "build": "8.8.20.213",
+  "base": "8.8.20.212",
+  "scope": "Local Chromium with isolated shop-rate and order-service fixtures. No physical iPad capture or live delivery was exercised.",
+  "surface_checks": {
+    "private_workstation": [
+      "PASS private workstation photo through shop review 1194 $17.67 iPad",
+      "PASS private workstation photo through shop review 393 $23.56 iPhone",
+      "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo"
+    ],
+    "storefront": [
+      "iPad storefront to real planner outline count 10 price $17.67 · Cedar · 1.9635 measured ft each · quantity 1",
+      "iPhone storefront to real planner outline count 10 price $17.67 · Cedar · 1.9635 measured ft each · quantity 1"
+    ],
+    "test_center": [
+      "PASS 1194 Ike's Wood Signs own logo rgb(255, 218, 54)",
+      "PASS 1194 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+      "PASS 1194 HouseHull callsign rgb(22, 117, 168)",
+      "PASS 393 Ike's Wood Signs own logo rgb(255, 218, 54)",
+      "PASS 393 Becca's Bloom Shop own logo rgb(240, 195, 211)",
+      "PASS 393 HouseHull callsign rgb(22, 117, 168)"
+    ]
+  },
+  "photo": "Latest wide iPad screenshot, photo area only. The camera original was unavailable. The reference has a saved tape measurement. No screenshot pixels are packaged.",
+  "before": "The old workstation found the measurements on the displayed photo crop but withheld the quote because cedar was only a color candidate. Sampling the wide photo at 560 pixels also missed the grain match.",
+  "after": "All four grain checks passed on the displayed wide photo at widths of 240, 320, 420, 480, 520, 529, 560, 640, 720 and 840 pixels. The cropped and obscured controls stayed unmatched at all ten widths. Matching cedar grain and supporting species evidence produced a quote at the current fixture rate.",
+  "interface": "One primary action to open a private preview, compact trial and publication states, field notes behind a disclosure. Quieter sign welcome and wood price directly under the photo.",
+  "offline_suites_passed": 100
+}

@@ -45,7 +45,8 @@ function currentPrice(){
  if(!preview||st.stockId)return price;
  const first=st.plankEvidence[0],size=first?.layoutSize;
  const wood=g.CountercraftRecognition?.species(first?.species);
- const species=wood?.speciesResolved?wood.speciesName:'';
+ const reference=first?.dismissedMatch||first?.measurementConflict ? null : first?.sizeScan?.reference;
+ const species=g.IkePhotoSize?.pricingSpecies?.(reference,first?.species,wood) ?? (wood?.speciesResolved?wood.speciesName:'');
  const measured=size&&!size.layoutOnly&&!first.measurementConflict&&C.photoSizeNote(st);
  const centsPerFoot=pub.rates.find(row=>row.species===species)?.centsPerFoot||0;
  const feet=measured?size.lengthMm/304.8:0;
@@ -254,6 +255,11 @@ function designStep(st) {
  const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id,size=C.photoSizeNote(st);
  return '<h1>Design your sign</h1><div class="cc-grid cc-design-grid"><section class="cc-card cc-board-work">'+
   '<div class="cc-proof-heading"><h2>Your sign</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
+  '<div class="cc-plank-caption">'+
+  '<p class="cc-note">'+(sample?'Example price · ':'Wood price · ')+'<strong id="ccPrice">'+esc(woodPriceText(price))+'</strong></p>'+
+  (size?'<p id="ccPhotoMeasurement" class="cc-note">'+esc(size)+'</p>':'')+
+  (st.plankEvidence[0]?.measurementConflict?'<p class="cc-note">The scale readings disagree. You can keep designing while the size is checked.</p>':'')+
+  '</div>'+
   (needsBoardPlacement()?'<p role="status">Choose Position lettering to mark the usable wood, or retake the photo with every edge visible.</p>':'')+
   '<label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Your words here">'+esc(r.design.text.value)+'</textarea></label>'+
   '<div class="cc-design-actions"><button type="button" id="ccLayout">Position lettering</button>'+
@@ -261,9 +267,6 @@ function designStep(st) {
   '<section class="cc-card cc-board-settings"><h2>Lettering</h2>'+
   letteringChoices(r.design.text.fontId)+'<p id="ccStyleNote" class="cc-note" aria-live="polite">'+esc(styleNote())+'</p>'+
   '<label class="cc-check"><input id="ccPlacement" type="checkbox" '+(r.board?.frameConfirmed?'checked':'')+'>My design is where I want it.</label>'+fieldError+
-  (size?'<p id="ccPhotoMeasurement" class="cc-note">'+esc(size)+'</p>':'')+
-  (st.plankEvidence[0]?.measurementConflict?'<p class="cc-note">The scale readings disagree. You can keep designing while the size is checked.</p>':'')+
-  '<p class="cc-note">'+(sample?'Example price · ':'Wood price · ')+'<strong id="ccPrice">'+esc(woodPriceText(price))+'</strong></p>'+
   '<details><summary>Lettering and finish</summary><label>Lettering<select id="ccFont">'+availableFonts().map(id=>[id,F.fonts[id]]).map(([id,font])=>'<option value="'+esc(id)+'" '+(id===r.design.text.fontId?'selected':'')+'>'+esc(font.name)+'</option>').join('')+'</select></label>'+
   letteringMarkup()+'<label>Finish<input id="ccFinish" value="'+esc(r.details.finish)+'" maxlength="120"></label></details>'+
   photoTools(st)+'</section></div>';
@@ -624,16 +627,16 @@ function welcome(){
    <section class="cc-welcome" aria-labelledby="ccWelcomeTitle">
      <div class="cc-welcome-copy">
        <h1 id="ccWelcomeTitle">Make a sign<br><em>with Ike.</em></h1>
-       <p class="cc-lead">Start with a photo of your board. See your words on the wood before Ike reviews your design.</p>
+       <p class="cc-lead">Take a photo of your plank and try your lettering on the wood.</p>
        <button id="ccBegin" type="button">Design my sign <span aria-hidden="true">→</span></button>
-       ${preview?'<p><button type="button" id="ccRunHandoff" class="cc-secondary">Test the shop handoff</button></p>':''}
      </div>
      <div class="cc-ike-panel">
        <div class="cc-ike-portrait">
          <img src="ike_character.png" alt="Ike in his blue shop shirt, leaning on a wooden plank." width="240" height="460">
        </div>
      </div>
-   </section>`;
+   </section>
+   ${preview?'<div class="cc-welcome-tools"><button type="button" id="ccRunHandoff" class="cc-secondary">Test the shop handoff <span aria-hidden="true">→</span></button></div>':''}`;
  $('ccActions').replaceChildren();
  if(g.BlackFlagViewport)g.BlackFlagViewport.landAtHeader($('ccWelcomeTitle'));
  else window.scrollTo({top:0,behavior:'instant'});
