@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.205",
-  "name": "Workstations",
-  "seal": "workstations-8820205",
-  "base": "8.8.20.204",
-  "base_sha256": "727ca95243385153227af8ccdf14ccfa48b1b0e466f62c5945659c9e059daf52",
-  "base_files": 1283,
-  "prepared_at": "2026-12-05T16:04:54.887009+00:00",
+  "build": "8.8.20.206",
+  "name": "Board Measure",
+  "seal": "boardmeasure-8820206",
+  "base": "8.8.20.205",
+  "base_sha256": "4b4002ae8644c79c098d8b52861e467b0039cf8f3526c54d6a08d3ad0e8bd9ff",
+  "base_files": 1284,
+  "prepared_at": "2026-12-05T17:00:33.263633+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Vessel workstations share a branded, responsive layout with a customer entrance, owner workspace or setup, Test Center, Project Control and expandable publication details. Storefront labels follow the existing customer route.",
+  "feature_notes": "The storefront reads a matched tape record, a calibrated shop gauge or an imported Sightline scan. Customers see the board face and wood price alongside their plank. The approved order carries its measurement source.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open Engine Room \u2192 Choose a vessel \u2192 Open workstation.",
-  "evidence_file": "WORKSTATION_CHECK.json",
+  "install_step": "Open the sign shop and photograph a known plank or a new plank with the correct-size shop gauge.",
+  "evidence_file": "BOARD_MEASURE_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -122,7 +122,5 @@
       "automatic_execution_by_upload": false,
       "public_configuration": "fleet-payments-service.json"
     }
-  },
-  "base_git_tree": "a48f3ac07027ceddab8c30fe2c5af1b7f824393c",
-  "base_git_commit": "0c675d968bccbbc1e04fd59b32cbdde5999d5481"
+  }
 }

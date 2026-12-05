@@ -26,6 +26,9 @@
       if(next>bytes.length)break;
       if(decoder.decode(bytes.subarray(offset+30,offset+30+nameLength))==='request.json' && next-body<131072){
         const record=JSON.parse(decoder.decode(bytes.subarray(body,next)));
+        if(typeof record.boardMeasurement==='string'){
+          const face=document.getElementById('boardMeasurement');face.textContent=record.boardMeasurement;face.hidden=false;
+        }
         if(typeof record.woodPrice==='string')document.getElementById('woodPrice').textContent='Wood price · '+record.woodPrice;
         break;
       }

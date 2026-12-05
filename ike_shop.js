@@ -19,6 +19,9 @@
   function clearPackage(s){revoke(s);s.bundle=null;s.bundleRequest=null;s.handoff=null;s.shareReady=false;node(s,'ishPackage').hidden=true;node(s,'ishFiles').replaceChildren();}
   const steps=[['Your board','ishPhotoSection','ishChoosePhoto'],['Your design','ishDesignSection','ishEditDesign'],['Your details','ishDetailsSection','ishName'],['Review','ishReviewSection','ishApproval'],['Confirmation','ishPackage','ishPackageTitle']];
   function showStep(s){
+    s.root.dataset.plank=String(s.step===0);
+    node(s,'ishTitle').textContent=s.step===0?'Ike’s Wood Signs':'Your custom sign';
+    node(s,'ishClose').textContent=s.step===0?'← Back to shop':'Close';
     steps.forEach((item,i)=>{node(s,item[1]).hidden=i!==s.step||(i===4&&!s.bundle);});
     s.root.querySelector('.ish-art-column').hidden=s.step>1;
     s.root.querySelector('.ish-workgrid').hidden=s.step>2;
@@ -27,7 +30,7 @@
     node(s,'ishNext').hidden=s.step>=3;
     if(s.step===3){
       const r=s.request,words=g.CarvewrightCore.layerList(r.design).filter(x=>x.type==='text').map(x=>x.text.value).join(' · ');
-      node(s,'ishReviewSummary').innerHTML='<div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd><dt>Price</dt><dd>'+esc(core().priceSummary(r.details))+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
+      node(s,'ishReviewSummary').innerHTML='<div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd>'+(r.details.plankMeasurement?'<dt>Board measurement</dt><dd>'+esc(core().measureSummary(r.details.plankMeasurement))+'</dd>':'')+'<dt>Price</dt><dd>'+esc(core().priceSummary(r.details))+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
     }
   }
   function navigate(s,step){
@@ -107,7 +110,8 @@
     node(s,'ishNext').disabled=unavailable||s.step>=(s.bundle?4:3);
     node(s,'ishNext').textContent=s.step===4?'Confirmation':'Next: '+steps[Math.min(s.step+1,4)][0];
     node(s,'ishStepLabel').textContent=steps[s.step][0];
-    node(s,'ishPhotoInput').disabled=unavailable||frozen||s.conflict||s.request.photos.length>=3;
+    node(s,'ishPhotoInput').disabled=unavailable||frozen||s.conflict;
+    node(s,'ishAddDetail').disabled=node(s,'ishPhotoInput').disabled||s.request.photos.length>=3;
     for(const id of ['ishCameraInput','ishTakePhoto','ishChoosePhoto'])node(s,id).disabled=node(s,'ishPhotoInput').disabled;
     node(s,'ishApproval').disabled=unavailable||frozen||s.conflict||!check.ok;
     node(s,'ishPrepare').disabled=unavailable||frozen||s.conflict||!check.ok||!s.approved||!!s.bundle;
@@ -135,6 +139,7 @@
     else{box.innerHTML='<div class="ish-empty"><span aria-hidden="true">Aa</span><strong>Make your sign</strong><p>Add lettering and graphics, then set your requested size.</p></div>';node(s,'ishProofState').textContent='Your design will appear here.';}
     const stock=design.stock,inch=n=>Number((n/25.4).toFixed(3));
     node(s,'ishSpecs').textContent='Reference layout: '+inch(stock.widthMm)+' × '+inch(stock.heightMm)+' in. Ike confirms your actual board size and thickness before making it.';
+    if(s.request.details.plankMeasurement)node(s,'ishSpecs').textContent=core().measureSummary(s.request.details.plankMeasurement);
     if(s.request.boardSetup)node(s,'ishSpecs').textContent='Your supplied board: '+inch(stock.widthMm)+' × '+inch(stock.heightMm)+' × '+inch(stock.thicknessMm)+' in. '+(s.request.boardSetup.pricingLengthFt===null?'':'Pricing length: '+s.request.boardSetup.pricingLengthFt+' ft. ')+'Ike confirms the wood and final fit.';
     box.classList.toggle('ish-has-photo',!!s.request.board);
     node(s,'ishEditDesign').textContent=layout.ok&&!layout.blank?'Edit sign design':'Create sign design';
@@ -233,25 +238,41 @@
     const rate=s.plankRates?.find(r=>r.species.toLowerCase()===q.species.toLowerCase());
     q.centsPerFoot=Number.isSafeInteger(rate?.centsPerFoot)&&rate.centsPerFoot>0&&rate.centsPerFoot<=1000000?rate.centsPerFoot:0;
   }
-  async function priceBoard(s,photo,valid,reportedFeet=0){
-    let wood='',feet=0;
-    const recognition=g.CountercraftRecognition;
-    const readPhoto=async()=>{
-      if(!recognition)return;
-      try{
-        const info=await recognition.analyze(photo);
-        const species=recognition.species(info.species),length=recognition.length(info.length);
-        if(species.speciesResolved||species.speciesScore>=.78){
-          wood=core().priceSpecies.find(name=>name.toLowerCase()===(species.speciesName||'').toLowerCase())||'';
-        }
-        feet=length.resolved?length.feet:(length.score>=.62?length.candidateFeet:0);
-      }catch(_){ /* The customer can read or correct the information on the plank. */ }
-    };
-    const [rates]=await Promise.all([loadPlankRates(s),readPhoto()]);
-    valid();s.plankRates=rates;
-    s.request.details.plankQuote={species:wood,feet:reportedFeet||feet||0,centsPerFoot:0,basis:'photo'};
-    applyPlankRate(s);
-    priceFields(s);
+  function scaledReading(scan, type, photoId) {
+    if(!scan.card.gaugeFrameClear||scan.card.gaugeUnstable)throw Error('Keep both ends of the plank in view and the gauge flat near its center.');
+    const reading=scan.card.shopGauge?g.IkePhotoSize.measure(scan.card,type,g.CarvewrightCapture):
+      g.SightlineBoard.sensitivity(scan.card,type,g.CarvewrightCapture,g.IkePhotoSize.measure);
+    if(reading.layoutOnly)throw Error('The card is too small in this photo to measure reliably. Take a closer, straight-on photo of the whole plank.');
+    return {photoId,method:scan.card.shopGauge?'shop-gauge':'index-card',lengthMm:reading.lengthMm,widthMm:reading.widthMm};
+  }
+  async function priceBoard(s,photo,valid,reportedFeet=0,sweep=null,skipRecord=false){
+    const [rates,info,scan]=await Promise.all([
+      loadPlankRates(s),
+      g.CountercraftRecognition?.analyze(photo).catch(()=>null),
+      g.IkePhotoSize?.shopScan(photo,g.BlackFlagWoodwright).catch(()=>null)
+    ]);
+    const species=g.CountercraftRecognition?.species(info?.species);
+    const wood=species?.speciesResolved?core().priceSpecies.find(name=>name.toLowerCase()===species.speciesName.toLowerCase())||'':'';
+    const matched=!skipRecord && scan?.reference && scan.reference===g.IkePhotoSize.referenceId;
+    let measurement=sweep?{...sweep,photoId:photo.id}:null;
+    if(!measurement && matched){
+      const [lengthMm,widthMm]=g.IkePhotoSize.referenceMm;
+      measurement={method:'tape-record',photoId:photo.id,lengthMm,widthMm};
+    }
+    let guidance=scan?.card?.gaugeUnstable?'Place the large gauge flat near the center of the plank and photograph both ends.':'';
+    if(!measurement && scan?.card?.shopGauge){
+      try{measurement=scaledReading(scan,'index-3x5',photo.id);}
+      catch(error){guidance=error.message;}
+    }
+    const savedStock=measurement?.method==='tape-record'?2:0;
+    const nominal=reportedFeet||savedStock;
+    const measuredFeet=measurement?Number((measurement.lengthMm/304.8).toFixed(4)):0;
+    const feet=nominal||measuredFeet;
+    valid();
+    s.plankRates=rates;s.plankScan=scan;s.plankScanId=photo.id;s.plankSpeciesEvidence=info?.species;node(s,'ishUnknownSpecies').open=false;node(s,'ishTagSpecies').value='';node(s,'ishGrainResult').textContent='';s.plankGuidance=guidance;
+    if(measurement)s.request.details.plankMeasurement=measurement;else delete s.request.details.plankMeasurement;
+    s.request.details.plankQuote={species:wood,feet,centsPerFoot:0,basis:measurement&&!nominal?'measured':'photo'};
+    applyPlankRate(s);priceFields(s);
   }
   function priceFields(s){
     const q=s.request.details.plankQuote;
@@ -260,27 +281,54 @@
   }
   function priceView(s){
     const summary=core().priceSummary(s.request.details);
+    const r=s.request, m=r.details.plankMeasurement, photo=r.photos.find(p=>p.id===r.board?.photoId);
+    const scan=s.plankScanId===photo?.id?s.plankScan:null;
+    const image=node(s,'ishPlankHero'), img=photo?.dataUrl||'ike-plank-example.webp';
+    if(image.getAttribute('src')!==img)image.setAttribute('src',img);
+    image.alt=photo?'Your selected board photograph':'Example of a whole plank photographed from above';
+    node(s,'ishPhotoHeading').textContent=photo?'Your plank is ready':'Photograph your plank';
+    node(s,'ishPhotoInstruction').textContent=photo?'Try your words and lettering on this piece of wood.':'For a new plank, lay the shop gauge flat on the wood. Photograph the whole plank from above.';
+    node(s,'ishTakePhoto').textContent=photo?'Retake board photo':'Take a photo';
+    node(s,'ishChoosePhoto').textContent=photo?'Change board photo':'Choose from Photos';
+    node(s,'ishAddDetail').hidden=!photo;
+    node(s,'ishPhotoCaption').textContent=photo?(r.details.plankQuote?.species||'Your plank'):'Example photo';
+    node(s,'ishReadout').textContent=m?core().measureSummary(m):photo?(s.plankGuidance||'For dimensions, include the shop gauge flat on the face or open a camera scan.'):'Whole plank in view';
+    node(s,'ishCardChoice').hidden=!photo||!!m||!scan?.card||!!scan.card.shopGauge||!!scan.card.gaugeUnstable||!scan.card.gaugeFrameClear;
+    node(s,'ishUnknownSpecies').hidden=!photo||!!r.details.plankQuote?.species;
+    node(s,'ishWrongMatch').hidden=m?.method!=='tape-record';
+    node(s,'ishStartDesign').hidden=!photo;
+    node(s,'ishQuietPrice').textContent=photo?summary:'Based on wood species and plank length.';
     node(s,'ishPlankPrice').textContent=summary;
     node(s,'ishDetailsPrice').textContent='Wood price · '+summary;
     node(s,'ishReceiptPrice').textContent='Wood price · '+summary;
   }
-  async function locateBoard(s,photo,valid){
-    await priceBoard(s,photo,valid);
-    let area=null;
-    if(g.IkePhotoSize && g.BlackFlagWoodwright){
-      try{
-        const scan=await g.IkePhotoSize.analyze(photo,g.BlackFlagWoodwright);
-        area=g.IkePhotoSize.faceArea(photo,scan);
-      }catch(_){ /* The editor can mark the usable wood by hand. */ }
-    }
-    valid();
+  async function locateBoard(s,photo,valid,sweep=null){
+    await priceBoard(s,photo,valid,0,sweep);
+    const area=g.IkePhotoSize?.faceArea(photo,s.plankScan)||null;
     s.boardArea=area;
     return g.BoardcraftPhoto.createBoard(s.request.design,photo,0,area);
+  }
+  async function importSweep(s,file,valid){
+    if(file.size>9*1024*1024)throw Error('Choose a Sightline scan smaller than 9 MB.');
+    const packet=JSON.parse(await file.text());
+    const measured=g.CarvewrightCapture.readNative(packet);
+    const bytes=Uint8Array.from(atob(packet.imageJpegBase64),c=>c.charCodeAt(0));
+    const [lengthMm,widthMm]=[measured.widthMm,measured.heightMm].sort((a,b)=>b-a);
+    if(widthMm<25.4||lengthMm>3048)throw Error('This scan is outside the shop’s board size range.');
+    const photo=await core().normalizePhoto(new File([bytes],'Sightline-board.jpg',{type:'image/jpeg'}));
+    valid();
+    const previous=s.request.board?.photoId;
+    const other=s.request.photos.filter(p=>p.id!==previous && p.originalSha256!==photo.originalSha256);
+    if(other.length>=3)throw Error('Remove one reference photo before opening the scan.');
+    const board=await locateBoard(s,photo,valid,{method:'camera-sweep',lengthMm,widthMm});
+    s.request.photos=[photo,...other];s.request.board=board;delete s.request.boardSetup;
+    invalidate(s);valid.acceptContentChange();status(s,'Board photo and camera measurement added.');
   }
   async function addPhotos(s,files,valid){
     if(locked(s)||s.conflict||!files.length)return;
     if(files.length>3)throw Error('Choose up to three photographs at a time.');
-    const known=new Set(s.request.photos.map(photo=>photo.originalSha256).filter(Boolean));
+    const keep=s.replacePhoto?s.request.photos.filter(p=>p.id!==s.request.board?.photoId):s.request.photos.slice();
+    const known=new Set(keep.map(photo=>photo.originalSha256).filter(Boolean));
     const added=[];
     let duplicates=0;
     for(const file of files){
@@ -304,9 +352,10 @@
       status(s,'Already added. Your existing board and references are ready to use.');
       return;
     }
-    if(s.request.photos.length+added.length>3)throw Error('Keep up to three different photographs. Choose fewer pictures or remove an existing reference.');
-    const board=s.request.board||await locateBoard(s,added[0],valid);
-    s.request.photos.push(...added);
+    if(keep.length+added.length>3)throw Error('Keep up to three different photographs. Choose fewer pictures or remove an existing reference.');
+    const board=(!s.replacePhoto&&s.request.board)||await locateBoard(s,added[0],valid);
+    if(s.replacePhoto)delete s.request.boardSetup;
+    s.request.photos=keep.concat(added);
     s.request.board=board;
     invalidate(s);
     valid.acceptContentChange();
@@ -343,17 +392,37 @@
     const contact={ishName:'name',ishEmail:'email',ishPhone:'phone'},details={ishFinish:'finish',ishNotes:'notes'};
     if(contact[target.id])s.request.customer[contact[target.id]]=target.value;
     else if(details[target.id])s.request.details[details[target.id]]=target.value;
-    else if(target.id==='ishWoodSpecies'||target.id==='ishPlankFeet'){
+    else if(['ishWoodSpecies','ishTagSpecies','ishPlankFeet'].includes(target.id)){
       const q=s.request.details.plankQuote||{species:'',feet:0,centsPerFoot:0,basis:'selected'};
-      if(target.id==='ishWoodSpecies')q.species=target.value;
+      if(target.id!=='ishPlankFeet')q.species=target.value;
       else q.feet=target.value===''?0:Number(target.value);
-      q.basis='selected';s.request.details.plankQuote=q;applyPlankRate(s);
+      if(target.id==='ishPlankFeet'||q.basis!=='measured')q.basis='selected';
+      s.request.details.plankQuote=q;applyPlankRate(s);if(target.id==='ishTagSpecies')priceFields(s);
     }else if(target.id==='ishQuantity')s.request.details.quantity=target.value.trim()===''?NaN:Number(target.value);
     else return;invalidate(s,false);
   }
   async function click(s,event){
     const button=event.target.closest('button');if(!button||!s.root.contains(button))return;
     if(button.id==='ishClose'){close();return;}if(s.busy||s.editing)return;if(!alive(s)){close(true);return;}
+    if(button.id==='ishStartDesign'){navigate(s,1);return;}
+    if(button.id==='ishGrain'){node(s,'ishGrainInput').click();return;}
+    if(button.id==='ishOpenSweep'){node(s,'ishSweepInput').click();return;}
+    if(button.id==='ishWrongMatch'){
+      const photo=s.request.photos.find(p=>p.id===s.request.board?.photoId);
+      if(photo)await run(s,async valid=>{await priceBoard(s,photo,valid,0,null,true);invalidate(s);valid.acceptContentChange();status(s,'Saved board match removed.');});
+      return;
+    }
+    if(button.dataset.ishCard){
+      const photo=s.request.photos.find(p=>p.id===s.request.board?.photoId);
+      if(photo && s.plankScanId===photo.id)await run(s,async valid=>{
+        const m=scaledReading(s.plankScan,button.dataset.ishCard,photo.id);
+        const q=s.request.details.plankQuote;
+        s.request.details.plankMeasurement=m;
+        if(q && !(q.basis==='selected' && q.feet>0)){q.feet=Number((m.lengthMm/304.8).toFixed(4));q.basis='measured';priceFields(s);}
+        invalidate(s);valid.acceptContentChange();status(s,'Board measured using the card.');
+      });
+      return;
+    }
     if(button.id==='ishPrevious'||button.id==='ishNext'){navigate(s,s.step+(button.id==='ishNext'?1:-1));return;}
     if(button.id==='ishDiscard'){await run(s,()=>forgetDraft(s));return;}
     if(button.id==='ishResume'){
@@ -393,8 +462,9 @@
     if(locked(s)&&button.id!=='ishDownload')return;
     if(button.id==='ishOpenDesign'){node(s,'ishOpenDesignInput').click();return;}
     if(button.id==='ishSaveDesign'){await run(s,async valid=>{const packet=await core().exportStart(s.request,fonts());valid();const url=URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)+'\n'],{type:'application/json'}));s.urls.push(url);const a=document.createElement('a');a.href=url;a.download=(s.request.design.title.replace(/[^a-z0-9]+/gi,'-').slice(0,60)||'My-sign')+'.ike.json';a.hidden=true;s.root.append(a);valid();a.click();a.remove();status(s,'Design download started. This file keeps your board, measurements and artwork; contact details are excluded.','success');});return;}
-    if(button.id==='ishTakePhoto'){node(s,'ishCameraInput').click();return;}
-    if(button.id==='ishChoosePhoto'){node(s,'ishPhotoInput').click();return;}
+    if(button.id==='ishAddDetail'){s.replacePhoto=false;node(s,'ishPhotoInput').click();return;}
+    if(button.id==='ishTakePhoto'){s.replacePhoto=!!s.request.board;node(s,'ishCameraInput').click();return;}
+    if(button.id==='ishChoosePhoto'){s.replacePhoto=!!s.request.board;node(s,'ishPhotoInput').click();return;}
     if(button.id==='ishMail'){
       try{if(!canSend(s)||!s.handoff)throw Error('Prepare the complete package in Ike’s live shop first.');const uri=s.handoff.mailto();status(s,'Email draft requested. Attach '+s.bundle.name+' from your downloads, check Ike’s address and send it in Mail.');g.location.href=uri;}catch(error){status(s,error.message,'error');}return;
     }
@@ -416,7 +486,7 @@
         const remaining=s.request.photos.filter(photo=>photo.id!==button.dataset.photoRemove);
         if(s.request.board?.photoId===button.dataset.photoRemove){
           s.request.board=remaining.length?await locateBoard(s,remaining[0],valid):null;
-          if(!remaining.length){s.boardArea=null;delete s.request.details.plankQuote;priceFields(s);}
+          if(!remaining.length){s.boardArea=null;s.plankScan=null;s.plankGuidance='';delete s.request.details.plankMeasurement;delete s.request.details.plankQuote;priceFields(s);}
           delete s.request.boardSetup;
         }
         s.request.photos=remaining;invalidate(s);valid.acceptContentChange();
@@ -427,7 +497,26 @@
   function shell(){return `<div class="ish-shell"><header class="ish-header"><div class="ish-brand"><img class="ish-ike-character" src="ike_character.png" width="48" height="66" alt="Ike’s Wood Signs"><div><span class="ish-eyebrow">IKE’S WOOD SIGNS</span><h1 id="ishTitle" tabindex="-1">Your custom sign</h1></div></div><div class="ish-header-actions"><button id="ishNewRequest" type="button">New request</button><button id="ishClose" type="button" aria-label="Close sign request">Close</button></div></header>
     <main class="ish-main"><div id="ishRecovery" class="ish-recovery" hidden><p>Saved progress is available on this device. Resume only if this is your private device.</p><button id="ishResume" type="button">Resume my request</button><button id="ishDiscard" type="button">Remove saved progress</button></div><section class="ish-intro"><span class="ish-review-badge">MADE PERSONAL. REVIEWED BY IKE.</span><h2>Start with your board. Make the words your own.</h2><p>Photograph the piece of wood you have chosen, then try your words, lettering and artwork on it. Ike gets your complete design to review, refine and make.</p></section>
     <div class="ish-workgrid"><div class="ish-art-column">
-    <section id="ishPhotoSection" class="ish-card"><div class="ish-section-heading"><span class="ish-step">1</span><h2>Your piece of wood</h2></div><p class="ish-note">Take a straight-on photo with the whole board in view. Its grain, knots and edges stay visible while you design.</p><div class="ish-photo-buttons"><button id="ishTakePhoto" class="ish-primary" type="button">Take a photo of my board</button><button id="ishChoosePhoto" type="button">Choose my own photo</button></div><input id="ishCameraInput" type="file" accept="image/*" capture="environment" aria-label="Take a photo of this board" hidden><input id="ishPhotoInput" type="file" accept="image/*" multiple aria-label="Choose my own photographs" hidden><span id="ishPhotoLimit" class="ish-caption"></span><div id="ishPhotoList" class="ish-photo-list"></div><button id="ishOpenDesign" type="button">Open saved design</button><input id="ishOpenDesignInput" type="file" accept=".json,application/json" aria-label="Open a saved Ike or Carvewright design" hidden><p class="ish-note">You can add two more pictures for Ike. This request starts fresh with your photos.</p></section>
+    <section id="ishPhotoSection" class="ish-card">
+      <ol class="ish-plank-steps" aria-label="Order progress"><li aria-current="step">1 &nbsp; Your plank</li><li>2 &nbsp; Your design</li><li>3 &nbsp; Your details</li><li>4 &nbsp; Review</li></ol>
+      <div class="ish-plank-grid"><div class="ish-plank-copy">
+        <h2 id="ishPhotoHeading">Photograph your plank</h2><p id="ishPhotoInstruction"></p>
+        <div class="ish-plank-actions"><button id="ishStartDesign" class="ish-primary" type="button" hidden>Design my sign →</button><button id="ishTakePhoto" type="button">Take a photo</button><button id="ishChoosePhoto" type="button">Choose from Photos</button></div>
+        <input id="ishCameraInput" type="file" accept="image/*" capture="environment" aria-label="Take a photo of this board" hidden><input id="ishPhotoInput" type="file" accept="image/*" multiple aria-label="Choose my own photographs" hidden>
+        <button id="ishOpenDesign" class="ish-text-link" type="button">Open a saved design</button><input id="ishOpenDesignInput" type="file" accept=".json,application/json" aria-label="Open a saved design" hidden>
+        <div id="ishCardChoice" hidden><p>Which size is the card on your plank?</p><button type="button" data-ish-card="index-3x5">3 × 5 in</button> <button type="button" data-ish-card="index-4x6">4 × 6 in</button></div>
+      </div><figure class="ish-plank-figure"><img id="ishPlankHero" alt=""><figcaption><strong id="ishPhotoCaption"></strong><span id="ishReadout"></span><button id="ishWrongMatch" class="ish-text-link" type="button" hidden>Different plank?</button></figcaption></figure></div>
+      <p class="ish-plank-line"><strong>Wood price</strong> <span id="ishQuietPrice"></span></p>
+      <details id="ishUnknownSpecies" class="ish-photo-tools" hidden><summary>Identify the wood for pricing</summary>
+        <p>Take a close photo of the grain on this plank, or choose the species printed on its tag.</p>
+        <button id="ishGrain" type="button">Photograph the grain</button><input id="ishGrainInput" type="file" accept="image/*" capture="environment" hidden>
+        <label>Species on the tag<select id="ishTagSpecies"><option value="">Choose species</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><p id="ishGrainResult" role="status"></p></details>
+      <details class="ish-photo-tools"><summary>Board photos &amp; measurement options</summary>
+        <button id="ishAddDetail" type="button" hidden>Add a detail photo</button><p id="ishPhotoLimit" class="ish-caption"></p><div id="ishPhotoList" class="ish-photo-list"></div>
+        <p>For a new board, lay the shop gauge flat near the center of its top face, long side along the plank. Use the large gauge for long planks. Take one straight-on photo with the whole plank in view. A detail photo can also become your main board photo.</p>
+        <button id="ishOpenSweep" type="button">Open a Sightline scan</button><input id="ishSweepInput" type="file" accept=".json,application/json" hidden>
+        <a href="ike-shop-gauge.pdf" target="_blank" rel="noopener">Print the shop gauge</a>
+      </details></section>
     <section id="ishDesignSection" class="ish-card"><div class="ish-section-heading"><span class="ish-step">2</span><h2>Make it yours</h2></div><div id="ishDesignPreview" class="ish-design-preview"></div><p id="ishProofState" class="ish-caption"></p><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Pricing length in feet<input type="number" inputmode="decimal" min="0.01" max="100" step="any" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the length on the plank or its tag. Ike checks the wood before production.</small></details></div><button id="ishEditDesign" class="ish-primary ish-wide" type="button">Create sign design</button><button id="ishSaveDesign" type="button">Save design for later</button><p class="ish-note">Try your own words, lettering, colors and graphics. Move the layout to suit your board; Ike confirms the finished size.</p></section></div>
     <section id="ishDetailsSection" class="ish-card ish-details"><div class="ish-section-heading"><span class="ish-step">3</span><h2>How can Ike reach you?</h2></div><p class="ish-note">Leave your name and an email address or phone number so Ike can follow up.</p><label for="ishName">Your name<input id="ishName" maxlength="160" autocomplete="off" data-bf-trim="preserve"></label><label for="ishEmail">Email address<input id="ishEmail" type="email" maxlength="254" autocomplete="off" autocapitalize="off" inputmode="email" data-bf-trim="preserve"></label><label for="ishPhone">Phone number<input id="ishPhone" type="tel" maxlength="80" autocomplete="off" inputmode="tel" data-bf-trim="preserve"></label><div class="ish-two-fields"><label for="ishQuantity">Quantity<input id="ishQuantity" type="number" min="1" max="100" step="1" inputmode="numeric"></label><label for="ishFinish">Requested finish<input id="ishFinish" maxlength="120" autocomplete="off" data-bf-trim="preserve"></label></div><p id="ishDetailsPrice" class="ish-wood-total" role="status"></p><label for="ishNotes">Anything Ike should know?<textarea id="ishNotes" rows="5" maxlength="4000" placeholder="Wood preferences, mounting, timing or other details…" data-bf-trim="preserve"></textarea></label><label class="ish-check ish-remember"><input id="ishRemember" type="checkbox"><span>Remember progress on my private device</span></label><p class="ish-note">Includes your photos and contact details. Leave off on a shared device. A download is still your backup.</p><p id="ishDraftStatus" class="ish-caption" role="status" data-state="off">Progress is not kept on this device.</p><p class="ish-note">One sign is all you need to start. Quantity is for additional copies of this design.</p></section></div>
     <section id="ishReviewSection" class="ish-card ish-approval"><div class="ish-section-heading"><span class="ish-step">4</span><h2>Review your sign</h2></div><div id="ishReviewSummary"></div><p id="ishValidation" class="ish-validation" role="status"></p><label class="ish-check" for="ishApproval"><input id="ishApproval" type="checkbox"><span>I checked my words, layout, details and pictures. I’m ready for Ike to review this design and confirm the wood, size and price.</span></label><button id="ishPrepare" class="ish-primary" type="button">Submit order request</button></section>
@@ -442,10 +531,30 @@
     const s={root,parent,options:{...options,scope:clone(options.scope)},step:0,pendingStep:null,draftStore:null,draftReady:false,draftFailure:false,draftQueue:Promise.resolve(),draftToken:null,draftTimer:null,draftSavedGeneration:-1,remember:false,recovery:null,config:clone(options.deliveryConfig||{}),request:core().createRequest(),origin:document.activeElement,store:null,bundle:null,bundleRequest:null,handoff:null,shareReady:false,savedSignature:null,deliveryView:null,approved:false,dirty:false,conflict:false,busy:false,editing:false,closed:false,generation:0,urls:[],timer:null};current=s;root.showModal();
     try{s.store=g.IkeShopStore.create({scope:s.options.scope,guard:()=>{assertLive(s);return true;},memoryOnly:options.mode!=='deployed'});}catch(error){close(true);throw error;}
     root.addEventListener('input',event=>{event.stopPropagation();input(s,event);});root.addEventListener('click',event=>{event.stopPropagation();click(s,event);});
-    root.addEventListener('change',event=>{event.stopPropagation();if(event.target.id==='ishOpenDesignInput'){const input=event.target,file=input.files?.[0];input.value='';if(!file||s.busy||s.editing||locked(s)||s.conflict||!alive(s))return;if(s.dirty&&!g.confirm('Open this saved design? It replaces this request’s artwork and board pictures. Contact details stay as entered.'))return;run(s,async valid=>{if(file.size>8*1024*1024)throw Error('Choose a saved design smaller than 8 MiB.');const text=await file.text();valid();const imported=await core().importStart(text,fonts());valid();s.request.design=imported.design;s.request.photos=imported.photos;s.request.board=imported.board;if(imported.boardSetup)s.request.boardSetup=imported.boardSetup;else delete s.request.boardSetup;
+    root.addEventListener('change',event=>{event.stopPropagation();if(event.target.id==='ishGrainInput'){
+      const file=event.target.files?.[0];event.target.value='';
+      if(file&&!s.busy&&!s.editing&&!locked(s)&&!s.conflict&&alive(s))run(s,async valid=>{
+        const boardPhoto=s.request.photos.find(p=>p.id===s.request.board?.photoId);
+        if(!boardPhoto)return;
+        const closeup=await core().normalizePhoto(file);
+        if(closeup.originalSha256===boardPhoto.originalSha256)throw Error('Choose a different view showing the grain on this plank.');
+        const first=s.plankScanId===boardPhoto.id&&s.plankSpeciesEvidence||((await g.CountercraftRecognition.analyze(boardPhoto)).species);
+        const second=await g.CountercraftRecognition.analyze(closeup);
+        const species=g.CountercraftRecognition.species(first,second.species);
+        valid();
+        const name=species.speciesResolved&&core().priceSpecies.find(n=>n.toLowerCase()===species.speciesName.toLowerCase());
+        if(!name){node(s,'ishGrainResult').textContent='The two photos leave the species uncertain. Choose the species on the tag, or continue designing.';return;}
+        s.request.details.plankQuote.species=name;applyPlankRate(s);priceFields(s);invalidate(s);valid.acceptContentChange();
+        status(s,'Wood identified from the two photos.');
+      });return;
+    }if(event.target.id==='ishSweepInput'){
+      const file=event.target.files?.[0];event.target.value='';
+      if(file && !s.busy && !s.editing && !locked(s) && !s.conflict && alive(s))run(s,valid=>importSweep(s,file,valid));
+      return;
+    }if(event.target.id==='ishOpenDesignInput'){const input=event.target,file=input.files?.[0];input.value='';if(!file||s.busy||s.editing||locked(s)||s.conflict||!alive(s))return;if(s.dirty&&!g.confirm('Open this saved design? It replaces this request’s artwork and board pictures. Contact details stay as entered.'))return;run(s,async valid=>{if(file.size>8*1024*1024)throw Error('Choose a saved design smaller than 8 MiB.');const text=await file.text();valid();const imported=await core().importStart(text,fonts());valid();s.request.design=imported.design;s.request.photos=imported.photos;s.request.board=imported.board;if(imported.boardSetup)s.request.boardSetup=imported.boardSetup;else delete s.request.boardSetup;
       const primary=imported.photos.find(p=>p.id===imported.board?.photoId)||imported.photos[0];
       if(primary)await priceBoard(s,primary,valid,imported.boardSetup?.pricingLengthFt);
-      else{delete s.request.details.plankQuote;priceFields(s);}
+      else{s.plankScan=null;s.plankGuidance='';delete s.request.details.plankMeasurement;delete s.request.details.plankQuote;priceFields(s);}
       invalidate(s);valid.acceptContentChange();status(s,'Saved design opened. Your board size and artwork are ready; check the placement before using this design.','success');});return;}if(!['ishPhotoInput','ishCameraInput'].includes(event.target.id)||s.busy||s.editing||locked(s)||!alive(s))return;const input=event.target,files=Array.from(input.files||[]);if(files.length)run(s,valid=>addPhotos(s,files,valid)).finally(()=>{if(alive(s))input.value='';});});
     root.addEventListener('cancel',event=>{event.stopPropagation();if(event.target!==root)return;event.preventDefault();close();});root.addEventListener('close',()=>{if(current===s)close(true);});
     if(options.mode==='deployed'&&options.sharedDevice!==true){s.draftStore=g.IkeShopStore.create({scope:s.options.scope,guard:()=>{assertLive(s);return true;},draftStore:true});offerDraft(s);}

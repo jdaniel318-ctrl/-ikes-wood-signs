@@ -155,3 +155,37 @@ body.ikes-project #app .welcome-screen.active { padding: 0; background: #fcf9f2;
   #ikeStoreWelcome .ike-store-steps li { padding: 13px 0; }
   #ikeStoreWelcome .ike-store-steps li + li { border-left: none; border-top: 1px solid #d4d0c4; }
 }
+
+/* The customer’s plank uses the same masthead, typography and floor as the storefront. */
+#ikeShop[data-plank="true"]{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#fcf9f2;color:#102e4f}
+#ikeShop[data-plank="true"] .ish-header{background:#ffcf23;border-bottom:3px solid #102e4f;padding:8px clamp(18px,4.9vw,70px);min-height:66px}
+#ikeShop[data-plank="true"] .ish-brand h1{font:700 clamp(26px,3.35vw,44px)/1.08 "Ike Welcome Barlow",system-ui,sans-serif;letter-spacing:-.025em}
+#ikeShop[data-plank="true"] .ish-brand img{width:45px;height:54px;object-fit:cover;object-position:center 17%;mix-blend-mode:multiply}
+#ikeShop[data-plank="true"] :is(.ish-eyebrow,.ish-intro,#ishNewRequest,.ish-navigation){display:none!important}
+#ikeShop[data-plank="true"] #ishClose{color:#102e4f;background:transparent;border-color:transparent;font-size:15px}
+#ikeShop[data-plank="true"] .ish-main{max-width:1460px;padding:24px clamp(18px,4.9vw,70px) 20px}
+#ikeShop[data-plank="true"] .ish-footer{min-height:0;border:0;padding:0 max(18px,4.9vw);background:#fcf9f2}
+#ikeShop[data-plank="true"] #ishStatus{margin:0;max-height:none}
+#ikeShop #ishPhotoSection{border:0;padding:0;background:transparent;box-shadow:none;color:#102e4f}
+.ish-plank-steps{list-style:none;margin:0 0 clamp(22px,3.6vw,50px);padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ish-plank-steps li{padding:8px 0 12px;border-bottom:2px solid #d5d0c6;font-size:clamp(12px,1.3vw,17px);font-weight:650;color:#57636a}
+.ish-plank-steps li:first-child{border-color:#102e4f;color:#102e4f}
+.ish-plank-grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:4.4%;align-items:center}
+#ikeShop #ishPhotoHeading{font:700 clamp(44px,5.4vw,74px)/1.02 "Ike Welcome Barlow",system-ui,sans-serif;letter-spacing:-.04em;color:#102e4f;max-width:11ch}
+#ikeShop #ishPhotoInstruction{font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:#40505a;margin:17px 0 24px;max-width:36ch}
+.ish-plank-actions{display:flex;gap:8px;flex-wrap:wrap}
+#ikeShop .ish-plank-actions button{min-height:48px;background:#fffefa;color:#102e4f;border:1px solid #8799a2;font-size:16px;border-radius:8px}
+#ikeShop .ish-plank-actions :is(#ishStartDesign,#ishStartDesign[hidden]+#ishTakePhoto){background:#102e4f;color:white;border-color:#102e4f}
+#ikeShop .ish-text-link{min-height:44px;text-decoration:underline;text-underline-offset:3px;background:transparent;color:#29445e;border:0;padding:6px 0}
+.ish-plank-figure{margin:0;min-width:0;background:white;border:1px solid #cec8ba;border-radius:13px;overflow:hidden}
+.ish-plank-figure img{width:100%;height:clamp(180px,32vw,420px);object-fit:contain;display:block;background:#eee7dc}
+.ish-plank-figure img[src$="example.webp"]{object-fit:cover}
+.ish-plank-figure figcaption{padding:12px 18px;display:grid;gap:3px;color:#43555d;font-size:15px}.ish-plank-figure figcaption strong{color:#102e4f;font-size:17px}.ish-plank-figure figcaption button{justify-self:start}
+#ikeShop .ish-plank-line{border-top:1px solid #d4d0c5;margin-top:26px;padding:14px 0;color:#42545c;font-size:15px}.ish-plank-line strong{color:#102e4f;margin-right:12px}
+.ish-photo-tools{border-top:1px solid #dedacf;padding:4px 0;color:#42545c}.ish-photo-tools summary{padding:12px 0;cursor:pointer;font-weight:650;color:#153b5b}.ish-photo-tools a{display:inline-block;padding:12px;color:#164970}
+@media(max-width:680px){
+ .ish-plank-grid{grid-template-columns:1fr;gap:16px}.ish-plank-steps{gap:4px}.ish-plank-steps li{font-size:12px}
+ #ikeShop #ishPhotoHeading{max-width:none;font-size:43px}.ish-plank-figure img{height:190px}
+ #ikeShop[data-plank="true"] .ish-header{padding:6px 16px}#ikeShop[data-plank="true"] .ish-brand{gap:6px}#ikeShop[data-plank="true"] .ish-brand img{width:29px;height:40px}
+ #ikeShop[data-plank="true"] #ishClose{font-size:13px;padding:5px}#ikeShop[data-plank="true"] .ish-main{padding-top:12px}
+}

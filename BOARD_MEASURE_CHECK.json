@@ -1,0 +1,265 @@
+{
+  "build": "8.8.20.206",
+  "baseline": "8.8.20.205",
+  "scope": "Ike storefront and reusable camera geometry. Planar length and center width with a source label. Software-only release.",
+  "stock_record": {
+    "existing_record": "Measurement-record.json",
+    "two_photos_matched": true,
+    "dimensions_in": [
+      23.5625,
+      9.25
+    ],
+    "nominal_billing_ft": 2,
+    "fixture_cedar_rate_per_foot": 9,
+    "fixture_wood_price": 18
+  },
+  "synthetic_method": "Printed gauge PDF rasterized onto rectangular and undulating edges, in known-inch image coordinates. JPEG images include rotation, light/dark wood colors and perspective changes. Simulations share a controlled background and are not field tolerance certification.",
+  "synthetic_accepted": [
+    {
+      "fixture": "18x7",
+      "tape_target_in": [
+        18,
+        7
+      ],
+      "computed_in": [
+        17.957,
+        6.971
+      ]
+    },
+    {
+      "fixture": "24x9",
+      "tape_target_in": [
+        24,
+        9
+      ],
+      "computed_in": [
+        23.947,
+        8.956
+      ]
+    },
+    {
+      "fixture": "30x10",
+      "tape_target_in": [
+        30,
+        10
+      ],
+      "computed_in": [
+        30.127,
+        10.01
+      ]
+    },
+    {
+      "fixture": "center48",
+      "tape_target_in": [
+        48,
+        12
+      ],
+      "computed_in": [
+        47.961,
+        11.954
+      ]
+    },
+    {
+      "fixture": "center72-big",
+      "tape_target_in": [
+        72,
+        14
+      ],
+      "computed_in": [
+        71.948,
+        13.898
+      ]
+    },
+    {
+      "fixture": "center96-big",
+      "tape_target_in": [
+        96,
+        16
+      ],
+      "computed_in": [
+        95.787,
+        15.916
+      ]
+    },
+    {
+      "fixture": "long",
+      "tape_target_in": [
+        48,
+        12
+      ],
+      "computed_in": [
+        47.788,
+        11.911
+      ]
+    },
+    {
+      "fixture": "vertical",
+      "tape_target_in": [
+        24,
+        9
+      ],
+      "computed_in": [
+        23.886,
+        8.931
+      ]
+    },
+    {
+      "fixture": "wavy-dark",
+      "tape_target_in": [
+        24,
+        9
+      ],
+      "computed_in": [
+        23.914,
+        8.929
+      ]
+    },
+    {
+      "fixture": "wavy-light",
+      "tape_target_in": [
+        24,
+        9
+      ],
+      "computed_in": [
+        23.914,
+        8.929
+      ]
+    },
+    {
+      "fixture": "wavy-warm",
+      "tape_target_in": [
+        24,
+        9
+      ],
+      "computed_in": [
+        23.967,
+        8.982
+      ]
+    }
+  ],
+  "worst_axis_error_in": 0.2133,
+  "automatic_gauge_withheld": [
+    "blank",
+    "center72",
+    "clipped",
+    "no-scale",
+    "ike_calibration_2ft_cedar_reference"
+  ],
+  "customer_flow": [
+    {
+      "width": 1366,
+      "name": "customer photo",
+      "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+      "price": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review"
+    },
+    {
+      "width": 1366,
+      "name": "tape record",
+      "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+      "price": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review"
+    },
+    {
+      "width": 1366,
+      "name": "small gauge",
+      "read": "23.9 in long × 9.0 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 1366,
+      "name": "long board",
+      "read": "71.9 in long × 13.9 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 1366,
+      "name": "eight feet",
+      "read": "95.8 in long × 15.9 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 1366,
+      "name": "no scale",
+      "read": "For dimensions, include the shop gauge flat on the face or open a camera scan.",
+      "price": "Ike will confirm the price · wood species and length needed"
+    },
+    {
+      "width": 1366,
+      "name": "cut off",
+      "read": "For dimensions, include the shop gauge flat on the face or open a camera scan.",
+      "price": "Ike will confirm the price · wood species and length needed"
+    },
+    {
+      "width": 1366,
+      "name": "native packet and tag",
+      "read": "24.0 in long × 9.0 in wide · Sightline camera sweep",
+      "price": "$18.00 · Cedar · 2 measured ft each · quantity 1"
+    },
+    {
+      "width": 1366,
+      "name": "unstable native capture refused, previous reading retained"
+    },
+    {
+      "width": 393,
+      "name": "customer photo",
+      "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+      "price": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review"
+    },
+    {
+      "width": 393,
+      "name": "tape record",
+      "read": "23 9/16 in long × 9 1/4 in wide at center · saved tape record",
+      "price": "$18.00 · Cedar · 2 ft each · quantity 1 · photo-based, subject to Ike’s review"
+    },
+    {
+      "width": 393,
+      "name": "small gauge",
+      "read": "23.9 in long × 9.0 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 393,
+      "name": "long board",
+      "read": "71.9 in long × 13.9 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 393,
+      "name": "eight feet",
+      "read": "95.8 in long × 15.9 in wide at center · shop gauge",
+      "price": "Ike will confirm the price · wood species needed"
+    },
+    {
+      "width": 393,
+      "name": "no scale",
+      "read": "For dimensions, include the shop gauge flat on the face or open a camera scan.",
+      "price": "Ike will confirm the price · wood species and length needed"
+    },
+    {
+      "width": 393,
+      "name": "cut off",
+      "read": "For dimensions, include the shop gauge flat on the face or open a camera scan.",
+      "price": "Ike will confirm the price · wood species and length needed"
+    },
+    {
+      "width": 393,
+      "name": "native packet and tag",
+      "read": "24.0 in long × 9.0 in wide · Sightline camera sweep",
+      "price": "$18.00 · Cedar · 2 measured ft each · quantity 1"
+    },
+    {
+      "width": 393,
+      "name": "unstable native capture refused, previous reading retained"
+    }
+  ],
+  "isolated_handoff_cases": [
+    "PASS 1024 deployed accepted",
+    "PASS 390 deployed accepted",
+    "PASS 1024 deployed storage",
+    "PASS 1024 deployed rejected",
+    "PASS 1024 deployed uncertain",
+    "PASS 1024 preview ",
+    "PASS 1024 sea_trial "
+  ],
+  "proof_check": "Matching board dimensions and source were checked on the outgoing email payload and the decrypted proof page. Frozen proof pixels matched the customer receipt. No external delivery.",
+  "field_validation": "Pending physical capture, device accuracy, real-shop fallback incidence and inbox delivery."
+}

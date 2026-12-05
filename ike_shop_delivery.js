@@ -105,6 +105,7 @@
         ...(request.customer.email ? {email: request.customer.email, replyto: request.customer.email} : {}),
         customer_phone: request.customer.phone || 'Not supplied', exact_wording: wording || 'Artwork only',
         quantity: request.details.quantity, finish: request.details.finish, price: Core.priceSummary(request.details),
+        ...(request.details.plankMeasurement?{board_measurement:Core.measureSummary(request.details.plankMeasurement)}:{}),
         approved_proof: proofLink, attempt_id: attemptId, notes: request.details.notes || 'None',
         message: 'Open the approved proof or download the complete order ZIP using the private link above. The link is available for 30 days.'
       };

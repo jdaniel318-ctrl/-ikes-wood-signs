@@ -132,6 +132,62 @@
     h=homography(best);
     return h?{h,count:best.length}:null;
   }
+  // Fit the eight printed centers. Shift one observation out at a time and check
+  // the resulting board endpoints, where extrapolated scale errors matter most.
+  function gaugeCorners(pixels,w,h,raw,capture,board,measure) {
+    if(!capture||!board.gaugeFrameClear)return null;
+    const unit=[[0,0],[1,0],[1,1],[0,1]];
+    const patterns=[['10110','01001','11010'],['10011','10100','01101']];
+    const luminance=(x,y)=>{const i=(y*w+x)*4;return (pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114);};
+    let recognizedFactor=0;
+    for(const turn of [0,2]){
+      const order=raw.slice(turn).concat(raw.slice(0,turn));
+      const guess=capture.homography(unit,order);
+      const span=distance(order[0],order[1]), radius=Math.ceil(span*.041);
+      if(radius<3)continue;
+      const pairs=[], observed=[];
+      let valid=true;
+      for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+        const pos=[.18+.16*col,.24+.26*row];
+        const [px,py]=capture.project(guess,pos).map(Math.round);
+        if(px-radius<0||py-radius<0||px+radius>=w||py+radius>=h){valid=false;continue;}
+        let mass=0,sx=0,sy=0,black=0;
+        for(let y=py-radius;y<=py+radius;y++)for(let x=px-radius;x<=px+radius;x++){
+          const shade=luminance(x,y);
+          const weight=Math.max(0,180-shade);
+          mass+=weight;sx+=weight*x;sy+=weight*y;if(shade<110)black++;
+        }
+        const expected=Math.PI*(span*.0176)**2;
+        const ink=black>expected*.15;observed.push(ink?'1':'0');if(!ink)continue;
+        if(black<expected*.5||black>expected*1.6||mass<=0){valid=false;continue;}
+        pairs.push([pos,[sx/mass,sy/mass]]);
+      }
+      const pattern=patterns.findIndex(bits=>bits.join('')===observed.join(''));
+      if(pattern<0)continue;
+      recognizedFactor=pattern+1;
+      if(!valid||pairs.length!==8)continue;
+      const factor=pattern+1;
+      function fit(subset){
+        const H=homography(subset);
+        if(!H)return null;
+        return unit.map(uv=>project(H,uv));
+      }
+      const corners=fit(pairs);
+      if(!corners||corners.some((p,i)=>distance(p,order[i])>Math.max(2,span*.022)))continue;
+      try{
+        const full=measure(corners,factor);
+        const stable=pairs.every((_,i)=>{
+          const reduced=fit(pairs.filter((p,j)=>j!==i));
+          if(!reduced)return false;
+          const m=measure(reduced,factor);
+          return Math.max(Math.abs(m.lengthMm-full.lengthMm),Math.abs(m.widthMm-full.widthMm))<=3.175;
+        });
+        if(stable)return {corners,factor};
+      }catch{ /* Insufficient view of the face. Leave the reading unresolved. */ }
+    }
+    return recognizedFactor?{factor:recognizedFactor,corners:null}:null;
+  }
+
   function fitScale(cards,ratio) {
     // Solve in card-length units, fitting all edges and both diagonals at both card positions.
     const target=[[0,0],[1,0],[1,ratio],[0,ratio]], start=homography(cards[0].map((p,i)=>[p,target[i]]));
@@ -187,5 +243,5 @@
     }catch{worst=Infinity;}
     return {...nominal,method:'sightline-single',layoutOnly:worst>6.35};
   }
-  root.SightlineBoard=Object.freeze({measurePair,sensitivity});
+  root.SightlineBoard=Object.freeze({measurePair,sensitivity,gaugeCorners});
 })(globalThis);

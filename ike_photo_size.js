@@ -318,12 +318,13 @@
         card.endWidths=nearEnds;
       }
     }
+    if(card)card.gaugeFrameClear=!!ends && rawMargin>=clearance;
     return {reference:matched?referenceId:null,card,region:scene.region,faceRegion:letteringFace(scene,box)};
   }
   function measure(candidate,type,C) {
     if(!candidate||!['index-3x5','index-4x6'].includes(type))throw Error('Select the size printed on the index card package.');
     const {reference,across,down,w,h}=candidate;
-    const size=C.referenceSize(type),quad=[[0,0],[size.widthMm,0],[size.widthMm,size.heightMm],[0,size.heightMm]];
+    const size=candidate.shopGauge===2?{widthMm:254,heightMm:152.4}:C.referenceSize(type),quad=[[0,0],[size.widthMm,0],[size.widthMm,size.heightMm],[0,size.heightMm]];
     if(![...reference,...across,...down].every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=w&&y>=0&&y<=h)||
        Math.min(...reference.map((p,i)=>distance(p,reference[(i+1)%4])))<Math.max(12,Math.max(w,h)*.025))
       throw Error('Move closer so the four card corners are clearly visible.');
@@ -344,13 +345,13 @@
     if(!Number.isFinite(lengthMm)||!Number.isFinite(widthMm)||lengthMm>3048||widthMm<25.4)throw Error('The board edges could not be measured.');
     return {source:'photo-card',lengthMm,widthMm,referenceType:type};
   }
-  async function analyze(photo,wood){
+  async function analyze(photo,wood,edge=640,detectGauge=false){
     const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=photo.dataUrl;});
-    const k=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight));
+    const k=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(596000/(img.naturalWidth*img.naturalHeight)));
     const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
     const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
     const result=inspect(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,wood);
-    if(!result.card||k>=1)return result;
+    if(!result.card||(!detectGauge&&k>=1))return result;
     // Refine the small reference at source resolution. Extrapolating even a one-pixel
     // corner shift from a thumbnail to both board ends can change the reading.
     const xs=img.naturalWidth/c.width,ys=img.naturalHeight/c.height;
@@ -372,7 +373,22 @@
       result.card.reference=refined.map(([x,y])=>[(x+left+.5)/xs-.5,(y+top+.5)/ys-.5]);
       result.card.sourcePixel=1/Math.min(xs,ys);
     }
+    const capture=globalThis.CarvewrightCapture;
+    if(detectGauge && capture && globalThis.SightlineBoard?.gaugeCorners){
+      const asScene=points=>points.map(([x,y])=>[(x+left+.5)/xs-.5,(y+top+.5)/ys-.5]);
+      const outer=refined||ref.map(([x,y])=>[x-left,y-top]);
+      const fit=globalThis.SightlineBoard.gaugeCorners(pixels,patch.width,patch.height,outer,capture,result.card,
+        (points,factor)=>measure({...result.card,shopGauge:factor,reference:asScene(points)},'index-3x5',capture));
+      if(fit?.corners){result.card.reference=asScene(fit.corners);result.card.shopGauge=fit.factor;}
+      else if(fit)result.card.gaugeUnstable=true;
+    }
     return result;
   }
-  return Object.freeze({referenceId,referenceMm,analyze,inspect,measure,faceArea});
+  async function shopScan(photo,wood){
+    const first=await analyze(photo,wood,640,true);
+    if(first.reference)return first;
+    const fine=await analyze(photo,wood,1280,true);
+    return {...fine,faceRegion:first.faceRegion||fine.faceRegion};
+  }
+  return Object.freeze({referenceId,referenceMm,shopScan,analyze,inspect,measure,faceArea});
 });
