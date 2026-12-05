@@ -21,6 +21,12 @@ function active(promise){const epoch=sessionEpoch,stale=()=>Object.assign(Error(
 let store,session,client,started=false,busy=false,editing=false,stream=null,cameraEpoch=0,checkpointTimer,idleTimer,saveText=preview?'Private Preview · stays in memory':'Starting protected session…',receipt=null,transfer=null,tokenSession=null,tokenRecord=null;
 let resumeToken=params.has('resume')?new URLSearchParams(location.hash.slice(1)).get('token'):null;if(resumeToken)history.replaceState({},'',location.pathname+location.search);
 const emptyPublication={scope,revision:1,enabled:false,stocks:[],rates:[],recoveryKey:null};
+function previewPublication(){
+ if(!preview||!Array.isArray(launch.woodRates))return emptyPublication;
+ try{return C.publication({...emptyPublication,rates:launch.woodRates});}
+ catch(_){return emptyPublication;}
+}
+const previewWood=previewPublication();
 const sampleStock={id:'SAMPLE-24',revision:1,species:'Cedar',nominalInches:24,available:true,actualMm:null};
 let pub=emptyPublication;const rawCall=g.CountercraftClient.transport(scope),call=(action,input)=>active(rawCall(action,input));
 function status(text,error=false){
@@ -34,7 +40,26 @@ function status(text,error=false){
 }
 const fieldError='<p id="ccFieldError" class="cc-field-error" role="alert" hidden></p>';
 function words(d){return D.layerList(d).filter(l=>l.type==='text').map(l=>l.text.value).join('\n');}
-function currentPrice(){const st=flow.state();return C.price(pub,st.stockId,st.request.details.quantity);}
+function currentPrice(){
+ const st=flow.state(),price=C.price(pub,st.stockId,st.request.details.quantity);
+ if(!preview||st.stockId)return price;
+ const first=st.plankEvidence[0],size=first?.layoutSize;
+ const wood=g.CountercraftRecognition?.species(first?.species);
+ const species=wood?.speciesResolved?wood.speciesName:'';
+ const measured=size&&!size.layoutOnly&&!first.measurementConflict&&C.photoSizeNote(st);
+ const centsPerFoot=pub.rates.find(row=>row.species===species)?.centsPerFoot||0;
+ const feet=measured?size.lengthMm/304.8:0;
+ const totalCents=S.woodTotalCents({species,centsPerFoot,feet,basis:'measured'},price.quantity);
+ return {...price,species:species||null,centsPerFoot:centsPerFoot||null,measuredLengthMm:measured?size.lengthMm:null,
+   totalCents,state:totalCents===null?'review-needed':'preview-measured'};
+}
+function woodPriceText(price){
+ if(!preview||price.stockId)return money(price);
+ if(price.totalCents!==null)return money(price)+' · '+price.species;
+ if(!price.measuredLengthMm)return 'Plank measurement pending';
+ if(!price.species)return 'Wood species pending';
+ return 'No current rate for '+price.species;
+}
 function snapshot(){const st=flow.state();return {schema:'countercraft-request-v1',request:S.clone(st.request),stockId:st.stockId,boardSpec:S.clone(st.boardSpec),price:currentPrice(),contactPreference:st.contactPreference,requestedPickup:st.requestedPickup,plankEvidence:S.clone(st.plankEvidence),lettering:S.clone(st.lettering),approval:null};}
 function savedSpecs(s){
  const board=C.boardSummary(s);
@@ -50,7 +75,8 @@ function savedSpecs(s){
    if(labels.length)fields.push(['Lettering',[...new Set(labels)].join(', ')]);
  }
  if(s.stockId)fields.push(['Your plank',[board.species,s.stockId].join(' · ')]);
- if(board.measured)fields.push(['Board size',board.dimensions]);
+ const size=board.measured?board.dimensions:C.photoSizeNote(s);
+ if(size)fields.push(['Board size',size]);
  return fields.map(([name,value])=>'<dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd>').join('');
 }
 function boardNote(){const b=C.boardSummary(snapshot());return b.measured?'Shop measurements: '+b.dimensions+' · '+b.species+'. Your design uses this size.':'Ike will confirm your board’s measurements before production.';}
@@ -225,7 +251,7 @@ function photoTools(st){
  '</details>'+photoInputs();
 }
 function designStep(st) {
- const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id;
+ const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id,size=C.photoSizeNote(st);
  return '<h1>Design your sign</h1><div class="cc-grid cc-design-grid"><section class="cc-card cc-board-work">'+
   '<div class="cc-proof-heading"><h2>Your sign</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
   (needsBoardPlacement()?'<p role="status">Choose Position lettering to mark the usable wood, or retake the photo with every edge visible.</p>':'')+
@@ -235,7 +261,9 @@ function designStep(st) {
   '<section class="cc-card cc-board-settings"><h2>Lettering</h2>'+
   letteringChoices(r.design.text.fontId)+'<p id="ccStyleNote" class="cc-note" aria-live="polite">'+esc(styleNote())+'</p>'+
   '<label class="cc-check"><input id="ccPlacement" type="checkbox" '+(r.board?.frameConfirmed?'checked':'')+'>My design is where I want it.</label>'+fieldError+
-  '<p class="cc-note">'+(sample?'Example price · ':'')+'<strong id="ccPrice">'+esc(money(price))+'</strong></p>'+
+  (size?'<p id="ccPhotoMeasurement" class="cc-note">'+esc(size)+'</p>':'')+
+  (st.plankEvidence[0]?.measurementConflict?'<p class="cc-note">The scale readings disagree. You can keep designing while the size is checked.</p>':'')+
+  '<p class="cc-note">'+(sample?'Example price · ':'Wood price · ')+'<strong id="ccPrice">'+esc(woodPriceText(price))+'</strong></p>'+
   '<details><summary>Lettering and finish</summary><label>Lettering<select id="ccFont">'+availableFonts().map(id=>[id,F.fonts[id]]).map(([id,font])=>'<option value="'+esc(id)+'" '+(id===r.design.text.fontId?'selected':'')+'>'+esc(font.name)+'</option>').join('')+'</select></label>'+
   letteringMarkup()+'<label>Finish<input id="ccFinish" value="'+esc(r.details.finish)+'" maxlength="120"></label></details>'+
   photoTools(st)+'</section></div>';
@@ -266,7 +294,7 @@ function reviewStep(st){
    '<dt>Name</dt><dd>'+esc(r.customer.name)+'</dd><dt>Contact</dt><dd>'+esc(r.customer[st.contactPreference])+'</dd>'+
    (r.details.notes?'<dt>Note for Ike</dt><dd>'+esc(r.details.notes)+'</dd>':'')+
    (st.requestedPickup?'<dt>Requested pickup</dt><dd>'+esc(st.requestedPickup)+'</dd>':'')+'</dl>'+
-   '<p class="cc-price">'+(preview&&price.totalCents!==null?'Example price · ':'')+esc(money(price))+'</p>'+
+   '<p class="cc-price">'+(preview&&st.stockId===sampleStock.id?'Example price · ':'Wood price · ')+esc(woodPriceText(price))+'</p>'+
    '<label class="cc-check"><input id="ccApproval" type="checkbox">This is the sign I want Ike to review.</label>'+fieldError+
    '<p class="cc-note">Ike will confirm your order and pickup date. No payment is due now.</p></section></div>';
 }
@@ -274,7 +302,7 @@ function refreshProof(){
  const n=$('ccProof'),compare=$('ccCompare');
  if(n){delete n.dataset.original;n.innerHTML=proofMarkup(true);}
  if(compare)compare.ariaPressed='false';
- if($('ccStyleNote'))$('ccStyleNote').textContent=styleNote();const price=$('ccPrice');if(price)price.textContent=money(currentPrice());}
+ if($('ccStyleNote'))$('ccStyleNote').textContent=styleNote();const price=$('ccPrice');if(price)price.textContent=woodPriceText(currentPrice());}
 function render(){if(expired||ending)return;$('ccExit').hidden=!started;if(!started)return welcome();if(receipt)return showReceipt();const st=flow.state(),r=st.request;$('ccApp').dataset.step=String(st.step);$('ccApp').classList.toggle('cc-plank-step',st.step===0);document.body.classList.toggle('cc-plank-screen',st.step===0);let html=steps();
  if(st.step===0){html+=captureStep();$('ccActions').replaceChildren();}
  if(st.step===1){html+=designStep(st);buttons('Add contact info →');}
@@ -341,7 +369,9 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
    changed();await checkpoint();render();
  });
  if($('ccDifferent'))$('ccDifferent').onclick=()=>run(async()=>{flow.state().plankEvidence[0].dismissedMatch=true;changed();await checkpoint();render();});
- if($('ccClearSize'))$('ccClearSize').onclick=()=>run(async()=>{flow.clearPhotoSize();changed();await checkpoint();render();});
+ if($('ccClearSize'))$('ccClearSize').onclick=()=>run(async()=>{const first=flow.state().plankEvidence[0];
+   if(preview&&first?.layoutSize?.source==='matched-tape')first.dismissedMatch=true;
+   flow.clearPhotoSize();changed();await checkpoint();render();});
  document.querySelectorAll('[data-card-size]').forEach(button=>button.onclick=()=>run(async()=>{
    const info=flow.state().plankEvidence[Number(button.dataset.photo)];
    const result=g.SightlineBoard.sensitivity(info.sizeScan.card,button.dataset.cardSize,g.CarvewrightCapture,g.IkePhotoSize.measure);
@@ -440,12 +470,20 @@ async function addPhoto(file,sample=false,nativeScan=null){
  // A replacement starts a fresh physical board and removes previous measurements.
    if(!info.boardArea)info.needsPlacement=true;
    r.photos=[p];st.plankEvidence=[info];
-   if(preview)pub=sample?{...emptyPublication,stocks:[sampleStock],rates:[{species:'Cedar',centsPerFoot:1500}]}:emptyPublication;
+   if(preview)pub=sample?{...emptyPublication,stocks:[sampleStock],rates:[{species:'Cedar',centsPerFoot:1500}]}:previewWood;
    flow.selectStock(pub,sample?sampleStock.id:'');
    if(info.boardArea?.source==='woodwright-inset-candidate')info.boardArea.fit='stock-interior';
    r.board=B.createBoard(r.design,p,0,info.boardArea);
-   if(nativeScan)flow.applyPhotoSize({source:'native-sweep',...nativeScan});
+   const matched=preview&&!st.stockId&&info.sizeScan?.reference===g.IkePhotoSize?.referenceId&&!!info.sizeScan?.reference;
+   const [lengthMm,widthMm,thicknessMm]=matched?g.IkePhotoSize.referenceMm:[];
+   const independent=[nativeScan,info.shopSheet].filter(Boolean);
+   const agrees=(a,b)=>['lengthMm','widthMm'].every(k=>g.CarvewrightCapture.withinBoardTolerance(a[k]-b[k]));
+   const readings=matched?[...independent,{lengthMm,widthMm}]:independent;
+   if(preview&&readings.some((a,i)=>readings.slice(i+1).some(b=>!agrees(a,b)))){
+     info.measurementConflict=true;info.dismissedMatch=true;
+   }else if(nativeScan)flow.applyPhotoSize({source:'native-sweep',...nativeScan});
    else if(info.shopSheet&&!st.stockId)flow.applyPhotoSize({...info.shopSheet,scalePhotoId:p.id});
+   else if(matched)flow.applyPhotoSize({source:'matched-tape',referenceId:info.sizeScan.reference,lengthMm,widthMm,thicknessMm});
    if(st.step===0)flow.next();
  changed();await checkpoint();render();
  status(sample?'Sample cedar board ready. The $30 price is for practice.':'');
@@ -504,7 +542,7 @@ function showPreviewHandoff(approved) {
  const fields='<dt>Wording</dt><dd>'+esc(words(r.design)||'Artwork only')+'</dd>'+savedSpecs(approved)+
    '<dt>Finish</dt><dd>'+esc(r.details.finish)+'</dd>'+
    (approved.requestedPickup?'<dt>Requested pickup</dt><dd>'+esc(approved.requestedPickup)+'</dd>':'')+
-   '<dt>'+(price.totalCents===null?'Price':'Example price')+'</dt><dd>'+esc(money(price))+'</dd>';
+   '<dt>'+(approved.stockId===sampleStock.id?'Example price':'Wood price')+'</dt><dd>'+esc(woodPriceText(price))+'</dd>';
  $('ccApp').dataset.step='complete';
  $('ccApp').innerHTML='<section class="cc-card cc-success"><div class="cc-eyebrow">Private Preview · nothing sent</div>'+
    '<h1>Your preview is complete.</h1><p class="cc-lead">This rehearsal stays on this device. It sends no order or email.</p>'+
@@ -531,7 +569,7 @@ function showShopRehearsal(approved){
  app.dataset.step='shop-preview';
  app.innerHTML='<div class="cc-eyebrow">Private Preview · shop rehearsal</div><h1>Ike’s review</h1>'+
    '<div class="cc-grid">'+g.IkeBoardProof.card(approved,'Customer-approved proof')+
-   '<section class="cc-card"><h2>Review &amp; next step</h2><p class="cc-price">'+esc(money(approved.price))+'</p>'+
+   '<section class="cc-card"><h2>Review &amp; next step</h2><p class="cc-price">'+esc(woodPriceText(approved.price))+'</p>'+
    '<p>'+esc(request.customer.name)+'</p>'+g.IkeBoardProof.requestDetails(approved)+
    '<fieldset><legend>Before production approval</legend>'+[
    'I checked this plank and its actual dimensions.','I confirmed the approved price.','I reviewed the artwork, fit and production feasibility.'

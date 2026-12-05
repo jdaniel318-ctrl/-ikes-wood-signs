@@ -1,0 +1,51 @@
+{
+  "build": "8.8.20.210",
+  "previous_build": "8.8.20.209",
+  "scope": "Private Preview in the Ike vessel Test Center. Local Chromium with fixture shop rates.",
+  "route": [
+    "Engine",
+    "Choose a vessel",
+    "Ike’s Wood Signs",
+    "Test Center",
+    "Open private preview",
+    "Design my sign",
+    "Choose a photo",
+    "Design",
+    "Contact",
+    "Review",
+    "Preview receipt",
+    "Ike’s review"
+  ],
+  "previous_result": "The previous release made zero shop rate requests on this route and showed a pending price for the known plank.",
+  "positive_cases": {
+    "photos": "The archived field photo and a separate existing reference image of the same physical board. No private photos shipped in this patch.",
+    "measurement_basis": "A grain match retrieves the board’s saved tape record. Other supported inputs include a calibrated shop reference or native scan.",
+    "length_inches": 23.5625,
+    "midpoint_width_inches": 9.25,
+    "rate_tests": [
+      {
+        "cents_per_foot": 900,
+        "wood_cents_each": 1767,
+        "viewport": "1194 x 834"
+      },
+      {
+        "cents_per_foot": 1200,
+        "wood_cents_each": 2356,
+        "viewport": "393 x 852"
+      }
+    ],
+    "outputs": "Same shop price through the design, customer review, preview receipt and simulated shop review. Existing storefront price verified at both widths.",
+    "controls": [
+      "Empty published rate list displays missing rate through simulated shop review.",
+      "Sample plank retains the $30 practice price. Replacing the sample with the field photo restores the measured price.",
+      "Clearing the size removes its quote. An unrelated new image carries no prior dimensions or price.",
+      "A simulated independent width 3 mm outside the saved measurement withholds the dimensions and price.",
+      "Station rehearsal sent no external order, photo or contact information."
+    ]
+  },
+  "regressions": {
+    "fleet_offline_suites": 100,
+    "simulated_storefront_delivery_cases": 10
+  },
+  "limits": "iPad and iPhone viewport simulations in Chromium. Field acceptance on Safari for this build, independent accuracy on new planks, fallback frequency and a CNC machine test remain open."
+}

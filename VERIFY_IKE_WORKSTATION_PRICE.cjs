@@ -1,0 +1,94 @@
+// Run with Playwright. IKE_FIELD_PHOTO optionally selects a fresh photo of the known cedar plank.
+'use strict';
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const photo = process.env.IKE_FIELD_PHOTO || path.join(__dirname, 'Original-board-photo.jpg');
+const fixturePin = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').match(/const DEFAULT_ENGINE_PIN = '(\d+)'/)[1];
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css',
+  '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+
+function serveRelease(request, response) {
+  const resource = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+  const file = path.resolve(__dirname, '.' + resource);
+  if (!file.startsWith(__dirname + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    response.writeHead(404);
+    return response.end();
+  }
+  response.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+  fs.createReadStream(file).pipe(response);
+}
+
+async function run(browser, origin, width, height, centsPerFoot, expected) {
+  const context = await browser.newContext({viewport: {width, height}, hasTouch: true});
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    let stationOpened = false, externalStationRequests = 0, rateReads = 0;
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) {
+        if (stationOpened) externalStationRequests++;
+        if (url.pathname.endsWith('/rpc/ike_order_shop_rates')) {
+          rateReads++;
+          return route.fulfill({json: centsPerFoot ? [{species:'Cedar', centsPerFoot}] : []});
+        }
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await page.goto(origin+'/index.html?surface=engine');
+    await page.waitForFunction(() => window.__darkSkyReleaseGateState === 'clear');
+    for (const digit of fixturePin) await page.getByRole('button',{name:digit,exact:true}).click();
+    const unlock = page.getByRole('button',{name:'Unlock Engine Room'});
+    if (await unlock.isVisible()) await unlock.click();
+    await page.locator('#engineOperateVessels').click();
+    await page.locator('article[data-project-id="ikes-wood-signs"]').getByRole('button',{name:/workstation/i}).click();
+    await page.locator('[data-fleet-dock-action="preview"][data-project-id="ikes-wood-signs"]').click();
+    await page.getByRole('button',{name:/open private preview/i}).click();
+    await page.waitForURL('**/countercraft.html?preview=1*');
+    stationOpened = true;
+    await page.locator('#ccBegin').click();
+    await page.locator('#ccFile').setInputFiles(photo);
+    assert((await page.locator('#ccPrice').innerText()).includes(expected));
+    assert(rateReads > 0);
+    assert.equal(await page.locator('#ccBoardOptions').evaluate(el => el.open), false);
+    assert.match(await page.locator('#ccPhotoMeasurement').innerText(), /23 9\/16 in long × 9 1\/4 in wide/);
+    assert.equal(await page.locator('#ccApp').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
+    await page.locator('#ccWording').fill('Test sign');
+    await page.locator('#ccPlacement').check();
+    await page.locator('#ccNext').click();
+    await page.locator('#ccSampleContact').click();
+    await page.locator('#ccNext').click();
+    assert((await page.locator('.cc-price').innerText()).includes(expected));
+    await page.locator('#ccApproval').check();
+    await page.locator('#ccNext').click();
+    await page.locator('#ccShopReview').waitFor();
+    assert((await page.locator('#ccApp').innerText()).includes(expected));
+    await page.locator('#ccShopReview').click();
+    assert((await page.locator('.cc-price').innerText()).includes(expected));
+    assert.match(await page.locator('#ccApp').innerText(),/23 9\/16/);
+    assert.equal(externalStationRequests, 0);
+    console.log('PASS private workstation photo through shop review', width, expected);
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium', args:['--no-sandbox']});
+  const server = http.createServer(serveRelease);
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    await run(browser,origin,1194,834,900,'$17.67');
+    await run(browser,origin,393,852,1200,'$23.56');
+    await run(browser,origin,393,852,0,'No current rate for Cedar');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch(error => {console.error(error); process.exitCode=1;});

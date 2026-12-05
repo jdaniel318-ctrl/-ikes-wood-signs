@@ -540,3 +540,9 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
 @media(max-width:739px){.cc-contact-sign .cc-preview{height:170px}}
 
 .cc-order-details dd{overflow-wrap:anywhere;white-space:pre-line}
+
+.cc-customer #ccApp:focus { outline: none; }
+.cc-customer :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 3px solid #382a18;
+  outline-offset: 2px;
+}

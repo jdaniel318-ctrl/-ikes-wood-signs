@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.209",
-  "release": "Plank Price",
-  "seal": "plankprice-8820209",
+  "build": "8.8.20.210",
+  "release": "Preview Price",
+  "seal": "previewprice-8820210",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Plank Price",
-  "name": "Plank Price",
-  "releaseName": "Plank Price"
+  "release_name": "Preview Price",
+  "name": "Preview Price",
+  "releaseName": "Preview Price"
 }

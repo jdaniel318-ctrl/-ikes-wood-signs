@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.209",
-  "release": "Plank Price",
+  "build": "8.8.20.210",
+  "release": "Preview Price",
   "pass": true,
-  "pass_scope": "One known physical plank replayed offline. Two storefront viewports, ten simulated order scenarios, seven synthetic measurement scenes and 100 offline fleet suites.",
+  "pass_scope": "Known cedar plank across workstation and public storefront rehearsals, including measured quotes, missing rates, conflicting evidence and a sample-board retake. 100 fleet regression suites.",
   "verification_status": "OFFLINE_TESTS_PASSED",
-  "evidence_file": "PLANK_PRICE_CHECK.json",
+  "evidence_file": "PREVIEW_PRICE_CHECK.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing shop pricing, proof storage and delivery configuration.",
@@ -15,7 +15,7 @@
   "backup_restore": "Software-only patch for the current GitHub main tree. Prior server records and roles are outside this release.",
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
-  "hosted_sandbox_acceptance": "Prior live test confirmed merchant notification and customer Reply-To. Physical Safari acceptance of this release, broader field coverage and machine trial remain pending.",
+  "hosted_sandbox_acceptance": "Pending owner upload and field test on physical iPad Safari. Rates in offline tests are fixtures.",
   "offline_suite_count": 100,
   "offline_suites_passed": 100
 }

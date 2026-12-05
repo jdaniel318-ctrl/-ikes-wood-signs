@@ -11,7 +11,7 @@ const context = {
   C: require('./countercraft_core.js'), D: design, F: fonts,
   g: {CarvewrightCore: design, IkeCarveFonts: fonts},
   esc: text => String(text ?? '').replaceAll('<', '&lt;'),
-  preview: true, fieldError: '', proofMarkup: () => '<svg>customer proof</svg>',
+  preview: true, sampleStock: {id:'SAMPLE-24'}, fieldError: '', proofMarkup: () => '<svg>customer proof</svg>',
   words: d => d.text.value, money: () => 'Ike will confirm the price', currentPrice: () => ({totalCents:null})
 };
 vm.createContext(context);
@@ -24,7 +24,7 @@ const functions = (source, names) => {
     vm.runInContext(rest.slice(0, match ? match.index : rest.length),context);
   }
 };
-functions(customer, ['isStyleB','styleNote','savedSpecs','contactStep','reviewStep']);
+functions(customer, ['woodPriceText','isStyleB','styleNote','savedSpecs','contactStep','reviewStep']);
 const draft = design.createDraft();
 draft.text.fontId = 'ike-style-b-modeled';
 draft.text.value = 'Andie Rose';

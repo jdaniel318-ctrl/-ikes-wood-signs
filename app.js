@@ -131,7 +131,7 @@ const engineCodePads = (() => {
   const PROJECT_REGISTRY_BACKUP_KEY = 'blackFlagProjectRegistryBackupV1';
   const COMMISSION_JOURNAL_KEY = 'blackFlagCommissionJournalV1';
   // Component revision changes only when this module changes; installed release is loader-attested.
-  const APP_COMPONENT_REVISION='8.8.20.182';
+  const APP_COMPONENT_REVISION='8.8.20.210';
   const BUILD_VERSION=window.__darkSkyVerifiedRelease?.build;
   if(!BUILD_VERSION || BUILD_VERSION!==window.__darkSkyExpectedRelease?.build || window.__darkSkyVerifiedRelease?.seal!==window.__darkSkyExpectedRelease?.seal)throw new Error('Verified release context required before app execution.');
   // 8.6.23 Generation Relay — live readiness may never depend on localStorage.
@@ -5312,8 +5312,27 @@ const engineCodePads = (() => {
       if(!config){alert('Station configuration is missing. Upload the complete matching build.');return false;}
       const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
       const scope=config.checked({...config.scope,deploymentId:d?.id||'engine-preview',mode:'sea_trial'});
+      const previewPrices={};
+      if(mode==='preview'){
+        // Copy only Ike's display rates. The station can rehearse the full request offline.
+        let rates=[];
+        try{
+          const published=await window.FleetProofLinks.ikeRates(current);
+          if(published===null && current()){
+            const local=await ownerBusinessConfig(p);
+            rates=local.ikeSpeciesRates.filter(row=>row.enabled&&row.rate>0)
+              .map(row=>({species:row.name,centsPerFoot:Math.round(row.rate*100)}));
+          }else if(Array.isArray(published))rates=published;
+        }catch(_){ /* An unavailable rate leaves the wood price open. */ }
+        if(!current())return false;
+        previewPrices.woodRates=window.IkeShopCore.priceSpecies.flatMap(species=>{
+          const matches=rates.filter(row=>row?.species===species);
+          const centsPerFoot=matches.length===1?matches[0].centsPerFoot:0;
+          return Number.isSafeInteger(centsPerFoot)&&centsPerFoot>0&&centsPerFoot<=1000000?[{species,centsPerFoot}]:[];
+        });
+      }
       // This one-use launch is navigation intent, never backend owner authority.
-      sessionStorage.setItem('blackflag-engine-launch:'+nonce,JSON.stringify({kind:mode==='preview'?'preview':'trial',build:config.build,scope,expiresAt:Date.now()+600000}));
+      sessionStorage.setItem('blackflag-engine-launch:'+nonce,JSON.stringify({kind:mode==='preview'?'preview':'trial',build:config.build,scope,...previewPrices,expiresAt:Date.now()+600000}));
       const route=mode==='preview'?'countercraft.html?preview=1':'owner.html?project=ikes-wood-signs&view=countercraft&source=engine';
       location.assign(route+'#launch='+nonce);return true;
     }
