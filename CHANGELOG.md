@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Woodshop 8.8.20.204
+# Black Flag Workstations 8.8.20.205
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.203. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.204. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Ike’s welcome page features the illustrated shop mark, a live-edge shop sign, a solid navy headline and one Design my sign button. Customers can review their design and price in the existing order form.
+Vessel workstations share a branded, responsive layout with a customer entrance, owner workspace or setup, Test Center, Project Control and expandable publication details. Storefront labels follow the existing customer route.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

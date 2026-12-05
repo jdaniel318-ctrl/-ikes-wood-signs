@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.204",
-  "release": "Woodshop",
-  "seal": "woodshop-8820204",
+  "build": "8.8.20.205",
+  "release": "Workstations",
+  "seal": "workstations-8820205",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Woodshop",
-  "name": "Woodshop",
-  "releaseName": "Woodshop"
+  "release_name": "Workstations",
+  "name": "Workstations",
+  "releaseName": "Workstations"
 }

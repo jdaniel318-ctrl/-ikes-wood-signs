@@ -1,9 +1,9 @@
 {
-  "release": "Woodshop",
-  "name": "Woodshop",
-  "build": "8.8.20.204",
-  "seal": "woodshop-8820204",
-  "file_count": 1283,
+  "release": "Workstations",
+  "name": "Workstations",
+  "build": "8.8.20.205",
+  "seal": "workstations-8820205",
+  "file_count": 1284,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -907,6 +907,7 @@
     "WOODWRIGHT_TEST_RESULTS.json",
     "WORKHORSE_FIELD_GUIDE.md",
     "WORKHORSE_TEST_EVIDENCE.json",
+    "WORKSTATION_CHECK.json",
     "YARDARM_LENGTH_CONTRACT.md",
     "account-return.html",
     "admiral-carving.webp",

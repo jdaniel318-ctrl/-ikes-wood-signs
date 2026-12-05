@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.204",
-  "name": "Woodshop",
-  "seal": "woodshop-8820204",
-  "base": "8.8.20.203",
-  "base_sha256": "016678b346eba7f6cbd1ce03d006c57d5aa11e9e7a5f9321c7f4726984678058",
-  "base_files": 1279,
-  "prepared_at": "2026-12-05T15:31:17.934063+00:00",
+  "build": "8.8.20.205",
+  "name": "Workstations",
+  "seal": "workstations-8820205",
+  "base": "8.8.20.204",
+  "base_sha256": "727ca95243385153227af8ccdf14ccfa48b1b0e466f62c5945659c9e059daf52",
+  "base_files": 1283,
+  "prepared_at": "2026-12-05T16:04:54.887009+00:00",
   "app_component_revision": "8.8.20.182",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Ike\u2019s welcome page features the illustrated shop mark, a live-edge shop sign, a solid navy headline and one Design my sign button. Customers can review their design and price in the existing order form.",
+  "feature_notes": "Vessel workstations share a branded, responsive layout with a customer entrance, owner workspace or setup, Test Center, Project Control and expandable publication details. Storefront labels follow the existing customer route.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open the Ike\u2019s Wood Signs customer welcome page and choose Design my sign.",
-  "evidence_file": "IKE_WELCOME_CHECK.json",
+  "install_step": "Open Engine Room \u2192 Choose a vessel \u2192 Open workstation.",
+  "evidence_file": "WORKSTATION_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -123,6 +123,6 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "base_git_tree": "eaf8c0154cebed6f2ea62ea13aefb9b747b32177",
-  "base_git_commit": "a76c8d62b14218339d507a1ef9aa63613acd51c5"
+  "base_git_tree": "a48f3ac07027ceddab8c30fe2c5af1b7f824393c",
+  "base_git_commit": "0c675d968bccbbc1e04fd59b32cbdde5999d5481"
 }

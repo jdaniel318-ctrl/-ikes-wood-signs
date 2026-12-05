@@ -6638,11 +6638,12 @@ const engineCodePads = (() => {
   async function openFleetDockCustomerExperience(p){
     if(!p)return false;
     const project=projectById(p.id)||p;
-    if(!projectCustomerOperatingModelReady(project)){
+    const mode=fleetDockCustomerMode(project);
+    if(mode==='setup'){
       showFleetActionStatus(`${project.name} does not yet have a customer-ready experience. Open Project Control → Experience to configure it.`,{tone:'watch',duration:7000});
       return false;
     }
-    const live=projectFleetLaunchState(project).key==='live';
+    const live=mode==='live';
     showFleetActionStatus(`Opening ${project.name} Customer Experience${live?'…':' in Private Preview…'}`,{tone:'clear',duration:5200});
     if(live)return enterLiveCustomerProject(project,'engine_fleet_dock_customer');
 
@@ -6845,7 +6846,8 @@ const engineCodePads = (() => {
     const back=$('fleetWorkstationBack');if(back)back.hidden=!selected;
     const title=$('fleetWorkstationTitle'),hint=$('fleetWorkstationHint');
     if(title)title.textContent=selected?.querySelector('.wayfinder-vessel-name')?.textContent||'Choose a vessel';
-    if(hint)hint.textContent=selected?'Choose your next action. Access stays with this vessel.':'Open a workstation to test, work with the owner, or manage the vessel.';
+    if(hint)hint.hidden=!!selected;
+    const kicker=$('fleetDockKicker');if(kicker)kicker.textContent=selected?'Vessel workstation':'Fleet Compass';
     if(focus){
       const navigation=engineWorkspaceNavigationToken();
       requestAnimationFrame(()=>{
@@ -6937,22 +6939,52 @@ const engineCodePads = (() => {
     }));
   }
 
+  function fleetWorkstationBrand(p){
+    const id=canonicalProjectId(p.id);
+    const shops={
+      'ikes-wood-signs': {theme:'ike',image:'ike-workshop-sign.webp',title:'Custom sign ordering',destination:'sign shop',intro:'Start with a plank photo, design the sign, and review the proof.',owner:'Review sign requests, proofs, and shop pricing.',trial:'Try the sign proof without emailing Ike.'},
+      'beccas-bloom-shop': {theme:'becca',image:'fleet-becca.webp',title:'Flower ordering',destination:'flower shop',intro:'Choose an arrangement and add your personal card message.',owner:'Review arrangement requests and pickups.',trial:'Rehearse a flower order and record the results.'},
+      'bf-p-f92f87e8ec44': {image:'assets/legacy_plumbing_canonical_logo.jpeg',title:'Plumbing service requests',destination:'service page',owner:'Review service requests and scheduled work.'},
+      'bor-north-richmond': {image:'signal_restoration_logo.png',title:'Restoration requests',destination:'service page',owner:'Review restoration requests and jobs in progress.'},
+      'mugshot-after-dark': {image:'fleet-mugs.webp',title:'Custom mug ordering',destination:'mug shop',owner:'Review designs and mug orders.'},
+      'grizzly-bear': {image:'fleet-grizzly.webp',title:'Equipment orders',destination:'equipment shop'},
+      'cloverwake': {image:'fleet-cloverwake.webp',title:'Grounds services',destination:'service page'},
+      'iron-and-acre': {image:'fleet-iron-and-acre.webp',title:'Commercial grounds services',destination:'service page'},
+      'bf-p-fc2816b8254a4845': {image:'fleet-voyagekeeper.webp',title:'American-made marketplace',destination:'marketplace'},
+      'construction-scheduling-01': {image:'bootstrap_build_logo.png'}
+    };
+    const brand=Object.hasOwn(shops,id)?shops[id]:{};
+    return {theme:'vessel',title:'Customer experience',destination:'customer page',intro:p.tagline||'',owner:'Review requests and manage this business.',trial:'Rehearse the customer journey and review trial results.',...brand};
+  }
+
+  function fleetDockCustomerMode(p){
+    if(!projectCustomerOperatingModelReady(p))return 'setup';
+    return projectFleetLaunchState(p).key==='live'?'live':'preview';
+  }
+
   function fleetCompassVesselMarkup(p,snapshot){
     const presentation=projectStatusPresentation(p,snapshot);
-    return `<article class="fleet-proof-card fleet-dock-card wayfinder-vessel" data-project-id="${escapeHtml(p.id)}">
-          <header><div class="wayfinder-vessel-identity"><span class="wayfinder-logo" data-compass-logo="${escapeHtml(p.id)}" aria-hidden="true">${escapeHtml(fleetStableCallsign(p))}</span><div><small>EXACT VESSEL · ${escapeHtml(fleetStableCallsign(p))}</small><strong class="wayfinder-vessel-name">${escapeHtml(p.name)}</strong></div></div><button type="button" data-fleet-select="${escapeHtml(p.id)}" class="helmward-select" aria-label="Open ${escapeHtml(p.name)} workstation">Open workstation →</button><span class="wayfinder-local-state">Saved publication: ${escapeHtml(presentation.publication.label)}</span></header>
-          <p class="wayfinder-publication">${escapeHtml(presentation.publication.detail)}</p>
-          <p class="wayfinder-choose">Choose where you are going. Each entrance keeps its existing access check.</p>
-          <div class="fleet-dock-actions" aria-label="${escapeHtml(p.name)} vessel routes">
-            <div class="wayfinder-route-grid">
-              <button type="button" data-fleet-dock-action="preview" data-project-id="${escapeHtml(p.id)}" class="wayfinder-route wayfinder-preview"><span class="wayfinder-route-number">01 · TEST & LEARN</span><strong>Test Center →</strong><small>Preview, controlled trials and field results.</small></button>
-              <button type="button" data-fleet-dock-action="owner" data-project-id="${escapeHtml(p.id)}" class="wayfinder-route"><span class="wayfinder-route-number">02 · BUSINESS</span><strong>${escapeHtml(presentation.owner.routeLabel)} →</strong><small>${escapeHtml(presentation.owner.routeDetail)}</small></button>
-              <button type="button" data-open-project-control="${escapeHtml(p.id)}" class="wayfinder-route"><span class="wayfinder-route-number">03 · BLACK FLAG</span><strong>Project Control →</strong><small>Existing authorized configuration route.</small></button>
-            </div>
-            <div class="wayfinder-not-checked"><span><b>Owner authority</b> · Not checked here</span><span><b>Order backup</b> · Not checked here</span></div>
-            <details class="wayfinder-customer-route"><summary>Customer Experience</summary><p>This is the existing customer route. Local setup labels are not proof of publication or production readiness.</p><button type="button" data-fleet-dock-action="customer" data-project-id="${escapeHtml(p.id)}" class="secondary-btn small">OPEN CUSTOMER EXPERIENCE →</button></details>
-          </div>
-        </article>`;
+    const brand=fleetWorkstationBrand(p),mode=fleetDockCustomerMode(p);
+    const owner=presentation.owner;
+    const id=escapeHtml(p.id),name=escapeHtml(p.name),code=escapeHtml(fleetStableCallsign(p));
+    const ready=mode!=='setup',live=mode==='live';
+    const caption=ready?(live?'Customer storefront':'Private storefront preview'):'Customer experience';
+    const cta=ready?(live?'Open ':'Preview ')+brand.destination:'Setup required';
+    const intro=ready?brand.intro:'Set up this vessel’s customer experience in Project Control.';
+    const primary=String(p.branding?.primary||'');
+    const accent=/^#[a-f\d]{6}$/i.test(primary)?` style="--ws-brand:${primary}"`:'';
+    return `<article class="fleet-proof-card fleet-dock-card wayfinder-vessel" data-project-id="${id}" data-ws-theme="${brand.theme}"${accent}>
+      <header><div class="wayfinder-vessel-identity"><span class="wayfinder-logo" data-compass-logo="${id}" aria-hidden="true">${code}</span><div><small>EXACT VESSEL · ${code}</small><strong class="wayfinder-vessel-name">${name}</strong></div></div><button type="button" data-fleet-select="${id}" class="helmward-select" aria-label="Open ${name} workstation">Open workstation →</button><span class="wayfinder-local-state">Saved publication: ${escapeHtml(presentation.publication.label)}</span></header>
+      <div class="fleet-dock-actions ws-layout" aria-label="${name} vessel routes">
+        <section class="ws-hero"><div class="ws-copy"><small class="ws-category">${caption}</small><h4>${escapeHtml(brand.title)}</h4>${intro?`<p>${escapeHtml(intro)}</p>`:''}<button type="button" class="ws-primary" data-customer-mode="${mode}" data-fleet-dock-action="customer" data-project-id="${id}" ${ready?'':'disabled'}>${escapeHtml(cta)}${ready?'<span aria-hidden="true">→</span>':''}</button></div>
+        <div class="ws-art" aria-hidden="true"><span>${code}</span>${brand.image?`<img src="${brand.image}" alt="" loading="lazy">`:''}</div></section>
+        <div class="ws-routes">
+          <button type="button" data-fleet-dock-action="owner" data-project-id="${id}" class="ws-card ws-owner"><span class="ws-card-copy"><small>${owner.key==='disabled'?'Owner access':'Owner sign-in'}</small><strong>${escapeHtml(owner.routeLabel)}</strong><span>${escapeHtml(owner.key==='disabled'?'Configure owner access for this business.':brand.owner)}</span></span><i aria-hidden="true">→</i></button>
+          <button type="button" data-fleet-dock-action="preview" data-project-id="${id}" class="ws-card"><span class="ws-card-copy"><small>Private testing</small><strong>Test Center</strong><span>${escapeHtml(brand.trial)}</span></span><i aria-hidden="true">→</i></button>
+        </div>
+        <div class="ws-tools"><button type="button" class="ws-utility" data-open-project-control="${id}"><span><strong>Project Control</strong><small>Vessel settings and access</small></span><i aria-hidden="true">→</i></button>
+        <details class="ws-details"><summary class="ws-utility"><span><strong>Workstation details</strong><small>Publication, access checks, and backups</small></span><i aria-hidden="true">⌄</i></summary><div class="ws-facts"><p>${escapeHtml(presentation.publication.detail)}</p><p>${escapeHtml(owner.routeDetail)}</p><p>Owner authority and order backup are checked separately.</p></div></details></div>
+      </div></article>`;
   }
 
   let fleetDockRenderEpoch8838=0;
@@ -7046,7 +7078,14 @@ const engineCodePads = (() => {
         const projectId=btn.dataset.projectId,action=btn.dataset.fleetDockAction,project=projectById(projectId);if(!project||!current()||btn.dataset.commandBusy==='1')return;
         btn.dataset.commandBusy='1';btn.disabled=true;btn.setAttribute('aria-busy','true');
         try{
-          if(action==='customer'){await openFleetDockCustomerExperience(project);return;}
+          if(action==='customer'){
+            if(btn.dataset.customerMode!==fleetDockCustomerMode(structuredClone(project))){
+              await renderFleetCommissioning({skipConvergence:true,viewOnly:true});
+              showFleetActionStatus('The customer entrance changed. Review its updated status before opening it.',{tone:'watch',duration:7000});
+              return;
+            }
+            await openFleetDockCustomerExperience(project);return;
+          }
           if(action==='owner'){
             const owner=ensureProjectGovernance(project).ownerAccess;
             if(!owner?.enabled){rememberEngineWorkspaceOrigin(btn);await openProjectEngineControl(projectId,'owner');return;}
@@ -7061,7 +7100,12 @@ const engineCodePads = (() => {
       // Reuse project-owned artwork. Late logo responses cannot alter a newer view.
       visibleSnaps.forEach(({p})=>{
         const mark=[...fleet.querySelectorAll('[data-compass-logo]')].find(el=>el.dataset.compassLogo===String(p.id));if(!mark)return;
-        Promise.resolve(projectBrandVisual(p)).then(visual=>{if(!current()||!mark.isConnected||!visual?.logo)return;const img=document.createElement('img');img.src=visual.logo;img.alt=`${p.name} logo`;mark.removeAttribute('aria-hidden');mark.replaceChildren(img);}).catch(()=>{});
+        Promise.resolve(projectBrandVisual(p)).then(visual=>{if(!current()||!mark.isConnected||!visual?.logo)return;const img=document.createElement('img');img.src=visual.logo;img.alt=`${p.name} logo`;mark.removeAttribute('aria-hidden');mark.replaceChildren(img);
+          const card=mark.closest('.wayfinder-vessel');
+          if(card.dataset.wsTheme==='vessel'){
+            const art=card.querySelector('.ws-art'),custom=new Image();
+            custom.alt='';custom.onload=()=>{if(current()&&card.isConnected)art.replaceChildren(custom);};custom.src=visual.logo;
+          }}).catch(()=>{});
       });
     }catch(err){
       if(!current())return;

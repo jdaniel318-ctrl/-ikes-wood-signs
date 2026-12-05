@@ -1,0 +1,53 @@
+{
+  "build": "8.8.20.205",
+  "base": "8.8.20.204",
+  "base_commit": "0c675d968bccbbc1e04fd59b32cbdde5999d5481",
+  "scope": "Engine vessel workstations rendered from the existing project roster and scoped route handlers.",
+  "browser": "Local Chromium, simulated touch, no external service traffic.",
+  "viewports": [
+    "1366 × 900",
+    "393 × 852",
+    "320 × 700"
+  ],
+  "vessels_in_local_roster": [
+    "beccas-bloom-shop",
+    "bf-p-f92f87e8ec44",
+    "bor-north-richmond",
+    "grizzly-bear",
+    "househull-exterior",
+    "ikes-wood-signs",
+    "mugshot-after-dark"
+  ],
+  "workstation_visits": 21,
+  "browser_assertions": [
+    "One visible selected vessel, all entrances bound to its ID",
+    "Customer entry follows launch readiness, including disabled setup",
+    "Storefront spans the layout; owner and test entries follow it",
+    "Visible controls fit the viewport and meet a 44px tap target within rounding",
+    "Text contrast for the title, eyebrow, hero, CTA, owner, test and utilities meets 4.5:1",
+    "Workstation details reveals current source checks; returning to roster restores focus to the vessel",
+    "No browser exceptions"
+  ],
+  "route_results": [
+    "Project Control opens the selected flower business",
+    "Ike Test Center opens",
+    "Becca customer preview opens its flower shell",
+    "Ike shop opens existing sign request",
+    "Changed customer mode requires a fresh selection",
+    "Disabled owner entrance opens authorized per-business setup",
+    "Ike owner entrance opens the exact standalone owner route"
+  ],
+  "owner_proof_and_price": "Existing proof, pricing and order handoff modules compared to release base.",
+  "isolated_order_cases": [
+    "PASS 1024 deployed accepted",
+    "PASS 390 deployed accepted",
+    "PASS 1024 deployed storage",
+    "PASS 1024 deployed rejected",
+    "PASS 1024 deployed uncertain",
+    "PASS 1024 preview",
+    "PASS 1024 sea_trial"
+  ],
+  "release_suites": 100,
+  "native_safari": "pending",
+  "live_email": "not sent"
+}

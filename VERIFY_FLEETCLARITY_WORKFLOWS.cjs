@@ -55,7 +55,7 @@ function captainActual(name){
   assert(start>=0&&end>start,`Missing Captain function ${name}`);return captainSource.slice(start,end+4);
 }
 const statusNames=['ensureProjectGovernance','platformStatus','ownerAccessLabel','migrateLegacyDeployment','quarantineForeignDeployments878','normalizeDeploymentIdentity','projectShellFor','projectShowroomPreviewReady','ensureExperienceTestState','experienceConfigurationSignature','experienceApproved','experienceSeaTrialCurrent','experienceDeploymentFor','commissioningGateRows','commissioningSnapshot','projectFleetLaunchState','deploymentReadiness','deploymentVoyageState','deploymentSnapshot','projectControlAgeHours','projectControlTrend','projectControlSnapshot','projectControlMoney','projectControlTime','projectControlKpi','renderProjectControlOverview','openFleetDockCustomerExperience'];
-const addedStatusNames=['projectStatusPresentation','fleetCompassVesselMarkup'].filter(name=>new RegExp('^  function '+name+'\\(','m').test(source));
+const addedStatusNames=['projectStatusPresentation','fleetWorkstationBrand','fleetDockCustomerMode','fleetCompassVesselMarkup'].filter(name=>new RegExp('^  function '+name+'\\(','m').test(source));
 function statusFixture({shell='ikes',state=null,publication='live',owner='not_claimed',enabled=true,evidence=false,captain=false}={}){
   const p={id:'synthetic-alpha',name:'Alpha Vessel',shellType:shell,projectCode:'ALPHA',branding:{businessName:'Alpha'},description:'Synthetic business brief',publish:{status:publication},ownerAccess:{enabled,status:owner},products:[{id:'offer',name:'Synthetic offer',active:true,published:true}],workflow:['New','Completed'],deployments:state?[{id:'outpost-a',name:'Alpha outpost',state,manifestVersion:2,idleMinutes:3,purgeSession:true}]:[]};
   const nodes=new Map(),calls=[],orders=[{projectId:p.id,id:'synthetic-order',createdAt:'2026-01-01',status:'New',price:10}],customers=[{projectId:p.id,name:'Retained Alpha',orderCount:2}];
@@ -107,6 +107,27 @@ async function statusRegressions(){
     await test(`owner ${owner}, enabled=${enabled} uses saved setup and existing doorway`,()=>{const f=statusFixture({owner,enabled}),d=f.presentation();assert.equal(d.owner.key,key);assert.equal(d.owner.routeLabel,route);assert.equal(typeof f.ctx.fleetCompassVesselMarkup,'function','Compass status renderer missing');const html=f.ctx.fleetCompassVesselMarkup(f.p,f.ctx.commissioningSnapshot(structuredClone(f.p)));assert.match(html,new RegExp(route));assert.match(html,/Saved publication: PUBLISHED/);assert.match(html,new RegExp(d.owner.routeDetail.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));assert.match(html,/data-fleet-dock-action="owner"/);});
     if(enabled&&owner!=='active')await test('owner attention describes saved '+owner+' setup',async()=>{const f=statusFixture({owner,enabled}),s=await f.ctx.projectControlSnapshot(f.p),attention=s.attention.find(x=>x.tab==='owner');assert(attention);assert.match(attention.title+' '+attention.detail,owner==='not_claimed'?/not claimed/i:owner==='invited'?/invited/i:/unverified/i);});
   }
+  await test('a new vessel uses its own name, reads customer availability, and keeps every route scoped',()=>{
+    const f=statusFixture({publication:'development'}),p={...f.p,id:'new-green-shop',name:'Green & Gold',tagline:'Flowers <today>',branding:{primary:'#3a5642'}};
+    const render=()=>f.ctx.fleetCompassVesselMarkup(structuredClone(p),f.ctx.commissioningSnapshot(structuredClone(p)));
+    const html=render();
+    assert.match(html,/Green &amp; Gold/);assert.match(html,/Flowers &lt;today&gt;/);
+    assert.match(html,/--ws-brand:#3a5642/);assert.match(html,/Preview customer page/);
+    assert.doesNotMatch(html,/ike-workshop-sign|fleet-becca|Ike’s|Becca’s/);
+    for(const match of html.matchAll(/data-(?:project-id|open-project-control|fleet-select)="([^"]+)"/g))assert.equal(match[1],p.id);
+    f.ctx.projectCustomerOperatingModelReady=()=>false;
+    assert.match(render(),/data-customer-mode="setup"[^>]*disabled/);
+    p.branding.primary='red;display:none';assert.doesNotMatch(render(),/--ws-brand:/);
+  });
+  await test('workstation calls to action match the existing live or private launch decision',()=>{
+    const f=statusFixture(),p={...f.p,id:'ikes-wood-signs'};
+    f.ctx.projectFleetLaunchState=()=>({key:'live'});
+    let html=f.ctx.fleetCompassVesselMarkup(p,f.ctx.commissioningSnapshot(structuredClone(p)));
+    assert.match(html,/Open sign shop/);assert.match(html,/shop pricing/);
+    f.ctx.projectFleetLaunchState=()=>({key:'draft'});
+    html=f.ctx.fleetCompassVesselMarkup({...p,id:'beccas-bloom-shop'},f.ctx.commissioningSnapshot(structuredClone(p)));
+    assert.match(html,/Preview flower shop/);assert.doesNotMatch(html,/ike-workshop-sign/);
+  });
   await test('all current local gates produce recorded while Captain alone cannot',()=>{const f=statusFixture({state:'deployed',evidence:true,captain:true}),d=f.presentation();assert.equal(d.commissioning.key,'recorded');assert.equal(d.commissioning.passed,7);assert.equal(d.commissioning.total,7);assert.equal(d.commissioning.nextGate,null);assert.match(d.commissioning.detail,/server authority.*separate/i);});
   await test('all technical gates without local Captain record are ready',()=>{const f=statusFixture({state:'deployed',evidence:true}),d=f.presentation();assert.equal(d.commissioning.key,'ready');assert.equal(d.commissioning.nextGate.id,'captain');assert.equal(d.commissioning.passed,6);});
   await test('stale approval and Sea Trial remain open even with Captain record and live operation',()=>{const f=statusFixture({state:'deployed',evidence:true,captain:true});f.p.description='Edited configuration';const d=f.presentation();assert.equal(f.ctx.projectFleetLaunchState(f.p).step,5);assert.equal(d.commissioning.key,'incomplete');assert.equal(d.commissioning.nextGate.id,'experience');assert.equal(d.commissioning.rows.find(r=>r.id==='sea').pass,false);});

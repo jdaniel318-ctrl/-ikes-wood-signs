@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.204",
-  "version": "8.8.20.204",
-  "release_name": "Woodshop",
-  "releaseName": "Woodshop",
-  "release_seal": "woodshop-8820204",
+  "build": "8.8.20.205",
+  "version": "8.8.20.205",
+  "release_name": "Workstations",
+  "releaseName": "Workstations",
+  "release_seal": "workstations-8820205",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -177,8 +177,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Ike\u2019s welcome page features the illustrated shop mark, a live-edge shop sign, a solid navy headline and one Design my sign button. Customers can review their design and price in the existing order form.",
-  "release_note": "Ike\u2019s welcome page features the illustrated shop mark, a live-edge shop sign, a solid navy headline and one Design my sign button. Customers can review their design and price in the existing order form.",
+  "release_focus": "Vessel workstations share a branded, responsive layout with a customer entrance, owner workspace or setup, Test Center, Project Control and expandable publication details. Storefront labels follow the existing customer route.",
+  "release_note": "Vessel workstations share a branded, responsive layout with a customer entrance, owner workspace or setup, Test Center, Project Control and expandable publication details. Storefront labels follow the existing customer route.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "9b0289b1bd1aa17f5ec11489244ec86bbb7bfb9d986de4c8d8bc608cfd9134af",
-        "build": "8.8.20.204",
+        "sha256": "12aac167e057e9f28952f1dce5b10cdfd4a3a7bfd652cbfe869f75714b455d09",
+        "build": "8.8.20.205",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "4dc1ecd5d09bdafd9b9bc62a055f7554113732e87bf967855bf6bff2b0098d81",
-        "build": "8.8.20.204",
+        "sha256": "6da6740983e4d7d699e7279dd734967498e1c80a7049e232014f3168fc82f122",
+        "build": "8.8.20.205",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "f59948d32450f820f7b247cac523c3ce27af4b8eb68eb57f88e4dad3f04ee6dd",
-        "build": "8.8.20.204",
+        "sha256": "e293fa0b604de25cda5dea9622004a2e23e0bc26c4d1286f9757c4b1def5a302",
+        "build": "8.8.20.205",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "3c17d077cf2a6524d84289775b6ad0f327c440efa4534f7658a85134878462a5",
-        "build": "8.8.20.204",
+        "sha256": "1d7d881855da7c00ccb043873cafb93bead433035e6cf6c85d31e1342389e9ed",
+        "build": "8.8.20.205",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -570,24 +570,24 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "e852ded7a78015f2e34699a19784063a8083acdf359f95955f8285a7b3035a81",
+      "styles.css": "47a34124038c41c559795e52a8fd68891fa89630c5fbf5f3fa5b1334d6c26b25",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
       "platform_identity.js": "0beacfb452fb0e3e24aea71efd86140b1657560e98fa670a0f3bea428414232d",
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
-      "app.js": "01b059f0cb14d41157c2488449b97a844b6aa184e293e5a4bae868e338c81a05",
+      "app.js": "9479467d57586369306890d54e721bd69741c2601a40d2e4076b90dc2b818e41",
       "captain.js": "4069d603753e1ff1fb771da1e37a2f747b7c1d94d8e09833f1178506865b2d5f",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "0e0df891e0b71d058a21f71be0d2a73f6444dee897a87d548dc54b1f2bca2c18",
-      "manifest.webmanifest": "996a62549e0de68159fc5c8b025a1d9fdc551172d6eff56dbc5d48faeea025a7",
+      "owner.html": "c6641c5fabd5d9acd1fd3c025d5c8409b13ce2a3f7cc2d4776d0bf383776ddd0",
+      "manifest.webmanifest": "559df5111aa41357dc0966862a6d7470476869d407b6b546772801b48d3d10f4",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "7f935d93b2b1687a26e4115641728f5116f520c2f6b9ee2489f8c0c35df2ffc0",
-      "FLEET_DOCTRINE_REGISTRY.json": "f59948d32450f820f7b247cac523c3ce27af4b8eb68eb57f88e4dad3f04ee6dd",
-      "GOLDEN_VOYAGES.json": "3c17d077cf2a6524d84289775b6ad0f327c440efa4534f7658a85134878462a5",
-      "FLEET_COMMAND_MODEL.json": "4dc1ecd5d09bdafd9b9bc62a055f7554113732e87bf967855bf6bff2b0098d81",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "9b0289b1bd1aa17f5ec11489244ec86bbb7bfb9d986de4c8d8bc608cfd9134af",
+      "sw.js": "8ac62068d66ff330620e22010ca565dbfebe6510ca81c149c08ac26c64c97afc",
+      "FLEET_DOCTRINE_REGISTRY.json": "e293fa0b604de25cda5dea9622004a2e23e0bc26c4d1286f9757c4b1def5a302",
+      "GOLDEN_VOYAGES.json": "1d7d881855da7c00ccb043873cafb93bead433035e6cf6c85d31e1342389e9ed",
+      "FLEET_COMMAND_MODEL.json": "6da6740983e4d7d699e7279dd734967498e1c80a7049e232014f3168fc82f122",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "12aac167e057e9f28952f1dce5b10cdfd4a3a7bfd652cbfe869f75714b455d09",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "6faa1f6e8efe746fff53083b1471abdb578b91885c07396589e6765df62b2b1b",
       "business_deck.css": "e28a49dcf16d35b3c7e0b4e69dd4892881cba564aeebc3e62e4b4eea90fca8d5",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Woodshop",
+  "release": "Workstations",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",
