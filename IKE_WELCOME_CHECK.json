@@ -1,0 +1,22 @@
+{
+  "build": "8.8.20.204",
+  "base": "8.8.20.203",
+  "browser": "Chromium, touch-enabled landscape tablet and portrait phone viewports",
+  "welcome_checks": [
+    "Opened the local Engine vessel workstation and Ike\u2019s customer entrance in the real app",
+    "Loaded the local headline font and sign photograph on both screens",
+    "Confirmed Design my sign was in the first viewport and opened the shop order form at 1366\u00d7900 and 390\u00d7844",
+    "Document scroll width fit both viewport widths"
+  ],
+  "isolated_order_cases": [
+    "PASS 1024 deployed accepted",
+    "PASS 390 deployed accepted",
+    "PASS 1024 deployed storage",
+    "PASS 1024 deployed rejected",
+    "PASS 1024 deployed uncertain",
+    "PASS 1024 preview ",
+    "PASS 1024 sea_trial "
+  ],
+  "live_yahoo_delivery_and_reply": "requires mailbox check",
+  "physical_safari": "pending"
+}

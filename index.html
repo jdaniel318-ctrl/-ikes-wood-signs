@@ -68,7 +68,7 @@
   </script>
   <script id="darkSkyFirstLightBootstrap">
     // Dark Sky 8.6.23 MEMORY MUSTER — canonical release identity.
-    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.203',seal:'order-proof-8820203'});
+    const DARK_SKY_RELEASE = Object.freeze({build:'8.8.20.204',seal:'woodshop-8820204'});
     const DARK_SKY_EXPECTED_BUILD = DARK_SKY_RELEASE.build;
     const DARK_SKY_RELEASE_SEAL = DARK_SKY_RELEASE.seal;
     // 8.6.23 Storage Safe Harbor — three independent channels, no silent storage failures.
@@ -999,6 +999,21 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
 
     <main id="customerApp" class="main-panel">
       <section class="screen active welcome-screen" data-screen="welcome">
+        <div id="ikeStoreWelcome" hidden>
+          <div class="ike-store-hero">
+            <div class="ike-store-copy">
+              <h1>What would you like your sign to say?</h1>
+              <p>Photograph your plank and see your lettering on the wood.</p>
+              <div id="ikeWelcomeAction"></div>
+            </div>
+            <img class="ike-store-photo" width="1440" height="960" loading="lazy" src="ike-workshop-sign.webp" alt="A live-edge sign reading Ike’s Wood Signs on a workshop bench">
+          </div>
+          <ol class="ike-store-steps" aria-label="How to order">
+            <li><strong>Photograph your plank</strong><span>Start with the wood you picked.</span></li>
+            <li><strong>Design your sign</strong><span>Try lettering on your photo.</span></li>
+            <li><strong>Review your request</strong><span>Check your design and price.</span></li>
+          </ol>
+        </div>
         <div class="welcome-brand">
           <div class="welcome-copy">
             <div class="welcome-wordmark" id="welcomeWordmark">Ike's Wood Signs</div>
@@ -1021,7 +1036,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
         <div id="ikeShopEntry" class="ikes-start-card hidden" hidden>
           <details><summary>Other sign tools</summary><p>Open the existing personal-device package workflow.</p><p id="ikeShopEntryStatus" role="status" aria-live="polite"></p><button type="button" id="ikeShopStart" class="secondary-btn">OPEN SIGN PACKAGE TOOLS</button></details>
         </div>
-        <div class="ikes-start-card">
+        <div class="ikes-start-card" id="standardWelcomeAction">
           <div><span>READY WHEN YOU ARE</span><strong>Build your sign step by step.</strong><small>No long form. No guessing. Your approved preview stays with the order.</small></div>
           <button type="button" id="projectStartButton" class="primary-btn next hero-start" data-next="price">DESIGN MY SIGN →</button>
         </div>
@@ -1549,7 +1564,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
       </header>
 
       <section id="clearDeckLaunchpad" class="clear-deck-launchpad waypoint-home" aria-labelledby="engineNextMoveTitle">
-        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.203 • ORDER PROOF</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
+        <header class="clear-deck-brief"><small id="engineReleaseLabel">8.8.20.204 • WOODSHOP</small><h3 id="engineNextMoveTitle">Fleet operations</h3></header>
         <nav class="clear-deck-primary-actions pilotage-offices" aria-label="Fleet command offices">
           <button id="engineOperateVessels" type="button" class="clear-deck-action primary pilotage-vessels" data-clear-deck-command="projects" aria-controls="fleetCommissioningDock">
             <img src="./regatta-harbor.webp" alt="" decoding="async" class="pilotage-harbor">

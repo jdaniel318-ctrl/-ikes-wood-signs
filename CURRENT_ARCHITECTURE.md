@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — Order Proof 8.8.20.203
+# Current architecture — Woodshop 8.8.20.204
 
 Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.182; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-Ike's public storefront submits the approved order from review, sends an ordinary email with a private link to its proof and full package, and uses the supplied customer email for replies. Private rehearsals stay local. Other vessels can opt into the proof-link helper using their own storage and recipient. The price uses the selected species, board length, quantity and shop rate, and travels with the approved design.
+Ike’s welcome page features the illustrated shop mark, a live-edge shop sign, a solid navy headline and one Design my sign button. Customers can review their design and price in the existing order form.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

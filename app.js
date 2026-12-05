@@ -5065,6 +5065,13 @@ const engineCodePads = (() => {
   function syncIkeShopEntry(project){
     const entry=$('ikeShopEntry'),isIke=project?.id==='ikes-wood-signs';
     if(entry){entry.hidden=true;entry.classList.add('hidden');}
+    const ikeWelcome=$('ikeStoreWelcome');
+    const startButton=$('projectStartButton');
+    const actionSlot=$(isIke?'ikeWelcomeAction':'standardWelcomeAction');
+    // Keep the original bound button when switching between vessel entrances.
+    if(ikeWelcome)ikeWelcome.hidden=!isIke;
+    if(startButton&&actionSlot&&startButton.parentElement!==actionSlot)actionSlot.append(startButton);
+
     bindIkeShopRequest();
   }
   // Shopcraft customer request host — end
@@ -13183,7 +13190,9 @@ const engineCodePads = (() => {
     setProjectText('doneHeadline',x.doneHeadline);
     setProjectText('doneCopy',x.doneCopy);
     if(p.id==='ikes-wood-signs'){
-      const start=$('projectStartButton');if(start)start.textContent='DESIGN MY SIGN →';
+      setProjectText('projectStartButton','Design my sign →');
+      const title=document.querySelector('.brand-header .brand-title');
+      if(title)title.textContent=String(x.businessName).replace("'",'’');
       const approval=$('approvalCheck')?.closest('.approval-row')?.querySelector('span');if(approval)approval.textContent="I approve this exact design, wording, lettering, finish, orientation, and contact information. Ike's Wood Signs may refuse or cancel an order at its discretion.";
       const contactLabel=$('contactChoices')?.previousElementSibling;if(contactLabel)contactLabel.textContent='Preferred pickup contact';
     }

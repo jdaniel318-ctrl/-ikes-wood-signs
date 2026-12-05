@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.203';
-const RELEASE_SEAL='order-proof-8820203';
+const RELEASE_BUILD='8.8.20.204';
+const RELEASE_SEAL='woodshop-8820204';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.
