@@ -251,8 +251,17 @@ body.ikes-project #app .welcome-screen.active { padding: 0; background: #fcf9f2;
 #ikeShop .ish-bench-proof #ishProofState { display:block; padding:0; color:#455762; font-size:13px; }
 #ikeShop .ish-bench-proof .ish-plank-price { border:0; margin:4px 0 0; padding:0; line-height:1.45; font-size:14px; }
 #ikeShop .ish-bench-proof .ish-plank-price summary { width:fit-content; padding:6px 0; color:#28445b; }
-#ikeShop #ishDesignSection > .ish-photo-tools { margin-top:18px; }
+#ikeShop #ishSpecs { margin:4px 0!important; }
+#ikeShop #ishSpecs:empty { display:none; }
+#ikeShop #ishSaveDesign { margin-top:12px; }
 @media(max-width:720px){
   #ikeShop .ish-bench-proof figcaption { padding:7px 10px; }
   #ikeShop .ish-bench-proof .ish-plank-price { font-size:13px; }
+}
+
+/* The dialog announces its title and the heading of each step when it opens. */
+#ikeShop :is(h1,h2)[tabindex="-1"]:focus { outline: none; }
+#ikeShop :is(button,a[href],input,select,textarea,summary):focus-visible {
+  outline: 3px solid #85450c;
+  outline-offset: 2px;
 }

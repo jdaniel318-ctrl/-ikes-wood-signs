@@ -1,9 +1,9 @@
-# Sign Bench 8.8.20.208
+# Board Rate 8.8.20.214
 
-1. Extract SignBench.zip. Upload the files inside SignBench to the root of jdaniel318-ctrl/-ikes-wood-signs on main. Replace matching files and keep existing project files. The upload supports 8.8.20.205, .206 and .207.
-2. Open Ike’s sign shop and add one plank photo. Try your wording, lettering, size and placement. The wood price uses the shop’s current species rate and pricing length.
-3. Check the proof and wood price at Review. The existing private preview stays local. A live submission uses the existing shop delivery settings.
+Extract BoardRate.zip and upload the files inside BoardRate to the root of jdaniel318-ctrl/-ikes-wood-signs on main, over 8.8.20.213 Workbench.
 
-The Engine release label reads 8.8.20.208 · SIGN BENCH. This update uses the existing database setup.
+1. Open Ike’s private preview and photograph the second cedar plank with both ends in the frame. At a cedar rate of $9 per foot, the expected wood price is about $18.
+2. To change the pricing length, open Board photo & measurements. Enter 30 inches and choose Use pricing length. At $9 per foot, the wood price is $22.50.
+3. In Ike’s Owner Workspace, open Shop inbox, then Shop iPad & prices. Under Check a board price, select Cedar and enter the board length in inches. The calculator uses the rates shown on this screen. To publish edited rates, use Save shop publication.
 
-A rollback restores the previous application files. Never restore old permissions or business data during a software rollback.
+Rollback applies to software files only. Never restore old permissions or business data.

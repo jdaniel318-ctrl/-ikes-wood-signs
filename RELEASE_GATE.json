@@ -1,11 +1,11 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.208",
-  "release": "Sign Bench",
+  "build": "8.8.20.214",
+  "release": "Board Rate",
   "pass": true,
-  "pass_scope": "Two store-entry and design layouts, detected and manually outlined board, nine simulated order cases, CAD readback and six controller file profiles.",
+  "pass_scope": "Per-foot owner calculations, guarded two-foot cedar stock suggestions and retained measured prices. Verified price through design, review, receipt and shop proof.",
   "verification_status": "OFFLINE_TESTS_PASSED",
-  "evidence_file": "SIGN_BENCH_CHECK.json",
+  "evidence_file": "BOARD_RATE_CHECK.json",
   "native_safari_acceptance": "PENDING",
   "database_actions": "none",
   "backend_prerequisite": "Existing shop pricing, proof storage and delivery configuration.",
@@ -15,7 +15,7 @@
   "backup_restore": "Software-only patch for the current GitHub main tree. Prior server records and roles are outside this release.",
   "performance_improvement_claim": false,
   "native_compilation": "NOT_APPLICABLE_STATIC_WEB_APP",
-  "hosted_sandbox_acceptance": "Physical Safari, representative tape measurements, real-shop fallback frequency, live mailbox and machine trial pending.",
+  "hosted_sandbox_acceptance": "The next check is a physical iPad photo after uploading over Workbench.",
   "offline_suite_count": 100,
   "offline_suites_passed": 100
 }

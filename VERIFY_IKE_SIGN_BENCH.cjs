@@ -29,8 +29,21 @@ async function exercise(browser,width,height,label){
     catch(e){if(!e.message.includes('from Ike’s shop.'))throw e;}
     if(first!==document.querySelector('#ikeShop').dataset.requestId)throw Error('wrong vessel replaced the request');
   });
+  const focused=()=>page.evaluate(()=>{
+    const active=document.activeElement,rules=getComputedStyle(active);
+    return {id:active.id,tag:active.tagName,style:rules.outlineStyle,width:rules.outlineWidth,color:rules.outlineColor};
+  });
+  assert.equal((await focused()).id,'ishTitle');
+  assert.equal((await focused()).style,'none');
+  await page.keyboard.press('Tab');
+  const keyboard=await focused();
+  assert.equal(keyboard.tag,'BUTTON');
+  assert.equal(keyboard.style,'solid');assert.equal(keyboard.width,'3px');
+  assert.equal(keyboard.color,'rgb(133, 69, 12)');
   await page.locator('#ishPhotoInput').setInputFiles(path.join(root,'Original-board-photo.jpg'));
   await page.locator('#ishStartDesign').click();
+  assert.equal((await focused()).id,'ishDesignHeading');
+  assert.equal((await focused()).style,'none');
   const sel=s=>page.locator(s), proof=sel('#ishDesignPreview');
   const ink=()=>proof.locator('g path').evaluateAll(paths=>paths.map(p=>[p.getAttribute('d'),p.getAttribute('transform')]));
   assert.equal((await ink()).length,0);
@@ -49,7 +62,7 @@ async function exercise(browser,width,height,label){
   await sel('[data-ish-align="center"]').click();assert.deepEqual(await ink(),swash);
   await sel('#ishLetterSize').fill('76');const resized=await ink();assert.notDeepEqual(resized,swash);
   await sel('#ishLetterSize').fill('85');assert.deepEqual(await ink(),swash);
-  assert.match(await sel('#ishPlankPrice').innerText(),/18\.00/);
+  assert.match(await sel('#ishPlankPrice').innerText(),/17\.67/);
   assert.equal(await sel('#ishPhotoList img').count(),1);
   await page.evaluate(()=>{document.activeElement.blur();document.querySelector('.ish-main').scrollTop=0;});
   await page.evaluate(()=>document.fonts.ready);
@@ -58,7 +71,7 @@ async function exercise(browser,width,height,label){
   await sel('#ishNext').click();await sel('#ishName').waitFor({state:'visible'});
   await sel('#ishName').fill('Studio test');await sel('#ishEmail').fill('fixture@example.invalid');
   await sel('#ishNext').click();assert.match(await sel('#ishReviewSummary').innerText(),/Reid Daniel/);
-  assert.match(await sel('#ishReviewSummary').innerText(),/18\.00/);
+  assert.match(await sel('#ishReviewSummary').innerText(),/17\.67/);
   assert.deepEqual(await sel('#ishReviewSummary g path').evaluateAll(paths=>paths.map(p=>[p.getAttribute('d'),p.getAttribute('transform')])),swash);
   await sel('#ishApproval').check();await sel('#ishPrevious').click();await sel('#ishPrevious').click();
   await sel('#ishWords').fill('Reid Daniel!');await sel('#ishNext').click();await sel('#ishNext').click();
@@ -85,6 +98,6 @@ async function exercise(browser,width,height,label){
   await sel('#cweSave').click();await sel('#ishNext').click();
   await sel('#ishName').waitFor({state:'visible'});assert.equal(await sel('#ishPhotoList img').count(),1);
   assert.deepEqual(issues,[]);await page.close();
-  console.log('PASS',label,width+'×'+height,'one photo, three fonts, three placements, size, $18 wood price, approval reset, packaged proof, clean next request and vessel isolation');
+  console.log('PASS',label,width+'×'+height,'one photo, three fonts, three placements, size, $17.67 wood price, approval reset, packaged proof, clean next request and vessel isolation');
 }
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{await exercise(browser,1194,834,'iPad');await exercise(browser,393,852,'iPhone');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

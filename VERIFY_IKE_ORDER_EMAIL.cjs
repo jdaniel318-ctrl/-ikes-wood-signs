@@ -7,6 +7,7 @@ const root=__dirname,origin='https://ike-fixture.invalid';
 const scripts=['carve_fonts','fleet_design_assets','carve_core','carvewright_core','woodwright_fit','carvewright_capture_core','sightline_board','ike_photo_size','countercraft_recognition','boardcraft_photo','carvewright_clipper','carvewright_cam','carvewright_portable','ike_shop_core','ike_shop_store','fleet_proof_links','ike_shop_delivery','carvewright_studio','ike_shop'];
 const shell='<main id="host">Ike’s test shop</main>'+scripts.map(s=>'<script src="/'+s+'.js"></script>').join('');
 async function exercise(browser,width,mode,outcome,source=''){
+  const stockPhoto=source==='stock-photo';
   const tapeEntry=source==='tape',autoSheet=source==='sheet';
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:true});
   const encrypted=new Map(),emails=[],errors=[];
@@ -57,9 +58,11 @@ async function exercise(browser,width,mode,outcome,source=''){
       let r=IkeShopCore.createRequest(d);r.photos=[photo];r.board=BoardcraftPhoto.createBoard(d,photo);r.board.frameConfirmed=true;
       return {saved:await IkeShopCore.exportStart(r,IkeCarveFonts),photo:photo.dataUrl.split(',')[1]};
     },{mode,autoSheet});
-    const tapeRecord=width===390&&outcome==='accepted'&&!tapeEntry&&!autoSheet;
-    if(tapeRecord){
-      await p.locator('#ishPhotoInput').setInputFiles(path.join(root,'Original-board-photo.jpg'));
+    const tapeRecord=width===390&&outcome==='accepted'&&!tapeEntry&&!autoSheet&&!stockPhoto;
+    if(stockPhoto){
+      await p.locator('#ishPhotoInput').setInputFiles(process.env.IKE_PRICING_STOCK_PHOTO);
+    }else if(tapeRecord){
+      await p.locator('#ishPhotoInput').setInputFiles(process.env.IKE_FIELD_PHOTO || path.join(root,'Original-board-photo.jpg'));
     }else if(width===390){
       await p.locator('#ishPhotoInput').setInputFiles({name:'board.jpg',mimeType:'image/jpeg',buffer:Buffer.from(seed.photo,'base64')});
     }else{
@@ -76,10 +79,11 @@ async function exercise(browser,width,mode,outcome,source=''){
       await p.waitForFunction(()=>document.querySelector('#ishReadout').textContent.includes('customer tape reading'));
     }
     await p.locator('#ishNext').click();
-    if(tapeRecord){
-      await p.locator('#ishDesignSection > .ish-photo-tools summary').click();
+    if(stockPhoto){
+      assert.match(await p.locator('#ishPlankPrice').innerText(),/About \$18\.00 · Cedar/);
+    }else if(tapeRecord){
       assert.match(await p.locator('#ishSpecs').innerText(),/23 9\/16 in long/);
-      assert.match(await p.locator('#ishPlankPrice').innerText(),/\$18\.00/);
+      assert.match(await p.locator('#ishPlankPrice').innerText(),/\$17\.67/);
     }else if(outcome==='accepted'){
       await p.locator('.ish-plank-price summary').click();
       await p.locator('#ishWoodSpecies').selectOption('Cedar');if(!tapeEntry&&!autoSheet)await p.locator('#ishPlankFeet').fill('2');
@@ -98,9 +102,11 @@ async function exercise(browser,width,mode,outcome,source=''){
     await p.waitForFunction(()=>!document.querySelector('#carvewrightStudio'),{},{timeout:2000}).catch(async e=>{throw Error((await p.locator('#carvewrightStudio').innerText()).slice(-1400));});
     await p.locator('#ishNext').click();
     await p.locator('#ishName').fill('Test customer');await p.locator('#ishEmail').fill('customer@example.invalid');
-    if(width===390)await p.locator('#ishQuantity').fill('3');
+    if(width===390 && source!=='single')await p.locator('#ishQuantity').fill('3');
     const price=await p.locator('#ishDetailsPrice').innerText();
     if(autoSheet)assert(Math.abs(Number(price.match(/\$([\d.]+)/)[1])-54)<.30);
+    else if(stockPhoto)assert(price.includes('About $54.00'));
+    else if(tapeRecord)assert(price.includes(source==='single'?'$17.67':'$53.01'));
     else if(outcome==='accepted')assert(price.includes(width===390?'$54.00':'$18.00'));
     await p.locator('#ishNotes').fill('Email test only');await p.locator('#ishNext').click();
     assert((await p.locator('#ishReviewSummary').innerText()).includes(price.replace('Wood price · ','')));
@@ -131,6 +137,7 @@ async function exercise(browser,width,mode,outcome,source=''){
     const owner=await context.newPage();await owner.goto(message.approved_proof);
     await owner.locator('#proof:visible').waitFor();
     assert.equal(await owner.locator('#woodPrice').innerText(),price);
+    if(stockPhoto)assert(!message.board_measurement);
     if(tapeRecord){
       assert.match(message.board_measurement,/23 9\/16 in long × 9 1\/4 in wide at center/);
       assert.equal(await owner.locator('#boardMeasurement').innerText(),message.board_measurement);
@@ -149,6 +156,11 @@ async function exercise(browser,width,mode,outcome,source=''){
       const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',ctx.getImageData(0,0,c.width,c.height).data)));
     });
     assert.deepEqual(await pixels(owner),await pixels(p));assert(await owner.locator('#package').isVisible());
+    if(source==='single' && process.env.IKE_PRICE_FIXTURE){
+      const download=owner.waitForEvent('download');
+      await owner.locator('#package').click();
+      await (await download).saveAs(path.resolve(process.env.IKE_PRICE_FIXTURE));
+    }
     if(autoSheet && process.env.ORDER_CNC_FIXTURE){
       const download=owner.waitForEvent('download');
       await owner.locator('#package').click();
@@ -159,7 +171,12 @@ async function exercise(browser,width,mode,outcome,source=''){
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
-  try{for(const [width,mode,outcome,source] of [[1024,'deployed','accepted'],[390,'deployed','accepted'],[390,'deployed','accepted','tape'],[390,'deployed','accepted','sheet'],[1024,'deployed','storage'],[1024,'deployed','rejected'],[1024,'deployed','uncertain'],[1024,'preview',''],[1024,'sea_trial','']]){
+  try{for(const [width,mode,outcome,source] of [[1024,'deployed','accepted'],[390,'deployed','accepted'],[390,'deployed','accepted','single'],[390,'deployed','accepted','tape'],[390,'deployed','accepted','sheet'],[1024,'deployed','storage'],[1024,'deployed','rejected'],[1024,'deployed','uncertain'],[1024,'preview',''],[1024,'sea_trial','']]){
     await exercise(browser,width,mode,outcome,source);console.log('PASS',width,mode,outcome,source||'');
-  }}finally{await browser.close();}
+  }
+    if(process.env.IKE_PRICING_STOCK_PHOTO){
+      await exercise(browser,390,'deployed','accepted','stock-photo');
+      console.log('PASS three photo-priced boards through owner notification and approved proof');
+    }
+  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

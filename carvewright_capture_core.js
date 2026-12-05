@@ -67,7 +67,7 @@ const boardToleranceMm=2.54;
 function withinBoardTolerance(deltaMm){
   return Number.isFinite(deltaMm)&&Math.abs(deltaMm)<=boardToleranceMm+1e-8;
 }
-function tapeMillimetres(value){
+function tapeMillimetres(value,maxInches=120){
   const input=String(value).trim().replace(/[″”"]$/, '').trim();
   const mixed=/^(?:(\d{1,3})[ -]+)?(\d{1,2})\/(\d{1,2})$/.exec(input);
   let inches;
@@ -76,7 +76,7 @@ function tapeMillimetres(value){
     if([2,4,8,16,32,64].includes(denominator)&&numerator<denominator)
       inches=Number(mixed[1]||0)+numerator/denominator;
   }else if(/^\d{1,3}(?:\.\d{1,4})?$/.test(input))inches=Number(input);
-  if(!Number.isFinite(inches)||inches<1||inches>120)throw Error('Enter 1 to 120 inches, such as 24 or 23 9/16.');
+  if(!Number.isFinite(inches)||inches<1||inches>maxInches)throw Error('Enter 1 to '+maxInches+' inches, such as 24 or 23 9/16.');
   return Number((inches*25.4).toFixed(7));
 }
 return Object.freeze({boardToleranceMm,withinBoardTolerance,tapeMillimetres,referenceSize,measurePhoto,redactReference,readNative,homography,project,priceOptions,evidence});});

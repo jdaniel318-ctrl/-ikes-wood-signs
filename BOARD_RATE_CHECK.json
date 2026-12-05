@@ -1,0 +1,35 @@
+{
+  "build": "8.8.20.214",
+  "base": "8.8.20.213",
+  "scope": "Local browser checks with fixture shop rates and simulated service responses. The new unmarked cedar photo was replayed from the photo area of an iPad screenshot. Device and production verification after upload remain open.",
+  "checks": {
+    "owner": [
+      "PASS owner shop inbox to price calculator, fractional and whole lengths, alternate species, rate changes, unsupported lengths and missing rates; no order or rate write"
+    ],
+    "field": [
+      "PASS private workstation photo through shop review 1194 $17.67 iPad",
+      "PASS private workstation photo through shop review 393 $23.56 iPhone",
+      "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo",
+      "PASS private workstation photo through shop review 1194 About $18.00 iPad",
+      "PASS private workstation photo through shop review 393 $30.00 · Cedar · 2.5 ft iPhone",
+      "PASS private workstation photo through shop review 393 No current rate for Cedar saved photo"
+    ],
+    "email": [
+      "PASS 1024 deployed accepted ",
+      "PASS 390 deployed accepted ",
+      "PASS 390 deployed accepted single",
+      "PASS 390 deployed accepted tape",
+      "PASS 390 deployed accepted sheet",
+      "PASS 1024 deployed storage ",
+      "PASS 1024 deployed rejected ",
+      "PASS 1024 deployed uncertain ",
+      "PASS 1024 preview  ",
+      "PASS 1024 sea_trial  ",
+      "PASS three photo-priced boards through owner notification and approved proof"
+    ],
+    "bounds": [
+      "PASS calibrated family, conflicting evidence, reference, crop, species, family and uncertainty exclusions"
+    ]
+  },
+  "suites_passed": 100
+}

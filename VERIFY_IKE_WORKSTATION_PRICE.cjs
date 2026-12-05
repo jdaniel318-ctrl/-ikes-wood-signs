@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const stockPhoto=process.env.IKE_PRICING_STOCK_PHOTO;
 const photo = process.env.IKE_FIELD_PHOTO || path.join(__dirname, 'Original-board-photo.jpg');
 const fixturePin = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').match(/const DEFAULT_ENGINE_PIN = '(\d+)'/)[1];
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css',
@@ -21,7 +22,7 @@ function serveRelease(request, response) {
   fs.createReadStream(file).pipe(response);
 }
 
-async function run(browser, origin, width, height, centsPerFoot, expected, mobile) {
+async function run(browser, origin, width, height, centsPerFoot, expected, mobile, stock=false) {
   const options = {viewport: {width, height}, hasTouch: true};
   if (mobile) {
     options.userAgent = mobile === 'iPad' ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit/605.1.15 Safari/605.1.15'
@@ -67,18 +68,19 @@ async function run(browser, origin, width, height, centsPerFoot, expected, mobil
       assert.equal(await picker.element().getAttribute('capture'), 'environment');
       assert.equal(picker.isMultiple(), false);
       assert(!await page.locator('#ccCamera').isVisible());
-      await picker.setFiles(photo);
+      await picker.setFiles(stock?stockPhoto:photo);
     } else {
-      await page.locator('#ccFile').setInputFiles(photo);
+      await page.locator('#ccFile').setInputFiles(stock?stockPhoto:photo);
     }
     assert((await page.locator('#ccPrice').innerText()).includes(expected));
     assert(rateReads > 0);
     assert.equal(await page.locator('#ccBoardOptions').evaluate(el => el.open), false);
-    assert.match(await page.locator('#ccPhotoMeasurement').innerText(), /23 9\/16 in long × 9 1\/4 in wide/);
+    if(stock)assert.equal(await page.locator('#ccPhotoMeasurement').count(),0);
+    else assert.match(await page.locator('#ccPhotoMeasurement').innerText(), /23 9\/16 in long × 9 1\/4 in wide/);
     assert.equal(await page.locator('#ccApp').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
     if (mobile) {
-      const proof = await page.locator('#ccPhotoMeasurement').innerText();
+      const proof = await page.locator('#ccPrice').innerText();
       await page.locator('#ccBoardOptions summary').first().click();
       const [retake] = await Promise.all([
         page.waitForEvent('filechooser'), page.locator('#ccTake').click()
@@ -86,8 +88,16 @@ async function run(browser, origin, width, height, centsPerFoot, expected, mobil
       assert.equal(await retake.element().getAttribute('capture'), 'environment');
       await retake.setFiles([]);
       await page.locator('#ccBoardOptions summary').first().click();
-      assert.equal(await page.locator('#ccPhotoMeasurement').innerText(), proof);
+      assert.equal(await page.locator('#ccPrice').innerText(), proof);
       assert((await page.locator('#ccPrice').innerText()).includes(expected));
+    }
+    if(stock&&mobile==='iPhone'){
+      await page.locator('#ccBoardOptions summary').first().click();
+      await page.locator('#ccPricingInches').fill('30');
+      await page.locator('#ccApplyPricingLength').click();
+      expected='$30.00 · Cedar · 2.5 ft';
+      assert.equal(await page.locator('#ccPrice').innerText(),expected);
+      assert.equal(await page.locator('#ccPhotoMeasurement').count(),0);
     }
     await page.locator('#ccWording').fill('Test sign');
     await page.locator('#ccPlacement').check();
@@ -101,7 +111,7 @@ async function run(browser, origin, width, height, centsPerFoot, expected, mobil
     assert((await page.locator('#ccApp').innerText()).includes(expected));
     await page.locator('#ccShopReview').click();
     assert((await page.locator('.cc-price').innerText()).includes(expected));
-    assert.match(await page.locator('#ccApp').innerText(),/23 9\/16/);
+    if(!stock)assert.match(await page.locator('#ccApp').innerText(),/23 9\/16/);
     assert.equal(externalStationRequests, 0);
     console.log('PASS private workstation photo through shop review', width, expected, mobile || 'saved photo');
   } finally {
@@ -118,6 +128,11 @@ async function run(browser, origin, width, height, centsPerFoot, expected, mobil
     await run(browser,origin,1194,834,900,'$17.67','iPad');
     await run(browser,origin,393,852,1200,'$23.56','iPhone');
     await run(browser,origin,393,852,0,'No current rate for Cedar');
+    if(stockPhoto){
+      await run(browser,origin,1194,834,900,'About $18.00','iPad',true);
+      await run(browser,origin,393,852,1200,'About $24.00','iPhone',true);
+      await run(browser,origin,393,852,0,'No current rate for Cedar',undefined,true);
+    }
   } finally {
     await browser.close();
     server.close();

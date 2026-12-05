@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Sign Bench 8.8.20.208
+# Black Flag Board Rate 8.8.20.214
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.207. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.213. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Design directly on one plank photo. Choose exact vector lettering, placement and size. The wood price, reviewed proof and order handoff use the existing shop rules. Carvewright shares lettering samples and an opt-in return to lettering after a board adjustment. Each vessel controls its own experience.
+Quote wood using the species rate and pricing length. Show an approximate price for a fully framed cedar plank that fits the calibrated two-foot stock family. Offer a length check beside the shop rates.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

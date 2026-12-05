@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.208",
-  "release": "Sign Bench",
-  "seal": "signbench-8820208",
+  "build": "8.8.20.214",
+  "release": "Board Rate",
+  "seal": "boardrate-8820214",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Sign Bench",
-  "name": "Sign Bench",
-  "releaseName": "Sign Bench"
+  "release_name": "Board Rate",
+  "name": "Board Rate",
+  "releaseName": "Board Rate"
 }

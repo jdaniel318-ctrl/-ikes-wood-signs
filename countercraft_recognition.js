@@ -324,6 +324,11 @@
     }
     return {family:'unknown',speciesId:'',speciesName:'Wood species',speciesResolved:false,speciesConfidence:'low',speciesScore:first.score||.3,evidenceCount:evidence.length,needsSecondPhoto:evidence.length<2,candidates:[],reason:'unresolved'};
   }
+  const stockLengthBands=[
+      {feet:2,min:1.48,max:3.18,coreMin:1.62,coreMax:2.92,center:2.22,calibrated:true},
+      {feet:4,min:3.05,max:5.45,coreMin:3.45,coreMax:5.05,center:4.25,calibrated:false},
+      {feet:6,min:5.20,max:9.50,coreMin:5.85,coreMax:8.70,center:6.75,calibrated:false}
+    ];
   function ikeLengthEvidenceFromGeometry(img,analysis){
     // 8.1.0 PLUMB LINE — background-aware silhouette classification.
     // Absolute physical length cannot be proven from unreferenced monocular pixels
@@ -345,12 +350,7 @@
     // Real-stock calibration currently exists only for the known 2 ft cedar blank.
     // 4/6 ft remain provisional until physical examples are captured. Bands are
     // classification priors, never a claim that pixels equal inches.
-    const bands=[
-      {feet:2,min:1.48,max:3.18,coreMin:1.62,coreMax:2.92,center:2.22,calibrated:true},
-      {feet:4,min:3.05,max:5.45,coreMin:3.45,coreMax:5.05,center:4.25,calibrated:false},
-      {feet:6,min:5.20,max:9.50,coreMin:5.85,coreMax:8.70,center:6.75,calibrated:false}
-    ];
-    const matches=bands.filter(b=>ratio>=b.min&&ratio<=b.max);
+    const matches=stockLengthBands.filter(b=>ratio>=b.min&&ratio<=b.max);
     let band=matches.length===1?matches[0]:null;
     if(!band&&matches.length>1)band=matches.slice().sort((a,b)=>Math.abs(ratio-a.center)-Math.abs(ratio-b.center))[0];
     if(!band){
@@ -390,6 +390,16 @@
       reviewRequired:high,verificationPolicy:high?'ike-visual-order-review':'not-resolved',
       reason:high?'plumb-line-calibrated-silhouette-high-confidence':(medium?'plumb-line-silhouette-needs-more-evidence':'plumb-line-silhouette-not-safe-enough')
     };
+  }
+  // A stock-family price is approximate. It never supplies physical layout dimensions.
+  function pricingLength(species, length, scan) {
+    if (species!=='Cedar' || !scan?.framedAspect || scan.reference || scan.card ||
+        scan.shopPaperType || scan.codedGaugeSeen || !length || length.score<.62 ||
+        length.segmentationMode!=='background-aware-core-growth' ||
+        length.shapeStability<.72 || length.backgroundSeparation<42) return 0;
+    const band=stockLengthBands.find(b=>b.calibrated && b.feet===length.candidateFeet);
+    if (!band) return 0;
+    return [length.rawCoreRatio, scan.framedAspect].every(r=>r>=band.coreMin && r<=band.coreMax) ? band.feet : 0;
   }
   function ikeCombineLengthEvidence(primary,secondary){
     if(!primary)return {resolved:false,confidence:'low',score:.1,feet:0,candidateFeet:0,needsSecondPhoto:true,reason:'no-primary-length-evidence'};
@@ -582,7 +592,7 @@
     if(recovered.resolved)return {...recovered,reason:'wood-inside-photo-border'};
     return initial;
   }
-const api={species:ikeCombineSpeciesEvidence,length:ikeCombineLengthEvidence};
+const api={pricingLength,species:ikeCombineSpeciesEvidence,length:ikeCombineLengthEvidence};
 api.analyze=async function(photo){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=photo.dataUrl;});if(Math.max(img.width,img.height)/Math.max(1,Math.min(img.width,img.height))>8)return {species:null,length:null,orientation:null,boardArea:null};const proven=ikeAnalyzePlankPixelsProven(img),length=ikeAnalyzePlankPixelsLength(img);const r=proven?.usableRegion,boardArea=r?{photoId:photo.id,region:{x:r.x,y:r.y,w:r.w,h:r.h},source:'woodwright-inset-candidate',requiresVisualReview:true,productionCertified:false}:null;return {boardArea,species:ikeVisualSpeciesEvidence(img,proven),length:ikeLengthEvidenceFromGeometry(img,length),orientation:ikeOrientationEvidence(img,proven)};};
 g.CountercraftRecognition=Object.freeze(api);
 })(globalThis);
