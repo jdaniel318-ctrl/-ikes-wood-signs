@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.200",
-  "release": "Fleet Touch",
-  "seal": "fleet-touch-8820200",
+  "build": "8.8.20.202",
+  "release": "Proof Check",
+  "seal": "proof-check-8820202",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Fleet Touch",
-  "name": "Fleet Touch",
-  "releaseName": "Fleet Touch"
+  "release_name": "Proof Check",
+  "name": "Proof Check",
+  "releaseName": "Proof Check"
 }

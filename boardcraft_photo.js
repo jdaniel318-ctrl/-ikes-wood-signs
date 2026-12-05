@@ -51,13 +51,29 @@
     const width=Math.min(region.w*p.width,region.h*p.height*ratio),height=width/ratio;
     return {x:region.x+(region.w-width/p.width)/2,y:region.y+(region.h-height/p.height)/2,w:width/p.width,h:height/p.height};
   }
-  function candidateFrame(design,photo,quarterTurns,area){
+  function rotateRegion(r,turns){
+    return [r,{x:1-r.y-r.h,y:r.x,w:r.h,h:r.w},{x:1-r.x-r.w,y:1-r.y-r.h,w:r.w,h:r.h},{x:r.y,y:1-r.x-r.w,w:r.h,h:r.w}][turns];
+  }
+  function photoRegion(photo,quarterTurns,area){
     // Evidence describes pixels in the ORIGINAL photograph. It is a disposable
     // visual suggestion, never a measured stock boundary or placement approval.
-    if(!plain(area)||area.photoId!==photo.id||!['woodwright-inset-candidate','woodwright-face-candidate'].includes(area.source)||area.requiresVisualReview!==true||area.productionCertified!==false||!plain(area.region))return null;
+    if(!plain(area)||area.photoId!==photo.id||!['woodwright-inset-candidate','woodwright-face-candidate','customer-selected-frame','operator-marked-face'].includes(area.source)||area.requiresVisualReview!==true||area.productionCertified!==false||!plain(area.region))return null;
     const r=area.region;
-    if(!finite(r.x,0,1)||!finite(r.y,0,1)||!finite(r.w,.000001,1)||!finite(r.h,.000001,1)||r.x+r.w>1||r.y+r.h>1)return null;
-    const region=[r,{x:1-r.y-r.h,y:r.x,w:r.h,h:r.w},{x:1-r.x-r.w,y:1-r.y-r.h,w:r.w,h:r.h},{x:r.y,y:1-r.x-r.w,w:r.h,h:r.w}][quarterTurns];
+    if(!finite(r.x,0,1)||!finite(r.y,0,1)||!finite(r.w,.000001,1)||!finite(r.h,.000001,1)||r.x+r.w>1+1e-9||r.y+r.h>1+1e-9)return null;
+    return rotateRegion(r,quarterTurns);
+  }
+  function usableRegion(photo,turns,area){
+    // The older editor could create this tag just by saving its default frame.
+    if(area?.source==='customer-selected-frame')return null;
+    return photoRegion(photo,turns,area);
+  }
+  function markFace(photo,board){
+    return {photoId:photo.id,region:{...rotateRegion(board.frame,(4-board.quarterTurns)%4)},
+      source:'operator-marked-face',requiresVisualReview:true,productionCertified:false};
+  }
+  function candidateFrame(design,photo,quarterTurns,area){
+    const region=photoRegion(photo,quarterTurns,area);
+    if(!region)return null;
     const p=oriented(photo,quarterTurns);
     const f=frameInRegion(design,photo,quarterTurns,region);
     // Woodwright already inset this rectangle from the live edges. Map the
@@ -104,6 +120,23 @@
     if(fonts){try{const v=Design.validate(design,fonts);if(!v.ok)errors.push(...v.errors);}catch(_){errors.push('The vector design is unavailable.');}}
     return {ok:!errors.length,errors};
   }
+  function checkHandoff(design,photo,board,area,fonts){
+    const check=validate(design,photo,board,fonts);
+    if(!check.ok)throw Error(check.errors.join(' '));
+    const region=usableRegion(photo,board.quarterTurns,area);
+    if(!region)throw Error('Outline the usable wood in Board, then choose Use this area.');
+    const layout=Design.layout(design,fonts);
+    if(!layout.ok)throw Error(layout.errors.join(' '));
+    const ink=layout.bounds;
+    if(layout.blank||!ink||![ink.xMin,ink.yMin,ink.xMax,ink.yMax].every(Number.isFinite)){
+      throw Error('Add lettering or artwork before using this design.');
+    }
+    // The proof renderer maps stock millimeters into this same oriented frame.
+    const f=board.frame, sx=f.w/design.stock.widthMm, sy=f.h/design.stock.heightMm;
+    const inside=f.x+sx*ink.xMin>=region.x-1e-8 && f.y+sy*ink.yMin>=region.y-1e-8 &&
+      f.x+sx*ink.xMax<=region.x+region.w+1e-8 && f.y+sy*ink.yMax<=region.y+region.h+1e-8;
+    if(!inside)throw Error('Part of the design falls outside the usable wood. Move or resize it, or choose Reset area in Board.');
+  }
   function scene(design,photo,board,fonts){
     const checked=validate(design,photo,board,fonts);if(!checked.ok)throw Error(checked.errors.join(' '));
     if(!fonts||!Design?.layout)throw Error('Exact vector lettering assets are unavailable.');
@@ -121,5 +154,5 @@
     if(!Array.isArray(matrix)||matrix.length!==6||!matrix.every(Number.isFinite)||matrix[0]<=0||matrix[1]!==0||matrix[2]!==0||matrix[3]!==matrix[0]||!Number.isFinite(point?.x)||!Number.isFinite(point?.y))throw Error('Invalid photo-to-artwork coordinate mapping.');
     return {x:(point.x-matrix[4])/matrix[0],y:(point.y-matrix[5])/matrix[3]};
   }
-  return Object.freeze({version:VERSION,encodedImage,initialFrame,createBoard,validate,scene,toStockPoint});
+  return Object.freeze({version:VERSION,encodedImage,initialFrame,createBoard,validate,usableRegion,markFace,checkHandoff,scene,toStockPoint});
 });

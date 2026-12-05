@@ -65,3 +65,46 @@ test('blank stock, existing graphic placement and a full board stay editable',()
   assert.deepEqual(added.layers[0],a);assert.equal(added.layers.length,2);
   assert(D.layout(added,F).ok);assert.equal(added.review,null);
 });
+
+test('a warm table around a low, live-edge plank yields a centered visual proof',()=>{
+  const w=320,h=240,pixels=new Uint8ClampedArray(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const wood=x>24&&x<291&&y>109+3*Math.sin(x/22)&&y<208+3*Math.sin(x/22);
+    pixels.set(wood?[156,91,47,255]:[173,144,112,255],4*(y*w+x));
+  }
+  const shot={...photo,width:w,height:h}, scan=I.inspect(pixels,w,h,W);
+  const d=lettering();d.text.value='Reid Daniel';
+  const area=I.faceArea(shot,scan);assert(area);
+  assert.equal(scan.card,null);assert.equal(scan.reference,null);
+  const board=B.createBoard(d,shot,0,area),ink=D.layout(d,F).bounds,m=B.scene(d,shot,board,F).matrix;
+  const left=m[4]+m[0]*ink.xMin,top=m[5]+m[3]*ink.yMin;
+  const right=m[4]+m[0]*ink.xMax,bottom=m[5]+m[3]*ink.yMax;
+  assert(left>24&&right<291&&top>112&&bottom<205);
+  assert(Math.abs((left+right)/2-157.5)<6&&Math.abs((top+bottom)/2-158.5)<6);
+  assert.equal(board.frameConfirmed,false);
+});
+
+test('the same photo proof gate checks actual ink, all layers, face identity and orientation',()=>{
+  const d=lettering(70),area=I.faceArea(photo,scan(false));
+  const rotatedDraft=D.addGraphicLayer(d,'oak-leaf',F);
+  for(const q of [0,1,2,3]){
+    const board=B.createBoard(rotatedDraft,photo,q,area);
+    B.checkHandoff(rotatedDraft,photo,board,area,F);
+    const manual=B.markFace(photo,board);
+    B.checkHandoff(rotatedDraft,photo,board,manual,F);
+    assert.throws(()=>B.checkHandoff(rotatedDraft,photo,board,null,F),/Outline/);
+    for(const invalid of [{photoId:'other'},{source:'customer-selected-frame'},{productionCertified:true}]){
+      assert.throws(()=>B.checkHandoff(rotatedDraft,photo,board,{...area,...invalid},F),/Outline/);
+    }
+  }
+  const board=B.createBoard(d,photo,0,area);
+  const misplaced={...board,frameConfirmed:true,frame:{...board.frame,y:0}};
+  assert(B.validate(d,photo,misplaced,F).ok);
+  assert.throws(()=>B.checkHandoff(d,photo,misplaced,area,F),/outside/);
+  const withArt=D.addGraphicLayer(d,'star',F);
+  const layer=withArt.layers.find(a=>a.type==='graphic');
+  layer.centerYmm=withArt.stock.marginMm+layer.heightMm/2+1;
+  const gapped={...board,frame:{...board.frame,y:board.frame.y-.1*board.frame.h}};
+  B.checkHandoff(d,photo,gapped,area,F);
+  assert.throws(()=>B.checkHandoff(withArt,photo,gapped,area,F),/outside/);
+});

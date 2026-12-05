@@ -99,7 +99,8 @@
     try{const base=photoCore().initialFrame(s.draft,s.boardPhoto.photo,b.quarterTurns),scale=f.w/base.w*100;setValue(s,'cweFrameScale',Number(scale.toFixed(1)));node(s,'cweFrameScaleValue').textContent=Number(scale.toFixed(1))+'%';}catch(_){node(s,'cweFrameScaleValue').textContent='Check dimensions';}
     setValue(s,'cweFrameX',f.w>=1-1e-9?50:Number((f.x/(1-f.w)*100).toFixed(1)));
     setValue(s,'cweFrameY',f.h>=1-1e-9?50:Number((f.y/(1-f.h)*100).toFixed(1)));
-    node(s,'cweFrameState').textContent=b.frameConfirmed?'Area chosen. You can adjust the lettering on your photograph.':s.options.customerFacing?'Place the outline on usable wood. Save this layout, then check its placement on your request.':'Use this area when its whole outline is on usable wood, or choose Use this design to confirm the current area.';
+    node(s,'cweFrameState').textContent=!photoCore().usableRegion(s.boardPhoto.photo,b.quarterTurns,s.boardPhoto.boardArea)?
+      'Move or resize the blue outline so it sits on usable wood, then choose Use this area.':b.frameConfirmed?'Area chosen. You can adjust the lettering on your photograph.':s.options.customerFacing?'Place the outline on usable wood. Save this layout, then check its placement on your request.':'Use this area when its whole outline is on usable wood, or choose Use this design to confirm the current area.';
   }
   function setValue(s,id,value,force=false){const n=node(s,id);if(force||document.activeElement!==n)n.value=Number.isFinite(value)||typeof value==='string'?value:'';}
   function dimensions(s,force=false){
@@ -179,7 +180,7 @@
     scene(s);controls(s);
   }
   function changed(s,{keepFrameConfirmation=false}={}){s.draft.review=null;if(s.boardPhoto&&!keepFrameConfirmation)s.boardPhoto.board.frameConfirmed=false;s.dirty=true;s.generation++;revoke(s);refresh(s);status(s,s.layout.ok?(s.options.customerFacing?'Choose Use this design when it looks right.':s.embedded?'Choose Use this design to confirm the current layout area and return to your sign request.':'Changes are local. Save the design or download a job file.'):'Resolve the layout details before review or export.');}
-  const snapshot=s=>({draft:clone(s.draft),selectedId:s.selectedId,board:s.boardPhoto?clone(s.boardPhoto.board):null});
+  const snapshot=s=>({draft:clone(s.draft),selectedId:s.selectedId,board:s.boardPhoto?clone(s.boardPhoto.board):null,area:s.boardPhoto?.boardArea?clone(s.boardPhoto.boardArea):null});
   function remember(s,group=''){if(!group||s.editGroup!==group){s.undo.push(snapshot(s));if(s.undo.length>80)s.undo.shift();}s.editGroup=group;s.redo=[];}
   function applyDraft(s,draft,{selection=s.selectedId,group=''}={}){
     if(JSON.stringify(draft)===JSON.stringify(s.draft)){if(selection!==s.selectedId)selectLayer(s,selection);return;}
@@ -198,7 +199,7 @@
     applyBoard(s,b,'board:'+id);
   }
   function mutate(s,action,group=''){try{const d=clone(s.draft);const next=action(d)||d;applyDraft(s,next,{group});}catch(e){status(s,e.message||'This edit could not be applied.','error');}}
-  function history(s,direction){const from=s[direction],to=s[direction==='undo'?'redo':'undo'];if(!from.length)return;to.push(snapshot(s));const entry=from.pop(),identity={id:s.draft.id,revision:s.draft.revision};s.draft=Object.assign(entry.draft,identity);if(s.boardPhoto&&entry.board)s.boardPhoto.board=clone(entry.board);s.selectedId=entry.selectedId;s.editGroup='';if(!objects(s).some(a=>a.id===s.selectedId))s.selectedId='primary';changed(s);selectLayer(s,s.selectedId);status(s,(direction==='undo'?'Undid':'Redid')+' the last edit. Save to retain this version.');}
+  function history(s,direction){const from=s[direction],to=s[direction==='undo'?'redo':'undo'];if(!from.length)return;to.push(snapshot(s));const entry=from.pop(),identity={id:s.draft.id,revision:s.draft.revision};s.draft=Object.assign(entry.draft,identity);if(s.boardPhoto&&entry.board){s.boardPhoto.board=clone(entry.board);s.boardPhoto.boardArea=entry.area?clone(entry.area):null;}s.selectedId=entry.selectedId;s.editGroup='';if(!objects(s).some(a=>a.id===s.selectedId))s.selectedId='primary';changed(s);selectLayer(s,s.selectedId);status(s,(direction==='undo'?'Undid':'Redid')+' the last edit. Save to retain this version.');}
   function setPicker(s,kind,open){const pane=s.root.querySelector('.cwe-panel-scroll'),previous=pane.dataset.picker;for(const [name,box,button] of [['font','cweFontChoices','cweFontPicker'],['graphic','cweGraphicChoices','cweAddGraphic']]){const active=open&&name===kind;node(s,box).hidden=!active;node(s,button).setAttribute('aria-expanded',String(active));}pane.dataset.picker=open?kind:'';if(previous||open)pane.scrollTop=0;}
   function setPanel(s,panel){if(!panels.includes(panel))return;const changed=s.panel!==panel;setPicker(s,'',false);s.panel=panel;s.editGroup='';for(const p of panels){const cap=p[0].toUpperCase()+p.slice(1);node(s,'cwe'+cap+'Panel').hidden=p!==panel;node(s,'cwe'+cap+'Tab').setAttribute('aria-selected',String(p===panel));}node(s,'cweSelectionBar').hidden=panel==='stock'||panel==='review';if(changed)s.root.querySelector('.cwe-panel-scroll').scrollTop=0;if(s.boardPhoto)scene(s);}
   function selectLayer(s,id){if(!objects(s).some(a=>a.id===id))return;s.selectedId=id;s.editGroup='';setPicker(s,'',false);node(s,'cweTransform').open=selected(s).type==='graphic';syncForm(s,true);scene(s);controls(s);}
@@ -234,7 +235,7 @@
     else if(s.selectedId!=='primary')layer.rotationDeg=0;
     const check=core().layout(draft,fonts());
     if(!check.ok){status(s,check.errors.join(' '),'error');return;}
-    remember(s);s.draft=draft;s.boardPhoto.board=board;changed(s);
+    remember(s);s.draft=draft;s.boardPhoto.board=board;if(face)s.boardPhoto.boardArea=clone(face);changed(s);
     syncForm(s,true);
     status(s,face?'Lettering fitted to the plank. Undo restores your placement.':'Lettering fitted inside your current board outline.');
   }
@@ -245,7 +246,25 @@
     if(s.embedded&&['cweReview','cweMachining','cweExportSvg','cweDownloadJob'].includes(b.id))return;
     if(s.boardPhoto&&['cwePhotoRotateLeft','cwePhotoRotateRight','cweFrameReset','cweFrameApply'].includes(b.id)){
       try{
-        if(b.id==='cweFrameApply'){const check=photoCore().validate(s.draft,s.boardPhoto.photo,s.boardPhoto.board,fonts());if(!check.ok)throw Error(check.errors.join(' '));applyBoard(s,s.boardPhoto.board,'',true);status(s,'Layout area chosen. The physical board size still needs Ike’s confirmation.');}
+        if(b.id==='cweFrameApply'){
+          const picture=s.boardPhoto, board=picture.board, api=photoCore();
+          const check=api.validate(s.draft,picture.photo,board,fonts());
+          if(!check.ok)throw Error(check.errors.join(' '));
+          if(!api.usableRegion(picture.photo,board.quarterTurns,picture.boardArea)){
+            const initial=api.createBoard(s.draft,picture.photo,board.quarterTurns);
+            if(['x','y','w','h'].every(key=>Math.abs(initial.frame[key]-board.frame[key])<1e-8)){
+              throw Error('Move or resize the blue outline to mark the usable wood, then choose Use this area.');
+            }
+            remember(s);
+            picture.boardArea=api.markFace(picture.photo,board);
+            picture.board={...board,frameConfirmed:true};
+            changed(s,{keepFrameConfirmation:true});
+          }else{
+            if(validLayout(s))api.checkHandoff(s.draft,picture.photo,board,picture.boardArea,fonts());
+            applyBoard(s,board,'',true);
+          }
+          status(s,'Layout area chosen. The physical board size still needs Ike’s confirmation.');
+        }
         else{const next=clone(s.boardPhoto.board);if(b.id!=='cweFrameReset')next.quarterTurns=(next.quarterTurns+(b.id==='cwePhotoRotateRight'?1:3))%4;next.frame=photoCore().createBoard(s.draft,s.boardPhoto.photo,next.quarterTurns,s.boardPhoto.boardArea).frame;applyBoard(s,next);status(s,'Place the blue layout area on usable wood, then choose Use this area.');}
       }catch(error){status(s,error.message,'error');}return;
     }
@@ -281,7 +300,13 @@
         if(!s.layout.ok)throw Error('Resolve layout errors before saving.');
         let board=s.boardPhoto?clone(s.boardPhoto.board):null;
         if(board){const check=photoCore().validate(s.draft,s.boardPhoto.photo,board,fonts());if(!check.ok)throw Error(check.errors.join(' '));}
-        if(s.embedded){if(!validLayout(s))throw Error('Add lettering or a graphic before using this design.');const used=clone(s.draft),check=core().validate(used,fonts());if(!check.ok)throw Error(check.errors.join(' '));if(board)board.frameConfirmed=true;await s.options.onUse(used,board);valid();s.dirty=false;close(true);return;}
+        if(s.embedded){if(!validLayout(s))throw Error('Add lettering or a graphic before using this design.');const used=clone(s.draft),check=core().validate(used,fonts());if(!check.ok)throw Error(check.errors.join(' '));if(board){
+          const picture=s.boardPhoto;
+          try{photoCore().checkHandoff(used,picture.photo,board,picture.boardArea,fonts());}
+          catch(error){setPanel(s,'stock');throw error;}
+          board.frameConfirmed=true;
+        }
+        await s.options.onUse(used,board,s.boardPhoto?.boardArea?clone(s.boardPhoto.boardArea):null);valid();s.dirty=false;close(true);return;}
         const saved=await s.store.save(clone(s.draft),s.draft.revision);valid();s.draft=saved;s.dirty=false;s.editGroup='';refresh(s);if(typeof s.options.onSaved==='function')s.options.onSaved(clone(saved),board);status(s,s.boardPhoto?'Design saved. Board photo placement is a visual reference; actual dimensions remain unconfirmed.':'Design saved to this Carvewright job. Download a job file to keep a portable copy.','success');
       }else if(b.id==='cweReview'){
         const reviewed=await core().review(s.draft,fonts());valid();remember(s);s.draft=reviewed;s.dirty=true;revoke(s);refresh(s);status(s,'Local layout review recorded. Save the design to retain it. This does not release a machining job.','success');
@@ -390,7 +415,11 @@
     });
     root.addEventListener('close',()=>{if(current===s)close(true);});refresh(s);
     const customerTool=embedded&&options.customerFacing?options.customerTool:null;
-    if(customerTool==='artwork'){
+    const mustMark=embedded&&boardPhoto&&!photoCore().usableRegion(boardPhoto.photo,boardPhoto.board.quarterTurns,boardPhoto.boardArea);
+    if(mustMark){
+      setPanel(s,'stock');
+      node(s,'cweFrameState').textContent='Move or resize the blue outline so it sits on usable wood, then choose Use this area.';
+    }else if(customerTool==='artwork'){
       node(s,'cweTitle').textContent='Add artwork';
       node(s,'cweGraphicChoices').querySelector('.cwe-picker-heading strong').textContent='Choose artwork';
       setPanel(s,'objects');

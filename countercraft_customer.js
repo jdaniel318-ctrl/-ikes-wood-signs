@@ -57,13 +57,23 @@ function boardNote(){const b=C.boardSummary(snapshot());return b.measured?'Shop 
 
 
 function letteringMarkup(){const chosen=flow.state().lettering;return '<details><summary>Prefer Ike’s shop lettering?</summary><p class="cc-note">Add a shop-style reference to your request. Your layout below uses the selected lettering; Ike will show you a matching proof for approval before making the sign.</p><div class="cc-row">'+['A','B'].filter(id=>id!=='B'||!isStyleB(flow.state().request.design.text.fontId)).map(id=>{const p=g.IkeGlyphBench.pack(id);return '<button type="button" class="cc-secondary" data-shop-style="'+id+'" aria-pressed="'+String(chosen?.style===id)+'"><img style="width:100%;max-height:100px;object-fit:contain" src="'+p.anchorImage+'" alt="'+esc(p.anchorText)+' finished sign reference">'+esc(p.label)+'</button>';}).join('')+'</div><button type="button" class="cc-secondary" data-shop-style="">Use my chosen lettering</button><p class="cc-note">'+(chosen?'Requested: Ike’s Style '+chosen.style+'. Ike’s matching proof is still needed.':'Your selected lettering stays in your proof.')+'</p></details>';}
-function readyControls(){document.querySelectorAll('#ccApp button,#ccActions button,#ccApp input,#ccApp select,#ccApp textarea').forEach(n=>n.disabled=busy||editing);}
+function readyControls(){document.querySelectorAll('#ccApp button,#ccActions button,#ccApp input,#ccApp select,#ccApp textarea').forEach(n=>n.disabled=busy||editing);
+ if($('ccPlacement') && needsBoardPlacement())$('ccPlacement').disabled=true;
+}
 async function run(fn){if(busy||editing||ending||expired)return;const epoch=sessionEpoch;busy=true;readyControls();try{await fn();}catch(e){if(epoch===sessionEpoch)status(e.message||'This step could not finish.',true);}finally{if(epoch===sessionEpoch){busy=false;readyControls();armIdle();}}}
 async function checkpoint(){if(preview||!client||!started||receipt)return;clearTimeout(checkpointTimer);await active(client.checkpoint(snapshot()));saveText='Protected on this iPad';const n=document.querySelector('.cc-save');if(n)n.textContent=saveText;}
 function changed(){const epoch=sessionEpoch;flow.state().request.approval=null;flow.state().request.proof=null;saveText=preview?'Private Preview · stays in memory':'Saving protected draft…';clearTimeout(checkpointTimer);checkpointTimer=setTimeout(()=>checkpoint().catch(e=>{if(epoch!==sessionEpoch)return;saveText='Draft checkpoint not saved';status(e.message,true);}),450);}
 function steps(){return '<ol class="cc-steps">'+['Your plank','Your design','Your details','Review & send'].map((s,i)=>'<li '+(i===flow.state().step?'aria-current="step"':'')+'>'+String(i+1)+'. '+s+'</li>').join('')+'</ol>';}
 function buttons(next){$('ccActions').innerHTML=(flow.state().step?'<button id="ccBack" class="cc-secondary">Back</button>':'')+'<span class="cc-save">'+esc(saveText)+'</span><button id="ccNext" class="cc-next">'+esc(next)+'</button>';if($('ccBack'))$('ccBack').onclick=()=>run(async()=>{await checkpoint();flow.back();render();if(flow.state().step===0&&flow.state().request.photos.length)status('Choose a new board photo or use the current design.');});$('ccNext').onclick=nextStep;}
-function proofMarkup(editingBoard=false){const r=flow.state().request;if(r.proof&&!editingBoard)return '<img src="'+r.proof.dataUrl+'" alt="The exact sign proof for this request">';if(!r.board&&!r.design.text.value.trim()&&!r.design.layers?.length)return '<div class="cc-empty"><b>Your words here</b><p>Your sign starts blank. Make it yours.</p></div>';try{return r.board?B.scene(r.design,r.photos.find(p=>p.id===r.board.photoId),r.board,F).svg:D.toSvg(r.design,F);}catch(e){
+function needsBoardPlacement() {
+ const st=flow.state(),board=st.request.board,photo=st.request.photos[0];
+ return !!(board && photo && !B.usableRegion(photo,board.quarterTurns,st.plankEvidence[0]?.boardArea));
+}
+function proofMarkup(editingBoard=false){const r=flow.state().request;
+ if(editingBoard && needsBoardPlacement()){
+   return '<img src="'+esc(r.photos[0].dataUrl)+'" alt="Your board photo">';
+ }
+ if(r.proof&&!editingBoard)return '<img src="'+r.proof.dataUrl+'" alt="The exact sign proof for this request">';if(!r.board&&!r.design.text.value.trim()&&!r.design.layers?.length)return '<div class="cc-empty"><b>Your words here</b><p>Your sign starts blank. Make it yours.</p></div>';try{return r.board?B.scene(r.design,r.photos.find(p=>p.id===r.board.photoId),r.board,F).svg:D.toSvg(r.design,F);}catch(e){
  const photo=r.photos.find(p=>p.id===r.board?.photoId);
  return (photo?'<img src="'+esc(photo.dataUrl)+'" alt="Your original board">':'')+'<span class="cc-proof-error">'+esc(styleNote()||e.message)+'</span>';
 }}
@@ -224,6 +234,7 @@ function designStep(st) {
  const r=st.request,price=currentPrice(),sample=preview&&st.stockId===sampleStock.id;
  return '<h1>Design your sign</h1><div class="cc-grid cc-design-grid"><section class="cc-card cc-board-work">'+
   '<div class="cc-proof-heading"><h2>Your sign</h2><button type="button" id="ccCompare" class="cc-secondary" aria-pressed="false">Original photo</button></div><button type="button" id="ccProof" class="cc-preview cc-edit-preview" aria-label="Position lettering on your plank">'+proofMarkup(true)+'</button>'+
+  (needsBoardPlacement()?'<p role="status">Choose Position lettering to mark the usable wood, or retake the photo with every edge visible.</p>':'')+
   '<label class="cc-words">Words on your sign<textarea id="ccWording" data-preserve-edge-space spellcheck="false" rows="1" placeholder="Your words here">'+esc(r.design.text.value)+'</textarea></label>'+
   '<div class="cc-design-actions"><button type="button" id="ccLayout">Position lettering</button>'+
   '<button type="button" id="ccAddArtwork" class="cc-secondary">Add artwork</button></div></section>'+
@@ -370,7 +381,14 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  if($('ccSecondView'))$('ccSecondView').onclick=()=>{if(sessionCurrent()){$('ccFile').dataset.extra='1';$('ccFile').click();}};
  if($('ccScaleView'))$('ccScaleView').onclick=()=>{if(sessionCurrent()){$('ccFile').dataset.extra='scale';$('ccFile').click();}};
  if($('ccStock'))$('ccStock').onchange=()=>run(async()=>{flow.selectStock(pub,$('ccStock').value);changed();await checkpoint();render();status(flow.state().boardSpec?'Your shop board’s measurements are ready. Position your design on the photo.':'Board selected. Continue your design; measurements remain to be confirmed.');});
- if($('ccPlacement'))$('ccPlacement').onchange=()=>{if(boundEpoch!==sessionEpoch||!started||ending||expired)return;flow.state().request.board.frameConfirmed=$('ccPlacement').checked;changed();status('');};
+ if($('ccPlacement'))$('ccPlacement').onchange=()=>{
+   if(!sessionCurrent())return;
+   const st=flow.state(),box=$('ccPlacement');
+   try{
+     if(box.checked)checkCurrentPlacement(st);
+     st.request.board.frameConfirmed=box.checked;changed();status('');
+   }catch(error){box.checked=false;st.request.board.frameConfirmed=false;changed();status(error.message,true);}
+ };
  if($('ccApproval'))$('ccApproval').onchange=()=>{if(sessionCurrent())status('');};
  function openDesignTool(tool, trigger){
    if(!sessionCurrent()||busy||editing)return;
@@ -382,11 +400,19 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
        boardPhoto:{photo:S.clone(photo),board:S.clone(st.request.board),boardArea:S.clone(st.plankEvidence[0]?.boardArea||null)},
        resolvePlankFace:async()=>{
          const current=st.plankEvidence[0]?.boardArea;
-         if(current?.source==='woodwright-face-candidate'&&current.photoId===photo.id)return current;
+         if(current?.source!=='woodwright-inset-candidate'&&B.usableRegion(photo,0,current))return current;
          return g.IkePhotoSize.faceArea(photo,await g.IkePhotoSize.analyze(photo,g.BlackFlagWoodwright));
        },
        parent:$('ccApp'),guard:()=>sessionCurrent()&&epoch===sessionEpoch&&!receipt,
-       onUse:(design,board)=>{if(!sessionCurrent())return;flow.useDesign(design,board);changed();},
+       onUse:(design,board,area)=>{
+         if(!sessionCurrent())throw Error('Reopen the sign request to use this design.');
+         B.checkHandoff(design,photo,board,area,F);
+         flow.useDesign(design,board);
+         const evidence=st.plankEvidence[0] ||= {photoId:photo.id};
+         evidence.boardArea=S.clone(area);
+         delete evidence.needsPlacement;
+         changed();
+       },
        onClose:()=>{if(epoch!==sessionEpoch)return;editing=false;render();$(trigger)?.focus({preventScroll:true});}
      });
    }catch(e){editing=false;status(e.message,true);readyControls();}
@@ -436,6 +462,7 @@ async function addPhoto(file,extra=false,sample=false,nativeScan=null){
    if(r.board)r.board.frameConfirmed=false;
  }else{
    // A replacement is a new physical board. Drop the previous stock, scale and secondary views.
+   if(!info.boardArea)info.needsPlacement=true;
    r.photos=[p];st.plankEvidence=[info];
    if(preview)pub=sample?{...emptyPublication,stocks:[sampleStock],rates:[{species:'Cedar',centsPerFoot:1500}]}:emptyPublication;
    flow.selectStock(pub,sample?sampleStock.id:'');
@@ -463,7 +490,12 @@ function stopCamera(){
  if($('ccVideo'))$('ccVideo').srcObject=null;if($('ccCamera')?.open)$('ccCamera').close();
 }
 $('ccCapture').onclick=()=>run(async()=>{const captureEpoch=cameraEpoch,v=$('ccVideo');if(!v.videoWidth)throw Error('The camera is not ready yet.');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const blob=await active(new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9)));if(captureEpoch!==cameraEpoch||document.hidden)return;if(!blob)throw Error('The photograph could not be saved. Try again.');stopCamera();await addPhoto(new File([blob],'my-plank.jpg',{type:'image/jpeg'}));});$('ccCloseCamera').onclick=stopCamera;$('ccCamera').oncancel=stopCamera;
-function nextStep(){return run(async()=>{const st=flow.state();status('');if(st.step===1){C.checkBoard(snapshot(),pub);const layout=D.layout(st.request.design,F);if(!layout.ok)throw Error(styleNote()||layout.errors.join(' '));if(!st.request.board?.frameConfirmed)throw Error('Check the box to confirm the placement you see.');}if(st.step<3){const previousStep=st.step;flow.next();if(st.step===3){try{st.request=await active(S.review(st.request,F));}catch(e){st.step=previousStep;throw e;}}await checkpoint();render();return;}if(!$('ccApproval')?.checked)throw Error('Check the approval box after reviewing your sign and details.');const approved=await active(C.approve(snapshot(),F));if(preview){flow.freeze();showPreviewHandoff(approved);return;}await active(client.prepare(approved));flow.freeze();try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}
+function checkCurrentPlacement(st){
+ const r=st.request;
+ if(needsBoardPlacement())throw Error('Choose Position lettering to mark the usable wood first.');
+ B.checkHandoff(r.design,r.photos[0],r.board,st.plankEvidence[0]?.boardArea,F);
+}
+function nextStep(){return run(async()=>{const st=flow.state();status('');if(st.step===1||st.step===3)checkCurrentPlacement(st);if(st.step===1){C.checkBoard(snapshot(),pub);const layout=D.layout(st.request.design,F);if(!layout.ok)throw Error(styleNote()||layout.errors.join(' '));if(!st.request.board?.frameConfirmed)throw Error('Check the box to confirm the placement you see.');}if(st.step<3){const previousStep=st.step;flow.next();if(st.step===3){try{st.request=await active(S.review(st.request,F));}catch(e){st.step=previousStep;throw e;}}await checkpoint();render();return;}if(!$('ccApproval')?.checked)throw Error('Check the approval box after reviewing your sign and details.');const approved=await active(C.approve(snapshot(),F));if(preview){flow.freeze();showPreviewHandoff(approved);return;}await active(client.prepare(approved));flow.freeze();try{receipt=await active(client.submit());render();}catch(e){submissionError(e);}});}
 let testBook=null, testSelection=null;
 function clearBook(){testBook?.clear();testBook=null;testSelection=null;}
 function testInbox(openNumber){

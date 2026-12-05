@@ -1,0 +1,30 @@
+{
+  "build": "8.8.20.201",
+  "base": "8.8.20.200",
+  "scope": "Customer design preview and its shared board placement",
+  "physical_ipad": "Pending installation and retest",
+  "test_inputs": "Photo regions from the two iPad screenshots. The second already contains the original preview lettering.",
+  "offline_tests": "VERIFY_BROADSIDE.cjs includes warm table, off-center live edge and vector bounds.",
+  "browsers": {
+    "chromium": [
+      "chromium PASS ink inside and centered first 0.563",
+      "chromium PASS ink inside and centered second 0.662",
+      "chromium PASS ink inside and centered first-flipped 0.437",
+      "chromium PASS ink inside and centered second-flipped 0.337",
+      "chromium PASS manual placement for unrecognized photo"
+    ],
+    "webkit": [
+      "webkit PASS ink inside and centered first 0.563",
+      "webkit PASS ink inside and centered second 0.662",
+      "webkit PASS ink inside and centered first-flipped 0.437",
+      "webkit PASS ink inside and centered second-flipped 0.337",
+      "webkit PASS manual placement for unrecognized photo"
+    ],
+    "camera": [
+      "chromium PASS ink inside and centered first 0.563",
+      "chromium PASS ink inside and centered second 0.662"
+    ]
+  },
+  "offline_suites_passed": 100,
+  "acceptance": "Actual vector ink bounds fit inside the visible plank polygon. Text center lies within 14 pixels of the annotated center in each 528 by 396 replay. Invalid input prompts placement and preserves the wording through the editor."
+}

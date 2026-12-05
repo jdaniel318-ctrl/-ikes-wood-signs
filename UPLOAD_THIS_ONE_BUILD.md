@@ -1,11 +1,11 @@
-# Upload Fleet Touch 8.8.20.200
+# Upload Proof Check 8.8.20.202
 
-Use `DarkSky8820200-FleetTouch-Upload.zip`, not the full backup or rollback.
+Open ProofCheck.zip in Files. This cumulative update supports 8.8.20.200 Fleet Touch and 8.8.20.201 Board Center.
 1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.200 · FLEET TOUCH`. Do not clear Safari data, reset records or change permissions.
-3. On an iPad, hold a vessel button, slide into empty space and lift. Repeat on a Carvewright or Fleet Arcade button, then tap normally.
+2. After deployment open the Engine and confirm `8.8.20.202 · PROOF CHECK`. Do not clear Safari data, reset records or change permissions.
+3. Retest a photo in Ike’s private preview. In Position lettering, move the board outline off the wood and choose Use this design. Correct the frame and try again.
 
-Brassline taught us to show a tap at contact. The shared fleet control now marks the pressed button or link immediately in ship workstations and fleet services. Each workflow confirms its own outcome.
+Carvewright checks all lettering and artwork against the usable wood before returning a photo design. Ike’s kiosk and shop revisions use the same check. Includes the Board Center photo placement update.
 The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
 Full backup: application source ONLY; not Supabase, customer media or device drafts.

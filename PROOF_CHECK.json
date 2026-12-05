@@ -1,0 +1,28 @@
+{
+  "build": "8.8.20.202",
+  "browser_acceptance": "Passed on local tablet-size WebKit and Chromium",
+  "test_scope": "Shared photo handoff from Carvewright into Ike\u2019s customer preview and shop rehearsal.",
+  "browsers": {
+    "webkit": [
+      "webkit PASS off-wood lettering blocked and corrected second",
+      "webkit PASS same proof PNG and wording in rehearsal shop second",
+      "webkit PASS shop revision blocked until corrected, original proof retained",
+      "webkit PASS uncertain outline blocked until the operator marked a face",
+      "webkit PASS same proof PNG and wording in rehearsal shop undetected",
+      "webkit PASS off-wood lettering blocked and corrected first",
+      "webkit PASS same proof PNG and wording in rehearsal shop first"
+    ],
+    "chromium": [
+      "chromium PASS off-wood lettering blocked and corrected second",
+      "chromium PASS same proof PNG and wording in rehearsal shop second",
+      "chromium PASS shop revision blocked until corrected, original proof retained",
+      "chromium PASS uncertain outline blocked until the operator marked a face",
+      "chromium PASS same proof PNG and wording in rehearsal shop undetected",
+      "chromium PASS off-wood lettering blocked and corrected first",
+      "chromium PASS same proof PNG and wording in rehearsal shop first"
+    ]
+  },
+  "offline_suites": 100,
+  "native_ipad_acceptance": "pending",
+  "production_orders": false
+}

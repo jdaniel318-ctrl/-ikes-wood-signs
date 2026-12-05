@@ -33,6 +33,8 @@
   }
   function artCheck(snapshot) {
     core.checkBoard(snapshot, null, true);
+    const request=snapshot.request;
+    if(request.board)g.BoardcraftPhoto.checkHandoff(request.design,photoFor(request),request.board,snapshot.plankEvidence?.[0]?.boardArea,fonts);
     if (snapshot.lettering && !snapshot.lettering.resolved) throw Error('Confirm the agreed lettering with the customer first.');
     const layout = design.layout(snapshot.request.design, fonts);
     if (!layout.ok || layout.blank) throw Error(layout.errors.join(' ') || 'Add lettering or artwork first.');
@@ -152,7 +154,11 @@
         r.design.stock={...old,id:number,species:next.boardSpec.species,widthMm:mm[0],heightMm:mm[1],thicknessMm:mm[2]};
         if(newFace||!r.board)r.board=g.BoardcraftPhoto.createBoard(r.design,p,r.board?.quarterTurns||0,next.plankEvidence?.[0]?.boardArea);
         g.CarvewrightStudio.openEmbedded({parent:host,guard:active,draft:r.design,measuredStock:next.boardSpec,
-          boardPhoto:{photo:p,board:r.board},onUse:async (draft,board)=>{
+          boardPhoto:{photo:p,board:r.board,boardArea:next.plankEvidence?.[0]?.boardArea},onUse:async (draft,board,area)=>{
+            g.BoardcraftPhoto.checkHandoff(draft,p,board,area,fonts);
+            next.plankEvidence ||= [];
+            const evidence=next.plankEvidence[0] ||= {photoId:p.id};
+            evidence.boardArea=clone(area);delete evidence.needsPlacement;
             r.design=draft;r.board=board;core.checkBoard(next,null,true);
             next.request=await g.IkeShopCore.review(r,fonts);delete next.approval;
             if(!active())throw Error('Reopen the test request.');

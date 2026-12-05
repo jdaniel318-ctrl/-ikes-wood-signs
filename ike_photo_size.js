@@ -207,7 +207,8 @@
         starts.push(first);ends.push(last+1);
       }
       starts.sort((a,b)=>a-b);ends.sort((a,b)=>a-b);
-      return [starts[2],ends[8]];
+      // Use the interior end positions so a tapered edge stays clear of the ink.
+      return [starts[8],ends[2]];
     }
     const x=span(true),y=span(false);
     if(!x||!y)return null;
@@ -248,6 +249,35 @@
     return horizontal?[[left,center],[right,center]]:[[center,left],[center,right]];
   }
 
+  // A warm table can join the plank to a shadow or another object. Only use
+  // a second segmentation for visual placement when two color cuts agree.
+  function recoverLetteringFace(pixels, width, height, wood) {
+    function candidate(saturation) {
+      const scene = wood.detectPixels(pixels, width, height, saturation);
+      if (!scene) return null;
+      const c = scene.contour;
+      const left = Math.round(c.x * width), top = Math.round(c.y * height);
+      const right = left + Math.round(c.w * width) - 1;
+      const bottom = top + Math.round(c.h * height) - 1;
+      const clearance = Math.max(3, Math.min(width, height) * .012);
+      if (Math.min(left, top, width - 1 - right, height - 1 - bottom) < clearance) return null;
+      const boxWidth = right - left + 1, boxHeight = bottom - top + 1;
+      if (Math.max(boxWidth / boxHeight, boxHeight / boxWidth) < 1.45) return null;
+      if (c.w * c.h < .09 || Math.max(c.w, c.h) < .45) return null;
+      return letteringFace(scene, {left, top, right, bottom});
+    }
+    const a = candidate(.40);
+    if (!a) return null;
+    const b = candidate(.48);
+    if (!b) return null;
+    const left = Math.max(a.x, b.x), top = Math.max(a.y, b.y);
+    const w = Math.min(a.x + a.w, b.x + b.w) - left;
+    const h = Math.min(a.y + a.h, b.y + b.h) - top;
+    if (w <= 0 || h <= 0 || w*h < .85 * Math.max(a.w*a.h, b.w*b.h)) return null;
+    // Leave room for sapwood, live edges and perspective on the recovered face.
+    return {x:left + .04*w, y:top + .06*h, w:.92*w, h:.88*h};
+  }
+
   function inspect(data,w,h,wood) {
     const empty={reference:null,card:null};
     // Remove warm countertop pixels before asking the fleet boundary detector for a face.
@@ -256,15 +286,16 @@
       const r=data[i],g=data[i+1],b=data[i+2];
       if(r-g<14||r-b<40||r-b<r*.32)filtered[i+3]=0;
     }
+    const visualRecovery = () => ({...empty, faceRegion:recoverLetteringFace(filtered,w,h,wood)});
     const scene=wood.detectPixels(filtered,w,h);
-    if(!scene)return empty;
+    if(!scene)return visualRecovery();
     const c=scene.contour,box={left:Math.round(c.x*w),top:Math.round(c.y*h),right:Math.round((c.x+c.w)*w)-1,bottom:Math.round((c.y+c.h)*h)-1};
     const clearance=Math.max(3,Math.min(w,h)*.012);
     const horizontal=c.w*w>=c.h*h, ends=measureBoardEnds(scene,box,horizontal);
     const sideMargin=horizontal?Math.min(box.top,h-1-box.bottom):Math.min(box.left,w-1-box.right);
     const endMargin=ends?(horizontal?Math.min(ends[0][0],w-1-ends[1][0]):Math.min(ends[0][1],h-1-ends[1][1])):0;
     const rawMargin=Math.min(box.left,w-1-box.right,box.top,h-1-box.bottom);
-    if(sideMargin<clearance||rawMargin<clearance&&endMargin<clearance)return empty;
+    if(sideMargin<clearance||rawMargin<clearance&&endMargin<clearance)return visualRecovery();
     const aspect=c.w*w/(c.h*h),elongation=Math.max(aspect,1/aspect);
     const turns=aspect>=1?[0,2]:[1,3];
     const matched=elongation>1.9&&elongation<3.2&&turns.some(t=>matchGrain(data,w,h,c,t));

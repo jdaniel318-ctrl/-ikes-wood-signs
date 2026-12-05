@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Fleet Touch 8.8.20.200
+# Black Flag Proof Check 8.8.20.202
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.199. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.200. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Brassline taught us to show a tap at contact. The shared fleet control now marks the pressed button or link immediately in ship workstations and fleet services. Each workflow confirms its own outcome.
+Carvewright checks all lettering and artwork against the usable wood before returning a photo design. Ike’s kiosk and shop revisions use the same check. Includes the Board Center photo placement update.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 
