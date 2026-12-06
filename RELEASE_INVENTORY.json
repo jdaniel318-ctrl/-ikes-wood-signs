@@ -1,9 +1,9 @@
 {
-  "release": "Walnut Pilot",
-  "name": "Walnut Pilot",
-  "build": "8.8.20.218",
-  "seal": "walnutpilot-8820218",
-  "file_count": 1312,
+  "release": "Maker Payout",
+  "name": "Maker Payout",
+  "build": "8.8.20.219",
+  "seal": "makerpayout-8820219",
+  "file_count": 1313,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -344,6 +344,7 @@
     "LONGWATCH_PLAN.md",
     "LOOKOUT_CONFIDENCE_CONTRACT.md",
     "Lettering-license.txt",
+    "MAKER_PAYOUT_CHECK.json",
     "MAKE_SIGHTLINE_NATIVE.py",
     "MARQUEE_EVIDENCE.json",
     "MARQUEE_PLAN.md",

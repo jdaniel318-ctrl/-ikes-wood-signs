@@ -52,7 +52,7 @@
 
   function mount(host,account,valid) {
     const root=host.attachShadow({mode:'open'});
-    root.innerHTML='<link rel="stylesheet" href="vk-walnut.css"><div class="pilot"></div>';
+    root.innerHTML='<link rel="stylesheet" href="vk-walnut.css?v=e7966d8c133e"><div class="pilot"></div>';
     const body=root.querySelector('.pilot');
     let page='product', order=null, orders=[], draft=null, grain=false, busy=false, closed=false, connection;
     const active=()=>!closed && host.isConnected && valid();
@@ -81,7 +81,16 @@
         (received?'':action('product','Back to board','text'))+'</div></section></div>';
     }
     function desk(){
-      const list=orders.map(row=>'<button class="order" data-action="open" data-id="'+escaped(row.id)+'"><span><strong>'+escaped(row.title)+'</strong><small>'+escaped(orderLabel(row))+' · '+(row.packed?'Packed':'To pack')+'</small></span><b>'+dollars(row.gross)+' →</b></button>').join('');
+      const list = orders.map(row => `
+        <button type="button" class="order" data-action="open" data-id="${escaped(row.id)}">
+          <span class="order-item">
+            <strong>${escaped(row.title)}</strong>
+            <small>${escaped(orderLabel(row))} · ${row.packed ? 'Packed' : 'To pack'}</small>
+          </span>
+          <span class="order-amount"><small>Sale</small><strong>${dollars(row.gross)}</strong></span>
+          <span class="order-amount order-payout"><small>Your payout</small><strong>${dollars(row.net)}</strong></span>
+          <span class="order-arrow" aria-hidden="true">→</span>
+        </button>`).join('');
       return '<section class="wide">'+header(product.maker,'Maker desk')+'<p>Sandbox orders saved on this iPad or browser.</p>'+
         (list||'<div class="empty"><h3>Your first order starts at the board.</h3>'+action('product','Shop the board →','primary')+'</div>')+'</section>';
     }

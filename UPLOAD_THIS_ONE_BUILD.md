@@ -1,11 +1,11 @@
-# Upload Walnut Pilot 8.8.20.218
+# Upload Maker Payout 8.8.20.219
 
-Use `WalnutPilot.zip`.
+Use `MakerPayout.zip`.
 1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.218 · WALNUT PILOT`. Do not clear Safari data, reset records or change permissions.
-3. Open Choose a vessel and tap Shop the walnut board on VoyageKeeper.
+2. After deployment open the Engine and confirm `8.8.20.219 · MAKER PAYOUT`. Do not clear Safari data, reset records or change permissions.
+3. Open VoyageKeeper on the same iPad and browser, select Maker desk, and check Sale and Your payout on the saved order.
 
-Shop the fictional walnut board, place a device-local sandbox order, then review its fulfillment and example payout as the maker.
+VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.
 The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
 Full backup: application source ONLY; not Supabase, customer media or device drafts.

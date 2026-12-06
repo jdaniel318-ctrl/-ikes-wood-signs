@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.218",
-  "name": "Walnut Pilot",
-  "seal": "walnutpilot-8820218",
-  "base": "8.8.20.217",
-  "base_sha256": "60d3c36c08556bddb52b3c481506cd415e69c5b0c879b5c3f9984f6d47ca4fb5",
-  "base_files": 1305,
-  "prepared_at": "2026-12-06T02:34:24.423402+00:00",
+  "build": "8.8.20.219",
+  "name": "Maker Payout",
+  "seal": "makerpayout-8820219",
+  "base": "8.8.20.218",
+  "base_sha256": "69fff6a89929ecdefcb0af0a90eb6150a281278ac7ae798e05cc221846fbaa31",
+  "base_files": 1312,
+  "prepared_at": "2026-12-06T02:59:02.737105+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Shop the fictional walnut board, place a device-local sandbox order, then review its fulfillment and example payout as the maker.",
+  "feature_notes": "VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open Choose a vessel and tap Shop the walnut board on VoyageKeeper.",
-  "evidence_file": "WALNUT_PILOT_CHECK.json",
+  "install_step": "Open VoyageKeeper on the same iPad and browser, select Maker desk, and check Sale and Your payout on the saved order.",
+  "evidence_file": "MAKER_PAYOUT_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -123,5 +123,5 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "WalnutPilot.zip"
+  "delivery_zip": "MakerPayout.zip"
 }

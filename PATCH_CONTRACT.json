@@ -1,18 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.218",
-  "target_seal": "walnutpilot-8820218",
+  "target_build": "8.8.20.219",
+  "target_seal": "makerpayout-8820219",
   "supported_bases": [
     {
-      "build": "8.8.20.217",
-      "source_sha256": "60d3c36c08556bddb52b3c481506cd415e69c5b0c879b5c3f9984f6d47ca4fb5",
-      "file_count": 1305
+      "build": "8.8.20.218",
+      "source_sha256": "69fff6a89929ecdefcb0af0a90eb6150a281278ac7ae798e05cc221846fbaa31",
+      "file_count": 1312
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.217. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.218. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

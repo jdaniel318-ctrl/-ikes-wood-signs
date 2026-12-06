@@ -1,0 +1,20 @@
+{
+  "build": "8.8.20.219",
+  "status": "OFFLINE_TESTS_PASSED",
+  "offline_suites_passed": 100,
+  "browser_checks": [
+    "PASS iPad · gated entry and retry, product and maker, checkout, duplicate tap, receipt and payout, fulfillment, reload, account isolation, narrow layout",
+    "PASS phone · gated entry and retry, product and maker, checkout, duplicate tap, receipt and payout, fulfillment, reload, account isolation, narrow layout",
+    "PASS .218 packed order reopened on .219 with original order ID, sale and stored payout.",
+    "PASS screens captured from one new sandbox checkout through Packed and the updated maker list."
+  ],
+  "pricing_cents": {
+    "sale": 6800,
+    "sample_processing": 340,
+    "sample_marketplace_fee": 136,
+    "simulated_proceeds": 6324
+  },
+  "live_payment": false,
+  "physical_ipad_acceptance": "pending",
+  "authorization_service": "Existing Admiral screening-room grant, simulated for browser checks."
+}
