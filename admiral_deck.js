@@ -222,9 +222,9 @@
       ['Wonderwake','wonderwake','Lantern Harbor','Choose an explorer, visit a learning station or continue a saved lesson in the family preview.','Enter Lantern Harbor','catalogWonderwake']
     ]},
     {name:'Games',key:'games',items:[
-      ['Fleet Arcade','arcade','Game collection','Play Harbor Sluggers, Lantern Run and the rest of the fleet’s arcade collection.','Browse games','catalogArcade'],
-      ['Black Flag Regatta','regatta','Sunset Harbor','Choose a boat and race the harbor currents. Compare your finish in the race log.','Enter the race','catalogRegatta'],
-      ['Stormwake','stormwake','Solo adventure','Resume your voyage or start a new adventure in the Admiral’s game workspace.','Open Stormwake','catalogStormwake']
+      ['Fleet Arcade','arcade','Game collection','Play Harbor Sluggers, Lantern Run, and more.','Browse arcade','catalogArcade'],
+      ['Black Flag Regatta','regatta','Sunset Harbor','Choose your boat and race the currents of Sunset Harbor.','Enter race','catalogRegatta'],
+      ['Stormwake','stormwake','Solo adventure','Set out on a solo adventure or pick up your last voyage.','Open adventure','catalogStormwake']
     ]},
     {name:'Travel',key:'travel',items:[
       ['Valley Notes','valley-notes','Private trip guide','Open the Shenandoah guide for places to visit, meals and trip plans.','Open trip guide','catalogValley','https://valley-notes-shenandoah-nov26.tv6m8ysvwt.chatgpt.site']
@@ -256,6 +256,15 @@
         '<span class="catalog-description">'+esc(detail)+'</span>'+availability+'</span>'+
         '<span class="catalog-arrow" aria-hidden="true">'+(href ? '↗' : '→')+'</span></'+tag+'></li>';
     }
+    function gameCard([name, , , detail, action, id]) {
+      return '<li><button type="button" class="catalog-row" id="'+id+'" '+(attrs[id] || '')+
+        ' aria-label="'+esc(name+' — '+action)+'" aria-describedby="'+id+'Description">'+
+        '<span class="game-print" aria-hidden="true"></span>'+
+        '<span class="game-copy"><strong class="game-name">'+esc(name)+'</strong>'+
+        '<span class="game-description" id="'+id+'Description">'+esc(detail)+'</span></span>'+
+        '<span class="game-launch">'+esc(action)+'<span class="game-chevron" aria-hidden="true">→</span></span>'+
+        '</button></li>';
+    }
     function catalogPanel(group) {
       const games = group.key === 'games';
       const overview = games
@@ -265,7 +274,7 @@
         : '';
       return '<section class="catalog-group" data-catalog-group="'+group.key+'" aria-labelledby="catalog-'+group.key+'">'+
         '<div class="catalog-panel-body"><h3 id="catalog-'+group.key+'">'+esc(group.name)+'</h3>'+
-        overview+'<ul class="catalog-links"'+(games?' id="catalogGameList"':'')+'>'+group.items.map(catalogRow).join('')+'</ul></div>'+
+        overview+'<ul class="catalog-links"'+(games?' id="catalogGameList"':'')+'>'+group.items.map(games ? gameCard : catalogRow).join('')+'</ul></div>'+
         '<div class="catalog-art" aria-hidden="true"></div></section>';
     }
     const filters = [{name:'All',key:'all'}, ...catalogGroups].map(group =>

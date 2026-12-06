@@ -3,7 +3,7 @@
   "name": "Voice Booth",
   "build": "8.8.20.220",
   "seal": "voicebooth-8820220",
-  "file_count": 1315,
+  "file_count": 1318,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1132,6 +1132,9 @@
     "fun_player.js",
     "fun_program.css",
     "fun_program.js",
+    "game-cover-arcade.webp",
+    "game-cover-regatta.webp",
+    "game-cover-stormwake.webp",
     "generate_documents.py",
     "grounds-value.html",
     "harbor.css",
