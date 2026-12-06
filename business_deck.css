@@ -188,3 +188,10 @@
   #portal .bd-owner-nav {display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px}
   #portal .bd-owner-nav button {flex:0 0 auto;white-space:nowrap}
 }
+
+.bd-home .bd-today-hero{display:flex;align-items:center;justify-content:space-between;gap:16px 28px}
+.bd-today-hero .bd-hero-copy h2{margin-bottom:0}
+.bd-opening-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bd-opening-actions:empty{display:none}
+.bd-opening-actions .bd-opening-action{min-height:48px;padding:12px 19px}
+@media(max-width:680px){.bd-home .bd-today-hero{align-items:flex-start;flex-direction:column}.bd-opening-actions,.bd-opening-actions .btn{width:100%}}

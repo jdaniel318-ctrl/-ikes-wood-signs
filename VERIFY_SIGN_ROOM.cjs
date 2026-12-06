@@ -1,0 +1,22 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { openingTask } = require('./business_deck.js');
+require('./ike_board_proof.js');
+const { woodLine } = globalThis.IkeBoardProof;
+const name = id => openingTask(id, [['orders'], ['countercraft']])[1];
+assert.equal(name('ikes-wood-signs'), 'Review sign requests');
+assert.equal(name('legacy-plumbing'), 'Review service requests');
+assert.equal(name('signal-restoration'), 'Review restoration requests');
+assert.equal(name('beccas-bloom-shop'), 'View flower orders');
+assert.equal(openingTask('beccas-bloom-shop', [['settings']]), null);
+const cedar = { species:'Cedar', centsPerFoot:900, pricingFeet:2, quantity:1, totalCents:1800, basis:'photo' };
+function caption(price) { return woodLine({price}).replace(/<[^>]*>/g, ''); }
+assert.equal(caption(cedar), 'Cedar · 24 in stock · About $18.00');
+assert.equal(caption({...cedar,basis:'selected'}), 'Cedar · 24 in stock · $18.00');
+assert.equal(caption({...cedar,basis:'measured',pricingFeet:23.5625/12,totalCents:1767}), 'Cedar · $17.67');
+assert.equal(caption({...cedar,totalCents:2400}), 'Cedar · 24 in stock · Request price $24.00');
+assert.equal(caption({...cedar,totalCents:null}), 'Cedar · 24 in stock · Wood price to confirm');
+assert.equal(caption({}), 'Wood price to confirm');
+assert.equal(caption({...cedar,basis:undefined,pricingFeet:undefined,nominalInches:30,totalCents:2250}), 'Cedar · 30 in stock · $22.50');
+assert.equal(caption({...cedar,quantity:2,totalCents:3600}), 'Cedar · 24 in stock · 2 boards · About $36.00');
+console.log('PASS opening tasks respect vessel and access. Saved price labels distinguish photo, selected, measured, published, amended and unpriced boards.');

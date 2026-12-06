@@ -1,0 +1,20 @@
+{
+  "build": "8.8.20.217",
+  "status": "OFFLINE_TESTS_PASSED",
+  "baseline": "8.8.20.215",
+  "offline_suites_passed": 100,
+  "local_browser_checks": [
+    "Owner opening actions for scoped shop tools",
+    "Lead sign proof, wording, requested pickup, wood price and request review",
+    "Filter and empty states",
+    "Saved shop settings and retry after failed reads and writes",
+    "Tablet and phone width, typed fractional inches and owner pricing"
+  ],
+  "pricing_cases": [
+    "24 in cedar at $9/ft = $18.00",
+    "30 in cedar at $9/ft = $22.50",
+    "23 9/16 in measured cedar at $9/ft = $17.67",
+    "Photo length shows an approximate price and leaves cutting measurements separate"
+  ],
+  "test_data": "Example requests and simulated shop service. Live publication and physical iPad acceptance pending."
+}

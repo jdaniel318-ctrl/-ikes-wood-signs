@@ -1,11 +1,13 @@
-# Shop Desk 8.8.20.215
+# Upload Sign Room 8.8.20.217
 
-Extract ShopDesk.zip. Upload the files inside ShopDesk to the root of jdaniel318-ctrl/-ikes-wood-signs on main over Board Rate 8.8.20.214.
+Use `SignRoom.zip`.
+1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
+2. After deployment open the Engine and confirm `8.8.20.217 · SIGN ROOM`. Do not clear Safari data, reset records or change permissions.
+3. In Ike’s workspace, open Today and tap Review sign requests.
 
-1. Open Ike’s Owner Workspace and tap **Price a board** beside Today.
-2. Pick Cedar and type 30 inches. At $9.00 per foot, the wood price is $22.50.
-3. In a customer preview, check that the cedar photo price and stock length appear together on review.
+A board-first sign inbox and a clear opening action for each shop. Pricing length and cutting measurements are shown separately.
+The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
-Each ship’s owner navigation shows its authorized task. Scope and location verification use the existing routes. Photos supply a pricing basis. Cutting dimensions still require measurement.
-
-Rollback applies to software files only. Never restore old permissions or business data.
+Full backup: application source ONLY; not Supabase, customer media or device drafts.
+Rollback: restore prior software files only. Never restore old permissions or business data. New root tooling files remain unused by the old app.
+No passkeys/Face ID or performance gain is claimed.

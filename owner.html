@@ -163,20 +163,20 @@
 #captainDocumentTools>[data-actions]>.btn{width:auto;flex:1 1 auto}
 .station-completed{margin-top:10px}.station-completed summary{cursor:pointer}.station-completed[open] summary{margin-bottom:8px}
 </style>
-<link rel="stylesheet" href="business_deck.css?v=shopdesk215" onerror="window.__workhorseDeckStylesFailed=true">
-<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.215',seal:'shopdesk-8820215',name:'Shop Desk'});</script>
+<link rel="stylesheet" href="business_deck.css?v=signroom217" onerror="window.__workhorseDeckStylesFailed=true">
+<script id="blackFlagPageRelease">window.__blackFlagPageRelease=Object.freeze({build:'8.8.20.217',seal:'signroom-8820217',name:'Sign Room'});</script>
 <script src="input_hygiene.js?v=fairlead-882068"></script>
 <script src="service_address_fleet.js?v=streetwise-882096"></script>
 <script src="service_address.js?v=portolan-882098"></script>
-<script src="business_deck.js?v=shopdesk215"></script>
+<script src="business_deck.js?v=signroom217"></script>
 <script src="fleet_supabase.js?v=signalman-882099"></script>
 <script src="vessel_billing.js?v=harborbill-1"></script>
 <link rel="stylesheet" href="fleet_help.css?v=signalman-882099">
 <script src="fleet_help.js?v=reliefwatch-8820105"></script>
 <script src="fleet_recovery_core.js?v=fairlead-882068"></script>
 <link rel="stylesheet" href="fleet_viewport.css?v=205d9e37a851b1dd"><script src="fleet_viewport.js?crestline=8820111"></script><script src="headway_contracts.js?harborhold=882049"></script>
-<link rel="stylesheet" href="countercraft.css?v=shopdesk215"><link rel="stylesheet" href="carvewright.css"><link rel="stylesheet" href="carvewright_machining.css">
-<script src="countercraft_config.js"></script><script src="countercraft_privacy.js"></script><script src="carve_fonts.js"></script><script src="carve_core.js"></script><script src="fleet_design_assets.js"></script><script src="carvewright_core.js"></script><script src="boardcraft_photo.js"></script><script src="carvewright_clipper.js"></script><script src="carvewright_cam.js"></script><script src="carvewright_portable.js"></script><script src="carvewright_posts.js"></script><script src="carvewright_machining.js"></script><script src="carvewright_studio.js"></script><script src="ike_shop_core.js"></script><script src="carvewright_capture_core.js"></script><script src="countercraft_core.js"></script><script src="countercraft_store.js"></script><script src="countercraft_client.js"></script><script src="countercraft_flow.js"></script><script src="countercraft_owner_core.js"></script><script src="countercraft_backup.js"></script><script src="countercraft_exports.js"></script><script src="ike_board_proof.js"></script><script src="ike_handoff.js"></script><script src="countercraft_owner.js?v=shopdesk215"></script>
+<link rel="stylesheet" href="countercraft.css?v=signroom217"><link rel="stylesheet" href="carvewright.css"><link rel="stylesheet" href="carvewright_machining.css">
+<script src="countercraft_config.js"></script><script src="countercraft_privacy.js"></script><script src="carve_fonts.js"></script><script src="carve_core.js"></script><script src="fleet_design_assets.js"></script><script src="carvewright_core.js"></script><script src="boardcraft_photo.js"></script><script src="carvewright_clipper.js"></script><script src="carvewright_cam.js"></script><script src="carvewright_portable.js"></script><script src="carvewright_posts.js"></script><script src="carvewright_machining.js"></script><script src="carvewright_studio.js"></script><script src="ike_shop_core.js"></script><script src="carvewright_capture_core.js"></script><script src="countercraft_core.js"></script><script src="countercraft_store.js"></script><script src="countercraft_client.js"></script><script src="countercraft_flow.js"></script><script src="countercraft_owner_core.js"></script><script src="countercraft_backup.js"></script><script src="countercraft_exports.js"></script><script src="ike_board_proof.js?v=signroom217"></script><script src="ike_handoff.js"></script><script src="countercraft_owner.js?v=signroom217"></script>
 <style>
 #captainDocumentTools[hidden],#captainDocumentTools [hidden]{display:none!important}
 #captainDocumentTools>details>summary{cursor:pointer;padding:12px 0;font-weight:700}
@@ -254,7 +254,7 @@
   <section id="portal" class="portal hidden">
     <div class="portal-wrap">
       <header class="portal-head">
-        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.215 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
+        <div class="bd-brand-heading"><div id="businessHeaderLogo" aria-hidden="true"></div><div><div class="eyebrow" id="ownerInstalledRelease">8.8.20.217 · QUARTERMASTER</div><h1 id="portalName" tabindex="-1">Business</h1><span class="owner-badge">● SECURE OWNER SESSION</span><div id="ownerScopeNote" class="owner-scope-note">Verified for this business only</div></div></div>
         <div class="head-actions"><button id="toggleOwnerLinks" type="button" class="btn ghost" aria-controls="ownerFleetLinks" aria-expanded="false">Fleet links</button><div id="ownerFleetLinks"><button id="returnEngine" class="btn ghost hidden">RETURN TO BLACK FLAG</button><a href="harbor.html" class="btn ghost">Return to Harbor</a><a href="owners.html" id="ownerShips" class="btn ghost hidden">MY SHIPS</a><a id="shipPayments" class="btn ghost" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">PAYMENTS ↗</a></div><button id="signOut" class="btn secondary">SIGN OUT</button></div>
       </header>
       <nav id="businessDeckNav" class="bd-owner-nav" aria-label="Business workspace"></nav>
@@ -1225,7 +1225,8 @@ function markBusinessNav(k){$('businessDeckNav')?.querySelectorAll('[data-owner-
 function renderBusinessHome(){
   if(ownerProjectFromServer){
     const home=$('businessDeckHome');
-    home.innerHTML=`<section class="bd-home"><div class="bd-hero"><div class="bd-hero-copy"><span class="bd-kicker">OWNER WORKSPACE</span><h2>${esc(project.name)}</h2><p>Your owner access is verified for this business. Choose an online tool below.</p></div></div><p class="owner-home-note">Orders, pricing and branding saved on another device are not available here. Open that device to work with those local records.</p><div class="bd-tool-grid">${modules().map(([key,title,detail])=>`<button type="button" class="bd-tool" data-owner-online="${esc(key)}"><span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span><b aria-hidden="true">→</b></button>`).join('')}</div></section>`;
+    const task=window.BlackFlagBusinessDeck?.openingTask?.(projectId,modules());
+    home.innerHTML=`<section class="bd-home"><div class="bd-hero bd-today-hero"><div class="bd-hero-copy"><span class="bd-kicker">OWNER WORKSPACE</span><h2>${esc(project.name)}</h2><p>Your owner access is verified for this business. Choose a shop tool below.</p></div>${task?'<div class="bd-opening-actions"><button class="btn primary bd-opening-action" data-owner-online="'+esc(task[0])+'">'+esc(task[1])+' →</button></div>':''}</div><p class="owner-home-note">Orders, pricing and branding saved on another device are not available here. Open that device to work with those local records.</p><div class="bd-tool-grid">${modules().map(([key,title,detail])=>`<button type="button" class="bd-tool" data-owner-online="${esc(key)}"><span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span><b aria-hidden="true">→</b></button>`).join('')}</div></section>`;
     home.querySelectorAll('[data-owner-online]').forEach(button=>button.onclick=()=>openOwnerView(button.dataset.ownerOnline));
     return;
   }
@@ -1348,12 +1349,22 @@ if(k==='countercraft'||k==='board-price'){
  if(projectId!=='ikes-wood-signs'||!canReadOwnerDeck())return;
  const cfg=window.CountercraftConfig,trial=!!engineTrialLaunch;
  let scope=cfg.checked({...cfg.activeLocation()||cfg.scope,...engineTrialLaunch?.scope,mode:trial?'sea_trial':'live'}),mounted=null;
- workspace(pricing?'Price a board':'Ike’s shop inbox',pricing?'Choose the wood and enter the length.':'Requests and devices are kept within the selected location.',`${pricing?'<div id="ccLocationMount"></div><details class="cc-quote-location"><summary>Shop location</summary>':''}<section class="cc-card ike-location-card"><label>Shop or mobile location code<input id="ccOwnerLocation" maxlength="80" pattern="[-a-zA-Z0-9_]+" value="${esc(scope.deploymentId)}" ${trial?'readonly':''}></label><p>${trial?'Controlled trial opened by Engine. Use synthetic customer details.':'Use a stable code, such as shop-main or market-van. Each location has its own prices, devices and requests.'}</p><button id="ccOpenLocation" class="btn secondary">OPEN LOCATION</button><p id="ccLocationState" role="status"></p></section>${pricing?'</details>':'<div id="ccLocationMount"></div>'}`);
+ workspace(pricing?'Price a board':'Shop inbox',pricing?'Choose the wood and enter the length.':'Review sign requests from your shop iPad.',`
+   <div id="ccLocationMount"></div>
+   <details class="cc-quote-location">
+     <summary>Shop location · <span id="ccLocationName">${esc(scope.deploymentId)}</span></summary>
+     <section class="cc-card ike-location-card">
+       <label>Shop or mobile location code<input id="ccOwnerLocation" maxlength="80" pattern="[-a-zA-Z0-9_]+" value="${esc(scope.deploymentId)}" ${trial?'readonly':''}></label>
+       <p>${trial?'Controlled trial opened by Engine. Use synthetic customer details.':'Each location has its own inbox, prices and devices.'}</p>
+       <button id="ccOpenLocation" class="btn secondary">Open location</button>
+       <p id="ccLocationState" role="status"></p>
+     </section>
+   </details>`);
  const rates=normalizeRates((ownerProjectFromServer?null:await config())?.ikeSpeciesRates||[]);
  if(!current())return;
  function openLocation(){
   if(!current())return;
-  try{scope=cfg.checked({...scope,deploymentId:$('ccOwnerLocation').value.trim()});mounted?.close();const box=document.createElement('div');$('ccLocationMount').replaceChildren(box);$('ccLocationState').textContent=(trial?'Controlled trial · ':'Shop · ')+scope.deploymentId;mounted=window.CountercraftOwner.mount({container:box,scope,initialView:pricing?'quote':'inbox',guard:current,getBearer:async()=>{const auth=current()?await currentSupabaseSession():null;return current()?auth?.access_token||'':'';},initialRates:rates});}
+  try{scope=cfg.checked({...scope,deploymentId:$('ccOwnerLocation').value.trim()});mounted?.close();$('ccLocationName').textContent=scope.deploymentId;const box=document.createElement('div');$('ccLocationMount').replaceChildren(box);$('ccLocationState').textContent=(trial?'Controlled trial · ':'Shop · ')+scope.deploymentId;mounted=window.CountercraftOwner.mount({container:box,scope,initialView:pricing?'quote':'inbox',guard:current,getBearer:async()=>{const auth=current()?await currentSupabaseSession():null;return current()?auth?.access_token||'':'';},initialRates:rates});}
   catch(e){$('ccLocationState').textContent=e.message;}
  }
  $('ccOpenLocation').onclick=openLocation;openLocation();return;

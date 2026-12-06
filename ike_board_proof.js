@@ -88,6 +88,23 @@ function scaleImage(photo,card,profile=false) {
       '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl>';
   }
 
+  function woodLine(snapshot) {
+    const p=snapshot.price || {};
+    const inches=p.nominalInches || (p.pricingFeet>0 ? p.pricingFeet*12 : 0);
+    const pieces=[];
+    if(p.species) pieces.push(esc(p.species));
+    if(inches>0 && p.basis!=='measured') pieces.push(esc(Number(inches.toFixed(2)))+' in stock');
+    const feet=p.pricingFeet || inches/12;
+    const rateTotal=Number.isFinite(feet) && feet>0 && p.centsPerFoot>0 && p.quantity>0
+      ? Math.round(feet*p.centsPerFoot)*p.quantity : null;
+    const prefix=p.totalCents!==rateTotal ? 'Request price ' : p.basis==='photo' ? 'About ' : '';
+    const price=Number.isSafeInteger(p.totalCents)
+      ? prefix+'$'+(p.totalCents/100).toFixed(2) : 'Wood price to confirm';
+    if(p.quantity>1) pieces.push(esc(p.quantity)+' boards');
+    pieces.push('<strong>'+price+'</strong>');
+    return '<figcaption class="cc-board-price">'+pieces.join('<span aria-hidden="true"> · </span>')+'</figcaption>';
+  }
+
   function card(snapshot, title) {
     const request = snapshot.request;
     const text = g.CarvewrightCore.layerList(request.design).filter(layer => layer.type === 'text');
@@ -101,7 +118,7 @@ function scaleImage(photo,card,profile=false) {
       ['Finish / quantity', request.details.finish + ' · ' + request.details.quantity],
       ['Lettering request', snapshot.lettering ? 'Ike Style ' + snapshot.lettering.style +
         (snapshot.lettering.resolved ? ' · matching proof proposed' : ' · matching proof needed') : 'As shown in proof'],
-      ['Plank', snapshot.stockId || 'Photographed board'], ['Board size', size]
+      ['Plank', snapshot.stockId || 'Photographed board']
     ];
     const source = letteringNote(request.design);
     if (source) fields.splice(2, 0, ['Style B letter shapes', source]);
@@ -113,10 +130,12 @@ function scaleImage(photo,card,profile=false) {
     const photos = request.photos.map((photo, i) =>
       '<figure><a href="' + esc(photo.dataUrl) + '" target="_blank" rel="noopener"><img src="' + esc(photo.dataUrl) + '" alt="' + (i ? 'Additional reference photo' : 'Original board photograph') +
       '"></a><figcaption>' + (i ? 'Reference ' + i : 'Original board') + '</figcaption></figure>').join('');
-    return '<section class="cc-card cc-shop-proof"><h3>' + esc(title) + '</h3><div class="cc-preview"><img src="' +
-      esc(request.proof.dataUrl) + '" alt="Exact saved proof"></div>' +
+    return '<section class="cc-card cc-shop-proof"><h3>' + esc(title) + '</h3><figure class="cc-proof-figure"><div class="cc-preview"><img src="' +
+      esc(request.proof.dataUrl) + '" alt="Exact saved proof"></div>'+ woodLine(snapshot) + '</figure>' +
       (photos ? '<details><summary>Compare with the original board</summary>' + photos + '</details>' : '') +
-      measurementOverlay(snapshot)+'<dl class="cc-summary">' + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
+      '<details class="cc-cut"><summary>Cut measurements</summary><p>' +
+      esc(board.measured ? 'Shop-confirmed dimensions · '+inchesForReview(snapshot.boardSpec.actualMm).join(' × ')+' in' : 'Ike must confirm the cutting dimensions.')+'</p>'+
+      (!board.measured && g.CountercraftCore.photoSizeNote(snapshot)?'<p>'+esc(size)+'</p>':'')+measurementOverlay(snapshot)+'</details><dl class="cc-summary">'  + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('') + '</dl></section>';
   }
-  g.IkeBoardProof = Object.freeze({card, requestDetails, scaleImage, measurementOverlay, letteringNote, stationStyle, photoMeasurements, inchesForReview});
+  g.IkeBoardProof = Object.freeze({card, woodLine, requestDetails, scaleImage, measurementOverlay, letteringNote, stationStyle, photoMeasurements, inchesForReview});
 })(globalThis);

@@ -532,3 +532,59 @@ body.cc-customer{display:flex;flex-direction:column;min-height:100vh;min-height:
  #workspace:has(.cc-owner-quote) .workspace-head h2 {font-size:24px}
  #workspace:has(.cc-owner-quote) .workspace-head p {font-size:14px}
 }
+
+.cc-owner-status:empty,.cc-inbox [hidden]{display:none}
+.cc-owner:has(.cc-inbox,.cc-station){border-radius:16px;background:#fcfaf2;color:#18334c}
+.cc-inbox,.cc-station{display:grid;gap:16px}
+.cc-inbox-tools,.cc-station-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cc-station-heading h2{margin:0}
+.cc-shop-empty,.cc-station-action{border:1px solid #d1dacf;border-left:5px solid #ebc44f;border-radius:12px;background:#fff;padding:clamp(18px,2.5vw,32px)}
+.cc-shop-empty h3,.cc-station-action h3{font-size:clamp(22px,2vw,30px);line-height:1.2;margin:0}
+.cc-shop-empty p,.cc-station-action p{margin:10px 0 18px;max-width:61ch}
+.cc-station-action label{display:block;max-width:22rem;margin:0 0 12px}
+.cc-station-action small{display:block;margin-top:10px;color:#42596a}
+.cc-shop-options{border-top:1px solid #ccd6d6;padding:3px 0 0}
+.cc-shop-options summary{padding:12px 0;min-height:44px;font-weight:700;cursor:pointer}
+.cc-shop-options h3{margin-top:20px}
+.cc-shop-options #ccPublish{display:block;margin-top:14px}
+.cc-inbox .cc-inbox-tools{order:1}
+.cc-inbox .cc-shop-options{order:2}
+.cc-inbox:has([data-job]) .cc-inbox-tools{order:0}
+#workspace .cc-quote-location{margin:12px 0}
+#workspace .cc-quote-location summary{cursor:pointer;padding:10px 0;font-weight:650}
+#workspace:has(.cc-inbox,.cc-station) .workspace-head .eyebrow{display:none}
+@media(max-width:550px){
+ .cc-inbox-tools button{flex:1 1 auto}
+ .cc-station-heading h2{font-size:22px}
+ .cc-station-action button,.cc-shop-empty button{width:100%}
+}
+
+.cc-lead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);overflow:hidden;border:1px solid #d8d4c3;background:#fffdf6;border-radius:16px}
+.cc-owner .cc-lead-board,.cc-proof-figure{margin:0;min-width:0}
+.cc-lead-board{background:#efe9dc;display:flex;flex-direction:column;justify-content:center}
+.cc-lead-board img{width:100%;height:clamp(200px,25vw,350px);object-fit:contain;display:block}
+.cc-board-price{padding:11px 16px;line-height:1.4;font-size:16px;font-weight:550;color:#243e51;background:#faf6e9}
+.cc-board-price strong{color:#1e634c}.cc-board-price span{color:#807357}
+.cc-lead-info{align-self:center;padding:clamp(18px,3vw,42px);min-width:0;overflow-wrap:anywhere}
+.cc-owner .cc-lead-info h3{font-size:clamp(25px,3.2vw,45px);line-height:1.12;margin:8px 0;white-space:pre-line}
+.cc-lead-info p{margin:0}.cc-lead-status{color:#42634f;font-weight:650;font-size:14px}
+.cc-lead-pickup{margin:16px 0 20px}.cc-lead-pickup dt{font-size:14px;color:#4d6166}.cc-lead-pickup dd{margin:2px 0 0;font-weight:600}
+.cc-owner .cc-request-review{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.cc-request-review .cc-shop-proof,.cc-request-review .cc-card{align-self:start}
+.cc-shop-proof .cc-preview img{width:100%;object-fit:contain}
+.cc-cut>summary,.cc-shop-proof>details>summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+.cc-review-amount{font-weight:650;color:#28654f}
+.cc-save-issue{margin-top:16px;background:#fff5e9;border-left:4px solid #ad6b24;border-radius:6px;padding:12px 16px}
+.cc-save-issue[hidden]{display:none}
+@media(max-width:690px){.cc-lead,.cc-owner .cc-request-review{grid-template-columns:minmax(0,1fr)}.cc-lead-board img{height:190px}.cc-lead-info{padding:16px}.cc-lead-info button{width:100%}}
+
+.cc-inbox #ccFeatured:not([hidden]){order:-1}
+.cc-owner .cc-inbox #ccJobs:empty{display:none}
+.cc-owner .cc-inbox .cc-shop-options{order:4}
+.cc-owner .cc-inbox:has(.cc-lead) .cc-inbox-tools{order:0}
+.cc-owner .cc-inbox:has(.cc-lead) #ccJobs{order:1}
+.cc-welcome{display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(110deg,#fffdf5 40%,#f7efd7);overflow:hidden}
+.cc-welcome img{width:clamp(55px,6vw,80px);height:100px;object-fit:contain}
+.cc-review-status{text-transform:capitalize;color:#385c50;font-weight:650}
+.cc-owner .cc-lead .cc-board-price{border-top:1px solid #dbd1b7}
+@media(max-width:550px){.cc-welcome{gap:8px}.cc-welcome img{height:72px;width:40px}.cc-welcome h3{max-width:20ch}}

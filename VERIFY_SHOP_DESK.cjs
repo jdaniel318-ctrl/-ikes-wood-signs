@@ -53,6 +53,9 @@ async function check(browser,width,height,tag){
  const {dailyTask}=require('./business_deck.js');
  assert.deepEqual(dailyTask('legacy-plumbing',[['orders']]),['orders','Review service requests']);
  assert.deepEqual(dailyTask('signal-restoration',[['orders']]),['orders','Review restoration requests']);
+ assert.deepEqual(dailyTask('bf-p-f92f87e8ec44',[['orders']]),['orders','Review service requests']);
+ assert.deepEqual(dailyTask('bor-north-richmond',[['orders']]),['orders','Review restoration requests']);
+ assert.equal(dailyTask('bf-p-f92f87e8ec44',[['settings']]),null);
  assert.equal(dailyTask('another-vessel',[['settings']]),null);
  assert.equal(dailyTask('ikes-wood-signs',[['settings']]),null);
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
