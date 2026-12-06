@@ -257,9 +257,15 @@
         '<span class="catalog-arrow" aria-hidden="true">'+(href ? '↗' : '→')+'</span></'+tag+'></li>';
     }
     function catalogPanel(group) {
+      const games = group.key === 'games';
+      const overview = games
+        ? '<ul class="catalog-links" data-games-overview><li><button type="button" class="catalog-row" id="catalogBrowseGames" aria-controls="catalogGameList">' +
+          '<img src="catalog-regatta.webp" width="30" height="30" alt=""><span class="catalog-wording"><strong>See all ' + group.items.length +
+          ' games</strong></span><span class="catalog-arrow" aria-hidden="true">→</span></button></li></ul>'
+        : '';
       return '<section class="catalog-group" data-catalog-group="'+group.key+'" aria-labelledby="catalog-'+group.key+'">'+
         '<div class="catalog-panel-body"><h3 id="catalog-'+group.key+'">'+esc(group.name)+'</h3>'+
-        '<ul class="catalog-links">'+group.items.map(catalogRow).join('')+'</ul></div>'+
+        overview+'<ul class="catalog-links"'+(games?' id="catalogGameList"':'')+'>'+group.items.map(catalogRow).join('')+'</ul></div>'+
         '<div class="catalog-art" aria-hidden="true"></div></section>';
     }
     const filters = [{name:'All',key:'all'}, ...catalogGroups].map(group =>
@@ -273,6 +279,8 @@
     const status = page.querySelector('#catalogStatus');
     function select(key) {
       page.dataset.category = key;
+      page.querySelector('[data-games-overview]').hidden = key !== 'all';
+      page.querySelector('#catalogGameList').hidden = key === 'all';
       page.querySelectorAll('[data-catalog-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.catalogFilter===key)));
       page.querySelectorAll('[data-catalog-group]').forEach(group => {group.hidden = key !== 'all' && group.dataset.catalogGroup !== key;});
     }
@@ -292,6 +300,11 @@
     page.addEventListener('click',async event=>{
       const button = event.target.closest('button');
       if (!button || page.hidden) return;
+      if (button.id==='catalogBrowseGames') {
+        select('games');
+        page.querySelector('#catalogGameList .catalog-row').focus();
+        return;
+      }
       if (button.id==='catalogBack') { back(); return; }
       if (button.dataset.catalogFilter) { select(button.dataset.catalogFilter); return; }
       const launch = {
