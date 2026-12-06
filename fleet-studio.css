@@ -141,16 +141,194 @@ dialog.fs-booth {
 .fs-profile-tools .fs-review-actions{margin-bottom:.6rem}.fs-booth-review audio{width:100%;margin:.55rem 0}
 .fs-voice-controls [data-style-note]{font-size:.94rem;color:#b9d9d5}.fs-timing [data-timing-open]{border-left:3px solid #efce86;padding:.15rem 1rem}
 
-.fs-cast-room {max-width: min(54rem, 96vw); color: #f5f0e2; background: #112a30}
-.fs-cast-grid {display: grid;grid-template-columns: minmax(12rem,.85fr) minmax(17rem,1.35fr);gap: clamp(1rem,3vw,2.5rem);padding: clamp(1rem,3vw,2rem)}
-.fs-cast-list {display: grid;align-content: start;gap: .4rem}
-.fs-cast-list h3 {font-size:1rem;margin:0 0 .4rem}
-.fs-cast-list button {min-height:46px;text-align:left}
-.fs-cast-list button[aria-pressed="true"] {background:#edce8b;color:#14292e;border-color:#edce8b}
-.fs-audition {background:#19363c;border:1px solid #456065;border-radius:12px;padding:clamp(1rem,3vw,1.7rem);align-self:start}
-.fs-audition [data-production] {margin:0;color:#ebce97;font-weight:650}
-.fs-audition h3 {font:clamp(1.65rem,3.3vw,2.6rem)/1.12 Georgia,serif;margin:.7rem 0}
-.fs-audition [data-line] {line-height:1.45;min-height:2.9em;margin:0 0 .9rem}
-.fs-audition audio {display:block;width:100%;margin-bottom:.8rem}
-.fs-cast-status:empty {display:none}
-@media(max-width:620px){.fs-cast-grid{grid-template-columns:1fr}.fs-cast-list{grid-template-columns:1fr 1fr}.fs-cast-list h3{grid-column:1/-1}}
+/* Cast selection and the current audition share one set of performer records. */
+dialog.fs-room.fs-cast-room {
+  width: min(1024px, 94vw);
+  height: fit-content;
+  margin: auto;
+  background: #10272c;
+  border: 1px solid #426068;
+  border-radius: 18px;
+}
+.fs-cast-room .fs-head {
+  padding: 16px clamp(18px, 3vw, 36px);
+  background: #10272c;
+  border-bottom-color: #365055;
+}
+.fs-cast-room .fs-cast-heading {
+  display: grid;
+  gap: 2px;
+}
+.fs-cast-heading > span, .fs-audition .fs-impression-type {
+  font: 700 11px/1.4 system-ui, sans-serif;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.fs-cast-heading > span { color: #dfc18a; }
+.fs-cast-room .fs-head h2 { font: 400 clamp(30px, 4vw, 42px)/1.05 Georgia, serif; }
+.fs-cast-room .fs-head [data-close] { background: transparent; }
+.fs-cast-body { padding: clamp(16px, 2.8vw, 30px); }
+.fs-cast-room .fs-audition {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.35fr);
+  background: #f3ecde;
+  color: #162f30;
+  border: 1px solid #53655f;
+  border-radius: 12px;
+}
+.fs-portrait {
+  position: relative;
+  min-height: clamp(325px, 42vh, 405px);
+  background: #183237;
+}
+.fs-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+.fs-audition-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(22px, 3.1vw, 42px);
+}
+.fs-audition .fs-impression-type { color: #76512e; }
+.fs-cast-room .fs-audition h3 {
+  color: #142e30;
+  font: 400 clamp(34px, 4vw, 57px)/1.03 Georgia, serif;
+  letter-spacing: -.045em;
+  margin: 8px 0 15px;
+}
+.fs-cast-excerpt { border-top: 1px solid #d2c7b5; padding-top: 14px; }
+.fs-cast-excerpt [data-production] { color: #465c58; font-size: 13px; font-weight: 650; }
+.fs-cast-excerpt blockquote {
+  font: italic 400 clamp(19px, 2.1vw, 28px)/1.22 Georgia, serif;
+  color: #283d3b;
+  margin: 6px 0 14px;
+  padding: 0;
+  border: 0;
+}
+.fs-audition-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-block: 1px solid #d2c7b5;
+  padding: 7px 0;
+}
+.fs-audition-player [data-play] {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #244643;
+  border: 0;
+  flex: none;
+}
+.fs-audition-player [data-play] span {
+  width: 0; height: 0;
+  border: solid transparent;
+  border-width: 7px 0 7px 11px;
+  border-left-color: #fff7e3;
+  transform: translateX(1px);
+}
+.fs-audition-player [data-play].is-playing span {
+  width: 10px; height: 14px;
+  border: solid #fff7e3;
+  border-width: 0 3px;
+  transform: none;
+}
+.fs-audition-progress { flex: 1; min-width: 0; }
+.fs-audition-progress > div { display: flex; align-items: baseline; justify-content: space-between; }
+.fs-audition-progress label, .fs-audition-progress [data-time] { color: #3b534e; font-size: 12px; font-weight: 650; }
+.fs-audition-progress [data-time] { font-variant-numeric: tabular-nums; }
+.fs-audition-progress input[type="range"] {
+  width: 100%;
+  display: block;
+  padding: 0;
+  height: 23px;
+  margin: 0;
+  accent-color: #365950;
+  touch-action: pan-y;
+}
+.fs-audition-copy :focus-visible { outline: 3px solid #75532e; }
+.fs-cast-room .fs-primary {
+  align-self: flex-start;
+  margin-top: 12px;
+  background: #193f3e;
+  border-color: #193f3e;
+  color: #fff9ec;
+}
+.fs-cast-room .fs-primary:hover { background: #24504d; }
+.fs-cast-room .fs-cast-status { color: #842f26; font-size: 14px; margin-top: 6px; }
+.fs-cast-status:empty { display: none; }
+.fs-cast-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.fs-cast-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  background: #153237;
+  color: #f1eee2;
+  border: 1px solid #385257;
+  text-align: left;
+  font: 600 clamp(13px, 1.5vw, 16px)/1.2 system-ui, sans-serif;
+}
+.fs-cast-list button img {
+  width: 42px;
+  height: 50px;
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: 4px;
+}
+.fs-cast-list button[aria-pressed="true"] {
+  border-color: #e6c383;
+  background: #2c4440;
+  box-shadow: inset 0 -3px 0 #e6c383;
+}
+.fs-cast-body .fs-photo-credits {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 3px;
+  color: #b8c8c5;
+  font: 13px/1.3 system-ui, sans-serif;
+  text-underline-offset: 3px;
+}
+@media (max-width: 720px) {
+  dialog.fs-room.fs-cast-room { width: min(96vw, 600px); max-height: 94dvh; }
+  .fs-cast-room .fs-head { padding: 12px 16px; }
+  .fs-cast-body { padding: 12px; }
+  .fs-cast-room .fs-audition { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
+  .fs-portrait { min-height: 250px; }
+  .fs-audition-copy { padding: 17px; }
+  .fs-cast-list { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  .fs-cast-list button img { width: 32px; height: 38px; }
+}
+@media (max-width: 520px) {
+  .fs-cast-room .fs-audition { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); }
+  .fs-audition-copy { display: contents; }
+  .fs-portrait { grid-column: 1; grid-row: 1 / 4; min-height: 185px; }
+  .fs-audition .fs-impression-type { grid-column: 2; margin: 16px 12px 0; align-self: end; font-size: 9px; }
+  .fs-cast-room .fs-audition h3 { grid-column: 2; margin: 4px 12px 7px; font-size: 29px; }
+  .fs-cast-excerpt { grid-column: 2; margin: 0 12px 12px; padding-top: 8px; }
+  .fs-cast-excerpt [data-production] { font-size: 11px; }
+  .fs-cast-excerpt blockquote { margin: 4px 0 0; font-size: 16px; }
+  .fs-audition-player { grid-column: 1/-1; margin: 0 12px; }
+  .fs-cast-room .fs-primary { grid-column: 1/-1; margin: 8px 12px 12px; }
+  .fs-cast-status { grid-column: 1/-1; margin-inline: 12px; }
+}

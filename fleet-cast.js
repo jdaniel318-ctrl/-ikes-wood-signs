@@ -19,23 +19,82 @@
     const panel = document.createElement('dialog');
     panel.className = 'fs-room fs-cast-room';
     panel.setAttribute('aria-labelledby', 'fs-cast-title');
-    panel.innerHTML = `<header class="fs-head"><h2 id="fs-cast-title">Voice cast</h2><button data-close>Back to Studio</button></header>
-      <div class="fs-cast-grid"><div role="group" aria-label="AI impressions" class="fs-cast-list"><h3>AI impressions</h3></div>
-      <section class="fs-audition"><p data-production></p><h3 data-name></h3><p data-line></p>
-      <audio controls preload="none" aria-label="Voice audition"></audio><p class="fs-cast-status" role="status"></p>
-      <button class="fs-primary" data-use>Use for narration</button></section></div>`;
+    panel.innerHTML = `<header class="fs-head"><div class="fs-cast-heading"><span>Fleet Studio</span><h2 id="fs-cast-title">Voice cast</h2></div><button data-close>Back to Studio</button></header>
+      <div class="fs-cast-body">
+        <section class="fs-audition" aria-labelledby="fs-performer">
+          <div class="fs-portrait"><img data-portrait alt=""></div>
+          <div class="fs-audition-copy">
+            <p class="fs-impression-type" data-type></p><h3 id="fs-performer" data-name></h3>
+            <div class="fs-cast-excerpt"><p data-production></p><blockquote data-line></blockquote></div>
+            <div class="fs-audition-player">
+              <button type="button" data-play aria-label="Play audition"><span aria-hidden="true"></span></button>
+              <div class="fs-audition-progress">
+                <div><label for="fs-cast-seek">Audition</label><span data-time></span></div>
+                <input id="fs-cast-seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Audition position" disabled>
+              </div>
+            </div>
+            <audio hidden preload="metadata" aria-label="Voice audition"></audio>
+            <p class="fs-cast-status" role="status"></p>
+            <button class="fs-primary" data-use>Use for narration</button>
+          </div>
+        </section>
+        <div role="group" aria-label="AI impressions" class="fs-cast-list"></div>
+        <a class="fs-photo-credits" href="cast-portrait-credits.html" target="_blank" rel="noopener">Portrait credits</a>
+      </div>`;
     const el = selector => panel.querySelector(selector);
     const player = el('audio');
     let selected, ended = false;
+    const play = el('[data-play]');
+    const seek = el('#fs-cast-seek');
+    function clock(seconds) {
+      const value = Math.floor(seconds);
+      return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+    }
+    function updateTransport() {
+      const ready = Number.isFinite(player.duration) && player.duration > 0;
+      const position = player.currentTime || 0;
+      play.setAttribute('aria-label', player.paused ? 'Play audition' : 'Pause audition');
+      play.classList.toggle('is-playing', !player.paused);
+      seek.disabled = !ready;
+      seek.max = ready ? player.duration : 1;
+      seek.value = position;
+      seek.setAttribute('aria-valuetext', clock(position));
+      el('[data-time]').textContent = ready ? clock(position) + ' / ' + clock(player.duration) : '';
+    }
+    for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'pause', 'play', 'ended', 'emptied']) {
+      player.addEventListener(event, updateTransport);
+    }
+    seek.oninput = () => {
+      if (Number.isFinite(player.duration)) player.currentTime = Number(seek.value);
+    };
+    play.onclick = async () => {
+      if (!player.paused) { player.pause(); return; }
+      const audition = selected;
+      try {
+        if (player.error) player.load();
+        el('.fs-cast-status').textContent = '';
+        await player.play();
+      } catch (error) {
+        if (!ended && selected === audition && error.name !== 'AbortError') {
+          el('.fs-cast-status').textContent = 'Could not play this audition. Tap play to try again.';
+        }
+      }
+    };
     function choose(p) {
       player.pause();
       selected = p;
       el('[data-production]').textContent = p.production;
-      el('[data-name]').textContent = p.credit;
+      el('[data-name]').textContent = p.name;
+      el('[data-type]').textContent = p.id === 'encore' ? 'AI impression · Encore' : 'AI impression';
+      const portrait = el('[data-portrait]');
+      portrait.src = 'cast-portrait-' + p.id + '.webp';
+      portrait.alt = 'Portrait of ' + p.name;
       el('[data-line]').textContent = p.line;
       el('.fs-cast-status').textContent = '';
       player.src = 'cast-' + p.id + '.m4a';
       player.setAttribute('aria-label', p.name + ' audition');
+      player.load();
+      updateTransport();
       for (const btn of el('.fs-cast-list').querySelectorAll('button')) {
         btn.setAttribute('aria-pressed', String(btn.value === p.id));
       }
@@ -53,7 +112,15 @@
     player.onerror = () => {if (!ended) el('.fs-cast-status').textContent = 'The audition could not load. Select the voice again to retry.';};
     for (const p of performers) {
       const button = document.createElement('button');
-      button.type = 'button'; button.value = p.id; button.textContent = p.credit;
+      button.type = 'button';
+      button.value = p.id;
+      button.setAttribute('aria-label', p.credit);
+      const face = document.createElement('img');
+      face.src = 'cast-portrait-' + p.id + '.webp';
+      face.alt = '';
+      const label = document.createElement('span');
+      label.textContent = p.name;
+      button.append(face, label);
       button.onclick = () => { if (current()) choose(p); else dispose(); };
       el('.fs-cast-list').append(button);
     }
