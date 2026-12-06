@@ -11,11 +11,14 @@
     if (id === 'trump') return 'Trump';
     return performers.find(p => p.id === id)?.credit || '';
   }
+  function hasPerformer(id) {
+    return performers.some(performer => performer.id === id);
+  }
   function addOptions(group) {
     for (const p of performers) group.append(new Option(p.credit, p.id));
     group.append(new Option('Trump · original preset', 'trump'));
   }
-  function open({initial, current, use, closed}) {
+  function open({initial, current, use, clear, closed}) {
     const panel = document.createElement('dialog');
     panel.className = 'fs-room fs-cast-room';
     panel.setAttribute('aria-labelledby', 'fs-cast-title');
@@ -39,6 +42,7 @@
           </div>
         </section>
         <div role="group" aria-label="AI impressions" class="fs-cast-list"></div>
+        <button type="button" data-clear hidden>Clear narrator choice</button>
         <a class="fs-photo-credits" href="cast-portrait-credits.html" target="_blank" rel="noopener">Portrait credits</a>
       </div>`;
     const el = selector => panel.querySelector(selector);
@@ -125,6 +129,13 @@
       el('.fs-cast-list').append(button);
     }
     el('[data-close]').onclick = dispose;
+    if (clear) {
+      el('[data-clear]').hidden = false;
+      el('[data-clear]').onclick = () => {
+        dispose();
+        if (current()) clear();
+      };
+    }
     el('[data-use]').onclick = () => {
       const id = selected.id;
       dispose();
@@ -136,5 +147,5 @@
     document.body.append(panel); panel.showModal();
     return {dispose};
   }
-  window.FleetCast = Object.freeze({open, credit, addOptions});
+  window.FleetCast = Object.freeze({open, credit, hasPerformer, addOptions});
 })();

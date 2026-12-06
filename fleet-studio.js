@@ -90,6 +90,11 @@
     const finishedFilms={ike:{src:'studio-ike-font-guide.mp4?voice=michael-1',title:'Ike’s narrated film',poster:'studio-ike-placement-1.webp'},
       liberty:{src:'studio-liberty-encore.mp4',title:'Liberty Buzz · Encore',poster:'studio-liberty-1.webp'}};
     const takes=new Map();
+    const plannedVoices=new Map();
+    function castVoice(){
+      const voice=takes.has(key)?takes.get(key).voiceStyle:plannedVoices.get(key);
+      return window.FleetCast?.hasPerformer?.(voice)?voice:undefined;
+    }
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     let key='ike', shots, selected=0, images=[], generation=0, frame=0, playing=false, time=0, start=0, pending=false;
     let exportJob=null,closed=false,ikeVersion=3;
@@ -113,7 +118,9 @@
       const narration=el('[data-narrate]');
       narration.hidden=!finishedFilms[key];narration.disabled=busy;
       narration.textContent=ike?'Play narrated pitch':'Play Encore film';
-      el('[data-cast]').disabled=busy||!images.length;
+      el('[data-cast]').disabled=busy||!images.length||!window.FleetCast?.hasPerformer;
+      const narrator=castVoice();
+      el('[data-cast]').textContent=narrator?'Voice cast · '+window.FleetCast.credit(narrator):'Voice cast';
       el('[data-play]').classList.toggle('fs-primary',!ike);
       el('[data-play]').textContent=playing?'Pause':ike?'Preview silent storyboard':'Play storyboard';
       el('[data-booth]').disabled=busy||!images.length;
@@ -334,7 +341,8 @@
       stop();el('video').pause();
       const productionName=key==='cards'?imported.title:projects[key].name;
       booth=window.FleetVoice.open({title:productionName,shots,images,lettered:letteringCut(),paint,current,
-        take:takes.get(key), requestedVoice, shotEditor:['voyage','cards','liberty'].includes(key), projectData, download,
+        take:takes.get(key), requestedVoice:requestedVoice||(!takes.has(key)?castVoice():undefined),
+        shotEditor:['voyage','cards','liberty'].includes(key), projectData, download,
         onTake:take=>{takes.set(key,take);controls();},
         onClose:()=>{booth=null;if(!closed)el('[data-booth]').focus({preventScroll:true});}
       });
@@ -344,8 +352,14 @@
       if(cast||!current()||pending||exportJob||!images.length)return;
       stop();el('video').pause();
       cast=window.FleetCast.open({
-        initial:takes.get(key)?.voiceStyle, current,
-        use:id=>openBooth(id),
+        initial:castVoice(), current,
+        use:id=>{
+          if(!takes.has(key))plannedVoices.set(key,id);
+          controls();openBooth(id);
+        },
+        clear:!takes.has(key)&&castVoice()?()=>{
+          plannedVoices.delete(key);controls();note('Narrator choice cleared for this production.');
+        }:undefined,
         closed:()=>{cast=null;if(!closed)el('[data-cast]').focus({preventScroll:true});}
       });
     });
@@ -355,8 +369,11 @@
     on('[data-move]','change',e=>{stop();clearFilm();shots[selected].move=e.target.value;time=offset(selected);draw();});
     on('[data-seconds]','change',e=>{stop();clearFilm();shots[selected].seconds=Number(e.target.value);time=offset(selected);draw();});
     function projectData(){
-      return key==='cards'?{schema:'fleet-studio/cards-1',title:imported.title,shots:shots.map((s,i)=>({...s,image:imported.sources[i]}))}:
+      const data=key==='cards'?{schema:'fleet-studio/cards-1',title:imported.title,shots:shots.map((s,i)=>({...s,image:imported.sources[i]}))}:
         {schema:'fleet-studio/'+(key==='ike'?ikeVersion:1),production:key,shots};
+      const narrator=castVoice();
+      if(narrator)data.castVoice=narrator;
+      return data;
     }
     on('[data-save]','click',()=>{
       download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),'Fleet-Studio-'+key+'.json');
@@ -402,6 +419,8 @@
           if(!opt){opt=new Option('','cards');project.add(opt);}opt.text=d.title;
         }
         if(production==='ike')ikeVersion=version;
+        if(window.FleetCast?.hasPerformer?.(d.castVoice))plannedVoices.set(production,d.castVoice);
+        else plannedVoices.delete(production);
         drafts.set(production,rows);takes.delete(production);await selectProject(production);
         if(restored&&available()&&images.length){
           takes.set(key,{...restored,shots:rows.map(s=>({...s})),images:images.slice(),lettered:letteringCut()});
@@ -428,7 +447,7 @@
     const events=['darksky:admiral-session-ended','darksky:admiral-session-unavailable','pagehide'];
     const observer=new MutationObserver(()=>{if(!current())end();});
     const unmount=()=>{
-      closed=true;cast?.dispose();booth?.dispose();takes.clear();generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
+      closed=true;cast?.dispose();booth?.dispose();takes.clear();plannedVoices.clear();generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
       events.forEach(e=>window.removeEventListener(e,end));document.removeEventListener('visibilitychange',background);
       observer.disconnect();urls.forEach(u=>URL.revokeObjectURL(u));dialog.remove();active=null;
       if(current()&&opener.isConnected)opener.focus({preventScroll:true});

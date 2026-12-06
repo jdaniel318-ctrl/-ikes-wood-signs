@@ -214,7 +214,9 @@
       }catch(e){
         if(voiceJob!==job||!permitted())return;
         voiceJob=null;
-        if(!current.renderedVoice)current.voiceStyle='raw';
+        if(!current.renderedVoice){
+          current.voiceStyle='raw';studio.onTake(current);
+        }
         el('[data-style]').value=current.voiceStyle||'raw';
         styleNote(e.message+' You can listen to the original take.');syncControls();
       }
@@ -419,7 +421,9 @@
             else {setState('ready');note(job.message||'That take was too short. Tap Record take to try again.');}
             return;
           }
-          take={blob,duration,voiceStyle:studio.requestedVoice||'clean',marks:job.marks,images:studio.images.slice(),shots:studio.shots.map(s=>({...s})),lettered:studio.lettered};
+          const narrator=take?take.voiceStyle:studio.requestedVoice;
+          const voiceStyle=window.FleetCast.hasPerformer(narrator)?narrator:'clean';
+          take={blob,duration,voiceStyle,marks:job.marks,images:studio.images.slice(),shots:studio.shots.map(s=>({...s})),lettered:studio.lettered};
           studio.onTake(take);
           if(job.analyser&&job.meterContext.state!=='suspended'&&job.peak<.012&&!job.message)job.message='The microphone level was very low. Listen before making the video.';
           showTake(job.message||'Listen to your take, then make the video. Save a copy before leaving Studio.');
