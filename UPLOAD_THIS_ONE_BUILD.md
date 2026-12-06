@@ -1,11 +1,11 @@
-# Upload Maker Payout 8.8.20.219
+# Upload Voice Booth 8.8.20.220
 
-Use `MakerPayout.zip`.
+Use `VoiceBooth.zip`.
 1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.219 · MAKER PAYOUT`. Do not clear Safari data, reset records or change permissions.
-3. Open VoyageKeeper on the same iPad and browser, select Maker desk, and check Sale and Your payout on the saved order.
+2. After deployment open the Engine and confirm `8.8.20.220 · VOICE BOOTH`. Do not clear Safari data, reset records or change permissions.
+3. Open Services & programs, then Fleet Studio. Choose a production or open a storyboard and tap Record narration.
 
-VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.
+Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.
 The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
 
 Full backup: application source ONLY; not Supabase, customer media or device drafts.

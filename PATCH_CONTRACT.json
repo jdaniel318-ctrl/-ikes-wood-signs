@@ -1,7 +1,7 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.219",
-  "target_seal": "makerpayout-8820219",
+  "target_build": "8.8.20.220",
+  "target_seal": "voicebooth-8820220",
   "supported_bases": [
     {
       "build": "8.8.20.218",

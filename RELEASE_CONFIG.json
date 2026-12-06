@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.219",
-  "name": "Maker Payout",
-  "seal": "makerpayout-8820219",
+  "build": "8.8.20.220",
+  "name": "Voice Booth",
+  "seal": "voicebooth-8820220",
   "base": "8.8.20.218",
   "base_sha256": "69fff6a89929ecdefcb0af0a90eb6150a281278ac7ae798e05cc221846fbaa31",
   "base_files": 1312,
-  "prepared_at": "2026-12-06T02:59:02.737105+00:00",
+  "prepared_at": "2026-12-06T04:23:54.438560+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.",
+  "feature_notes": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open VoyageKeeper on the same iPad and browser, select Maker desk, and check Sale and Your payout on the saved order.",
-  "evidence_file": "MAKER_PAYOUT_CHECK.json",
+  "install_step": "Open Services & programs, then Fleet Studio. Choose a production or open a storyboard and tap Record narration.",
+  "evidence_file": "VOICE_BOOTH_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -123,5 +123,5 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "MakerPayout.zip"
+  "delivery_zip": "VoiceBooth.zip"
 }

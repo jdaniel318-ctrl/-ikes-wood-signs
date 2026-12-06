@@ -1,0 +1,66 @@
+{
+  "status": "OFFLINE_TESTS_PASSED",
+  "build": "8.8.20.220",
+  "offline_suites_passed": 100,
+  "physical_ipad_acceptance": "pending",
+  "browser": "Headless Chromium, touch viewports, synthetic microphone",
+  "recording_tests": "PASS actual capture, timed cues, playback, audio/video download, canceled export, retained take, isolation, denied mic, late mic release and session cleanup.",
+  "entry_checks": [
+    "PASS fresh Engine PIN entry",
+    "PASS installed Fleet Studio catalog action opens the recording room."
+  ],
+  "media_verification": {
+    "picture": [
+      1280,
+      720
+    ],
+    "audioSeconds": 75.22,
+    "capturedSeconds": 75.22,
+    "audioChecks": "74 consecutive half-second windows sampled once per second",
+    "levelDifferenceFromTakeDb": [
+      2.6,
+      3.3
+    ],
+    "quietestSampleDbfs": -31.9,
+    "time_delayMilliseconds_correlation": [
+      [
+        2,
+        16,
+        0.991
+      ],
+      [
+        17,
+        16,
+        0.993
+      ],
+      [
+        37,
+        16,
+        0.994
+      ],
+      [
+        55,
+        16,
+        0.993
+      ],
+      [
+        73,
+        16,
+        0.993
+      ]
+    ],
+    "matchedShots": [
+      "Philadelphia",
+      "Meet Dot",
+      "The settings",
+      "The sale",
+      "Checkout",
+      "The receipt",
+      "The order",
+      "The payout",
+      "Packing",
+      "Maker desk",
+      "Curtain call"
+    ]
+  }
+}

@@ -48,13 +48,13 @@
     const dialog=document.createElement('dialog');dialog.className='fs-room';
     dialog.setAttribute('aria-labelledby','fs-title');
     dialog.innerHTML=`<header class="fs-head"><div><img src="catalog-studio.webp" alt="" width="46" height="46"><h2 id="fs-title">Fleet Studio</h2></div><button data-back>Back to services</button></header>
-      <div class="fs-inner"><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select>
+      <div class="fs-inner"><div class="fs-project-bar"><div><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select></div><div class="fs-project-actions"><button data-load>Open storyboard</button><button data-booth class="fs-primary">Record narration</button></div></div>
       <div class="fs-grid"><section class="fs-player"><div class="fs-art"><canvas width="1280" height="720" aria-label="Storyboard preview"></canvas></div><p class="fs-mobile-caption"></p>
       <div class="fs-transport"><button type="button" data-narrate class="fs-primary" hidden>Play narrated pitch</button><button type="button" data-play>Play storyboard</button><output data-time aria-label="Play time"></output></div>
       <div class="fs-track" role="group" aria-label="Shots"></div><details data-finished><summary>Watch Ike’s narrated film</summary><video controls playsinline preload="none" poster="studio-ike-placement-1.webp" aria-label="Ike’s Wood Signs, narrated and captioned"></video></details></section>
       <section class="fs-edit"><h3>Edit shot</h3><p data-shot></p><label>On-screen caption<textarea maxlength="120" rows="3"></textarea></label>
       <div class="fs-fields"><label>Camera move<select data-move></select></label><label>Duration<select data-seconds></select></label></div>
-      <h3>Export</h3><button data-film>Export silent MP4</button><a data-result hidden>Save MP4</a><button data-save>Save storyboard</button><button data-load>Open storyboard</button><input type="file" accept="application/json,.json" hidden>
+      <h3>Export</h3><button data-film>Export silent MP4</button><a data-result hidden>Save MP4</a><button data-save>Save storyboard</button><input type="file" accept="application/json,.json" hidden>
       <p class="fs-note">Save the storyboard to keep editing later. Film exports use the captions and timing you choose.</p></section></div>
       <p class="fs-status" role="status" aria-live="polite"></p></div>`;
     const el=s=>dialog.querySelector(s), on=(selector,type,fn)=>el(selector).addEventListener(type,fn);
@@ -65,6 +65,8 @@
     opts(el('[data-move]'),moves.map(m=>[m,m]));
     opts(el('[data-seconds]'),Array.from({length:10},(_,i)=>[i+1,(i+1)+' s']));
     const drafts=new Map(), cache=new Map(), urls=new Set();
+    let imported=null, booth=null;
+    const takes=new Map();
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     let key='ike', shots, selected=0, images=[], generation=0, frame=0, playing=false, time=0, start=0, pending=false;
     let exportJob=null,closed=false,ikeVersion=3;
@@ -89,6 +91,7 @@
       narration.hidden=!ike;narration.disabled=busy;
       el('[data-play]').classList.toggle('fs-primary',!ike);
       el('[data-play]').textContent=playing?'Pause':ike?'Preview silent storyboard':'Play storyboard';
+      el('[data-booth]').disabled=busy||!images.length;
       el('[data-film]').disabled=pending||!images.length;
       el('[data-film]').textContent=exportJob?'Cancel export':'Export silent MP4';
     }
@@ -98,9 +101,9 @@
       el('textarea').value=s.caption;el('[data-move]').value=s.move;el('[data-seconds]').value=s.seconds;
       [...el('.fs-track').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
     }
-    function caption(text){
-      ctx.fillStyle=letteringCut()?'#173552':'#152e31';ctx.fillRect(0,554,1280,166);
-      if(letteringCut()){ctx.fillStyle='#ffda42';ctx.fillRect(0,554,1280,6);}
+    function caption(ctx,text,lettered,topEdge=554){
+      ctx.fillStyle=lettered?'#173552':'#152e31';ctx.fillRect(0,topEdge,1280,720-topEdge);
+      if(lettered){ctx.fillStyle='#ffda42';ctx.fillRect(0,554,1280,6);}
       ctx.font='32px system-ui,sans-serif';ctx.fillStyle='#fff6e7';
       // Wrap long words as well as ordinary sentences before drawing.
       let line='';const lines=[];
@@ -114,18 +117,14 @@
         line+=' ';
       }
       if(line.trim())lines.push(line.trim());
-      const top=554+(166-(lines.length-1)*39)/2+10;
+      const top=topEdge+(720-topEdge-(lines.length-1)*39)/2+10;
       lines.forEach((l,i)=>ctx.fillText(l.trim(),62,top+39*i));
     }
-    function draw(){
-      if(!images.length)return;
-      let i=0,at=time;
-      while(i<shots.length-1&&at>=shots[i].seconds){at-=shots[i].seconds;i++;}
-      if(i!==selected){selected=i;editor();}
-      const s=shots[i], progress=Math.min(1,at/s.seconds), e=progress*progress*(3-2*progress);
+    function paint(ctx,s,art,progress,lettered){
+      const e=progress*progress*(3-2*progress);
       const scale=motion.matches||s.move==='Hold'?1:s.move==='Push in'?1+.052*e:1.056;
       const w=1280/scale,h=720/scale,x=(1280-w)*(s.move==='Track across'?e:.5);
-      const art=images[i], drawingHeight=(720-h)*.42;
+      const drawingHeight=(720-h)*.42;
       const picture=Array.isArray(art)?art[Math.min(art.length-1,Math.floor(progress*art.length))]:art.base||art;
       ctx.drawImage(picture,x,drawingHeight,w,h,0,0,1280,720);
       if(art.ink){
@@ -136,7 +135,14 @@
         ctx.drawImage(art.ink,416+Math.round(-26*(1-settled)),288+Math.round(20*(1-settled)));
         ctx.restore();
       }
-      caption(s.caption);
+      caption(ctx,s.caption,lettered,art.card?614:554);
+    }
+    function draw(){
+      if(!images.length)return;
+      let i=0,at=time;
+      while(i<shots.length-1&&at>=shots[i].seconds){at-=shots[i].seconds;i++;}
+      if(i!==selected){selected=i;editor();}
+      paint(ctx,shots[i],images[i],Math.min(1,at/shots[i].seconds),letteringCut());
       el('[data-time]').value=fmt(time)+' / '+fmt(total());
       canvas.setAttribute('aria-label',s.name+'. '+s.caption);
       el('.fs-mobile-caption').textContent=s.caption;
@@ -164,6 +170,7 @@
       stop();const token=++generation;pending=true;key=next;project.value=key;
       if(!drafts.has(key))drafts.set(key,fresh(key));
       shots=drafts.get(key);images=[];selected=0;time=0;ctx.clearRect(0,0,1280,720);
+      el('.fs-art').classList.toggle('fs-card-art',key==='cards');
       const video=el('video');video.pause();
       video.poster='studio-ike-placement-1.webp';
       el('[data-finished]').open=false;el('[data-finished]').hidden=key!=='ike';
@@ -173,6 +180,7 @@
       editor();controls();note('Loading artwork…');
       try{
         const pics=await Promise.all(shots.map((_,i)=>{
+          if(next==='cards')return {base:imported.images[i],card:true};
           if(!letteringCut())return photo('studio-'+next+'-'+(i+1)+'.webp');
           if(ikeVersion===2){
             const file='studio-ike-fonts-'+(i+1);
@@ -239,31 +247,64 @@
         if(!closed){time=restore;draw();controls();if(job.cancelled)note('Export canceled. Your storyboard is still here.');}
       }
     }
+    on('[data-booth]','click',()=>{
+      if(!current()||closed||pending||exportJob||!images.length)return;
+      stop();el('video').pause();
+      const productionName=key==='cards'?imported.title:projects[key].name;
+      booth=window.FleetVoice.open({title:productionName,shots,images,lettered:letteringCut(),paint,current,
+        take:takes.get(key),onTake:take=>takes.set(key,take),
+        onClose:()=>{booth=null;if(!closed)el('[data-booth]').focus({preventScroll:true});}
+      });
+    });
     project.onchange=()=>selectProject(project.value);
     on('[data-play]','click',()=>playing?stop():play());on('[data-film]','click',record);
     on('textarea','input',e=>{stop();clearFilm();shots[selected].caption=e.target.value;time=offset(selected);draw();});
     on('[data-move]','change',e=>{stop();clearFilm();shots[selected].move=e.target.value;time=offset(selected);draw();});
     on('[data-seconds]','change',e=>{stop();clearFilm();shots[selected].seconds=Number(e.target.value);time=offset(selected);draw();});
-    on('[data-save]','click',()=>{download(new Blob([JSON.stringify({schema:'fleet-studio/'+(key==='ike'?ikeVersion:1),production:key,shots},null,2)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');note('Your storyboard is ready to save.');});
+    on('[data-save]','click',()=>{
+      const data=key==='cards'?{schema:'fleet-studio/cards-1',title:imported.title,shots:shots.map((s,i)=>({...s,image:imported.sources[i]}))}:
+        {schema:'fleet-studio/'+(key==='ike'?ikeVersion:1),production:key,shots};
+      download(new Blob([JSON.stringify(data)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');
+      note('Your storyboard is ready to save.');
+    });
     on('[data-load]','click',()=>el('[type=file]').click());
     on('[type=file]','change',async e=>{
-      const input=e.target,f=input.files[0];input.value='';if(!f)return;
+      const input=e.target,f=input.files[0];input.value='';if(!f||pending)return;
+      const available=()=>!closed&&current()&&!exportJob;
+      pending=true;controls();
       try{
-        if(f.size>24000)throw Error();
+        if(f.size>8000000)throw Error();
         const d=JSON.parse(await f.text());
-        if(closed||!current()||exportJob)return;
+        if(!available())return;
+        const custom=d.schema==='fleet-studio/cards-1';
         const version=['fleet-studio/1','fleet-studio/2','fleet-studio/3'].indexOf(d.schema)+1;
-        const supported=version===1||(version>=2&&d.production==='ike');
-        if(!supported||!Object.hasOwn(projects,d.production)||!Array.isArray(d.shots))throw Error();
-        const defaults=fresh(d.production,version);
-        if(d.shots.length!==defaults.length)throw Error();
-        const imported=d.shots.map((s,i)=>{
-          if(typeof s.caption!=='string'||s.caption.length>120||!moves.includes(s.move)||!Number.isInteger(s.seconds)||s.seconds<1||s.seconds>10)throw Error();
-          return {...defaults[i],caption:s.caption,move:s.move,seconds:s.seconds};
+        if(!Array.isArray(d.shots))throw Error();
+        const production=custom?'cards':d.production;
+        if(custom){
+          if(typeof d.title!=='string'||!d.title.trim()||d.title.length>80||d.shots.length<1||d.shots.length>30)throw Error();
+        }else if(!Object.hasOwn(projects,production)||!(version===1||(version>=2&&production==='ike')))throw Error();
+        const defaults=custom?null:fresh(production,version);
+        if(defaults&&d.shots.length!==defaults.length)throw Error();
+        const rows=d.shots.map((s,i)=>{
+          if(!s||typeof s.caption!=='string'||s.caption.length>120||!moves.includes(s.move)||!Number.isInteger(s.seconds)||s.seconds<1||s.seconds>10)throw Error();
+          if(s.script!==undefined&&(typeof s.script!=='string'||s.script.length>1500))throw Error();
+          if(custom&&(typeof s.name!=='string'||!s.name.trim()||s.name.length>80||typeof s.image!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(s.image)))throw Error();
+          return {name:custom?s.name:defaults[i].name,caption:s.caption,move:s.move,seconds:s.seconds,...(s.script===undefined?{}:{script:s.script})};
         });
-        if(d.production==='ike')ikeVersion=version;
-        drafts.set(d.production,imported);await selectProject(d.production);
-      }catch{note('Choose a Fleet Studio storyboard saved from one of these productions.');}
+        if(custom){
+          const sources=d.shots.map(s=>s.image);
+          const pics=await Promise.all(sources.map(src=>new Promise((resolve,reject)=>{
+            const img=new Image();img.onload=()=>img.width===1280&&img.height===720?resolve(img):reject(Error());img.onerror=reject;img.src=src;
+          })));
+          if(!available())return;
+          imported={title:d.title,images:pics,sources};
+          let opt=[...project.options].find(o=>o.value==='cards');
+          if(!opt){opt=new Option('','cards');project.add(opt);}opt.text=d.title;
+        }
+        if(production==='ike')ikeVersion=version;
+        drafts.set(production,rows);takes.delete(production);await selectProject(production);
+      }catch{if(!closed)note('Choose a saved Fleet Studio storyboard. Your current production is still open.');}
+      finally{pending=false;if(!closed)controls();}
     });
     const pitchFile='studio-ike-font-guide.mp4?voice=michael-1';
     on('[data-narrate]','click',()=>{
@@ -284,7 +325,7 @@
     const events=['darksky:admiral-session-ended','darksky:admiral-session-unavailable','pagehide'];
     const observer=new MutationObserver(()=>{if(!current())end();});
     const unmount=()=>{
-      closed=true;generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
+      closed=true;booth?.dispose();takes.clear();generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
       events.forEach(e=>window.removeEventListener(e,end));document.removeEventListener('visibilitychange',background);
       observer.disconnect();urls.forEach(u=>URL.revokeObjectURL(u));dialog.remove();active=null;
       if(current()&&opener.isConnected)opener.focus({preventScroll:true});

@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Maker Payout 8.8.20.219
+# Black Flag Voice Booth 8.8.20.220
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
 Baseline: 8.8.20.218. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.
+Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

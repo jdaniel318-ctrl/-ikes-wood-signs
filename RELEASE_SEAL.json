@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.219",
-  "release": "Maker Payout",
-  "seal": "makerpayout-8820219",
+  "build": "8.8.20.220",
+  "release": "Voice Booth",
+  "seal": "voicebooth-8820220",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Maker Payout",
-  "name": "Maker Payout",
-  "releaseName": "Maker Payout"
+  "release_name": "Voice Booth",
+  "name": "Voice Booth",
+  "releaseName": "Voice Booth"
 }

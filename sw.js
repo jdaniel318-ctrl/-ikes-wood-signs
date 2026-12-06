@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.219';
-const RELEASE_SEAL='makerpayout-8820219';
+const RELEASE_BUILD='8.8.20.220';
+const RELEASE_SEAL='voicebooth-8820220';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

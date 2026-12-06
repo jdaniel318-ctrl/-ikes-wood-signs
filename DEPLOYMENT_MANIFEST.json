@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.219",
-  "version": "8.8.20.219",
-  "release_name": "Maker Payout",
-  "releaseName": "Maker Payout",
-  "release_seal": "makerpayout-8820219",
+  "build": "8.8.20.220",
+  "version": "8.8.20.220",
+  "release_name": "Voice Booth",
+  "releaseName": "Voice Booth",
+  "release_seal": "voicebooth-8820220",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -177,8 +177,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.",
-  "release_note": "VoyageKeeper's Maker desk shows the sale and maker payout together for each saved sandbox order.",
+  "release_focus": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
+  "release_note": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "3dce5fab37dc2cbac6f1f9556d129d11456ba5a1805ce5f52a249a43487e6321",
-        "build": "8.8.20.219",
+        "sha256": "07a405466ed09b938114d4c7f2d4412645ac033b185c3312cef3ccd512b9d3d1",
+        "build": "8.8.20.220",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "893d1486ee46ce9d27c7784765af61dbc587c88799dea3aa2bcce454cd52e104",
-        "build": "8.8.20.219",
+        "sha256": "1a8c0f873d198316b8e3e9d8583fcbca44d673e195e259277756727d7ccdceb2",
+        "build": "8.8.20.220",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "58f133d4128acf862199984e121df6d9c509c3ccfa76bf3e0f4e7ded711125ae",
-        "build": "8.8.20.219",
+        "sha256": "15b9ced35dfd797a43374a56493e962842d309a90a423f743217e7ca25436f40",
+        "build": "8.8.20.220",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "f4057439451858b36ce5415ae7e9a481592fe5036edb9e17f0f5cb5087f75480",
-        "build": "8.8.20.219",
+        "sha256": "18d62b02c740316ffe8a4c150e35546e208f08bf242fc0d1fe8ea60929a06c61",
+        "build": "8.8.20.220",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -580,14 +580,14 @@
       "app.js": "7a74824299000ef419b718b182758a9fa8e4f05baf2d0d868ae4914d71bfc283",
       "captain.js": "8416085fdd408e59229ee7f94e0d52d4a2d4ac08ecaa02da6e88adcca9f4b76b",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "cb61aae244b73ac9fcbce0d3987bb8afbb96b72f34f2fbe96719b6a718dee6dd",
-      "manifest.webmanifest": "8947df72a33b997cf0779bd6b1855652276bbc1f21e3e60d21e0e9271424b614",
+      "owner.html": "b6859c64d9b2636995384db116caefc5ccd81ee4b33a52d7523c2a0708a7abbe",
+      "manifest.webmanifest": "a0ed28a04362af36a5ee0ac5dd9a71a9ca9e4f397f4da9a063f3a178dc60048a",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "bb67f82eabab097363b8da0bc07146ef8d277bef1de5a28db0f3d77854501892",
-      "FLEET_DOCTRINE_REGISTRY.json": "58f133d4128acf862199984e121df6d9c509c3ccfa76bf3e0f4e7ded711125ae",
-      "GOLDEN_VOYAGES.json": "f4057439451858b36ce5415ae7e9a481592fe5036edb9e17f0f5cb5087f75480",
-      "FLEET_COMMAND_MODEL.json": "893d1486ee46ce9d27c7784765af61dbc587c88799dea3aa2bcce454cd52e104",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "3dce5fab37dc2cbac6f1f9556d129d11456ba5a1805ce5f52a249a43487e6321",
+      "sw.js": "597ccf0d563aeaf509917b429af5bea930a00e47a058c6120e13e45584bab3cc",
+      "FLEET_DOCTRINE_REGISTRY.json": "15b9ced35dfd797a43374a56493e962842d309a90a423f743217e7ca25436f40",
+      "GOLDEN_VOYAGES.json": "18d62b02c740316ffe8a4c150e35546e208f08bf242fc0d1fe8ea60929a06c61",
+      "FLEET_COMMAND_MODEL.json": "1a8c0f873d198316b8e3e9d8583fcbca44d673e195e259277756727d7ccdceb2",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "07a405466ed09b938114d4c7f2d4412645ac033b185c3312cef3ccd512b9d3d1",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "8b5f3fba32cb5157b6811fcfb2a2d7b5febd13fc2df5a0cda4c6570de5ac85ee",
       "business_deck.css": "2163658bf3c694d3a961c08cdbc10ad99ca2e5f9676a0489d74ff65242835ffb",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Maker Payout",
+  "release": "Voice Booth",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",
