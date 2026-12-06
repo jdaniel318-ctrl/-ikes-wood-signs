@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.217",
-  "version": "8.8.20.217",
-  "release_name": "Sign Room",
-  "releaseName": "Sign Room",
-  "release_seal": "signroom-8820217",
+  "build": "8.8.20.218",
+  "version": "8.8.20.218",
+  "release_name": "Walnut Pilot",
+  "releaseName": "Walnut Pilot",
+  "release_seal": "walnutpilot-8820218",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -177,8 +177,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "A board-first sign inbox and a clear opening action for each shop. Pricing length and cutting measurements are shown separately.",
-  "release_note": "A board-first sign inbox and a clear opening action for each shop. Pricing length and cutting measurements are shown separately.",
+  "release_focus": "Shop the fictional walnut board, place a device-local sandbox order, then review its fulfillment and example payout as the maker.",
+  "release_note": "Shop the fictional walnut board, place a device-local sandbox order, then review its fulfillment and example payout as the maker.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "40c5e4eb8cf98f1ed89aec420401b11fdbfc8a98985c0c7cf13c61a3d7d73e88",
-        "build": "8.8.20.217",
+        "sha256": "494ad4351a0ba758f8f488724823a5ec14ed6883f5396ad0987eea3a4d91bdea",
+        "build": "8.8.20.218",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "00d21fe2559ff8cba0b7c8dd88b43193c9dbbe95ac7c36c92c3938b5229f25e6",
-        "build": "8.8.20.217",
+        "sha256": "1079f4ba3d292bb99b54a9cbbd002e9661af48798c961d141b670d393f706aba",
+        "build": "8.8.20.218",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "6cf7d830cab33abc86c99a652442cc76668d7a899a1d70467c87648c22422516",
-        "build": "8.8.20.217",
+        "sha256": "6ffb9cd41f78c0c5b953126c038ead227c8bc8273c133aefda6d9ba86593faa3",
+        "build": "8.8.20.218",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "250cce6eabba3e1925a693928b5dc137ab59b8b862c3d8873a2ee4c3ee513095",
-        "build": "8.8.20.217",
+        "sha256": "719070a13c233fc8ce841c42beeb8ff97cc5040846352e5694cf72c1ded94269",
+        "build": "8.8.20.218",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -570,7 +570,7 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "6720721facb878c39332d368e497a169dd6a89f43b8c231dbde95fe3c6e81aae",
+      "styles.css": "ea5d0d1f070ccb6da6bbffb4e09ebca85cf3837cd26abc6dfe093a1e0da9238f",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
@@ -578,16 +578,16 @@
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
       "app.js": "7a74824299000ef419b718b182758a9fa8e4f05baf2d0d868ae4914d71bfc283",
-      "captain.js": "4069d603753e1ff1fb771da1e37a2f747b7c1d94d8e09833f1178506865b2d5f",
+      "captain.js": "8416085fdd408e59229ee7f94e0d52d4a2d4ac08ecaa02da6e88adcca9f4b76b",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "3fe69e28ce6b9f9febffd0a951093af6aab91299433cb202dbf399c017977b29",
-      "manifest.webmanifest": "b02dd982bf7f91f49e30505fb5119f5d6fdd83fa17fbd7be0ef65618ec602698",
+      "owner.html": "cd32bb65e4d1ecb98c7c61ad04f98e2befe5a2817f3755ad3ad7a517a0debe80",
+      "manifest.webmanifest": "d3adb881787b58de8296d9077acb5ec56de747087e55446e09b722d37f4551fa",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "7c360d6be0cd72656979dc60bf56ac8d24e6b61752a7be79468a4df4024c815a",
-      "FLEET_DOCTRINE_REGISTRY.json": "6cf7d830cab33abc86c99a652442cc76668d7a899a1d70467c87648c22422516",
-      "GOLDEN_VOYAGES.json": "250cce6eabba3e1925a693928b5dc137ab59b8b862c3d8873a2ee4c3ee513095",
-      "FLEET_COMMAND_MODEL.json": "00d21fe2559ff8cba0b7c8dd88b43193c9dbbe95ac7c36c92c3938b5229f25e6",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "40c5e4eb8cf98f1ed89aec420401b11fdbfc8a98985c0c7cf13c61a3d7d73e88",
+      "sw.js": "eccec2509abca85cec411ab0ac74b397a885db77e89c42818486d3ea561a72fc",
+      "FLEET_DOCTRINE_REGISTRY.json": "6ffb9cd41f78c0c5b953126c038ead227c8bc8273c133aefda6d9ba86593faa3",
+      "GOLDEN_VOYAGES.json": "719070a13c233fc8ce841c42beeb8ff97cc5040846352e5694cf72c1ded94269",
+      "FLEET_COMMAND_MODEL.json": "1079f4ba3d292bb99b54a9cbbd002e9661af48798c961d141b670d393f706aba",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "494ad4351a0ba758f8f488724823a5ec14ed6883f5396ad0987eea3a4d91bdea",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "8b5f3fba32cb5157b6811fcfb2a2d7b5febd13fc2df5a0cda4c6570de5ac85ee",
       "business_deck.css": "2163658bf3c694d3a961c08cdbc10ad99ca2e5f9676a0489d74ff65242835ffb",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Sign Room",
+  "release": "Walnut Pilot",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

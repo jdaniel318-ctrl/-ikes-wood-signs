@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.217",
-  "release": "Sign Room",
-  "seal": "signroom-8820217",
+  "build": "8.8.20.218",
+  "release": "Walnut Pilot",
+  "seal": "walnutpilot-8820218",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Sign Room",
-  "name": "Sign Room",
-  "releaseName": "Sign Room"
+  "release_name": "Walnut Pilot",
+  "name": "Walnut Pilot",
+  "releaseName": "Walnut Pilot"
 }

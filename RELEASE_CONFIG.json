@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.217",
-  "name": "Sign Room",
-  "seal": "signroom-8820217",
-  "base": "8.8.20.215",
-  "base_sha256": "bf4b85629c034c532261a372719fa50f1644fd93b2cd2ba0af8111f1782bebfa",
-  "base_files": 1302,
-  "prepared_at": "2026-12-06T01:22:46.160402+00:00",
+  "build": "8.8.20.218",
+  "name": "Walnut Pilot",
+  "seal": "walnutpilot-8820218",
+  "base": "8.8.20.217",
+  "base_sha256": "60d3c36c08556bddb52b3c481506cd415e69c5b0c879b5c3f9984f6d47ca4fb5",
+  "base_files": 1305,
+  "prepared_at": "2026-12-06T02:34:24.423402+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "A board-first sign inbox and a clear opening action for each shop. Pricing length and cutting measurements are shown separately.",
+  "feature_notes": "Shop the fictional walnut board, place a device-local sandbox order, then review its fulfillment and example payout as the maker.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "In Ike\u2019s workspace, open Today and tap Review sign requests.",
-  "evidence_file": "SIGN_ROOM_CHECK.json",
+  "install_step": "Open Choose a vessel and tap Shop the walnut board on VoyageKeeper.",
+  "evidence_file": "WALNUT_PILOT_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -123,5 +123,5 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "SignRoom.zip"
+  "delivery_zip": "WalnutPilot.zip"
 }

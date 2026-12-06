@@ -2070,6 +2070,7 @@ const admiralVesselLogos = new Map([
       primeAdmiralFirstPaint8658();
       directory.clear();
       if (!directTarget || directTarget==='fleet') fleetOffice.open();
+      if (directTarget==='vk-walnut') window.BlackFlagScreeningRoom?.open('walnut');
       if (directTarget==='fg-screening') window.BlackFlagScreeningRoom?.open();
       if (directTarget==='services-catalog') directory.open('engine');
       regattaLink.disabled = false;

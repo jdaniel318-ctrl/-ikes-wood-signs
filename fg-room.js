@@ -12,6 +12,7 @@
   const stage = room.querySelector('[data-screen]');
   const status = room.querySelector('[role=status]');
   const controls = [...room.querySelectorAll('[data-asset]')];
+  let disposePilot;
   let client, sessionStart, generation = 0, request, verifying = false, interval;
   const session = () => window.DarkSkyAdmiralSession?.status();
   function current() {
@@ -64,6 +65,8 @@
   }
   function clear() {
     ++generation;
+    if(disposePilot){disposePilot();disposePilot=null;}
+    room.classList.remove('vk-pilot-open');
     request?.abort(); request = null;
     const player = stage.querySelector('video');
     if (player) { player.pause(); player.removeAttribute('src'); player.load(); }
@@ -154,7 +157,30 @@
       if (valid()) status.textContent='This item could not open. Check your connection and select it again, or return to the Engine Room to sign in.';
     }
   }
-  function open() {
+  async function openPilot() {
+    if(!current()){close();return;}
+    clear();
+    const attempt=generation, active=client;
+    const valid=()=>current() && attempt===generation && active===client;
+    status.textContent='Opening the walnut board pilot…';
+    try {
+      const grant=await active.rpc('fg_open_private_trial',{p_release:release});
+      if(!valid())return;
+      if(grant?.release!==release || typeof grant.key!=='string' || !grant.key)throw Error();
+      grant.key='';
+      const account=active.readSession()?.user?.id;
+      if(!account)throw Error();
+      const host=document.createElement('div');
+      stage.replaceChildren(host);stage.hidden=false;
+      disposePilot=window.VoyageKeeperWalnut.mount(host,account,valid);
+      room.classList.add('vk-pilot-open');
+      status.textContent='';
+      room.scrollTop=0;
+    } catch {
+      if(valid()){clear();status.textContent='The pilot could not open. Check your connection, then tap Shop the walnut board to retry.';}
+    }
+  }
+  function open(target) {
     close();
     const s=session(), config=window.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
     if (!s?.reusable || !config?.url || !config?.publishableKey) return;
@@ -163,7 +189,12 @@
     room.showModal(); status.textContent='Choose a film or open the ten-maker trial.';
     controls[0].focus();
     interval=setInterval(refresh,30000);
+    if(target==='walnut')void openPilot();
   }
+  room.querySelector('[data-walnut]').addEventListener('click',()=>void openPilot());
+  room.querySelector('[data-screenings]').addEventListener('click',()=>{
+    clear();status.textContent='Choose a film or open the ten-maker trial.';controls[0].focus();
+  });
   room.querySelector('[data-return]').addEventListener('click', () => {
     close(); document.getElementById('admiralDeckReturnBtn')?.click();
   });
@@ -177,6 +208,7 @@
   window.addEventListener('pagehide',close);
   document.addEventListener('visibilitychange',()=>{if(room.open && !document.hidden) void refresh();});
   document.addEventListener('click',e=>{
+    if (e.target.closest('#vkPilotLaunch')) window.DarkSkyOpenAdmiralGate?.('engine','vk-walnut');
     if (e.target.closest('#fgRoomLaunch')) window.DarkSkyOpenAdmiralGate?.('engine','fg-screening');
   });
   window.BlackFlagScreeningRoom=Object.freeze({open});
