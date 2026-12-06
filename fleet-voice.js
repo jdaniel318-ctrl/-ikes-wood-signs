@@ -39,7 +39,7 @@
       </section>
       <section class="fs-booth-review" hidden><h3>Your take</h3><p data-take-info></p>
         <audio controls preload="metadata" aria-label="Listen to your narration"></audio>
-        <div class="fs-review-actions"><button data-export class="fs-primary">Make narrated video</button><a data-audio-save>Save voice</a><button data-retake>Record another take</button></div>
+        <div class="fs-review-actions"><button data-arrange hidden class="fs-primary">Arrange shots</button><button data-export class="fs-primary">Make narrated video</button><a data-audio-save>Save voice</a><button data-project-save hidden>Save editable project</button><button data-retake>Record another take</button></div>
         <div data-film-wrap hidden><video playsinline controls preload="metadata" aria-label="Review your narrated video"></video>
         <div class="fs-review-actions"><a data-video-save class="fs-primary">Save video</a><button data-share hidden>Share video</button></div></div>
       </section>
@@ -48,7 +48,8 @@
     const el = selector => dialog.querySelector(selector);
     el('.fs-project-name').textContent = studio.title;
     let state = 'ready', cue = 0, take = studio.take, capture = null, exporting = null, disposed = false;
-    let pendingMeter=null;
+    let pendingMeter=null, cutEditor=null;
+    const shotEditor=!!(studio.shotEditor && window.FleetShotCut);
     let animation = 0, token = 0, audioURL = '', filmURL = '', wakeLock = null;
     const note = message => { const out=el('.fs-booth-note'); if(out.textContent!==message)out.textContent=message; };
     const permitted = () => !disposed && studio.current();
@@ -94,6 +95,8 @@
       el('[data-speed]').disabled=next!=='ready';
       el('[data-edit]').hidden=next!=='ready';
       if(next!=='ready')el('[data-edit]').open=false;
+      el('[data-arrange]').disabled=next==='exporting';
+      el('[data-project-save]').disabled=next==='exporting';
       el('[data-retake]').disabled=next==='exporting';
       el('[data-export]').textContent=next==='exporting'?'Cancel video export':'Make narrated video';
       showCue();
@@ -141,9 +144,39 @@
         };
       }
       const videoOK=!!AudioEngine && typeof HTMLCanvasElement.prototype.captureStream==='function' && !!chooseFormat(videoFormats);
+      el('[data-arrange]').hidden=!shotEditor;
+      el('[data-project-save]').hidden=!shotEditor;
+      el('[data-export]').classList.toggle('fs-primary', !shotEditor);
       el('[data-export]').disabled=!videoOK;
       note(videoOK?message:'Voice is ready to save. Video export needs a browser with canvas and video recording support.');
     }
+    el('[data-arrange]').onclick=()=>{
+      if(!shotEditor||!take||!permitted()||state!=='review'||cutEditor)return;
+      el('video').pause();
+      cutEditor=window.FleetShotCut.edit(take,studio,el('audio'),boards=>{
+        cutEditor=null;
+        if(!permitted())return;
+        if(boards){
+          take.boards=boards;delete take.film;studio.onTake(take);
+          showTake('Shot edits applied. Make the narrated video to review your cut.');
+        }
+        el('[data-arrange]').focus({preventScroll:true});
+      });
+    };
+    el('[data-project-save]').onclick=async()=>{
+      if(!take||!permitted()||state!=='review')return;
+      const takeToSave=take;
+      const button=el('[data-project-save]');button.disabled=true;
+      try{
+        const file=await window.FleetShotCut.encode(takeToSave,studio.projectData());
+        const blob=new Blob([JSON.stringify(file)],{type:'application/json'});
+        if(blob.size>96000000)throw Error('size');
+        if(!permitted()||take!==takeToSave)return;
+        studio.download(blob,slug+'-cut.json');
+        note('Saved project prepared. Use Open storyboard in Fleet Studio to reopen the voice and shots together.');
+      }catch{if(permitted())note('The editable file could not be prepared. Use Save voice to keep this take.');}
+      finally{if(permitted())button.disabled=state==='exporting';}
+    };
     el('audio').onplay=()=>el('video').pause();
     el('video').onplay=()=>el('audio').pause();
     el('[data-retake]').onclick=()=>{
@@ -275,8 +308,13 @@
         const last=take.marks.length-1;
         // Fit tap timestamps to the actual decoded recording, including encoder padding.
         const marks=take.marks.map(m=>({cue:m.cue,at:Math.min(buffer.duration,m.at*buffer.duration/take.duration)}));
+        const timings=take.boards ? window.FleetShotCut.buildBoardTimings(take.boards) : null;
         let mark=0;
         function draw(t) {
+          if(timings){
+            window.FleetShotCut.drawCut(ctx,take,timings,t*take.duration/buffer.duration,studio.paint);
+            return;
+          }
           while(mark<last&&marks[mark+1].at<=t)mark++;
           const m=marks[mark],end=marks[mark+1]?.at??buffer.duration;
           studio.paint(ctx,take.shots[m.cue],take.images[m.cue],Math.min(1,Math.max(0,(t-m.at)/Math.max(.001,end-m.at))),take.lettered);
@@ -332,7 +370,7 @@
     }
     function dispose(){
       if(disposed)return;
-      disposed=true;++token;stopClock();freeWake();closeAudio(pendingMeter);pendingMeter=null;exporting?.cancel();
+      disposed=true;cutEditor?.dispose();++token;stopClock();freeWake();closeAudio(pendingMeter);pendingMeter=null;exporting?.cancel();
       const job=capture;capture=null;
       if(job?.recorder.state==='recording')job.recorder.stop();
       stopTracks(job?.stream);closeAudio(job?.meterContext);el('audio').pause();el('video').pause();

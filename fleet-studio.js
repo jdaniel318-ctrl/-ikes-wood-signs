@@ -9,6 +9,13 @@
       ["Choose placement", "Slide the name right where you want it.", 5, "Hold"],
       ["Send to Ike", "Send your design to Ike. He’ll review it and confirm the price.", 5, "Hold"]
     ]},
+    voyage: {name: 'VoyageKeeper', kind: 'Walnut pilot', shots: [
+      ['The workshop', 'Laurel Run Woodworks · Staunton, Virginia', 5, 'Hold', 'Step inside Laurel Run Woodworks. That’s Mara at the bench in Staunton, Virginia.'],
+      ['Walnut grain', 'Solid walnut, shaped by hand', 5, 'Push in', 'Look at the grain where the light catches the edge. Mara rounds that edge by hand.'],
+      ['The board', 'Walnut serving board · $68', 5, 'Hold', 'Here’s the finished serving board. In our VoyageKeeper sandbox, one board sells for sixty-eight dollars.'],
+      ['The finish', 'An oil finish brings out the grain', 4, 'Track across', 'One last coat of oil, and the walnut darkens. Now let’s follow that sale back to the maker.'],
+      ['Maker payout', 'Example payout · Sandbox order', 6, 'Hold', 'After the example fees, Mara’s share is sixty-three dollars and twenty-four cents. That’s the story of one board.']
+    ]},
     learn: {name: 'Wonderwake', kind: 'Teaching moment', shots: [
       ['The question','The boat needs three lights. Two are already on.',4,'Hold'],
       ['Count on','One more makes three. Watch the last lantern.',4,'Push in'],
@@ -37,7 +44,7 @@
   ];
   const fresh=(key,version=3)=>{
     const rows=key!=='ike'?projects[key].shots:version===1?originalIkeShots:version===2?previousIkeShots:projects.ike.shots;
-    return rows.map(([name,caption,seconds,move])=>({name,caption,seconds,move}));
+    return rows.map(([name,caption,seconds,move,script])=>({name,caption,seconds,move,...(script?{script}:{})}));
   };
   let active=null;
   function open(opener) {
@@ -92,6 +99,7 @@
       el('[data-play]').classList.toggle('fs-primary',!ike);
       el('[data-play]').textContent=playing?'Pause':ike?'Preview silent storyboard':'Play storyboard';
       el('[data-booth]').disabled=busy||!images.length;
+      el('[data-booth]').textContent=takes.has(key)?'Open narration':'Record narration';
       el('[data-film]').disabled=pending||!images.length;
       el('[data-film]').textContent=exportJob?'Cancel export':'Export silent MP4';
     }
@@ -120,7 +128,51 @@
       const top=topEdge+(720-topEdge-(lines.length-1)*39)/2+10;
       lines.forEach((l,i)=>ctx.fillText(l.trim(),62,top+39*i));
     }
+    function paintPilot(ctx, shot, art, progress) {
+      const width = 1280, height = 720;
+      const photo = art.base;
+      const ledger = art.kind === 'payout';
+      const pane = ledger ? 552 : width;
+      const ease = progress * progress * (3 - 2 * progress);
+      const zoom = motion.matches || shot.move === 'Hold' ? 1 : shot.move === 'Push in' ? 1 + .13 * ease : 1.15;
+      const fit = Math.max(pane / photo.width, height / photo.height) * zoom;
+      const sx = pane / fit, sy = height / fit;
+      const pan = !motion.matches && shot.move === 'Track across' ? .18 + .64 * ease : .5;
+      ctx.drawImage(photo, (photo.width - sx) * pan, (photo.height - sy) * .48, sx, sy, 0, 0, pane, height);
+      if (ledger) {
+        ctx.fillStyle = '#123634'; ctx.fillRect(pane, 0, width - pane, height);
+        ctx.fillStyle = '#ead8ae'; ctx.font = 'bold 23px system-ui'; ctx.fillText('MAKER DESK  /  SANDBOX', 600, 98);
+        ctx.fillStyle = '#fbefd5'; ctx.font = '76px Georgia'; ctx.fillText('$63.24', 596, 216);
+        ctx.font = '29px system-ui'; ctx.fillText('Example maker payout', 600, 267);
+        const fees = [['Board sale', '$68.00'], ['Processing · 5%', '−$3.40'], ['Marketplace · 2%', '−$1.36']];
+        fees.forEach(([label, value], i) => {
+          const y = 360 + i * 68;
+          ctx.fillStyle = '#40615c'; ctx.fillRect(600, y - 41, 620, 1);
+          ctx.fillStyle = '#fbefd5'; ctx.font = '27px system-ui'; ctx.fillText(label, 600, y);
+          ctx.textAlign = 'right'; ctx.fillText(value, 1218, y); ctx.textAlign = 'left';
+        });
+      }
+      const shade = ctx.createLinearGradient(0, ledger ? 510 : 325, 0, 720);
+      shade.addColorStop(0, 'rgba(6,19,21,0)'); shade.addColorStop(1, 'rgba(6,19,21,.94)');
+      ctx.fillStyle = shade; ctx.fillRect(0, ledger ? 510 : 325, width, ledger ? 210 : 395);
+      ctx.font = '46px Georgia';
+      const lines = [''];
+      for (const ch of shot.caption.trim()) {
+        const i = lines.length - 1;
+        if (ctx.measureText(lines[i] + ch).width > 1150) {
+          const space = lines[i].lastIndexOf(' ');
+          if (space >= 0) {
+            const word = lines[i].slice(space + 1); lines[i] = lines[i].slice(0, space); lines.push(word + ch);
+          } else lines.push(ch);
+        } else lines[i] += ch;
+      }
+      const first = 659 - (lines.length - 1) * 52;
+      ctx.fillStyle = '#f3d294'; ctx.font = 'bold 19px system-ui'; ctx.fillText('VOYAGEKEEPER', 60, first - 59);
+      ctx.fillStyle = '#fff5df'; ctx.font = '46px Georgia';
+      lines.forEach((line, i) => ctx.fillText(line, 58, first + i * 52));
+    }
     function paint(ctx,s,art,progress,lettered){
+      if(art.voyage){paintPilot(ctx,s,art,progress);return;}
       const e=progress*progress*(3-2*progress);
       const scale=motion.matches||s.move==='Hold'?1:s.move==='Push in'?1+.052*e:1.056;
       const w=1280/scale,h=720/scale,x=(1280-w)*(s.move==='Track across'?e:.5);
@@ -144,6 +196,7 @@
       if(i!==selected){selected=i;editor();}
       paint(ctx,shots[i],images[i],Math.min(1,at/shots[i].seconds),letteringCut());
       el('[data-time]').value=fmt(time)+' / '+fmt(total());
+      const s=shots[i];
       canvas.setAttribute('aria-label',s.name+'. '+s.caption);
       el('.fs-mobile-caption').textContent=s.caption;
     }
@@ -180,6 +233,10 @@
       editor();controls();note('Loading artwork…');
       try{
         const pics=await Promise.all(shots.map((_,i)=>{
+          if(next==='voyage'){
+            const kind=['maker','grain','board','finish','payout'][i];
+            return photo('vk-walnut-'+(kind==='payout'?'maker':kind)+'.webp').then(base=>({base,kind,voyage:true}));
+          }
           if(next==='cards')return {base:imported.images[i],card:true};
           if(!letteringCut())return photo('studio-'+next+'-'+(i+1)+'.webp');
           if(ikeVersion===2){
@@ -247,24 +304,28 @@
         if(!closed){time=restore;draw();controls();if(job.cancelled)note('Export canceled. Your storyboard is still here.');}
       }
     }
-    on('[data-booth]','click',()=>{
+    function openBooth(){
       if(!current()||closed||pending||exportJob||!images.length)return;
       stop();el('video').pause();
       const productionName=key==='cards'?imported.title:projects[key].name;
       booth=window.FleetVoice.open({title:productionName,shots,images,lettered:letteringCut(),paint,current,
-        take:takes.get(key),onTake:take=>takes.set(key,take),
+        take:takes.get(key), shotEditor:key==='voyage'||key==='cards', projectData, download,
+        onTake:take=>{takes.set(key,take);controls();},
         onClose:()=>{booth=null;if(!closed)el('[data-booth]').focus({preventScroll:true});}
       });
-    });
+    }
+    on('[data-booth]','click',openBooth);
     project.onchange=()=>selectProject(project.value);
     on('[data-play]','click',()=>playing?stop():play());on('[data-film]','click',record);
     on('textarea','input',e=>{stop();clearFilm();shots[selected].caption=e.target.value;time=offset(selected);draw();});
     on('[data-move]','change',e=>{stop();clearFilm();shots[selected].move=e.target.value;time=offset(selected);draw();});
     on('[data-seconds]','change',e=>{stop();clearFilm();shots[selected].seconds=Number(e.target.value);time=offset(selected);draw();});
-    on('[data-save]','click',()=>{
-      const data=key==='cards'?{schema:'fleet-studio/cards-1',title:imported.title,shots:shots.map((s,i)=>({...s,image:imported.sources[i]}))}:
+    function projectData(){
+      return key==='cards'?{schema:'fleet-studio/cards-1',title:imported.title,shots:shots.map((s,i)=>({...s,image:imported.sources[i]}))}:
         {schema:'fleet-studio/'+(key==='ike'?ikeVersion:1),production:key,shots};
-      download(new Blob([JSON.stringify(data)],{type:'application/json'}),'Fleet-Studio-'+key+'.json');
+    }
+    on('[data-save]','click',()=>{
+      download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),'Fleet-Studio-'+key+'.json');
       note('Your storyboard is ready to save.');
     });
     on('[data-load]','click',()=>el('[type=file]').click());
@@ -273,13 +334,18 @@
       const available=()=>!closed&&current()&&!exportJob;
       pending=true;controls();
       try{
-        if(f.size>8000000)throw Error();
-        const d=JSON.parse(await f.text());
+        if(f.size>96000000)throw Error();
+        const fileData=JSON.parse(await f.text());
+        const hasVoice=fileData.schema===window.FleetShotCut?.schema && !!window.FleetShotCut;
+        if(!hasVoice&&f.size>8000000)throw Error();
+        const restored=hasVoice?window.FleetShotCut.decode(fileData):null;
+        const d=hasVoice?fileData.project:fileData;
         if(!available())return;
         const custom=d.schema==='fleet-studio/cards-1';
         const version=['fleet-studio/1','fleet-studio/2','fleet-studio/3'].indexOf(d.schema)+1;
         if(!Array.isArray(d.shots))throw Error();
         const production=custom?'cards':d.production;
+        if(restored&&production!=='voyage'&&!custom)throw Error();
         if(custom){
           if(typeof d.title!=='string'||!d.title.trim()||d.title.length>80||d.shots.length<1||d.shots.length>30)throw Error();
         }else if(!Object.hasOwn(projects,production)||!(version===1||(version>=2&&production==='ike')))throw Error();
@@ -303,6 +369,10 @@
         }
         if(production==='ike')ikeVersion=version;
         drafts.set(production,rows);takes.delete(production);await selectProject(production);
+        if(restored&&available()&&images.length){
+          takes.set(key,{...restored,shots:rows.map(s=>({...s})),images:images.slice(),lettered:letteringCut()});
+          controls();openBooth();
+        }
       }catch{if(!closed)note('Choose a saved Fleet Studio storyboard. Your current production is still open.');}
       finally{pending=false;if(!closed)controls();}
     });

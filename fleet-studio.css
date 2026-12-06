@@ -118,3 +118,19 @@ dialog.fs-booth {
 .fs-booth[data-phase=recording] .fs-booth-nav {order:2;margin-left:auto}
 .fs-booth[data-phase=recording] [data-next] {background:var(--brass);border-color:var(--brass);color:#17272b;padding-inline:22px}
 .fs-booth[data-phase=recording].fs-final-cue [data-stop] {margin-left:auto}
+
+.fs-cut .cut-work{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(230px,1fr);gap:24px;padding:20px 24px 10px}
+.fs-cut .cut-work>section{min-width:0}
+.fs-cut canvas{width:100%;border:1px solid var(--edge);border-radius:10px;background:#091d20}
+.fs-cut .cut-play,.fs-cut .cut-actions,.fs-cut [data-track]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.fs-cut .cut-clock{display:block;color:#c6d6d4}
+.fs-cut .cut-clock input{display:block;width:100%;height:42px;accent-color:#f2ce84}
+.fs-cut .cut-inspector{padding:14px 18px;background:#193438;border:1px solid var(--edge);border-radius:11px;align-self:start}
+.fs-cut .cut-inspector label{margin-top:9px}
+.fs-cut .cut-inspector select,.fs-cut .cut-inspector textarea{display:block;width:100%;margin-top:4px;font-size:16px}
+.fs-cut [data-remove]{margin-top:10px}
+.fs-cut [data-selected],.fs-cut [data-status]{color:#c5d6cf}
+.fs-cut .cut-sequence{padding:10px 24px 20px}
+.fs-cut [data-track] button[aria-pressed=true]{box-shadow:inset 0 -3px var(--brass);border-color:var(--brass)}
+.fs-cut [data-cancel]{margin-top:8px}
+@media(max-width:720px){.fs-cut .cut-work{grid-template-columns:1fr;gap:12px;padding:12px}.fs-cut .cut-sequence{padding:12px}.fs-cut .fs-head button{max-width:140px}}
