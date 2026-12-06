@@ -134,3 +134,23 @@ dialog.fs-booth {
 .fs-cut [data-track] button[aria-pressed=true]{box-shadow:inset 0 -3px var(--brass);border-color:var(--brass)}
 .fs-cut [data-cancel]{margin-top:8px}
 @media(max-width:720px){.fs-cut .cut-work{grid-template-columns:1fr;gap:12px;padding:12px}.fs-cut .cut-sequence{padding:12px}.fs-cut .fs-head button{max-width:140px}}
+
+.fs-voice-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;border-top:1px solid #40595e;padding-top:.75rem;margin-top:.75rem}
+.fs-voice-controls label{font-weight:650}.fs-voice-controls select{max-width:100%;min-height:44px}
+.fs-profile-tools,.fs-timing{margin:.55rem 0}.fs-profile-tools summary{cursor:pointer;padding:.6rem 0}.fs-profile-tools p,.fs-timing p{max-width:58ch}
+.fs-profile-tools .fs-review-actions{margin-bottom:.6rem}.fs-booth-review audio{width:100%;margin:.55rem 0}
+.fs-voice-controls [data-style-note]{font-size:.94rem;color:#b9d9d5}.fs-timing [data-timing-open]{border-left:3px solid #efce86;padding:.15rem 1rem}
+
+.fs-cast-room {max-width: min(54rem, 96vw); color: #f5f0e2; background: #112a30}
+.fs-cast-grid {display: grid;grid-template-columns: minmax(12rem,.85fr) minmax(17rem,1.35fr);gap: clamp(1rem,3vw,2.5rem);padding: clamp(1rem,3vw,2rem)}
+.fs-cast-list {display: grid;align-content: start;gap: .4rem}
+.fs-cast-list h3 {font-size:1rem;margin:0 0 .4rem}
+.fs-cast-list button {min-height:46px;text-align:left}
+.fs-cast-list button[aria-pressed="true"] {background:#edce8b;color:#14292e;border-color:#edce8b}
+.fs-audition {background:#19363c;border:1px solid #456065;border-radius:12px;padding:clamp(1rem,3vw,1.7rem);align-self:start}
+.fs-audition [data-production] {margin:0;color:#ebce97;font-weight:650}
+.fs-audition h3 {font:clamp(1.65rem,3.3vw,2.6rem)/1.12 Georgia,serif;margin:.7rem 0}
+.fs-audition [data-line] {line-height:1.45;min-height:2.9em;margin:0 0 .9rem}
+.fs-audition audio {display:block;width:100%;margin-bottom:.8rem}
+.fs-cast-status:empty {display:none}
+@media(max-width:620px){.fs-cast-grid{grid-template-columns:1fr}.fs-cast-list{grid-template-columns:1fr 1fr}.fs-cast-list h3{grid-column:1/-1}}

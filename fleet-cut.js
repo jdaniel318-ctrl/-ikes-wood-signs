@@ -224,7 +224,11 @@
   }
   async function encode(take, project) {
     return {schema: slug, project, duration: take.duration, marks: take.marks,
+      voiceStyle:take.voiceStyle||'raw',targetProfile:take.targetProfile,
       boards: take.boards || cueBoards(take), voice: await asData(take.blob)};
+  }
+  function validProfile(v){
+    return Array.isArray(v)&&v.length===256&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<100);
   }
   function decode(data) {
     const duration = data.duration, count = data.project?.shots?.length;
@@ -241,8 +245,10 @@
     });
     const bytes = Uint8Array.from(atob(data.voice.slice(comma + 1)), c => c.charCodeAt(0));
     if (!bytes.length) throw Error('Empty recording');
-    return {duration, marks, boards: validBoards(data.boards, duration, count),
+    const targetProfile=validProfile(data.targetProfile)?data.targetProfile:undefined;
+    const voiceStyle=(['raw','clean','mate','story'].includes(data.voiceStyle)||!!window.FleetCast.credit(data.voiceStyle))||(data.voiceStyle==='custom'&&targetProfile)?data.voiceStyle:'raw';
+    return {duration, marks, voiceStyle,targetProfile,boards: validBoards(data.boards, duration, count),
       blob: new Blob([bytes], {type:head.slice(5, -7)})};
   }
-  window.FleetShotCut = Object.freeze({edit, cueBoards, buildBoardTimings, drawCut, encode, decode, schema: slug});
+  window.FleetShotCut = Object.freeze({edit, cueBoards, buildBoardTimings, drawCut, encode, decode, validProfile, schema: slug});
 })();

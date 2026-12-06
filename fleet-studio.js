@@ -16,6 +16,20 @@
       ['The finish', 'An oil finish brings out the grain', 4, 'Track across', 'One last coat of oil, and the walnut darkens. Now let’s follow that sale back to the maker.'],
       ['Maker payout', 'Example payout · Sandbox order', 6, 'Hold', 'After the example fees, Mara’s share is sixty-three dollars and twenty-four cents. That’s the story of one board.']
     ]},
+    liberty: {name:'VoyageKeeper', kind:'After Hours · Liberty Buzz', shots:[
+      ["Liberty Bell", "The Liberty Buzz", 5, "Hold", "Philadelphia gave America the Liberty Bell. This one’s rechargeable."],
+      ["Meet Dot", "Bell Works After Dark", 8, "Hold", "Meet Dot, founder of Bell Works After Dark. She makes the Liberty Buzz, a couples’ vibrator with three settings."],
+      ["Three settings", "Life. Liberty. And the pursuit of happiness.", 3, "Hold", "Life. Liberty. And the pursuit of happiness."],
+      ["Add to bag", "Add to bag", 3, "Hold", "On the iPad, tap Add to bag."],
+      ["The price", "One Liberty Buzz · $69", 6, "Hold", "One Liberty Buzz. Sixty-nine dollars. The pricing committee met for eleven seconds."],
+      ["Checkout", "Place the sandbox order", 6, "Hold", "Place the sandbox order. No card needed. No need to explain yourself to the bank."],
+      ["Order received", "Follow the order to Dot’s desk", 7, "Hold", "The receipt gives you an order number. Follow it to Dot’s desk. Same order. One Liberty Buzz to pack."],
+      ["Dot’s payout", "$69 sale · $64.17 to Dot", 10, "Hold", "Processing takes three dollars and forty-five cents. The marketplace takes one dollar and thirty-eight cents. Dot keeps sixty-four dollars and seventeen cents."],
+      ["Pack the box", "Marked as packed", 10, "Hold", "Dot seals a plain brown box and taps Mark as packed. Shipping is discreet. The marching band has been asked to wait outside."],
+      ["Maker desk", "Sale and payout, side by side", 4, "Hold", "Back on the maker desk, sale and payout sit side by side."],
+      ["The receipt", "Everybody gets a receipt.", 7, "Hold", "The customer gets the pursuit of happiness. Dot gets sixty-four dollars and seventeen cents. Everybody gets a receipt."],
+      ["Home run, Jack!", "Home run, Jack!", 6, "Hold", "Home run, Jack! Home run, Jack! Home run, Jack!"]
+    ]},
     learn: {name: 'Wonderwake', kind: 'Teaching moment', shots: [
       ['The question','The boat needs three lights. Two are already on.',4,'Hold'],
       ['Count on','One more makes three. Watch the last lantern.',4,'Push in'],
@@ -55,7 +69,7 @@
     const dialog=document.createElement('dialog');dialog.className='fs-room';
     dialog.setAttribute('aria-labelledby','fs-title');
     dialog.innerHTML=`<header class="fs-head"><div><img src="catalog-studio.webp" alt="" width="46" height="46"><h2 id="fs-title">Fleet Studio</h2></div><button data-back>Back to services</button></header>
-      <div class="fs-inner"><div class="fs-project-bar"><div><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select></div><div class="fs-project-actions"><button data-load>Open storyboard</button><button data-booth class="fs-primary">Record narration</button></div></div>
+      <div class="fs-inner"><div class="fs-project-bar"><div><label class="fs-key" for="fs-project">Production</label><select id="fs-project"></select></div><div class="fs-project-actions"><button data-cast>Voice cast</button><button data-load>Open storyboard</button><button data-booth class="fs-primary">Record narration</button></div></div>
       <div class="fs-grid"><section class="fs-player"><div class="fs-art"><canvas width="1280" height="720" aria-label="Storyboard preview"></canvas></div><p class="fs-mobile-caption"></p>
       <div class="fs-transport"><button type="button" data-narrate class="fs-primary" hidden>Play narrated pitch</button><button type="button" data-play>Play storyboard</button><output data-time aria-label="Play time"></output></div>
       <div class="fs-track" role="group" aria-label="Shots"></div><details data-finished><summary>Watch Ike’s narrated film</summary><video controls playsinline preload="none" poster="studio-ike-placement-1.webp" aria-label="Ike’s Wood Signs, narrated and captioned"></video></details></section>
@@ -72,7 +86,9 @@
     opts(el('[data-move]'),moves.map(m=>[m,m]));
     opts(el('[data-seconds]'),Array.from({length:10},(_,i)=>[i+1,(i+1)+' s']));
     const drafts=new Map(), cache=new Map(), urls=new Set();
-    let imported=null, booth=null;
+    let imported=null, booth=null, cast=null;
+    const finishedFilms={ike:{src:'studio-ike-font-guide.mp4?voice=michael-1',title:'Ike’s narrated film',poster:'studio-ike-placement-1.webp'},
+      liberty:{src:'studio-liberty-encore.mp4',title:'Liberty Buzz · Encore',poster:'studio-liberty-1.webp'}};
     const takes=new Map();
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     let key='ike', shots, selected=0, images=[], generation=0, frame=0, playing=false, time=0, start=0, pending=false;
@@ -95,7 +111,9 @@
       el('[data-play]').disabled=busy||!images.length;
       const ike=key==='ike';
       const narration=el('[data-narrate]');
-      narration.hidden=!ike;narration.disabled=busy;
+      narration.hidden=!finishedFilms[key];narration.disabled=busy;
+      narration.textContent=ike?'Play narrated pitch':'Play Encore film';
+      el('[data-cast]').disabled=busy||!images.length;
       el('[data-play]').classList.toggle('fs-primary',!ike);
       el('[data-play]').textContent=playing?'Pause':ike?'Preview silent storyboard':'Play storyboard';
       el('[data-booth]').disabled=busy||!images.length;
@@ -225,14 +243,21 @@
       shots=drafts.get(key);images=[];selected=0;time=0;ctx.clearRect(0,0,1280,720);
       el('.fs-art').classList.toggle('fs-card-art',key==='cards');
       const video=el('video');video.pause();
-      video.poster='studio-ike-placement-1.webp';
-      el('[data-finished]').open=false;el('[data-finished]').hidden=key!=='ike';
+      video.removeAttribute('src');video.load();
+      const film=finishedFilms[next], details=el('[data-finished]');
+      details.open=false;details.hidden=!film;
+      if(film){
+        video.poster=film.poster;
+        video.setAttribute('aria-label',film.title);
+        details.querySelector('summary').textContent='Watch '+film.title;
+      }
       const track=el('.fs-track');track.replaceChildren();
       shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;
         b.onclick=()=>{stop();time=offset(i);draw();};track.append(b);});
       editor();controls();note('Loading artwork…');
       try{
         const pics=await Promise.all(shots.map((_,i)=>{
+          if(next==='liberty')return photo('studio-liberty-'+(i+1)+'.webp').then(base=>({base,card:true}));
           if(next==='voyage'){
             const kind=['maker','grain','board','finish','payout'][i];
             return photo('vk-walnut-'+(kind==='payout'?'maker':kind)+'.webp').then(base=>({base,kind,voyage:true}));
@@ -304,17 +329,26 @@
         if(!closed){time=restore;draw();controls();if(job.cancelled)note('Export canceled. Your storyboard is still here.');}
       }
     }
-    function openBooth(){
+    function openBooth(requestedVoice){
       if(!current()||closed||pending||exportJob||!images.length)return;
       stop();el('video').pause();
       const productionName=key==='cards'?imported.title:projects[key].name;
       booth=window.FleetVoice.open({title:productionName,shots,images,lettered:letteringCut(),paint,current,
-        take:takes.get(key), shotEditor:key==='voyage'||key==='cards', projectData, download,
+        take:takes.get(key), requestedVoice, shotEditor:['voyage','cards','liberty'].includes(key), projectData, download,
         onTake:take=>{takes.set(key,take);controls();},
         onClose:()=>{booth=null;if(!closed)el('[data-booth]').focus({preventScroll:true});}
       });
     }
-    on('[data-booth]','click',openBooth);
+    on('[data-booth]','click',()=>openBooth());
+    on('[data-cast]','click',()=>{
+      if(cast||!current()||pending||exportJob||!images.length)return;
+      stop();el('video').pause();
+      cast=window.FleetCast.open({
+        initial:takes.get(key)?.voiceStyle, current,
+        use:id=>openBooth(id),
+        closed:()=>{cast=null;if(!closed)el('[data-cast]').focus({preventScroll:true});}
+      });
+    });
     project.onchange=()=>selectProject(project.value);
     on('[data-play]','click',()=>playing?stop():play());on('[data-film]','click',record);
     on('textarea','input',e=>{stop();clearFilm();shots[selected].caption=e.target.value;time=offset(selected);draw();});
@@ -345,7 +379,7 @@
         const version=['fleet-studio/1','fleet-studio/2','fleet-studio/3'].indexOf(d.schema)+1;
         if(!Array.isArray(d.shots))throw Error();
         const production=custom?'cards':d.production;
-        if(restored&&production!=='voyage'&&!custom)throw Error();
+        if(restored&&!['voyage','liberty'].includes(production)&&!custom)throw Error();
         if(custom){
           if(typeof d.title!=='string'||!d.title.trim()||d.title.length>80||d.shots.length<1||d.shots.length>30)throw Error();
         }else if(!Object.hasOwn(projects,production)||!(version===1||(version>=2&&production==='ike')))throw Error();
@@ -376,18 +410,17 @@
       }catch{if(!closed)note('Choose a saved Fleet Studio storyboard. Your current production is still open.');}
       finally{pending=false;if(!closed)controls();}
     });
-    const pitchFile='studio-ike-font-guide.mp4?voice=michael-1';
     on('[data-narrate]','click',()=>{
-      if(key!=='ike'||exportJob||!current())return;
+      if(!finishedFilms[key]||exportJob||!current())return;
       stop();
       const details=el('[data-finished]'),v=el('video');
       details.open=true;
-      if(!v.getAttribute('src'))v.src=pitchFile;
+      if(!v.getAttribute('src'))v.src=finishedFilms[key].src;
       if(v.ended)v.currentTime=0;
       v.play().catch(()=>{if(details.open&&!closed)note('Tap Play on the film to hear the narration.');});
       v.scrollIntoView({block:'nearest'});
     });
-    on('[data-finished]','toggle',()=>{const v=el('video');if(el('[data-finished]').open&&!v.getAttribute('src'))v.src=pitchFile;
+    on('[data-finished]','toggle',()=>{const v=el('video');if(finishedFilms[key]&&el('[data-finished]').open&&!v.getAttribute('src'))v.src=finishedFilms[key].src;
       if(!el('[data-finished]').open)v.pause();});
     on('video','play',()=>{if(exportJob)el('video').pause();else stop();});
     const end=()=>{if(dialog.open)dialog.close();};
@@ -395,7 +428,7 @@
     const events=['darksky:admiral-session-ended','darksky:admiral-session-unavailable','pagehide'];
     const observer=new MutationObserver(()=>{if(!current())end();});
     const unmount=()=>{
-      closed=true;booth?.dispose();takes.clear();generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
+      closed=true;cast?.dispose();booth?.dispose();takes.clear();generation++;cancelExport();stop();el('video').pause();el('video').removeAttribute('src');el('video').load();
       events.forEach(e=>window.removeEventListener(e,end));document.removeEventListener('visibilitychange',background);
       observer.disconnect();urls.forEach(u=>URL.revokeObjectURL(u));dialog.remove();active=null;
       if(current()&&opener.isConnected)opener.focus({preventScroll:true});

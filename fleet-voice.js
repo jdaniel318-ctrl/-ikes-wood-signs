@@ -17,6 +17,41 @@
   const closeAudio = context => { if (context && context.state !== 'closed') context.close().catch(()=>{}); };
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
+  function voiceEngine(blob, style, target, report) {
+    let worker, stopped=false, rejectJob;
+    const promise=new Promise((resolve,reject)=>{
+      rejectJob=reject;
+      (async()=>{
+        const rate=style==='clean'?44100:22050;
+        const audio=new OfflineAudioContext(1,1,rate);
+        const buffer=await audio.decodeAudioData(await blob.arrayBuffer());
+        if(stopped)return;
+        const samples=new Float32Array(buffer.length);
+        for(let c=0;c<buffer.numberOfChannels;c++){
+          const channel=buffer.getChannelData(c);
+          for(let i=0;i<channel.length;i++)samples[i]+=channel[i]/buffer.numberOfChannels;
+        }
+        worker=new Worker(new URL('fleet-color-worker.js?v=8e402e55bff8',document.baseURI));
+        worker.onerror=e=>reject(Error(e.message||'The audio worker could not start.'));
+        worker.onmessage=({data})=>{
+          if(data.message){report(data.message);return;}
+          if(data.error){reject(Error(data.error));return;}
+          if(data.profile){resolve(data.profile);return;}
+          const audio=data.samples,bytes=new ArrayBuffer(44+audio.length*2), view=new DataView(bytes);
+          const text=(i,s)=>{for(const ch of s)view.setUint8(i++,ch.charCodeAt(0));};
+          text(0,'RIFF');view.setUint32(4,bytes.byteLength-8,true);text(8,'WAVEfmt ');
+          view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+          view.setUint32(24,data.rate,true);view.setUint32(28,data.rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+          text(36,'data');view.setUint32(40,audio.length*2,true);
+          for(let i=0;i<audio.length;i++)view.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,audio[i]))*32767),true);
+          resolve(new Blob([bytes],{type:'audio/wav'}));
+        };
+        worker.postMessage({samples,rate,style,target,impression:!!window.FleetCast.credit(style)},[samples.buffer]);
+      })().catch(reject);
+    }).finally(()=>worker?.terminate());
+    return {promise,cancel(){stopped=true;worker?.terminate();rejectJob(new DOMException('Canceled','AbortError'));}};
+  }
+
   function open(studio) {
     const dialog = document.createElement('dialog');
     dialog.className = 'fs-room fs-booth';
@@ -38,8 +73,30 @@
         </div>
       </section>
       <section class="fs-booth-review" hidden><h3>Your take</h3><p data-take-info></p>
+        <div class="fs-voice-controls">
+          <label for="fs-sound">Narration voice</label>
+          <select data-style id="fs-sound">
+            <option value="raw">As recorded</option><option value="clean">My voice · cleaned</option>
+            <option value="mate">Bootstrap · First Mate</option><option value="story">Storyteller</option>
+            <optgroup label="AI impressions" data-impressions></optgroup>
+            <option data-custom-option hidden value="custom">My saved voice profile</option>
+          </select>
+          <span role="status" aria-live="polite" data-style-note></span>
+        </div>
+        <details class="fs-profile-tools"><summary>Personal voice profile</summary>
+          <p>Save your voice from this take to use its sound on another recording.</p>
+          <div class="fs-review-actions"><button data-save-profile>Save my voice profile</button><button data-load-profile>Open voice profile</button></div>
+          <input type="file" data-profile-file accept=".json,application/json" hidden>
+        </details>
         <audio controls preload="metadata" aria-label="Listen to your narration"></audio>
-        <div class="fs-review-actions"><button data-arrange hidden class="fs-primary">Arrange shots</button><button data-export class="fs-primary">Make narrated video</button><a data-audio-save>Save voice</a><button data-project-save hidden>Save editable project</button><button data-retake>Record another take</button></div>
+        <div class="fs-timing" data-timing hidden>
+          <button data-time-start>Time shots to my read</button>
+          <div data-timing-open hidden>
+            <p data-time-line></p>
+            <div class="fs-review-actions"><button class="fs-primary" data-time-mark>Next line starts here</button><button data-time-cancel>Cancel timing</button></div>
+          </div>
+        </div>
+        <div class="fs-review-actions"><button data-arrange hidden class="fs-primary">Arrange shots</button><button data-export class="fs-primary">Make narrated video</button><a data-audio-save>Save original take</a><a data-audio-styled hidden>Save selected voice</a><button data-project-save hidden>Save editable project</button><button data-retake>Record another take</button></div>
         <div data-film-wrap hidden><video playsinline controls preload="metadata" aria-label="Review your narrated video"></video>
         <div class="fs-review-actions"><a data-video-save class="fs-primary">Save video</a><button data-share hidden>Share video</button></div></div>
       </section>
@@ -49,6 +106,7 @@
     el('.fs-project-name').textContent = studio.title;
     let state = 'ready', cue = 0, take = studio.take, capture = null, exporting = null, disposed = false;
     let pendingMeter=null, cutEditor=null;
+    window.FleetCast.addOptions(el('[data-impressions]'));
     const shotEditor=!!(studio.shotEditor && window.FleetShotCut);
     let animation = 0, token = 0, audioURL = '', filmURL = '', wakeLock = null;
     const note = message => { const out=el('.fs-booth-note'); if(out.textContent!==message)out.textContent=message; };
@@ -120,6 +178,97 @@
       a.href=url;
       a.download=slug+'-'+kind+'.'+ext;
     }
+    let voiceJob=null, processedURL='', pendingMarks=null;
+    const styleNote=s=>{el('[data-style-note]').textContent=s;};
+    function syncControls(){
+      const busy=state==='exporting',locked=!!voiceJob||!!pendingMarks;
+      for(const sel of ['[data-arrange]','[data-project-save]','[data-retake]','[data-time-start]','[data-save-profile]','[data-load-profile]'])
+        el(sel).disabled=busy||locked;
+      el('[data-style]').disabled=busy||!!pendingMarks;
+      el('[data-export]').disabled=!busy&&(locked||!AudioEngine||!HTMLCanvasElement.prototype.captureStream||!chooseFormat(videoFormats));
+    }
+    function stopVoiceJob(){if(voiceJob){voiceJob.cancel();voiceJob=null;}}
+    function stopTiming(){
+      pendingMarks=null;el('[data-timing-open]').hidden=true;el('[data-time-start]').hidden=false;
+      el('audio').controls=true;syncControls();
+    }
+    async function selectVoice(style,target=take?.targetProfile){
+      if(!take||state!=='review')return;
+      stopVoiceJob();
+      const current=take, previous=current.voiceStyle||'raw', audio=el('audio');
+      audio.pause();el('video').pause();
+      if(style==='custom'&&!target){el('[data-style]').value=previous;return;}
+      if(style==='raw'){
+        current.voiceStyle='raw';delete current.renderedVoice;delete current.film;studio.onTake(current);
+        showTake('Original recording selected.');return;
+      }
+      const job=voiceEngine(current.blob,style,target&&style==='custom'?target:null,styleNote);
+      voiceJob=job;styleNote('Preparing your voice…');syncControls();
+      try{
+        const rendered=await job.promise;
+        if(voiceJob!==job||current!==take||!permitted())return;
+        current.voiceStyle=style;current.renderedVoice=rendered;
+        if(style==='custom')current.targetProfile=target;
+        if(previous!==style||style==='custom')delete current.film;
+        voiceJob=null;studio.onTake(current);showTake('Listen to the selected voice.');
+      }catch(e){
+        if(voiceJob!==job||!permitted())return;
+        voiceJob=null;
+        if(!current.renderedVoice)current.voiceStyle='raw';
+        el('[data-style]').value=current.voiceStyle||'raw';
+        styleNote(e.message+' You can listen to the original take.');syncControls();
+      }
+    }
+    el('[data-style]').onchange=e=>selectVoice(e.target.value);
+    el('[data-save-profile]').onclick=async()=>{
+      if(!take||voiceJob||state!=='review')return;
+      const job=voiceEngine(take.blob,'profile',null,styleNote);voiceJob=job;syncControls();
+      try{
+        const vector=await job.promise;if(!permitted()||job!==voiceJob)return;
+        const data={schema:'fleet-studio/voice-profile-1',model:'openvoice-v2',speaker:vector};
+        studio.download(new Blob([JSON.stringify(data)],{type:'application/json'}),'My-voice.json');
+        styleNote('Voice profile ready to save in Files.');
+      }catch(e){if(permitted()&&voiceJob===job)styleNote(e.message);}
+      finally{if(voiceJob===job){voiceJob=null;syncControls();}}
+    };
+    el('[data-load-profile]').onclick=()=>el('[data-profile-file]').click();
+    el('[data-profile-file]').onchange=async e=>{
+      const file=e.target.files[0];e.target.value='';if(!file)return;
+      try{
+        if(file.size>64000)throw Error();
+        const d=JSON.parse(await file.text());
+        if(d.schema!=='fleet-studio/voice-profile-1'||d.model!=='openvoice-v2'||!window.FleetShotCut.validProfile(d.speaker))throw Error();
+        if(!permitted()||state!=='review')return;
+        el('[data-custom-option]').hidden=false;el('[data-style]').value='custom';selectVoice('custom',d.speaker);
+      }catch{if(permitted())styleNote('Choose a voice profile saved by Fleet Studio.');}
+    };
+    function timingLine(){
+      const i=pendingMarks.length,done=i>=take.shots.length;
+      el('[data-time-line]').textContent=done?'All cues marked. Apply these times to the script’s shots?':'Tap when you start reading “'+(take.shots[i].script||take.shots[i].caption)+'”';
+      el('[data-time-mark]').textContent=done?'Use these shot timings':'Next line starts here';
+    }
+    el('[data-time-start]').onclick=async()=>{
+      if(!take||state!=='review'||voiceJob||pendingMarks||take.shots.length<2)return;
+      const audio=el('audio');pendingMarks=[{at:0,cue:0}];
+      audio.currentTime=0;el('[data-time-start]').hidden=true;el('[data-timing-open]').hidden=false;
+      el('video').pause();timingLine();syncControls();
+      try{await audio.play();}catch{stopTiming();note('Press Play on the take and try timing again.');}
+    };
+    el('[data-time-mark]').onclick=()=>{
+      if(!pendingMarks)return;
+      if(pendingMarks.length===take.shots.length){
+        take.marks=pendingMarks;delete take.boards;delete take.film;el('audio').pause();stopTiming();studio.onTake(take);
+        showTake('Shot timing updated.');return;
+      }
+      const a=el('audio'),t=a.currentTime/a.duration*take.duration;
+      if(!Number.isFinite(t)||t<=pendingMarks[pendingMarks.length-1].at+.1||t>=take.duration-.1){note('Mark the next line during playback.');return;}
+      pendingMarks.push({at:t,cue:pendingMarks.length});timingLine();
+    };
+    el('[data-time-cancel]').onclick=()=>{el('audio').pause();stopTiming();note('Previous shot timings kept.');};
+    el('audio').onended=()=>{
+      if(pendingMarks&&pendingMarks.length<take.shots.length){stopTiming();note('Playback ended before every cue was marked. Your previous timings are saved.');}
+    };
+
     function showTake(message) {
       if(!take)return;
       setState('review');
@@ -127,7 +276,15 @@
       if(audioURL)URL.revokeObjectURL(audioURL);
       if(filmURL)URL.revokeObjectURL(filmURL);
       audioURL=URL.createObjectURL(take.blob);filmURL='';
-      el('audio').src=audioURL;
+      if(processedURL)URL.revokeObjectURL(processedURL);
+      processedURL=take.renderedVoice?URL.createObjectURL(take.renderedVoice):'';
+      el('audio').src=processedURL||audioURL;
+      const saved=el('[data-audio-styled]');saved.hidden=!processedURL;
+      if(processedURL){saved.href=processedURL;saved.download=slug+'-'+take.voiceStyle+'.wav';}else saved.removeAttribute('href');
+      el('[data-custom-option]').hidden=!take.targetProfile;
+      el('[data-style]').value=take.voiceStyle||'raw';
+      el('[data-timing]').hidden=!shotEditor||take.shots.length<2;
+      styleNote(take.renderedVoice?'Ready to play and use in your film.':(take.voiceStyle==='raw'||!take.voiceStyle?'Original recording.':''));
       bindFile(el('[data-audio-save]'),take.blob,audioURL,'voice');
       el('[data-take-info]').textContent=clock(take.duration)+' · '+take.marks.length+' of '+take.shots.length+' cues recorded';
       el('[data-film-wrap]').hidden=!take.film;
@@ -148,6 +305,8 @@
       el('[data-project-save]').hidden=!shotEditor;
       el('[data-export]').classList.toggle('fs-primary', !shotEditor);
       el('[data-export]').disabled=!videoOK;
+      syncControls();
+      if(take.voiceStyle&&take.voiceStyle!=='raw'&&!take.renderedVoice&&!voiceJob)selectVoice(take.voiceStyle);
       note(videoOK?message:'Voice is ready to save. Video export needs a browser with canvas and video recording support.');
     }
     el('[data-arrange]').onclick=()=>{
@@ -260,7 +419,7 @@
             else {setState('ready');note(job.message||'That take was too short. Tap Record take to try again.');}
             return;
           }
-          take={blob,duration,marks:job.marks,images:studio.images.slice(),shots:studio.shots.map(s=>({...s})),lettered:studio.lettered};
+          take={blob,duration,voiceStyle:studio.requestedVoice||'clean',marks:job.marks,images:studio.images.slice(),shots:studio.shots.map(s=>({...s})),lettered:studio.lettered};
           studio.onTake(take);
           if(job.analyser&&job.meterContext.state!=='suspended'&&job.peak<.012&&!job.message)job.message='The microphone level was very low. Listen before making the video.';
           showTake(job.message||'Listen to your take, then make the video. Save a copy before leaving Studio.');
@@ -297,12 +456,12 @@
       let notifyCancel;
       const canceled=new Promise(resolve=>{notifyCancel=()=>resolve('canceled');});
       const job={cancel(){aborted=true;notifyCancel();}};
-      exporting=job;setState('exporting');keepAwake(id);
+      exporting=job;setState('exporting');syncControls();keepAwake(id);
       const live=()=>!aborted&&valid(id);
       try{
         context=new AudioEngine();
         await Promise.race([context.resume(),canceled]);if(!live())return;
-        const buffer=await Promise.race([take.blob.arrayBuffer().then(bytes=>context.decodeAudioData(bytes)),canceled]);if(!live())return;
+        const buffer=await Promise.race([(take.renderedVoice||take.blob).arrayBuffer().then(bytes=>context.decodeAudioData(bytes)),canceled]);if(!live())return;
         const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
         const ctx=canvas.getContext('2d');
         const last=take.marks.length-1;
@@ -310,7 +469,7 @@
         const marks=take.marks.map(m=>({cue:m.cue,at:Math.min(buffer.duration,m.at*buffer.duration/take.duration)}));
         const timings=take.boards ? window.FleetShotCut.buildBoardTimings(take.boards) : null;
         let mark=0;
-        function draw(t) {
+        function paintFrame(t) {
           if(timings){
             window.FleetShotCut.drawCut(ctx,take,timings,t*take.duration/buffer.duration,studio.paint);
             return;
@@ -318,6 +477,18 @@
           while(mark<last&&marks[mark+1].at<=t)mark++;
           const m=marks[mark],end=marks[mark+1]?.at??buffer.duration;
           studio.paint(ctx,take.shots[m.cue],take.images[m.cue],Math.min(1,Math.max(0,(t-m.at)/Math.max(.001,end-m.at))),take.lettered);
+        }
+        function draw(t){
+          paintFrame(t);
+          const credit=window.FleetCast.credit(take.voiceStyle);
+          if(credit){
+            ctx.save();
+            ctx.font='bold 19px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+            const label='AI impression · '+credit,width=Math.ceil(ctx.measureText(label).width)+28;
+            const x=canvas.width-width-18;
+            ctx.fillStyle='#142628';ctx.fillRect(x,18,width,36);
+            ctx.fillStyle='#fff0c9';ctx.fillText(label,x+14,36);ctx.restore();
+          }
         }
         draw(0);
         canvasStream=canvas.captureStream(24);dest=context.createMediaStreamDestination();
@@ -370,6 +541,7 @@
     }
     function dispose(){
       if(disposed)return;
+      if(processedURL)URL.revokeObjectURL(processedURL);stopVoiceJob();
       disposed=true;cutEditor?.dispose();++token;stopClock();freeWake();closeAudio(pendingMeter);pendingMeter=null;exporting?.cancel();
       const job=capture;capture=null;
       if(job?.recorder.state==='recording')job.recorder.stop();
@@ -387,8 +559,16 @@
     });
     document.addEventListener('visibilitychange',background);
     dialog.showModal();
-    if(take)showTake('Your take is available for this Studio session.');
-    else {setState('ready');note('Record from the first cue. Your voice stays on this device.');}
+    if(take){
+      showTake('Your take is available for this Studio session.');
+      if(studio.requestedVoice && studio.requestedVoice!==take.voiceStyle)selectVoice(studio.requestedVoice);
+    }
+    else {
+      setState('ready');
+      const credit=window.FleetCast.credit(studio.requestedVoice);
+      note(credit ? 'Record your cues. Studio will apply the '+credit+' impression to your take.' :
+        'Record from the first cue. Your voice stays on this device.');
+    }
     return {dispose};
   }
   window.FleetVoice=Object.freeze({open});
