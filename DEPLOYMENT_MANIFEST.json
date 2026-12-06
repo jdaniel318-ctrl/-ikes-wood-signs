@@ -570,7 +570,7 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "ea5d0d1f070ccb6da6bbffb4e09ebca85cf3837cd26abc6dfe093a1e0da9238f",
+      "styles.css": "9f03245a678f1694cc69969ad286c931f72c677de9569c80630c9502fddbaa03",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
