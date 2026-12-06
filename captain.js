@@ -718,10 +718,8 @@ const admiralVesselLogos = new Map([
 (() => {
   'use strict';
 
-  const CAPTAIN_PIN = '19613';
-  const ADMIRAL_PIN = '19613'; // Temporary shared credential; separate contract so it can split later without rewiring authority.
-  window.DarkSkyCaptainAuthContract = Object.freeze({pin:CAPTAIN_PIN,recoveryPin:CAPTAIN_PIN,scope:'captains-quarters-only'});
-  window.DarkSkyAdmiralAuthContract = Object.freeze({pin:ADMIRAL_PIN,recoveryPin:ADMIRAL_PIN,scope:'admirals-deck-only',sharedWithCaptain:true,temporary:true});
+  window.DarkSkyCaptainAuthContract = Object.freeze({scope:"captains-quarters-only",provider:"fleet-core",order:"account-then-pin"});
+  window.DarkSkyAdmiralAuthContract = Object.freeze({scope:"admirals-deck-only",provider:"fleet-core",order:"account-then-pin"});
   const UPPER_COMMAND_BUILD=window.__darkSkyVerifiedRelease.build;
   let authorized = false;
   // Read-only session witness; this never grants Captain or server authority.
@@ -839,28 +837,10 @@ const admiralVesselLogos = new Map([
   }
 
   function openGate() {
-    if(window.DarkSkyTestAccess?.isActive?.()){
-      authorized=true;
-      hide('captainQuartersGate');
-      show('captainQuarters');
-      show('captainGlobalExit');
-      refreshCaptainWatch();
-      clearHash();
-      document.body.classList.add('captain-modal-open','captain-authorized');
-      playEntrance();
-      return;
-    }
-    authorized = false;
-    hide('captainQuarters');
-    const gate = byId('captainQuartersGate');
-    const input = byId('captainPinInput');
-    const error = byId('captainPinError');
-
-    if (error) error.textContent = '';
-    if (input) input.value = '';
-    gate?.classList.remove('hidden');
-    document.body.classList.add('captain-modal-open');
-    requestAnimationFrame(() => input?.focus());
+    authorized=false;
+    hide('captainQuarters');hide('captainQuartersGate');
+    clearHash();
+    return openAdmiralGate('captain','captains-quarters');
   }
 
   function closeGate() {
@@ -906,21 +886,10 @@ const admiralVesselLogos = new Map([
     window.setTimeout(() => quarters?.classList.add('captain-entry-complete'), 4500);
   }
 
-  function unlock() {
-    const input = byId('captainPinInput');
-    const error = byId('captainPinError');
-    const entered = String(input?.value || '').trim();
-
-    if (entered !== CAPTAIN_PIN) {
-      authorized = false;
-      if (error) error.textContent = 'Captain authentication failed.';
-      if (input) {
-        input.value = '';
-        input.focus();
-      }
-      return;
-    }
-
+  function unlock(){return openGate();}
+  // Only the authenticated private door dispatches this presentation transition.
+  function openVerifiedCaptainQuarters(){
+    hide('admiralGateOverlay');
     authorized = true;
     byId('captainPinInput')?.blur();
     hide('captainQuartersGate');
@@ -1550,40 +1519,32 @@ const admiralVesselLogos = new Map([
   }
 
   // HarborMaster: account reuse is a visible, reverified state, never a PIN grant.
-  let admiralGateAttempt = 0, admiralPassageVerified = false, airlockAccount;
+  let admiralGateAttempt=0, airlockAccount, startAdmiralAccountFirst;
+  const admiralDoorClient=()=>{
+    const config=window.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
+    if(!config?.url||!config.publishableKey)throw Error('Fleet Core unavailable.');
+    return window.DarkSkySupabase.create({url:config.url,publishableKey:config.publishableKey,sessionKey:'darkSkySupabaseAdmiralSessionV1'});
+  };
   function setAdmiralEntranceStep(gate,step){
     if(!gate)return;
-    if (step === 'pin') airlockAccount?.reset();
-    const account=step==='account',s=window.DarkSkyAdmiralSession?.status(),resume=!account&&s?.reusable;
+    const account=step==='account';
     gate.dataset.authStep=account?'account':'pin';
-    gate.dataset.sessionIntent=resume?'resume':'new';
-    const text=(id,value)=>{const n=byId(id);if(n&&n.textContent!==value)n.textContent=value;};
-    const reasons={idle:'The workspace locked after inactivity.', 'maximum-age':'The one-hour workspace limit was reached. Admiral rank is retained; start a new secure session.', 'clock-changed':'The device clock changed; reverify the secure Admiral workspace.', 'authority-denied':'The server no longer verified active Admiral authority.', 'account-changed':'The account identity changed; reverify the Admiral office.', 'verification-unavailable':'Server verification could not be completed. Admiral rank was not inferred from browser state.', 'signed-out':'The secure Admiral workspace ended in this page. Rank is retained unless server authority is explicitly revoked.', cancelled:'The previous secure-session sign-in was cancelled.'};
-    text('admiralEntranceStep',account?'STEP 2 OF 2 · ACCOUNT VERIFICATION':resume?'WELCOME BACK · VERIFY YOUR ACCESS':'STEP 1 OF 2 · PASSAGE PIN');
-    text('admiralGateTitle',account?'One more step.':resume?'Welcome back.':'Welcome aboard.');
-    text('admiralGateDescription',account?'Your PIN is verified. Sign in with your Admiral account to open the workspace.':resume?'Your Admiral role is retained. Verify your PIN to recheck your account access; another password may not be needed.':'Your Admiral Office brings the fleet together. Verify your PIN and account to begin.');
-    text('admiralEntranceFormTitle',account?'Sign in as Admiral':resume?'Verify your PIN to return':'Enter your passage PIN');
-    text('admiralEntranceFormHint',account?'':resume?'We will recheck your account before reopening the workspace.':'First your PIN. Then your Admiral account.');
-    text('admiralEntrancePinState',account?'Verified':'Required');
-    text('admiralEntranceAccountState',account?'Required':resume?'Recheck pending':'Next');
-    text('admiralUnlockBtn',resume?'Verify PIN & return →':'Continue with PIN →');
-    if(gate.dataset.directTarget==='carvewright'||gate.dataset.directTarget==='carvewright-fleet'){
-      text('admiralGateTitle','Unlock Carvewright');
-      text('admiralGateDescription',account?'Sign in with your Admiral account to open the design workspace.':'Verify your access to open the Carvewright design workspace.');
-      text('admiralEntranceFormTitle',account?'Sign in to open Carvewright':'Enter your passage PIN');
-      text('admiralEntranceFormHint',account?'Carvewright opens after your account is verified.':resume?'We’ll recheck your Admiral account after your PIN.':'Next, sign in with your Admiral account.');
-      text('admiralUnlockBtn','Verify PIN & continue →');
-    }
-    text('admiralSessionReuseNote',(reasons[s?.reason]?reasons[s.reason]+' ':'')+'ScheduleJoe locks after 30 minutes without activity. Other Admiral workspaces lock after 15 minutes. Sign in again after one hour.');
-    text('admiralVisualStatus',resume?'Account verification required to resume.':'Your fleet stays private until access is verified.');
+    gate.dataset.sessionIntent=account?'new':'resume';
+    const text=(id,value)=>{const n=byId(id);if(n)n.textContent=value;};
+    text('admiralEntranceStep',account?'STEP 1 OF 2 · ADMIRAL SIGN-IN':'STEP 2 OF 2 · PRIVATE PIN');
+    text('admiralGateTitle',account?'Sign in as Admiral':'One more step.');
+    text('admiralGateDescription',account?'Sign in to your existing Admiral account. Your workspace stays locked.':'Enter your existing passage PIN. Fleet Core checks it privately.');
+    text('admiralEntranceFormTitle',account?'Admiral account':'Enter your passage PIN');
+    text('admiralEntranceFormHint',account?'The PIN comes after sign-in.':'The PIN is not stored in this browser.');
+    text('admiralEntrancePinState',account?'Next':'Required');
+    text('admiralEntranceAccountState',account?'Required':'Signed in');
+    text('admiralUnlockBtn','Verify PIN →');
+    text('admiralSessionReuseNote','The workspace locks after inactivity. Sign in again after one hour.');
+    text('admiralVisualStatus','The workspace stays locked until both checks pass.');
     const pin=byId('admiralEntrancePinStep'),identity=byId('admiralEntranceAccountStep');
-    pin?.classList.toggle('is-complete',account);
+    identity?.classList.toggle('is-complete',!account);
     if(account){pin?.removeAttribute('aria-current');identity?.setAttribute('aria-current','step');}
     else{pin?.setAttribute('aria-current','step');identity?.removeAttribute('aria-current');}
-    gate.scrollTop=0;
-    if (!account && !gate.classList.contains('hidden') && !gate.contains(document.activeElement)) {
-      byId('admiralPinInput')?.focus({preventScroll:true});
-    }
   }
 
   function refreshAdmiralSessionStrip(){
@@ -1816,12 +1777,12 @@ const admiralVesselLogos = new Map([
         <section class="admiral-gate-card">
           <header class="admiral-entrance-intro">
             <div class="admiral-entrance-brand"><img src="black_flag_platform_icon.png" alt="" width="64" height="64"><div><small>BLACK FLAG</small><span>Admiral Office</span></div></div>
-            <small id="admiralEntranceStep">STEP 1 OF 2 · PASSAGE PIN</small>
+            <small id="admiralEntranceStep">STEP 1 OF 2 · ADMIRAL SIGN-IN</small>
             <h2 id="admiralGateTitle" tabindex="-1">Admiral passage</h2>
-            <p id="admiralGateDescription">Verify your passage PIN, then authenticate your Admiral account. Both checks protect this workspace.</p>
+            <p id="admiralGateDescription">Sign in as Admiral first. The existing PIN is checked privately after sign-in.</p>
             <ol class="admiral-entrance-progress" aria-label="Admiral access progress">
-              <li id="admiralEntrancePinStep" aria-current="step"><span aria-hidden="true">01</span><div><b>Passage PIN</b><small id="admiralEntrancePinState">Required</small></div></li>
-              <li id="admiralEntranceAccountStep"><span aria-hidden="true">02</span><div><b>Admiral account</b><small id="admiralEntranceAccountState">Next</small></div></li>
+              <li id="admiralEntranceAccountStep" aria-current="step"><span aria-hidden="true">01</span><div><b>Admiral account</b><small id="admiralEntranceAccountState">Required</small></div></li>
+              <li id="admiralEntrancePinStep"><span aria-hidden="true">02</span><div><b>Passage PIN</b><small id="admiralEntrancePinState">Next</small></div></li>
             </ol>
             <p class="admiral-entrance-boundary" id="admiralVisualStatus">Workspace locked until account authority is verified.</p><details class="admiral-session-help"><summary>Workspace time limits</summary><p id="admiralSessionReuseNote" class="admiral-reuse-note"></p></details>
           </header>
@@ -2021,7 +1982,17 @@ const admiralVesselLogos = new Map([
     const closeGate=()=>{
       const target=gate.dataset.directTarget;
       gate.dataset.directTarget='';
-      admiralGateAttempt++;admiralPassageVerified=false;window.DarkSkyAdmiralSession?.cancelSignIn();const direct=byId('admiralGateOverlay')?.dataset.entrySource==='engine';hide('admiralGateOverlay'); byId('admiralPinInput').value=''; airlockAccount.reset(); byId('admiralPinError').textContent='';
+      admiralGateAttempt++;window.DarkSkyAdmiralSession?.cancelSignIn();const direct=byId('admiralGateOverlay')?.dataset.entrySource==='engine';hide('admiralGateOverlay'); byId('admiralPinInput').value=''; airlockAccount.reset(); byId('admiralPinError').textContent='';
+      if(target==='private-project-admin'){
+        privateProjectReturn=null;
+        document.body.classList.remove('modal-open');return;
+      }
+      if(target==='engine-private-entry'||target==='captains-quarters'){
+        privateEngineReturn=null;
+        if(window.BlackFlagAuth?.isUnlocked?.())returnToEngine();
+        else window.requireEngineEntry?.();
+        return;
+      }
       if((target==='carvewright-fleet'||target==='carvewright') && window.CarvewrightFleet?.cancelPassage())return;
       if(direct){returnToEngine();return;}if(window.DarkSkyFleetNavigator?.navigate){window.DarkSkyFleetNavigator.navigate('captain',{source:'admiral-gate'});return;}show('captainQuarters');show('captainGlobalExit');};
     const returnToCaptain=()=>{if(deck.dataset.entrySource==='engine'){returnToEngine();return;}hide('admiralDeck');if(window.DarkSkyFleetNavigator?.navigate){window.DarkSkyFleetNavigator.navigate('captain',{source:'admiral'});return;}show('captainQuarters');show('captainGlobalExit');document.body.classList.add('captain-modal-open','captain-authorized');};
@@ -2120,59 +2091,227 @@ const admiralVesselLogos = new Map([
       hide('admiralGateOverlay');hide('captainQuarters');hide('captainGlobalExit');hide('admiralDeck');
       window.DarkSkyOpenAdmiralFleet?.({source:'admiral-gate',focusProgram:target==='fleet-programs'?'carvewright':null});
     };
+    const setupExistingPin = (()=>{
+const globalGates=new Set(['engine','captains-quarters']);
+const pattern=/^[0-9]{4,8}$/;
+const projectPattern=/^[a-z0-9][a-z0-9-]{0,95}$/;
+const statuses={
+  denied:'Sign in as Admiral to continue.',
+  closed:'Setup closed. No result will be applied here.',
+  invalid:'Re-enter the same existing PIN in both fields.',
+  busy:'Wait for the current request to finish.',
+  configured:'Fleet Core saved this PIN for the pilot. Live entrances are unchanged.',
+  'already-configured':'A PIN is already set for this pilot entrance. Nothing was replaced.',
+  unknown:'Fleet Core did not confirm the result. Check it before retrying.',
+};
+const result=status=>({status,message:statuses[status]});
+function createEnrollment({client,isActive,projectIds,timeout=12000}){
+ const projects=new Set(projectIds.filter(p=>typeof p==='string'&&projectPattern.test(p)));
+ let generation=0,busy=false,uncertain=false;
+ const deactivate=()=>{generation++;busy=false;};
+ const validTarget=(gate,scope)=>(globalGates.has(gate)&&scope==='')||(gate==='project-admin'&&projects.has(scope));
+ const sessionId=async()=>{const s=await client.currentSession();return s?.access_token&&s.user?.id||null;};
+ async function enroll({gate,scope,pin,confirm,clear}){
+  try{clear();}catch{return result('closed');}
+  if(!isActive())return result('closed');
+  if(!validTarget(gate,scope))return result('denied');
+  if(uncertain)return result('unknown');
+  if(busy)return result('busy');
+  if(typeof pin!=='string'||!pattern.test(pin)||pin!==confirm)return result('invalid');
+  const attempt=++generation;
+  const active=()=>attempt===generation&&isActive();
+  let sent=false,timer;
+  busy=true;
+  try{
+   return await Promise.race([
+    (async()=>{
+     const actor=await sessionId();
+     if(!active())return result('closed');
+     if(!actor||!(await client.verifyAdmiralAuthority()))return result('denied');
+     if(!active()||await sessionId()!==actor||!active())return result('closed');
+     sent=true;
+     const reply=await client.rpc('bf_pilot_set_existing_pin',{p_gate:gate,p_scope:scope,p_pin:pin});
+     if(!active()||await sessionId()!==actor||!active())return result('closed');
+     if(!['configured','already-configured','denied','invalid'].includes(reply)){
+      uncertain=true;return result('unknown');
+     }
+     return result(reply);
+    })(),
+    new Promise(resolve=>{timer=setTimeout(()=>{
+     if(attempt===generation){if(sent)uncertain=true; deactivate();}
+     resolve(result('unknown'));
+    },timeout);}),
+   ]);
+  }catch{if(sent)uncertain=true;return result(active()?'unknown':'closed');}
+  finally{clearTimeout(timer);if(attempt===generation)busy=false;}
+ }
+ return Object.freeze({enroll,deactivate});
+}
+function mountEnrollment({host,client,workspaceActive,vessels,onClose=()=>{}}){
+ if(!workspaceActive())return null;
+ const doc=host.ownerDocument;
+ const node=(tag,text,parent)=>{const e=doc.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
+ const section=node('section',null,host);
+ const title=node('h2','Private PIN setup',section);
+ title.tabIndex=-1;
+ node('p','Use the PIN you already use. This sets up a pilot only and does not change your working entrance.',section);
+ const label=node('label','Pilot entrance ',section);
+ const select=node('select',null,label);
+ const options=[['Engine Room','engine',''],['Captain’s Quarters and Admiral passage','captains-quarters','']];
+ for(const v of vessels)if(typeof v?.project_id==='string'&&projectPattern.test(v.project_id))
+  options.push([v.display_name||v.project_id,'project-admin',v.project_id]);
+ options.forEach(([name],index)=>{const o=node('option',name,select);o.value=String(index);});
+ const addPin=(prompt)=>{
+  const label=node('label',prompt+' ',section);
+  const i=node('input',null,label);i.type='password';i.inputMode='numeric';i.autocomplete='off';i.maxLength=8;
+  i.spellcheck=false;i.setAttribute('data-bf-pin','');return i;
+ };
+ const pin=addPin('Existing PIN'), confirm=addPin('Re-enter PIN');
+ const save=node('button','Save to pilot',section);save.type='button';
+ const close=node('button','Close setup',section);close.type='button';
+ const status=node('p',null,section);status.setAttribute('role','status');
+ let open=true;
+ const active=()=>open&&workspaceActive()&&section.isConnected;
+ const enrollment=createEnrollment({client,isActive:active,projectIds:options.filter(o=>o[1]==='project-admin').map(o=>o[2])});
+ const clear=()=>{pin.value='';confirm.value='';};
+ const dispose=()=>{
+  if(!open)return;
+  open=false;clear();enrollment.deactivate();section.remove();
+  const w=doc.defaultView;w?.removeEventListener('pagehide',dispose);
+  for(const e of ['ended','unavailable'])w?.removeEventListener('darksky:admiral-session-'+e,dispose);
+  onClose();
+ };
+ const w=doc.defaultView;
+ w?.addEventListener('pagehide',dispose);
+ for(const e of ['ended','unavailable'])w?.addEventListener('darksky:admiral-session-'+e,dispose);
+ select.addEventListener('change',clear);
+ close.addEventListener('click',dispose);
+ save.addEventListener('click',async()=>{
+  const choice=options[Number(select.value)];
+  if(!choice||!active()){dispose();return;}
+  save.disabled=true;select.disabled=true;
+  status.textContent='Checking with Fleet Core…';
+  const answer=await enrollment.enroll({gate:choice[1],scope:choice[2],pin:pin.value,confirm:confirm.value,clear});
+  if(!active()){dispose();return;}
+  status.textContent=answer.message;
+  save.disabled=answer.status==='unknown';
+  select.disabled=answer.status==='unknown';
+ });
+ title.focus();
+ return Object.freeze({dispose});
+}
+
+return mountEnrollment;})();
+    // PRIVATE ADMIRAL DOOR START
+    const pinControl=byId('admiralPinInput'),pinButton=byId('admiralUnlockBtn'),pinError=byId('admiralPinError');
+    const setPinVisibility=show=>{
+      for(const item of [pinControl,pinControl?.previousElementSibling,pinButton,pinError])
+        item?.classList.toggle('hidden',!show);
+      byId('admiralAccountAirlock')?.classList.toggle('hidden',show);
+    };
     const showAccountAirlock=()=>{
-      const input=byId('admiralPinInput'),unlock=byId('admiralUnlockBtn'),error=byId('admiralPinError'),layer=byId('admiralAccountAirlock');
-      input?.classList.add('hidden');input?.previousElementSibling?.classList.add('hidden');unlock?.classList.add('hidden');error?.classList.add('hidden');layer?.classList.remove('hidden');
+      pinControl.value='';setPinVisibility(false);
       setAdmiralEntranceStep(gate,'account');
-      airlockAccount.begin();
+      airlockAccount.reset();airlockAccount.begin();
     };
-    byId('admiralUnlockBtn').onclick=async()=>{
-      const button=byId('admiralUnlockBtn'),input=byId('admiralPinInput'),error=byId('admiralPinError');
-      if(button.disabled)return;
-      if(String(input?.value||'').trim()!==ADMIRAL_PIN){if(error)error.textContent='Admiral access denied.';if(input){input.value='';input.focus();}return;}
-      admiralPassageVerified=true;
-      const attempt=++admiralGateAttempt,directTarget=gate.dataset.directTarget||'',wasReusable=window.DarkSkyAdmiralSession?.status().reusable;
-      if(input)input.value='';
-      button.disabled=true;button.textContent='CHECKING ACCOUNT AUTHORITY…';
-      if(error)error.textContent=wasReusable?'Rechecking your recent account session with the server. Verification pending.':'';
+    let setupDialog=null, setupView=null;
+    const setupButton=document.createElement('button');
+    setupButton.type='button';
+    setupButton.textContent='Set up existing PIN';
+    pinButton.insertAdjacentElement('afterend',setupButton);
+    const closeSetup=()=>{
+      setupView?.dispose();
+      setupView=null;setupDialog?.remove();setupDialog=null;
+    };
+    setupButton.onclick=()=>{
+      const initial=window.DarkSkyAdmiralSession?.status(), attempt=admiralGateAttempt, target=gate.dataset.directTarget;
+      const active=()=>!gate.classList.contains('hidden')&&gate.dataset.authStep==='pin'
+        &&admiralGateAttempt===attempt&&gate.dataset.directTarget===target
+        &&initial?.reusable&&initial.startedAt===window.DarkSkyAdmiralSession?.status().startedAt
+        &&window.DarkSkyAdmiralSession.status().reusable;
+      if(!active()||setupDialog)return;
+      setupDialog=document.createElement('dialog');setupDialog.setAttribute('aria-label','Private PIN setup');
+      gate.append(setupDialog);
       try{
-        if(wasReusable && await window.DarkSkyAdmiralIdentityStatus?.()){
-          if(attempt!==admiralGateAttempt||gate.classList.contains('hidden'))return;
-          if(!window.DarkSkyAdmiralSession?.noteResumed())throw new Error('The workspace session expired during verification.');
-          gate.dataset.directTarget='';
-          if(directTarget==='fleet-programs')enterFleet(directTarget);
-          else if(directTarget==='commissioning-voyage')finishCommissionVoyageGate(gate);
-          else openVerifiedAdmiralDeck(directTarget);
-          refreshAdmiralSessionStrip();return;
-        }
-        if(attempt!==admiralGateAttempt||gate.classList.contains('hidden'))return;
-        showAccountAirlock();
-        if(wasReusable)byId('admiralAirlockStatus').textContent='The recent account session could not verify active authority. Fresh sign-in is required.';
-      }catch(problem){
-        if(attempt!==admiralGateAttempt||gate.classList.contains('hidden'))return;
-        showAccountAirlock();byId('admiralAirlockStatus').textContent=(problem?.message||'Server verification unavailable.')+' The workspace remains locked.';
-      }finally{button.disabled=false;if(gate.dataset.authStep==='pin')setAdmiralEntranceStep(gate,'pin');}
+        setupView=setupExistingPin({host:setupDialog,client:admiralDoorClient(),workspaceActive:active,
+          vessels:privateProjectReturn?.id?[{project_id:privateProjectReturn.id}]:[],
+          onClose:()=>{setupDialog?.remove();setupDialog=null;setupView=null;if(active())pinControl.focus();}});
+        if(!setupView){closeSetup();return;}
+        setupDialog.addEventListener('cancel',event=>{event.preventDefault();closeSetup();});
+        setupDialog.showModal();
+      }catch{closeSetup();pinError.textContent='Private setup could not open. No PIN was changed.';}
     };
-    airlockAccount = AdmiralAccountForm.mount(byId('admiralSignInForm'), byId('admiralAirlockStatus'), async (email, password, current, verified) => {
-      if (!admiralPassageVerified) throw Error('Verify the passage PIN before account sign-in.');
-      const attempt = ++admiralGateAttempt;
-      const directTarget = gate.dataset.directTarget || '';
-      const active = () => current() && attempt === admiralGateAttempt && !gate.classList.contains('hidden');
-      await window.DarkSkyAuthenticateAdmiral(email, password);
-      if (!active()) return;
-      if (!(await window.DarkSkyAdmiralIdentityStatus?.())) throw Error('Active Admiral authority was not verified.');
-      if (!active()) return;
-      verified();
-      gate.dataset.directTarget = '';
-      if (directTarget === 'fleet-programs') {
-        enterFleet(directTarget);
-      } else if (directTarget === 'commissioning-voyage') {
-        finishCommissionVoyageGate(gate);
-      } else {
-        openVerifiedAdmiralDeck(directTarget);
-      }
-      refreshAdmiralSessionStrip();
+    const observeGate=new MutationObserver(()=>{
+      setupButton.hidden=gate.classList.contains('hidden')||gate.dataset.authStep!=='pin';
+      if(setupButton.hidden)closeSetup();
     });
+    observeGate.observe(gate,{attributes:true,attributeFilter:['class','data-auth-step']});
+    setupButton.hidden=true;
+    const showPrivatePin=()=>{
+      airlockAccount.reset();pinControl.value='';pinButton.disabled=false;
+      pinError.textContent='';setPinVisibility(true);
+      setAdmiralEntranceStep(gate,'pin');pinControl.focus();
+    };
+    startAdmiralAccountFirst=()=>{
+      if(window.DarkSkyAdmiralSession?.status().reusable)showPrivatePin();
+      else showAccountAirlock();
+    };
+    pinButton.onclick=async()=>{
+      if(pinButton.disabled||gate.dataset.authStep!=='pin'||gate.classList.contains('hidden'))return;
+      const entered=pinControl.value;pinControl.value='';
+      if(!/^[0-9]{4,8}$/.test(entered)){pinError.textContent='Enter your existing passage PIN.';return;}
+      const initial=window.DarkSkyAdmiralSession?.status();
+      if(!initial?.reusable){showAccountAirlock();return;}
+      const attempt=++admiralGateAttempt,target=gate.dataset.directTarget||'';
+      const active=()=>attempt===admiralGateAttempt&&!gate.classList.contains('hidden')
+        &&gate.dataset.authStep==='pin'&&(gate.dataset.directTarget||'')===target
+        &&window.DarkSkyAdmiralSession?.status().startedAt===initial.startedAt
+        &&window.DarkSkyAdmiralSession.status().reusable;
+      pinButton.disabled=true;pinError.textContent='Checking with Fleet Core…';
+      try{
+        const client=admiralDoorClient(),actor=client.readSession()?.user?.id;
+        if(!actor||!active())return;
+        const pendingProject=target==='private-project-admin'?privateProjectReturn:null;
+        if(target==='private-project-admin'&&!pendingProject)return;
+        const scope=target==='engine-private-entry'?'engine':pendingProject?'project-admin':'captains-quarters';
+        const response=await client.rpc('bf_pilot_verify_pin',{p_gate:scope,p_scope:pendingProject?.id||'',p_pin:entered});
+        if(!active())return;
+        if(client.readSession()?.user?.id!==actor){showAccountAirlock();return;}
+        if(response!=='verified'){
+          pinError.textContent=response==='no-match'?'That PIN did not match.':response==='limited'?'Too many attempts. Wait 15 minutes.':response==='denied'?'This account cannot open the Admiral workspace.':'Private PIN verification is unavailable. The workspace stays locked.';
+          return;
+        }
+        if(!window.DarkSkyAdmiralSession.noteResumed()||!active())return;
+        gate.dataset.directTarget='';
+        if(target==='private-project-admin'){
+          if(pendingProject!==privateProjectReturn)return;
+          privateProjectReturn=null;
+          hide('admiralGateOverlay');
+          await pendingProject.complete();
+        }else if(target==='captains-quarters')openVerifiedCaptainQuarters();
+        else if(target==='engine-private-entry'){
+          hide('admiralGateOverlay');
+          const complete=privateEngineReturn;privateEngineReturn=null;
+          await complete?.();
+        }else if(target==='fleet-programs')enterFleet(target);
+        else if(target==='commissioning-voyage')finishCommissionVoyageGate(gate);
+        else openVerifiedAdmiralDeck(target);
+        refreshAdmiralSessionStrip();
+      }catch{if(active())pinError.textContent='Private PIN verification is unavailable. The workspace stays locked.';}
+      finally{if(attempt===admiralGateAttempt)pinButton.disabled=false;}
+    };
+    airlockAccount=AdmiralAccountForm.mount(byId('admiralSignInForm'),byId('admiralAirlockStatus'),async(email,password,current,verified)=>{
+      const attempt=++admiralGateAttempt;
+      const active=()=>current()&&attempt===admiralGateAttempt&&!gate.classList.contains('hidden')&&gate.dataset.authStep==='account';
+      const client=admiralDoorClient();
+      // Do not call the old sign-in helper: it loads workspace data immediately.
+      await client.signInWithPassword(email,password);
+      if(!active())return;
+      if(!(await client.verifyAdmiralAuthority()))throw Error('Active Admiral authority was not verified.');
+      if(!active())return;
+      verified();showPrivatePin();
+    });
+    // PRIVATE ADMIRAL DOOR END
     byId('admiralPinInput').addEventListener('keydown',e=>{if(e.key==='Enter')byId('admiralUnlockBtn').click();});
     const setAdmiralLane=(lane,focus=false)=>{
       const allowed=['govern','standardize','delegate','promote'];lane=allowed.includes(lane)?lane:'govern';
@@ -2192,6 +2331,11 @@ const admiralVesselLogos = new Map([
     const fleetOffice = window.BlackFlagAdmiralDeck.mount(deck, {
       orders:id=>window.DarkSkyReadShipWork(id),
       appointments:id=>window.DarkSkyReadCaptainRoster(id),
+      pinClient:()=>{
+        const c=window.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
+        if(!c?.url||!c.publishableKey)throw Error('Fleet Core unavailable');
+        return window.DarkSkySupabase.create({url:c.url,publishableKey:c.publishableKey,sessionKey:'darkSkySupabaseAdmiralSessionV1'});
+      },
       assessment:()=>{
         const current=window.__lastAdmiralReadinessReport || window.__lastAdmiralBackgroundReadinessReport;
         if(current)return current;
@@ -2628,7 +2772,7 @@ const admiralVesselLogos = new Map([
     return renderAdmiralGate(source,directTarget);
   }
   function renderAdmiralGate(source='captain',directTarget=''){
-    admiralGateAttempt++;admiralPassageVerified=false;window.DarkSkyAdmiralSession?.cancelSignIn();
+    admiralGateAttempt++;window.DarkSkyAdmiralSession?.cancelSignIn();
     ensureAdmiralDeck();
     hide('captainGlobalExit');
     const gate=byId('admiralGateOverlay');
@@ -2680,8 +2824,19 @@ const admiralVesselLogos = new Map([
     gate?.classList.add(seen?'admiral-gate-repeat':'admiral-gate-enter');
     try{sessionStorage.setItem('darkSkyAdmiralGateSeen','1');}catch(_){ }
     if(input)input.value='';
-    setAdmiralEntranceStep(gate,'pin');
+    startAdmiralAccountFirst?.();
   }
+  let privateEngineReturn=null,privateProjectReturn=null;
+  window.DarkSkyBeginPrivateProjectAdmin=(id,complete)=>{
+    if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,95}$/.test(id)||typeof complete!=='function')return;
+    privateProjectReturn={id,complete};
+    return openAdmiralGate('engine','private-project-admin');
+  };
+  window.DarkSkyBeginPrivateEngineEntry=complete=>{
+    if(typeof complete!=='function')return;
+    privateEngineReturn=complete;
+    return openAdmiralGate('engine','engine-private-entry');
+  };
   window.DarkSkyOpenAdmiralGate=openAdmiralGate;
   window.DarkSkyOpenMyFleet=()=>openAdmiralGate('engine','fleet');
 

@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.220",
-  "name": "Voice Booth",
-  "seal": "voicebooth-8820220",
-  "base": "8.8.20.218",
-  "base_sha256": "69fff6a89929ecdefcb0af0a90eb6150a281278ac7ae798e05cc221846fbaa31",
-  "base_files": 1312,
+  "build": "8.8.20.221",
+  "name": "Private Passage",
+  "seal": "privatepassage-8820221",
+  "base": "8.8.20.220",
+  "base_sha256": "70e3b9ec54ad972d34660459404659f175ac79acea64ecaf6c6546c2008a5322",
+  "base_files": 1353,
   "prepared_at": "2026-12-06T04:23:54.438560+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
+  "feature_notes": "Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -110,8 +110,8 @@
       "automatic_execution_by_upload": false
     }
   },
-  "install_step": "Open Services & programs, then Fleet Studio. Choose a production or open a storyboard and tap Record narration.",
-  "evidence_file": "VOICE_BOOTH_CHECK.json",
+  "install_step": "Sign in as Admiral, set up the existing Engine PIN privately, and verify it in a fresh Safari tab.",
+  "evidence_file": "PRIVATE_PASSAGE_CHECK.json",
   "preserve_project_readme": true,
   "install_backend_first": false,
   "presentation_only": false,
@@ -123,5 +123,7 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "VoiceBooth.zip"
+  "delivery_zip": "PrivatePassage.zip",
+  "base_git_tree": "dbc43edaf3bfa0f77f8400fa68024d2994f4a070",
+  "base_git_commit": "0f5e707a1c7de6b68cb9669e089ec53f8ed9c5b5"
 }

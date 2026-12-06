@@ -76,4 +76,4 @@ BOR lessons are local until separately reviewed and promoted into shared Dark Sk
 
 
 ## 5.0.3 authority boundary note
-Black Flag normal authentication is fixed to 5615 and ignores stale Engine PIN storage. Project Admin remains 4353 by fleet contract; Captain remains 19613. Captain Test Access is session-only and may bypass Engine entry but never changes project identity or Project Admin authentication.
+Black Flag normal authentication is fixed to [retired PIN omitted] and ignores stale Engine PIN storage. Project Admin remains [retired PIN omitted] by fleet contract; Captain remains [retired PIN omitted]. Captain Test Access is session-only and may bypass Engine entry but never changes project identity or Project Admin authentication.

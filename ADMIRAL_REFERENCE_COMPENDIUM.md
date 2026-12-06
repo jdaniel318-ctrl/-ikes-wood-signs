@@ -23,8 +23,8 @@ The Admiral’s Deck is available for testing but does **not** represent an earn
 
 ## Access contract
 
-- Captain’s Quarters PIN: `19613`
-- Admiral’s Deck PIN: `19613` for now, implemented as a separate Admiral credential contract.
+- Captain’s Quarters PIN: `[retired PIN omitted]`
+- Admiral’s Deck PIN: `[retired PIN omitted]` for now, implemented as a separate Admiral credential contract.
 - The two credential concepts must remain separable so the Admiral PIN can change later without restructuring Captain access.
 - Delegation of Admiral or Captain duties occurs only at the owner’s discretion.
 

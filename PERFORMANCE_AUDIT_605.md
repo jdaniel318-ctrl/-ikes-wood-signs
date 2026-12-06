@@ -12,8 +12,8 @@ Focused transition-speed cleanup on the stabilized 6.0.4 spine.
 
 ## Contracts intentionally untouched
 
-- Black Flag Engine PIN/authentication: 5615.
-- Project Admin fleet default/recovery: 4353.
-- Captain's Quarters PIN: 19613.
+- Black Flag Engine PIN/authentication: [retired PIN omitted].
+- Project Admin fleet default/recovery: [retired PIN omitted].
+- Captain's Quarters PIN: [retired PIN omitted].
 - Client Preview unique PIN-per-invite.
 - Project isolation, test contact blocking, and Captain subview routing.

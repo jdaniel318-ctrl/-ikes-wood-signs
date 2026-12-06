@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.220",
-  "version": "8.8.20.220",
-  "release_name": "Voice Booth",
-  "releaseName": "Voice Booth",
-  "release_seal": "voicebooth-8820220",
+  "build": "8.8.20.221",
+  "version": "8.8.20.221",
+  "release_name": "Private Passage",
+  "releaseName": "Private Passage",
+  "release_seal": "privatepassage-8820221",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -167,18 +167,18 @@
     "integrity_boundary": "SHA-256 body agreement detects mixed/corrupt uploads; manifest is not independently signed and hashes are not authentication or authorization"
   },
   "authority_contracts": {
-    "project_admin_default_recovery_pin": "4353",
-    "black_flag_engine_pin": "5615",
-    "captains_quarters_pin": "19613",
-    "client_preview_pin": "unique-per-invite"
+    "projectAdmin": "fleet-core",
+    "engine": "fleet-core",
+    "captainsQuarters": "fleet-core",
+    "clientPreview": "isolated-invite"
   },
   "safety_contracts": {
     "test_private_preview_real_world_contact": "blocked",
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
-  "release_note": "Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.",
+  "release_focus": "Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.",
+  "release_note": "Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "07a405466ed09b938114d4c7f2d4412645ac033b185c3312cef3ccd512b9d3d1",
-        "build": "8.8.20.220",
+        "sha256": "a5a357f4e22c300565aa1211f61cfcc7af2fdbfd686de39fd6386a368bc277d9",
+        "build": "8.8.20.221",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "1a8c0f873d198316b8e3e9d8583fcbca44d673e195e259277756727d7ccdceb2",
-        "build": "8.8.20.220",
+        "sha256": "1ff71502eac89a9492499891f673af62293187382d82d45992f50a9dd703ef18",
+        "build": "8.8.20.221",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "15b9ced35dfd797a43374a56493e962842d309a90a423f743217e7ca25436f40",
-        "build": "8.8.20.220",
+        "sha256": "2414f26216d3035cb9af55eb2cea10ab897485cd60ebcab8ef9c73de2528275c",
+        "build": "8.8.20.221",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -384,7 +384,7 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_REGRESSION_GATES.json": {
-        "sha256": "0ce4b750db4acdac01233a2e3eecb97e85d001dfcc1be5fdf8536afcb5201a4d",
+        "sha256": "e48c942d77c78d81a2838d0a81bedefbbe319c392d3569ce9fcc335baef61a13",
         "build": "8.8.20.28",
         "policy": "retained-versioned-reference",
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "18d62b02c740316ffe8a4c150e35546e208f08bf242fc0d1fe8ea60929a06c61",
-        "build": "8.8.20.220",
+        "sha256": "dfc25b48851a5f459667e718de31994c7df4a05b98ca06b2fbc59da287c9540b",
+        "build": "8.8.20.221",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -456,7 +456,7 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "OWNER_AUTHORITY_MODEL.json": {
-        "sha256": "a62aaaba274919cad8794b096d2be3e19220274d61a665ecf574c86569128a98",
+        "sha256": "793f2a7f1ca4e8df42e26f76b09d3f81cc20d80a6976e29eee5712f0f2cd0134",
         "build": "8.7.0",
         "policy": "retained-versioned-reference",
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
@@ -570,24 +570,24 @@
     "algorithm": "SHA-256",
     "serialization": "UTF-8 response body, same text executed by atomic loader",
     "files": {
-      "styles.css": "9f03245a678f1694cc69969ad286c931f72c677de9569c80630c9502fddbaa03",
+      "styles.css": "7787366593b9237e18e5f632d7c0adc4d3ff4d50712323e4b70caabc33a73374",
       "simple_books.css": "5939590021ef2d3738d5f5f7249d72f8da64cc274bf287ef8183958517b0ba46",
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
       "platform_identity.js": "0beacfb452fb0e3e24aea71efd86140b1657560e98fa670a0f3bea428414232d",
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
-      "app.js": "7a74824299000ef419b718b182758a9fa8e4f05baf2d0d868ae4914d71bfc283",
-      "captain.js": "8416085fdd408e59229ee7f94e0d52d4a2d4ac08ecaa02da6e88adcca9f4b76b",
+      "app.js": "7f9e8a91607f6e1f48cbc4729ce3f8a8d62edd330796e966feabcd76440b0607",
+      "captain.js": "e7a41d051433f872ec7a48862f82762620ab180108cc8199ddd7d2d3c99aeeeb",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "b6859c64d9b2636995384db116caefc5ccd81ee4b33a52d7523c2a0708a7abbe",
-      "manifest.webmanifest": "a0ed28a04362af36a5ee0ac5dd9a71a9ca9e4f397f4da9a063f3a178dc60048a",
+      "owner.html": "684429444438d3f501677d398ab529fefe4663c1930937fc4ff9b839555a9d50",
+      "manifest.webmanifest": "521729a008a7218cf7947892becf6b87e974d30f757c291bbd435c9c30974062",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "597ccf0d563aeaf509917b429af5bea930a00e47a058c6120e13e45584bab3cc",
-      "FLEET_DOCTRINE_REGISTRY.json": "15b9ced35dfd797a43374a56493e962842d309a90a423f743217e7ca25436f40",
-      "GOLDEN_VOYAGES.json": "18d62b02c740316ffe8a4c150e35546e208f08bf242fc0d1fe8ea60929a06c61",
-      "FLEET_COMMAND_MODEL.json": "1a8c0f873d198316b8e3e9d8583fcbca44d673e195e259277756727d7ccdceb2",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "07a405466ed09b938114d4c7f2d4412645ac033b185c3312cef3ccd512b9d3d1",
+      "sw.js": "eebf941e27e0a75ef40771b1082f2b02e384115acff3f2a2d50e2e58c65a958c",
+      "FLEET_DOCTRINE_REGISTRY.json": "2414f26216d3035cb9af55eb2cea10ab897485cd60ebcab8ef9c73de2528275c",
+      "GOLDEN_VOYAGES.json": "dfc25b48851a5f459667e718de31994c7df4a05b98ca06b2fbc59da287c9540b",
+      "FLEET_COMMAND_MODEL.json": "1ff71502eac89a9492499891f673af62293187382d82d45992f50a9dd703ef18",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "a5a357f4e22c300565aa1211f61cfcc7af2fdbfd686de39fd6386a368bc277d9",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "8b5f3fba32cb5157b6811fcfb2a2d7b5febd13fc2df5a0cda4c6570de5ac85ee",
       "business_deck.css": "2163658bf3c694d3a961c08cdbc10ad99ca2e5f9676a0489d74ff65242835ffb",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Voice Booth",
+  "release": "Private Passage",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

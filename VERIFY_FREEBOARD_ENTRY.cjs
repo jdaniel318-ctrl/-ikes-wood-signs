@@ -95,28 +95,28 @@ test('lockout blocks input and submission; pending checks are single-use and pag
  f.tap('2'); f.pads.clear(f.pad);assert.equal(f.status.textContent,'0 digits entered');
  f.pad.hidden=true;assert.equal(await f.pads.verify(f.pad,()=>({ok:true})),null);
 });
-function entry(value,result={ok:false,code:'incorrect'}){
- const f=padFixture(),{c,events,pad,pads,mask}=f;
+function entry(){
+ const f=padFixture(),{c,events,pad,pads}=f;
  const elements={blackFlagEntryPin:pad,blackFlagEntryError:{textContent:''},enginePanel:{classList:classes('hidden')}};
+ let admitted=false, complete;
  Object.assign(c,{console,byId:id=>elements[id],document:{body:{classList:classes('boot-locked')}},hideProjectSurfacesBeforeEngine(){events.push('hide');},leaveEntry(){pads.clear(pad);events.push('leave');},resumeActiveCommissionVoyageAfterEngineUnlock:async()=>true,scheduleIronHullFortification(){}});
- Object.assign(c.window,{BlackFlagAuth:{verify:async code=>{events.push(['verify',code,mask.textContent]);return result;},message:()=> 'Incorrect PIN',unlock(){events.push('unlock');}},DarkSkyBoundaryBridge:{prepareEngine(){events.push('prepare');}},scrollTo(){events.push('scroll');}});
- vm.runInContext(fn('unlockFromEntry'),c);
- Array.from(value).forEach(f.tap);return {...f,elements};
+ Object.assign(c.window,{DarkSkyAdmiralSession:{status:()=>({reusable:admitted})},DarkSkyBeginPrivateEngineEntry:fn=>{complete=fn;events.push('start-named-sign-in');},BlackFlagAuth:{unlock(){events.push('unlock');},lock(){events.push('lock');}},DarkSkyBoundaryBridge:{prepareEngine(){events.push('prepare');}},DarkSkyFleetNavigator:{navigate:async name=>events.push(['route',name])},scrollTo(){events.push('scroll');}});
+ vm.runInContext(fn('unlockFromEntry')+'\n'+fn('completePrivateEngineEntry'),c);
+ return {...f,elements,admit:()=>{admitted=true;},finish:()=>complete()};
 }
-test('incorrect configured code clears before verification and leaves the primary gate closed',async()=>{
- const f=entry('2468');await f.c.unlockFromEntry();assert.deepEqual(f.events[0],['verify','2468','']);
- assert.ok(!f.events.includes('unlock'));assert.ok(f.c.document.body.classList.contains('boot-locked'));
+test('primary gate requests named sign-in without unlocking or entering Engine',async()=>{
+ const f=entry();await f.c.unlockFromEntry();
+ assert.deepEqual(f.events,['start-named-sign-in']);assert.ok(f.elements.enginePanel.classList.contains('hidden'));
 });
-test('accepted configured code follows the existing Engine boundary',async()=>{
- const f=entry('2468',{ok:true});await f.c.unlockFromEntry();assert.deepEqual(f.events[0],['verify','2468','']);
- assert.ok(f.events.includes('unlock'));assert.ok(f.events.includes('prepare'));assert.equal(f.mask.textContent,'');
+test('no current named session prevents the gate callback from opening Engine',async()=>{
+ const f=entry();await f.c.unlockFromEntry();await f.finish();
+ assert.deepEqual(f.events,['start-named-sign-in']);assert.ok(f.c.document.body.classList.contains('boot-locked'));
 });
-test('locked and unavailable primary gates remain closed after discarding the code',async()=>{
- for(const code of ['locked','startup']){
-   const f=entry('2468',{ok:false,code});f.c.window.showPinLock=()=>f.events.push('lockout');await f.c.unlockFromEntry();
-   assert.equal(f.mask.textContent,'');assert.ok(!f.events.includes('unlock'));assert.ok(f.c.document.body.classList.contains('boot-locked'));
-   if(code==='locked')assert.ok(f.events.includes('lockout'));else assert.match(f.elements.blackFlagEntryError.textContent,/startup is incomplete/);
- }
+test('verified handoff commits through the existing Engine boundary and route owner',async()=>{
+ const f=entry();await f.c.unlockFromEntry();f.admit();await f.finish();
+ assert.ok(f.events.includes('unlock'));assert.ok(f.events.includes('prepare'));
+ assert.deepEqual(f.events.find(e=>Array.isArray(e)),['route','engine']);
+ assert.equal(f.elements.enginePanel.classList.contains('hidden'),false);
 });
 test('secondary Engine gate clears before verification and reports verifier failure without opening',async()=>{
  const start=app.indexOf("    $('unlockEngineBtn').addEventListener('click',async()=>{"),end=app.indexOf('\n    });',start);assert.ok(start>=0&&end>start);

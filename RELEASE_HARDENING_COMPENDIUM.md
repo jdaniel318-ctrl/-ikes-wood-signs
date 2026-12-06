@@ -65,9 +65,9 @@ Before storing real customer/order data:
 Remove clutter, not capability. Keep code or documentation that materially supports portability, project isolation, migration, recovery, capability reuse, lifecycle/revision management, mobile/kiosk support, or future backend interfaces. Remove duplicate/dead paths, stale assets, obsolete one-off audits, host-specific assumptions, and project-specific fallbacks that can cause cross-project behavior.
 
 ## Authority contract
-- Project Admin: 4353 default/recovery
-- Black Flag Engine: 5615
-- Captain's Quarters: 19613
+- Project Admin: [retired PIN omitted] default/recovery
+- Black Flag Engine: [retired PIN omitted]
+- Captain's Quarters: [retired PIN omitted]
 - Client Preview: unique invite-specific PIN
 
 These authority domains must remain distinct through migration.
@@ -123,9 +123,9 @@ Fleet Readiness is a release gate, not a decorative rank. A fleet is Admiral-rea
 
 ## Critical contracts
 
-1. Black Flag recovery credential remains 5615.
-2. Project Admin recovery/default remains 4353 for every project.
-3. Captain authority remains a separate 19613 boundary.
+1. Black Flag recovery credential remains [retired PIN omitted].
+2. Project Admin recovery/default remains [retired PIN omitted] for every project.
+3. Captain authority remains a separate [retired PIN omitted] boundary.
 4. Client Preview uses a unique invite credential and never an authority credential.
 5. Canonical Project IDs remain unique.
 6. Active project/order records may not carry conflicting isolation IDs.
@@ -281,7 +281,7 @@ BOR lessons are local until separately reviewed and promoted into shared Dark Sk
 
 
 ## 5.0.3 authority boundary note
-Black Flag normal authentication is fixed to 5615 and ignores stale Engine PIN storage. Project Admin remains 4353 by fleet contract; Captain remains 19613. Captain Test Access is session-only and may bypass Engine entry but never changes project identity or Project Admin authentication.
+Black Flag normal authentication is fixed to [retired PIN omitted] and ignores stale Engine PIN storage. Project Admin remains [retired PIN omitted] by fleet contract; Captain remains [retired PIN omitted]. Captain Test Access is session-only and may bypass Engine entry but never changes project identity or Project Admin authentication.
 
 ---
 
@@ -301,9 +301,9 @@ Focused transition-speed cleanup on the stabilized 6.0.4 spine.
 
 ## Contracts intentionally untouched
 
-- Black Flag Engine PIN/authentication: 5615.
-- Project Admin fleet default/recovery: 4353.
-- Captain's Quarters PIN: 19613.
+- Black Flag Engine PIN/authentication: [retired PIN omitted].
+- Project Admin fleet default/recovery: [retired PIN omitted].
+- Captain's Quarters PIN: [retired PIN omitted].
 - Client Preview unique PIN-per-invite.
 - Project isolation, test contact blocking, and Captain subview routing.
 
@@ -360,9 +360,9 @@ Move canonical project/customer/order data to a managed database, project media 
 - Return to Engine remains main-room only; Captain subviews retain Return to Quarters.
 
 ## Preserved contracts
-- Project Admin fleet PIN: 4353
-- Black Flag Engine PIN: 5615
-- Captain's Quarters PIN: 19613
+- Project Admin fleet PIN: [retired PIN omitted]
+- Black Flag Engine PIN: [retired PIN omitted]
+- Captain's Quarters PIN: [retired PIN omitted]
 - Client Preview PIN: unique per invite
 - Client Preview pre-paint isolation preserved
 - Test/private-preview real-world contact blocking preserved
@@ -372,7 +372,7 @@ Move canonical project/customer/order data to a managed database, project media 
 ## 6.2.0 Admiral Watch additions
 
 - Runtime readiness gate performs read-only authentication checks (`recordFailure:false`).
-- Project Admin 4353 is checked across every current project.
+- Project Admin [retired PIN omitted] is checked across every current project.
 - Client Preview generated code is checked against authority credentials.
 - Canonical Project ID uniqueness and order isolation consistency are checked.
 - Fleet external-contact guard and Client Preview pre-paint bulkhead are checked.
@@ -387,7 +387,7 @@ Move canonical project/customer/order data to a managed database, project media 
 - [ ] Admiral Gate ceremony is longer than 6.3.0 and remains skippable via reduced motion.
 - [ ] Admiral Ceremonial Mode shows cinematic graphics; Professional Mode removes them.
 - [ ] Visual Forge can stage an Admiral ceremonial image without changing PIN/rank/readiness.
-- [ ] Project Admin 4353, Engine 5615, Captain 19613, Admiral 19613 temporary contract remain intact.
+- [ ] Project Admin [retired PIN omitted], Engine [retired PIN omitted], Captain [retired PIN omitted], Admiral [retired PIN omitted] temporary contract remain intact.
 
 ---
 

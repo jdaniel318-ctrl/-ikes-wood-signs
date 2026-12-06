@@ -66,7 +66,7 @@ async def verify(root):
             await page.goto(SITE + BASE)
             await page.wait_for_function("window.__darkSkyReleaseGateState === 'clear'")
             # Service-worker installation is outside this offline browser test.
-            await page.locator('#blackFlagEntryPin').press_sequentially('5615')
+            await page.locator('#blackFlagEntryPin').press_sequentially(__import__("os").environ["BF_SYNTHETIC_LEGACY_PIN"])
             await page.locator('#blackFlagEntryUnlock').click()
             launch = page.locator('#launchWonderwakeFromEngine')
             await launch.wait_for(state='visible')

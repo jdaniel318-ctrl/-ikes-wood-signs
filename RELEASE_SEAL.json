@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.220",
-  "release": "Voice Booth",
-  "seal": "voicebooth-8820220",
+  "build": "8.8.20.221",
+  "release": "Private Passage",
+  "seal": "privatepassage-8820221",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Voice Booth",
-  "name": "Voice Booth",
-  "releaseName": "Voice Booth"
+  "release_name": "Private Passage",
+  "name": "Private Passage",
+  "releaseName": "Private Passage"
 }

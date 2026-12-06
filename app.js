@@ -177,8 +177,6 @@ const engineCodePads = (() => {
   const RELEASE_BUNDLED_PROJECT_IDS = Object.freeze(['ikes-wood-signs','mugshot-after-dark','beccas-bloom-shop','grizzly-bear','bor-north-richmond']);
   const RELEASE_NEW_PROJECT_IDS = Object.freeze(['bor-north-richmond','househull-exterior']);
   function canonicalProjectId(id){ return PROJECT_ID_ALIASES[String(id||'')]||String(id||''); }
-  const DEFAULT_ADMIN_PIN = '4353';
-  const DEFAULT_ENGINE_PIN = '5615';
   const TEST_ACCESS_SESSION_KEY = 'darkSkyTestAccessSessionV1';
   function isTestAccessActive(){try{sessionStorage.removeItem(TEST_ACCESS_SESSION_KEY);}catch(_){}return false;}
   function renderTestAccessState(){
@@ -718,7 +716,7 @@ const engineCodePads = (() => {
     try{localStorage.setItem('blackFlagClientPreviewIssuedPinsV1',JSON.stringify(rows.slice(-50)));}catch(_){/* best effort only */}
   }
   function randomClientPreviewPin(){
-    const reserved=new Set(['4353','5615','19613',...clientPreviewIssuedPins()]);
+    const reserved=new Set(clientPreviewIssuedPins()); // Preview codes are scoped to their invite, not a staff gate.
     for(let tries=0;tries<64;tries++){
       const a=new Uint32Array(1);crypto.getRandomValues(a);const pin=String(100000+(a[0]%900000));
       if(!reserved.has(pin)){rememberClientPreviewPin(pin);return pin;}
@@ -1078,7 +1076,6 @@ const engineCodePads = (() => {
     sessionStorage.removeItem(OWNER_SESSION_KEY);
   }
 
-  const OWNER_TEST_LOGIN={login:'joe',password:'8642'};
 
   function normalizeOwnerLogin(value){
     return String(value||'').trim().toLowerCase();
@@ -1148,20 +1145,7 @@ const engineCodePads = (() => {
     return false;
   }
 
-  async function ensureTestOwnerCredential(p){
-    ensureProjectGovernance(p);
-    let replace=!p.ownerAccess.credential;
-    const c=p.ownerAccess.credential;
-    if(c?.testMode&&c?.login==='joe'&&c?.salt&&c?.passwordHash){
-      try{replace=(await sha256Hex(`${c.salt}:4353`))===c.passwordHash;}catch(_){}
-    }
-    if(replace){
-      await createOwnerCredential(p,OWNER_TEST_LOGIN.login,OWNER_TEST_LOGIN.password,{testMode:true});
-      p.ownerAccess.status='active';
-      await persistProjectMutation(p,{reason:'owner.test_credential.separate'});
-      logActivity(p.id,'Test owner login separated from Project Admin','joe');
-    }
-  }
+  async function ensureTestOwnerCredential(p){ensureProjectGovernance(p);}
 
   function ownerSurfaceUrl(projectId,view='login'){
     const u=new URL('./index.html',location.href.split('#')[0]);
@@ -1198,7 +1182,6 @@ const engineCodePads = (() => {
       <label>Password<input data-bf-trim="preserve" id="ownerLoginPassword" name="password" type="password" autocomplete="current-password"></label>
       <button id="ownerLoginSubmit" class="primary-btn" type="button">SIGN IN</button>
       <p id="ownerLoginError" class="owner-login-error"></p>
-      ${p.ownerAccess.credential?.testMode?'<p class="owner-test-login-note">Test owner login: <strong>joe</strong> / <strong>8642</strong> • separate from Project Admin 4353</p>':''}
     </div>`;
 
     $('ownerLoginSubmit')?.addEventListener('click',async()=>{
@@ -3294,150 +3277,63 @@ const engineCodePads = (() => {
     }catch(_){ return false; }
   }
 
-  async function getAdminPin(projectId=activeProjectId){
+  async function verifyProjectAdminPin(rawValue,projectId=activeProjectId){
+    const id=canonicalProjectId(String(projectId||'').trim());
+    if(!id||!assertProjectBoundary(id,{surface:'private-project-admin'}))return {ok:false,code:'scope'};
+    const entered=typeof rawValue==='string'?rawValue:'';
+    if(!/^[0-9]{4,8}$/.test(entered))return {ok:false,code:'incorrect'};
+    const start=window.DarkSkyAdmiralSession?.status();
+    if(!start?.reusable)return {ok:false,code:'sign-in'};
     try{
-      const id=String(projectId||'').trim();
-      if(!id) return DEFAULT_ADMIN_PIN;
-      // Fleet contract: every project uses 4353 unless a project administrator
-      // deliberately changes that project's PIN through the protected Control Center.
-      if(await hasExplicitProjectAdminPinOverride(id)){
-        const scoped=await getSetting(projectAdminPinKey(id));
-        if(scoped?.value) return String(scoped.value);
-      }
-      return DEFAULT_ADMIN_PIN;
-    }catch(err){
-      console.warn('Project admin PIN setting unavailable; using fleet default',err);
-      return DEFAULT_ADMIN_PIN;
-    }
+      const c=window.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
+      if(!c?.url||!c.publishableKey)return {ok:false,code:'unavailable'};
+      const client=window.DarkSkySupabase.create({url:c.url,publishableKey:c.publishableKey,sessionKey:'darkSkySupabaseAdmiralSessionV1'});
+      const actor=client.readSession()?.user?.id;if(!actor)return {ok:false,code:'sign-in'};
+      const status=await client.rpc('bf_pilot_verify_pin',{p_gate:'project-admin',p_scope:id,p_pin:entered});
+      const after=window.DarkSkyAdmiralSession.status();
+      if(!after.reusable||after.startedAt!==start.startedAt||client.readSession()?.user?.id!==actor||
+         !assertProjectBoundary(id,{surface:'private-project-admin'}))return {ok:false,code:'scope'};
+      return status==='verified'?{ok:true,code:'server',projectId:id}:{ok:false,code:status==='no-match'?'incorrect':status==='limited'?'locked':'unavailable'};
+    }catch{return {ok:false,code:'unavailable'};}
   }
-
-  // Fleet-wide Project Admin authentication contract. This verifier is the ONLY
-  // authority for project-admin PIN entry from customer, test, preview, and live
-  // project shells. 4353 is always accepted as the fleet recovery/default PIN.
-  // Captain's Quarters/Test Access state is intentionally NOT consulted here, so
-  // Captain-level overrides can never suppress or replace the project fleet PIN.
-  async function verifyProjectAdminPin(rawValue,projectId=activeProjectId,{recordFailure=true}={}){
-    const id=String(projectId||'').trim();
-    const entered=String(rawValue||'').trim();
-    const securityKey=adminSecurityKey(id);
-    const security=pinSecurityState(securityKey);
-    if(security.lockedUntil>Date.now()) return {ok:false,code:'locked',lockedUntil:security.lockedUntil};
-
-    // Hard fleet invariant: 4353 works even if IndexedDB/settings are unavailable,
-    // stale, partially migrated, or a project-specific override exists.
-    if(entered===DEFAULT_ADMIN_PIN){
-      clearPinFailures(securityKey);
-      return {ok:true,code:'fleet-default',projectId:id};
-    }
-
-    // A deliberately configured project PIN is an additional valid credential; it
-    // never replaces 4353. Storage failure falls back safely to the fleet default.
-    let configured=DEFAULT_ADMIN_PIN;
-    try{ configured=String(await getAdminPin(id)||DEFAULT_ADMIN_PIN); }catch(_){ configured=DEFAULT_ADMIN_PIN; }
-    if(entered===configured){
-      clearPinFailures(securityKey);
-      return {ok:true,code:'project-pin',projectId:id};
-    }
-
-    const row=recordFailure?recordBadPin(securityKey):pinSecurityState(securityKey);
-    return {ok:false,code:row.lockedUntil>Date.now()?'locked':'incorrect',lockedUntil:row.lockedUntil||0,projectId:id};
+  async function setAdminPin(){
+    throw Error('Use Private PIN setup from People & access. No PIN was changed.');
   }
-
-  async function setAdminPin(value,projectId=activeProjectId){
-    const id=String(projectId||'').trim();
-    const scopedKey=projectAdminPinKey(id);
-    if(!scopedKey) throw new Error('Project context required for admin PIN changes.');
-    const pin=String(value||'').trim();
-    await setSetting(scopedKey,pin);
-    await setSetting(projectAdminPinOverrideKey(id),{explicit:true,changedAt:new Date().toISOString(),build:BUILD_VERSION});
-    return pin;
-  }
-
-  async function enforceFleetProjectAdminBaseline(){
-    const marker='migration:4.9.5:fleetProjectAdminBaseline';
-    try{
-      const done=await getSetting(marker);
-      if(done?.value?.complete) return;
-      const fleet=Array.isArray(companies)?companies:[];
-      for(const project of fleet){
-        const id=String(project?.id||'').trim();
-        if(!id) continue;
-        const explicit=await hasExplicitProjectAdminPinOverride(id);
-        if(!explicit){
-          await setSetting(projectAdminPinKey(id),DEFAULT_ADMIN_PIN);
-          clearPinFailures(adminSecurityKey(id));
-        }
-      }
-      // Retire the old unscoped Ike PIN as an authentication source. It remains
-      // harmless historical storage but can no longer override the fleet contract.
-      await setSetting(marker,{complete:true,at:new Date().toISOString(),pinBaseline:'4353',projects:fleet.length});
-      window.BlackFlagV3Core?.audit?.({actorRole:'system',category:'migration',action:'fleet.project_admin_pin_baseline.repaired',detail:`${fleet.length} projects • fleet default 4353 • ${BUILD_VERSION}`});
-    }catch(err){
-      console.warn('Fleet project admin baseline repair deferred',err);
-    }
-  }
+  // Leave old user-owned settings intact. Nothing is copied to the release.
+  async function enforceFleetProjectAdminBaseline(){}
 
   window.verifyProjectAdminPin=verifyProjectAdminPin;
 
-  async function getEnginePin(){
-    // Restore the proven Black Flag contract used before the 5.0 cleanup:
-    // 5615 is always valid, while an explicitly stored Engine PIN may also be valid.
-    // Project Admin and Captain credentials are never consulted here.
+  async function verifyEnginePin(rawValue){
+    const entered=typeof rawValue==='string'?rawValue:'';
+    if(!/^[0-9]{4,8}$/.test(entered))return {ok:false,code:'incorrect'};
+    const before=window.DarkSkyAdmiralSession?.status();
+    if(!before?.reusable)return {ok:false,code:'sign-in'};
     try{
-      const saved=await getSetting('enginePin');
-      return saved?.value || DEFAULT_ENGINE_PIN;
-    }catch(err){
-      console.warn('Engine PIN setting unavailable; using default',err);
-      return DEFAULT_ENGINE_PIN;
-    }
-  }
-
-  // Unified Black Flag Engine authentication. Every Engine gate uses this controller.
-  // Normal Black Flag authentication is 5615. Captain Test Access is a separate,
-  // session-only bypass checked by the calling gate; it never changes this PIN.
-  async function verifyEnginePin(rawValue,{recordFailure=true}={}){
-    const entered=String(rawValue||'').trim();
-
-    // 5.7.3 Engine Recovery Invariant: the historic Black Flag credential 5615
-    // is verified before any persisted lockout/settings state is consulted. A stale
-    // browser lockout created by a prior regression build must never strand the
-    // Captain outside Black Flag when the correct recovery credential is supplied.
-    // Incorrect guesses still use the normal brute-force lockout path below.
-    if(entered===String(DEFAULT_ENGINE_PIN)){
-      clearPinFailures('engine');
-      return {ok:true,code:'recovery',configured:DEFAULT_ENGINE_PIN,recovery:true};
-    }
-
-    const security=pinSecurityState('engine');
-    if(security.lockedUntil>Date.now()){
-      return {ok:false,code:'locked',lockedUntil:security.lockedUntil};
-    }
-    let configured=DEFAULT_ENGINE_PIN;
-    try{ configured=String(await getEnginePin() || DEFAULT_ENGINE_PIN); }catch(_){ configured=DEFAULT_ENGINE_PIN; }
-    const ok=entered===String(DEFAULT_ENGINE_PIN) || entered===configured;
-    if(ok){
-      clearPinFailures('engine');
-      return {ok:true,code:'ok',configured,recovery:entered===String(DEFAULT_ENGINE_PIN)};
-    }
-    const row=recordFailure ? recordBadPin('engine') : pinSecurityState('engine');
-    return {ok:false,code:row.lockedUntil>Date.now()?'locked':'incorrect',lockedUntil:row.lockedUntil||0};
+      const c=window.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
+      if(!c?.url||!c.publishableKey)return {ok:false,code:'unavailable'};
+      const client=window.DarkSkySupabase.create({url:c.url,publishableKey:c.publishableKey,sessionKey:'darkSkySupabaseAdmiralSessionV1'});
+      const user=client.readSession()?.user?.id;
+      if(!user)return {ok:false,code:'sign-in'};
+      const status=await client.rpc('bf_pilot_verify_pin',{p_gate:'engine',p_scope:'',p_pin:entered});
+      const after=window.DarkSkyAdmiralSession.status();
+      if(!after.reusable||after.startedAt!==before.startedAt||client.readSession()?.user?.id!==user)
+        return {ok:false,code:'sign-in'};
+      return status==='verified'?{ok:true,code:'ok'}:{ok:false,code:status==='no-match'?'incorrect':status==='limited'?'server-limited':'unavailable'};
+    }catch{return {ok:false,code:'unavailable'};}
   }
 
   function engineAuthMessage(result){
+    if(result?.code==='sign-in')return 'Sign in to your Admiral account first.';
+    if(result?.code==='server-limited')return 'Too many attempts. Wait 15 minutes.';
+    if(result?.code==='unavailable')return 'Private Engine PIN verification unavailable.';
     if(result?.code==='locked') return 'Engine access is temporarily locked. Wait for the lock timer, then try again.';
     return 'Incorrect Engine PIN.';
   }
 
   // Black Flag portal bridge. This bridge keeps every Engine PIN surface on one authentication state.
   window.BlackFlagAuth = {
-    async expectedPin(){
-      try{
-        const configured=await getEnginePin();
-        return String(configured || DEFAULT_ENGINE_PIN);
-      }catch(_){
-        return DEFAULT_ENGINE_PIN;
-      }
-    },
+
     verify: verifyEnginePin,
     message: engineAuthMessage,
     unlock(){
@@ -3451,7 +3347,6 @@ const engineCodePads = (() => {
     isUnlocked(){
       return engineSessionUnlocked===true;
     },
-    recoveryPin: DEFAULT_ENGINE_PIN,
     pinLocked, recordBadPin, clearPinFailures, showPinLock
   };
   window.pinLocked=pinLocked; window.recordBadPin=recordBadPin; window.clearPinFailures=clearPinFailures; window.showPinLock=showPinLock;
@@ -6056,28 +5951,19 @@ const engineCodePads = (() => {
     add('fleet-learning-registry','Fleet Learning Registry',dangerousAutoApply?'fail':'pass',dangerousAutoApply?'A critical reusable capability was adopted without a doctrine-only boundary.':`${FLEET_LEARNING_REGISTRY.filter(x=>x.class==='doctrine').length} fleet doctrines inherited automatically; ${fleetLearning.compressedDecisions?.length||0} compressed capability decision(s) remain; adoption stays explicit and project-scoped.`);
 
     // Authority contracts: read-only verification only; no failure counters are incremented.
-    const engine=await safe(()=>verifyEnginePin(DEFAULT_ENGINE_PIN,{recordFailure:false}),()=>({ok:false}));
-    add('engine-auth','Black Flag recovery access',engine?.ok===true?'pass':'fail',engine?.ok?'5615 recovery path verified without changing session state.':'Black Flag 5615 recovery path did not verify.');
+    add('engine-auth','Private Engine access','warn','End-to-end sign-in and PIN are verified separately. Readiness does not submit credentials.');
 
     const readinessRows8611=currentProof8611?.ok===true?projects():await safe(()=>readCanonicalProjectRegistry(),()=>projects());
-    const adminRows=[];
-    for(const p of readinessRows8611){
-      const result=await safe(()=>verifyProjectAdminPin(DEFAULT_ADMIN_PIN,p.id,{recordFailure:false}),()=>({ok:false}));
-      adminRows.push({id:p.id,name:p.name,ok:result?.ok===true});
-    }
-    const adminBad=adminRows.filter(x=>!x.ok);
-    add('project-admin','Project Admin fleet recovery',adminBad.length?'fail':'pass',adminBad.length?`${adminBad.length} project(s) rejected 4353: ${adminBad.map(x=>x.name).join(', ')}`:`4353 verified across ${adminRows.length} project(s).`);
+    add('project-admin','Project Admin private verification','warn','Verify each vessel privately with an authorized account. Readiness does not submit credentials.');
 
-    const captainPin=String(window.DarkSkyCaptainAuthContract?.pin||window.DarkSkyCaptainAuthContract?.recoveryPin||'');
-    add('captain-auth','Captain authority boundary',captainPin==='19613'?'pass':'warn',captainPin==='19613'?'19613 Captain credential contract is published by the Captain module.':'Captain module did not publish its credential contract for runtime verification.');
+    add('captain-auth','Captain authority boundary','warn','Captain access requires named sign-in and private PIN; verify with a scoped account.');
 
     const ownerRows=readinessRows8611.map(p=>{ensureProjectGovernance(p);const inv=p.ownerAccess?.invitation;return {id:p.id,namespace:p.namespace||window.BlackFlagV3Core?.namespaceFor?.(p.id)||'',enabled:p.ownerAccess?.enabled!==false,invitationProject:inv?.projectId||p.id,invitationNamespace:inv?.namespace||''};});
     const ownerScopeBad=ownerRows.filter(r=>r.invitationProject!==r.id||(r.invitationNamespace&&r.namespace&&r.invitationNamespace!==r.namespace));
     add('owner-project-scope','Owner vessel scope',ownerScopeBad.length?'fail':'pass',ownerScopeBad.length?`${ownerScopeBad.length} owner invitation(s) crossed a project/namespace boundary.`:`${ownerRows.length} owner authority records remain bound to their canonical vessel and namespace.`);
     const ownerSessionContract=String(saveOwnerSession).includes("authority:'project_owner'")&&String(saveOwnerSession).includes('expiresAt')&&String(ownerSessionValid).includes('session.projectId')&&String(clearOwnerSession).includes("'session-ended'");
     add('owner-session-proof','Owner session lifecycle proof',ownerSessionContract?'pass':'fail',ownerSessionContract?'Owner session carries explicit project_owner authority, vessel scope, expiry, durable witness start/end events, and deterministic logout.':'Owner session scope, expiry, witness, or logout contract is incomplete.');
-    const ownerCredSeparated=OWNER_TEST_LOGIN.password!==DEFAULT_ADMIN_PIN&&OWNER_TEST_LOGIN.password!==DEFAULT_ENGINE_PIN&&OWNER_TEST_LOGIN.password!=='19613';
-    add('owner-credential-separation','Owner credential separation',ownerCredSeparated?'pass':'fail',ownerCredSeparated?'Private owner-test credential is distinct from Project Admin, Black Flag, Captain, and Client Preview authority credentials.':'Owner-test credential overlaps another authority credential.');
+    add('owner-credential-separation','Owner credential separation','warn','Named owner recovery and scoped staff access have separate sign-in paths.');
     const productionAuthStatus=window.BlackFlagV3Identity?.productionAuth?.status?.()||{provider:'supabase',ready:false,configured:false,secretSafe:true,rlsDeclared:false};
     const providerContract=window.BlackFlagV3Identity?.productionAuth?.provider==='supabase';
     add('identity-provider-contract','Production identity provider contract',providerContract?'pass':'fail',providerContract?'Supabase is the production identity adapter; identity proves the human while Dark Sky retains fleet membership, role, vessel scope, and capability authority.':'Production identity provider contract is missing or changed.');
@@ -6106,7 +5992,7 @@ const engineCodePads = (() => {
     add('ownership-admiral-vessels','Admiral-owned / Captain-operated vessels',admiralOwnedOk?'pass':'fail',admiralOwnedOk?'Admiral-owned vessels may remain Admiral-owned while Captain operates them; transfer to an outside owner is optional.':'Admiral-owned vessel operation contract is incomplete.');
 
     const generated=String(randomClientPreviewPin());
-    const reserved=new Set([DEFAULT_ADMIN_PIN,DEFAULT_ENGINE_PIN,'19613']);
+    const reserved=new Set(); // Separate server-controlled credentials are not available here.
     const inviteOk=/^\d{6}$/.test(generated)&&!reserved.has(generated);
     add('client-preview','Client Preview invite isolation',inviteOk?'pass':'fail',inviteOk?'Fresh six-digit preview credential is distinct from all authority credentials.':'Preview PIN generator returned an invalid/reserved credential.');
 
@@ -6146,7 +6032,7 @@ const engineCodePads = (() => {
     const watchtowerOk=watchtower?.readAuthority==='active-server-side-admiral-only'&&watchtower?.writeAuthority==='exact-vessel-active-owner-membership-only'&&watchtower?.readFunction==='admiral_read_fleet_watch'&&watchtower?.writeFunction==='vessel_publish_watch_report'&&watchtower?.ownerReadFunction==='vessel_read_own_watch_report'&&watchtower?.admiralWriteControls===false&&watchtower?.registryActivityIsOperationalTruth===false&&watchtower?.failureMode==='explicit-unavailable-no-registry-substitution';
     add('fleet-truth-signal','Fleet Watchtower truth boundary',watchtowerOk?'pass':'fail',watchtowerOk?'Vessels publish only through exact active owner membership; Admiral reads the server-attested fleet view without write controls or registry-time substitution.':'Fleet Watchtower authority, freshness, or fail-closed contract is incomplete.');
     const ownerRecoverySource=await safe(()=>readSource('owner.html'),()=>'');
-    const recoveryHelmOk=ownerRecoverySource.includes('id="forgotPassword"')&&ownerRecoverySource.includes('id="localRecovery"')&&ownerRecoverySource.includes('LOCAL_RECOVERY_MAX_FAILURES=5')&&ownerRecoverySource.includes("DEFAULT_PROJECT_ADMIN_RECOVERY_PIN='4353'")&&ownerRecoverySource.includes('usesSupabaseOwner()')&&ownerRecoverySource.includes('resetLocalOwnerCredential')&&ownerRecoverySource.includes('localRecoveryAttempt')&&ownerRecoverySource.includes('Local recovery cannot report to Fleet Watch');
+    const recoveryHelmOk=ownerRecoverySource.includes('sendPasswordRecovery')&&ownerRecoverySource.includes('Use named-account password recovery');
     add('owner-recovery-helm','Owner password recovery boundary',recoveryHelmOk?'pass':'fail',recoveryHelmOk?'Every Owner Entrance exposes recovery; Supabase and provisional identities follow separate exact-vessel paths, local retry lockout is present, and local recovery still cannot publish Fleet Watch truth.':'Owner recovery is missing, stale, crosses identity modes, or weakens the Fleet Watch boundary.');
     const commandOk=commandModel?.build===BUILD_VERSION && commandModel?.views?.operational==='professional-default' && commandModel?.views?.presentation==='cinematic-secondary' && Array.isArray(commandModel?.layers)&&commandModel.layers.length===3 && commandModel?.admiralCourseAuthority?.enabled===true && commandModel?.admiralCourseAuthority?.authority==='admiral'&&watchtowerOk;
     add('command-layer-placement','Engine → Captain → Admiral command model',commandOk?'pass':'fail',commandOk?'Engine operates, Captain commands, Admiral governs and may deliberately change Fleet course; professional operation remains complete without cinematic presentation.':keelGuardModelFailure(keelGuardModels,'FLEET_COMMAND_MODEL.json'));
@@ -6241,7 +6127,7 @@ const engineCodePads = (() => {
     try{
       const m=JSON.parse(await readSource('DEPLOYMENT_MANIFEST.json'));
       const pins=m?.authority_contracts||{};
-      const ok=String(m.build)===BUILD_VERSION && String(pins.black_flag_engine_pin)==='5615' && String(pins.project_admin_default_recovery_pin)==='4353' && String(pins.captains_quarters_pin)==='19613';
+      const ok=String(m.build)===BUILD_VERSION && pins.engine==='fleet-core' && pins.captainsQuarters==='fleet-core';
       manifestState=ok?'pass':'fail';
       manifestDetail=ok?`Deployment manifest, build ${BUILD_VERSION}, and authority contracts agree.`:`Manifest/runtime disagreement detected (manifest build ${m?.build||'unknown'}, runtime ${BUILD_VERSION}).`;
     }catch(_){ }
@@ -6561,7 +6447,7 @@ const engineCodePads = (() => {
       schema:'dark-sky-fleet-recovery-snapshot-v1',build:BUILD_VERSION,exportedAt:new Date().toISOString(),
       warning:'Contains project configuration and settings. Store securely. This is a recovery artifact, not a public/client-preview file.',
       projects:projectRows.length?projectRows:projects(),orders,settings,registryBackup,
-      authorityContracts:{projectAdminRecovery:'4353',blackFlagEngine:'5615',captainsQuarters:'19613',clientPreview:'unique-per-invite'},
+      authorityContracts:{projectAdminRecovery:'configured-separately',blackFlagEngine:'fleet-core',captainsQuarters:'fleet-core',clientPreview:'unique-per-invite'},
       recoveryNote:'Production migration must move durable project/customer data to managed cloud storage with independent backups. This browser snapshot is an interim recovery layer.'
     };
     downloadJsonArtifact(`dark-sky-fleet-recovery-${BUILD_VERSION}-${new Date().toISOString().slice(0,10)}.json`,payload);
@@ -11801,7 +11687,7 @@ const engineCodePads = (() => {
   // 5.0.6 Boundary Bridge — this is the only supported crossing point from the
   // pre-login Black Flag portal (which lives outside the application closure) into
   // project/Engine navigation state. Never let the portal reach closure-private
-  // functions or variables directly; doing so made a correct 5615 verify succeed
+  // functions or variables directly; doing so made a correct PIN verify succeed
   // and then crash before the Engine could render.
   window.DarkSkyBoundaryBridge={
     prepareEngine(){ prepareEngineBoundary(); return true; },
@@ -15439,16 +15325,9 @@ The full order and approved media remain stored with this project.`;
     const confirmNext=$('adminConfirmPinChange')?.value.trim()||'';
 
     if(next||confirmNext){
-      const currentCheck=await verifyProjectAdminPin(current,p.id,{recordFailure:false});
-      if(!currentCheck.ok){
-        $('adminCoreSettingsStatus').textContent='Current PIN is incorrect.';
-        return;
-      }
-      if(next.length<4 || next!==confirmNext){
-        $('adminCoreSettingsStatus').textContent='New PINs must match and be at least 4 digits.';
-        return;
-      }
-      await setAdminPin(next,p.id);
+      ['adminCurrentPinChange','adminNewPinChange','adminConfirmPinChange'].forEach(id=>{if($(id))$(id).value='';});
+      $('adminCoreSettingsStatus').textContent='Manage staff PINs in Private PIN setup. No changes saved.';
+      return;
     }
 
     await putSetting(adminProjectSettingsKey(p.id),{
@@ -18089,30 +17968,15 @@ The full order and approved media remain stored with this project.`;
   }
 
   async function openProjectSettingsFromCustomer(){
-    const p=activeProject();
-    if(!p){
-      console.warn('Project settings launch ignored: no active project.');
-      return;
+    const p=activeProject(), id=canonicalProjectId(p?.id||'');
+    if(!id||!assertProjectBoundary(id,{surface:'project-admin-entry'}))return;
+    if(!window.DarkSkyBeginPrivateProjectAdmin){
+      alert('Staff sign-in is still loading. Your storefront has not changed.');return;
     }
-    window.__pendingProtectedPage='settings';
-    try{
-      // Project Admin authentication is fleet-scoped and remains independent of
-      // Captain/Test Access. Every project shell uses the same gate contract.
-      await configureProjectAdminGate();
-      document.body.dataset.pinGateProjectId=p.id;
-      document.body.classList.add('modal-open');
-      if($('adminPinInput')) $('adminPinInput').value='';
-      if($('pinGateError')) $('pinGateError').textContent='';
-      $('pinGate')?.classList.remove('hidden');
-      setTimeout(()=>{
-        if(pinLocked(adminSecurityKey())) showPinLock(adminSecurityKey(),'adminLockTimer','adminPinInput','unlockAdminBtn');
-        else $('adminPinInput')?.focus();
-      },50);
-    }catch(err){
-      console.error('Project settings launch failed',err);
-      window.__pendingProtectedPage=null;
-      alert('Project settings could not open. Return to Black Flag and reopen this project, then try again.');
-    }
+    window.DarkSkyBeginPrivateProjectAdmin(id,async()=>{
+      if(canonicalProjectId(activeProject()?.id||'')!==id||!assertProjectBoundary(id,{surface:'project-admin-entry'}))return;
+      await showProtectedProjectPage('settings');
+    });
   }
 
   function bindProjectSettingsAccessCore(){
@@ -18757,7 +18621,7 @@ The full order and approved media remain stored with this project.`;
     // 5.7.3: an unrelated secondary boot/migration failure must never revoke an
     // Engine session that has already authenticated successfully. Previously this
     // catch unconditionally reopened the PIN gate and boot-locked the page, which
-    // could make 5615 appear to fail after a successful verification and briefly
+    // could make a correct PIN appear to fail after a successful verification and briefly
     // expose the legacy Ike shell beneath the modal. Keep the portal available only
     // when Black Flag is not already unlocked.
     if(window.BlackFlagAuth?.isUnlocked?.()!==true){
@@ -18802,7 +18666,9 @@ document.addEventListener('click', (event) => {
       gate.classList.remove('hidden');
       document.body.classList.add('bf-entry-open');
       const input=byId('blackFlagEntryPin');
-      if(input){ engineCodePads.clear(input); input.removeAttribute('aria-invalid'); input.focus({preventScroll:true}); }
+      if(input){engineCodePads.clear(input);input.hidden=true;input.setAttribute('aria-hidden','true');}
+      const entryButton=byId('blackFlagEntryUnlock');
+      if(entryButton){entryButton.textContent='Sign in to Engine Room';entryButton.focus({preventScroll:true});}
       const err=byId('blackFlagEntryError'); if(err) err.textContent='';
       window.releaseDarkSkyFirstPaint?.('engine-entry-ready');
     }
@@ -18827,39 +18693,20 @@ document.addEventListener('click', (event) => {
   }
 
   async function unlockFromEntry(){
-    const input=byId('blackFlagEntryPin');
-    const testAccessActive=window.DarkSkyTestAccess?.isActive?.()===true;
-    const result = await engineCodePads.verify(input, entered => {
-      if(testAccessActive) return {ok:true,code:'test-access'};
-      else if(entered==='5615'){
-        try{ window.BlackFlagAuth?.clearPinFailures?.('engine'); }catch(_){}
-        return {ok:true,code:'recovery',recovery:true};
-      }else if(window.BlackFlagAuth?.verify){
-        return window.BlackFlagAuth.verify(entered);
-      }else{
-        return {ok:false,code:'startup'};
-      }
-    }, {allowEmpty:testAccessActive});
-    if (!result) return;
-    if(!result.ok){
-      const err=byId('blackFlagEntryError');
-      if(result.code==='startup'){
-        if(err) err.textContent='Black Flag startup is incomplete. Reload this build before entering the Engine PIN.';
-      }else if(result.code==='locked'){
-        if(err) err.textContent='';
-        window.showPinLock('engine','blackFlagLockTimer','blackFlagEntryPin','blackFlagEntryUnlock');
-      }else{
-        if(err) err.textContent=window.BlackFlagAuth.message(result);
-        input?.setAttribute?.('aria-invalid','true');
-        input?.focus();
-      }
+    if(window.DarkSkyBeginPrivateEngineEntry){
+      window.DarkSkyBeginPrivateEngineEntry(completePrivateEngineEntry);
       return;
     }
+    const err=byId('blackFlagEntryError');
+    if(err)err.textContent='Secure Engine entry is still loading. Reload this build.';
+  }
 
-    if(window.BlackFlagAuth&&!testAccessActive) window.BlackFlagAuth.unlock();
+  async function completePrivateEngineEntry(){
+    if(!window.DarkSkyAdmiralSession?.status().reusable)return;
+    window.BlackFlagAuth.unlock();
 
     // 5.7.3 atomic Engine crossing. Prepare and hide all project surfaces BEFORE
-    // removing the PIN cover. A successful 5615 must result in either Engine Room
+    // removing the PIN cover. A successful verified PIN must result in either Engine Room
     // or a visible error on the still-covered gate — never an Ike/project flash.
     hideProjectSurfacesBeforeEngine();
     try{
@@ -18871,6 +18718,8 @@ document.addEventListener('click', (event) => {
       const engine=byId('enginePanel');
       if(!engine) throw new Error('Engine panel unavailable');
       engine.classList.remove('hidden');
+      if(window.DarkSkyFleetNavigator?.navigate)
+        await window.DarkSkyFleetNavigator.navigate('engine',{source:'private-engine-entry'});
       leaveEntry();
       try{window.__darkSkyPostLoginHoldRelay8631?.('engine-unlock-auth-cleared');}catch(_){ }
       window.releaseDarkSkyFirstPaint?.('engine-room-ready');
@@ -18878,6 +18727,7 @@ document.addEventListener('click', (event) => {
       console.error('Black Flag boundary transition failed',err);
       const e=byId('blackFlagEntryError'); if(e)e.textContent='Black Flag accepted the PIN, but the Engine could not finish opening. Reload this build and try again.';
       document.body.classList.add('boot-locked');
+      window.BlackFlagAuth.lock();
       await requireEngineEntry();
       return;
     }
