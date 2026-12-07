@@ -21,13 +21,6 @@
     "sw.js",
     "assets/"
   ],
-  "authority_contracts": {
-    "project_admin_default_recovery_pin": "4353",
-    "captains_quarters_pin": "19613",
-    "client_preview_pin": "unique-per-invite",
-    "black_flag_engine_recovery_pin": "5615",
-    "black_flag_engine_configured_pin": "Engine setting; numeric credential with no fixed UI length"
-  },
   "safety_contracts": {
     "test_private_preview_real_world_contact": "blocked",
     "client_preview_real_world_contact": "blocked",
@@ -46,5 +39,6 @@
   "navigation_contracts": {
     "dark_sky_home": "Available from every internal platform/project/commissioning surface; client previews and external owner invitations remain isolated.",
     "project_return": "Project platform button returns directly to Dark Sky; re-entry to Black Flag requires Engine authorization."
-  }
+  },
+  "archive_only": true
 }

@@ -10,9 +10,9 @@ Admiral Readiness is a release gate, not a decorative rank. A fleet is Admiral-r
 
 ## Critical contracts
 
-1. Black Flag recovery credential remains 5615.
-2. Project Admin recovery/default remains 4353 for every project.
-3. Captain authority remains a separate 19613 boundary.
+1. Black Flag recovery credential remains [retired PIN omitted].
+2. Project Admin recovery/default remains [retired PIN omitted] for every project.
+3. Captain authority remains a separate [retired PIN omitted] boundary.
 4. Client Preview uses a unique invite credential and never an authority credential.
 5. Canonical Project IDs remain unique.
 6. Active project/order records may not carry conflicting isolation IDs.

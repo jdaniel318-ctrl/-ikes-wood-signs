@@ -1,13 +1,9 @@
-# Upload Voice Booth 8.8.20.220
+# Private Passage · 8.8.20.221
 
-Use `VoiceBooth.zip`.
-1. Extract the ZIP. Open its single folder. Upload ALL files inside to the existing repository ROOT; replace matching files and KEEP all other files. Commit the upload.
-2. After deployment open the Engine and confirm `8.8.20.220 · VOICE BOOTH`. Do not clear Safari data, reset records or change permissions.
-3. Open Services & programs, then Fleet Studio. Choose a production or open a storyboard and tap Record narration.
+This update removes shared default staff PINs from the current source and moves verification to Fleet Core. It preserves named owner sign-in and online password recovery. An old offline PIN-only owner password reset is not part of this release.
 
-Fleet Studio records a spoken take with cue changes, then creates a narrated video. Includes the Maker Payout update.
-The upload itself executes no database commands. Shared specialist components retain their own revision labels; this is intentional reuse, not a mixed upload. Exact SHA-256 checks still run before Engine scripts execute.
+1. Keep your current Engine Room tab open. Extract PrivatePassage.zip. Upload the contents of Passage, including the assets folder with its paths intact, to the root of the existing GitHub repository on main in one commit. Do not upload the Passage folder itself or flatten assets into the root.
+2. After GitHub Pages deploys, open a fresh tab and confirm 8.8.20.221 · Private Passage. Use your usual named Admiral account. After sign-in, use Set up existing PIN for Engine Room, then verify the same PIN. Set up the Captain/Admiral or project-specific PIN on first use when requested. Never put a PIN in the repo, a screenshot, or chat.
+3. Confirm the Engine Room opens and a named owner link still opens the correct vessel sign-in. Repeat on iPhone after the iPad. If a new entrance fails, stop and keep the existing tab; revert the upload commit if needed. Never reset data or restore business records to roll back code.
 
-Full backup: application source ONLY; not Supabase, customer media or device drafts.
-Rollback: restore prior software files only. Never restore old permissions or business data. New root tooling files remain unused by the old app.
-No passkeys/Face ID or performance gain is claimed.
+The existing Fleet Core verifier is required. This ZIP does not set or rotate PINs, change owner identities, migrate records, or affect the existing Harbor PIN. Prior Git commits may still expose the old values. Changing those PINs is a separate follow-up after verifying the rollout.

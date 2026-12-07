@@ -58,9 +58,9 @@ Before storing real customer/order data:
 Remove clutter, not capability. Keep code or documentation that materially supports portability, project isolation, migration, recovery, capability reuse, lifecycle/revision management, mobile/kiosk support, or future backend interfaces. Remove duplicate/dead paths, stale assets, obsolete one-off audits, host-specific assumptions, and project-specific fallbacks that can cause cross-project behavior.
 
 ## Authority contract
-- Project Admin: 4353 default/recovery
-- Black Flag Engine: 5615
-- Captain's Quarters: 19613
+- Project Admin: [retired PIN omitted] default/recovery
+- Black Flag Engine: [retired PIN omitted]
+- Captain's Quarters: [retired PIN omitted]
 - Client Preview: unique invite-specific PIN
 
 These authority domains must remain distinct through migration.

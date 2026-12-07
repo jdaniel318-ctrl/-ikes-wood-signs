@@ -7,9 +7,9 @@ Client Preview is a customer-facing, unpublished demonstration surface. It is in
 ## Security / Authority
 
 - Preview PIN is unique to the generated preview and is never accepted by Project Admin, Black Flag Engine, or Captain's Quarters.
-- Project Admin remains 4353.
-- Black Flag remains 5615.
-- Captain's Quarters remains 19613.
+- Project Admin remains [retired PIN omitted].
+- Black Flag remains [retired PIN omitted].
+- Captain's Quarters remains [retired PIN omitted].
 - Client Preview runs with deployment state `preview`, so the fleet external-contact guard blocks phone, SMS, email, payments, notifications, and external submissions.
 - The preview payload contains a customer-facing project snapshot only; it does not include Engine/Captain credentials or project-admin credentials.
 

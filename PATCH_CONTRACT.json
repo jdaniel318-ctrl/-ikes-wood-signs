@@ -1,18 +1,21 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.220",
-  "target_seal": "voicebooth-8820220",
+  "target_build": "8.8.20.221",
+  "target_seal": "privatepassage-8820221",
   "supported_bases": [
     {
-      "build": "8.8.20.218",
-      "source_sha256": "69fff6a89929ecdefcb0af0a90eb6150a281278ac7ae798e05cc221846fbaa31",
-      "file_count": 1312
+      "build": "8.8.20.220",
+      "source_sha256": "70e3b9ec54ad972d34660459404659f175ac79acea64ecaf6c6546c2008a5322",
+      "file_count": 1353,
+      "source_format": "git-tree-regular-v1",
+      "git_tree_sha1": "dbc43edaf3bfa0f77f8400fa68024d2994f4a070",
+      "git_commit": "0f5e707a1c7de6b68cb9669e089ec53f8ed9c5b5"
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.218. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.220. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

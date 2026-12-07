@@ -33,18 +33,18 @@
 - Fixed the iPhone Engine login overlay regression introduced by the centered mobile gate.
 - Mobile centering now applies only while the Black Flag entry route is actually open.
 - Added an ID-specific hidden rule so successful authentication can always remove the Engine gate on iPhone.
-- Preserved flexible Engine PIN length, deliberate submit behavior, recovery PIN 5615, horizontal Fleet Deck swiping, and all 5.9.0 mobile Customer Site Kit work.
+- Preserved flexible Engine PIN length, deliberate submit behavior, recovery PIN [retired PIN omitted], horizontal Fleet Deck swiping, and all 5.9.0 mobile Customer Site Kit work.
 
 # 5.9.9 — Flagship Standard
 - Fixed the iPhone Engine login dead-button failure by moving explicit PIN submission into the first-light authentication bridge.
-- The bridge now authenticates through the configured Engine verifier when available and falls back to recovery PIN 5615 if later startup wiring is unavailable.
+- The bridge now authenticates through the configured Engine verifier when available and falls back to recovery PIN [retired PIN omitted] if later startup wiring is unavailable.
 - Preserves arbitrary configured Engine PIN length and never auto-submits while typing.
 - Successful authentication opens the Engine atomically without depending on the later portal click binder.
 
 # 5.9.9 — Flagship Standard
 - Removed the forced four-digit Engine PIN assumption and the auto-submit-on-fourth-digit behavior.
 - Engine entry now submits only when the Captain presses Enter Engine Room or the keyboard Enter key.
-- Configured Engine PINs are verified through the shared authenticator without a fixed UI length; the 5615 recovery credential remains valid.
+- Configured Engine PINs are verified through the shared authenticator without a fixed UI length; the [retired PIN omitted] recovery credential remains valid.
 - Keeps the Engine gate covering the transition until Fleet Command is rendered, preventing the iPhone mid-page jump/half-open state.
 - Removed artificial maxlength limits from other Engine credential entry surfaces.
 
@@ -152,17 +152,17 @@
 
 # Dark Sky 5.7.4 — Engine Entry Recovery
 
-- Added a first-light, storage-independent recovery path for the canonical Black Flag Engine PIN `5615`.
+- Added a first-light, storage-independent recovery path for the canonical Black Flag Engine PIN `[retired PIN omitted]`.
 - Engine entry no longer depends on IndexedDB, migrations, project state, Captain/Test Access, or late application initialization.
 - Late initialization now preserves an already-authenticated Engine session instead of re-covering it with the PIN gate.
 - Fixed a legacy Engine PIN error-handler reference that could throw while reporting startup state.
 - Bumped all executable asset versions and service-worker cache identity to 5.7.4; navigation/executable fetches are network-first with no-store.
-- Project Admin remains isolated and keeps fleet default/recovery PIN `4353`.
+- Project Admin remains isolated and keeps fleet default/recovery PIN `[retired PIN omitted]`.
 
 # Dark Sky 5.7.3 — Black Flag Entry Recovery
 
-- Restores the Black Flag Engine entry contract without altering the authority hierarchy: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
-- The canonical Engine recovery PIN 5615 is now checked before persisted browser lockout/settings state. This prevents stale lockout state from an earlier regression/test cycle from rejecting the correct Black Flag credential.
+- Restores the Black Flag Engine entry contract without altering the authority hierarchy: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
+- The canonical Engine recovery PIN [retired PIN omitted] is now checked before persisted browser lockout/settings state. This prevents stale lockout state from an earlier regression/test cycle from rejecting the correct Black Flag credential.
 - Incorrect Engine PIN attempts still use the established brute-force lockout policy.
 - No project routing, Client Preview, cloud-readiness, customer experience, or isolation behavior was changed in this repair.
 
@@ -173,7 +173,7 @@
 - Declared Git/source history as the canonical code recovery path and separated code recovery from future production-data recovery.
 - Defined a no-single-device/no-single-service design target: an iPad remains a client/console, never the authoritative home of production data.
 - Added migration gates for domain changes, managed hosting, cloud database/object storage, Client Preview backend evolution, secrets/configuration, and rollback.
-- Preserved the working fleet contracts: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613, unique Client Preview PINs, strict Project ID isolation, and Test/Private Preview outbound-contact safety.
+- Preserved the working fleet contracts: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted], unique Client Preview PINs, strict Project ID isolation, and Test/Private Preview outbound-contact safety.
 - Bumped executable/cache identity to 5.7.0 and retained network-first delivery of navigation and executable assets to reduce stale Safari deployments.
 
 # Dark Sky 5.6.2 — Fleet Cleanup Pass
@@ -187,7 +187,7 @@
 
 - Client Preview PINs are generated automatically by Black Flag for each invite; the user no longer supplies or reuses the PIN.
 - Every invite receives a cryptographically random six-digit PIN plus a unique invite ID/salt.
-- Client invite PIN generation excludes the authority credentials 4353, 5615, and 19613 and avoids recent invite PIN reuse on the same device.
+- Client invite PIN generation excludes the authority credentials [retired PIN omitted], [retired PIN omitted], and [retired PIN omitted] and avoids recent invite PIN reuse on the same device.
 - A new invite always produces a new invite ID and a new PIN.
 - Existing 5.6.0 preview links remain compatible.
 
@@ -200,7 +200,7 @@
 - Preview links carry an expiration date and revision fingerprint.
 - Project Command cards were tightened: one primary lifecycle action, one prominent Client Preview action, and internal tools collapsed under Project Tools.
 - Portable project graphics are included only when small enough for a cross-device link; source-site/public project assets remain available through the project snapshot.
-- Preserved authority spine: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Preserved authority spine: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 
 # Dark Sky 5.4.1 — iPhone Compatibility Hardening
 
@@ -211,7 +211,7 @@
 - Converted dense commissioning and Project Admin navigation into touch-friendly swipe rails.
 - Converted Engine project cards and major operational panels to single-column phone layouts.
 - Hardened Legacy Plumbing / contractor landing and request flows for portrait phones.
-- Kept Project Admin 4353, Black Flag 5615, Captain's Quarters 19613, project isolation, and Test/Private Preview safety contracts unchanged.
+- Kept Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted], project isolation, and Test/Private Preview safety contracts unchanged.
 
 # Dark Sky 5.4.0 — Contractor Platform Proof
 
@@ -230,7 +230,7 @@
 - Added first-class parsing for `black-flag-business-intake-package-v1` JSON so structured evidence no longer leaks raw JSON into customer-facing copy.
 - Structured intake now carries service catalog, trust signals, hours, market and contact evidence into the isolated project compiler.
 - Kept the customer renderer project-scoped and compatible with project-owned uploaded logos when available.
-- Authority contracts unchanged: Project Admin 4353, Engine 5615, Captain 19613.
+- Authority contracts unchanged: Project Admin [retired PIN omitted], Engine [retired PIN omitted], Captain [retired PIN omitted].
 
 # Dark Sky 5.3.2 — Intake Compiler & Service Preview
 
@@ -238,7 +238,7 @@
 - Plumbing intake creates a confidence-first landing page, plumbing-specific service categories, required email/contact capture, and a universal service-request workflow.
 - Existing commissioned plumbing projects with intake evidence are upgraded deterministically at read time, so Preview is available without recreating the vessel.
 - Project IDs, assets, orders, admin state, and runtime context remain isolated; the compiler never borrows another project's state.
-- Authority spine unchanged: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Authority spine unchanged: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 
 # Dark Sky 5.3.0 — Guided Business Intake
 
@@ -268,7 +268,7 @@
 - Recommendations are optional and editable; applying them seeds the business brief, operating model, visual profile and capability defaults without publishing anything.
 - Commissioned projects retain a project-scoped Business Intake snapshot in Project Marketing so the evidence and opportunities remain reviewable without crossing project boundaries.
 - Website URL analysis is best-effort because third-party CORS policies can block browser reads; uploading HTML/site files is the reliable fallback.
-- Authentication and authority credentials are unchanged: Project Admin 4353, Black Flag 5615, Captain’s Quarters 19613.
+- Authentication and authority credentials are unchanged: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain’s Quarters [retired PIN omitted].
 
 # Dark Sky 5.1.0
 
@@ -278,21 +278,21 @@
 - Sea Trial is now blocked until that same current revision is approved, preserving the Engine commissioning sequence.
 - Preview, approval, and Sea Trial evidence are signature-bound to the current project configuration; customer-facing changes automatically make downstream evidence stale without deleting project configuration.
 - Added a compact current-revision fingerprint to make retest requirements visible without exposing lifecycle controls to Project Manager or customer layers.
-- Preserved project isolation and the 4353 / 5615 / 19613 authority spine.
+- Preserved project isolation and the [retired PIN omitted] / [retired PIN omitted] / [retired PIN omitted] authority spine.
 
 # Dark Sky 5.1.0 — Black Flag Structure Restore
 
-- Restores the proven Black Flag Engine authentication contract from the pre-5.0 cleanup: `5615` is always a valid Engine PIN.
-- Restores compatibility with an explicitly configured Engine PIN without allowing Project Admin (`4353`) or Captain (`19613`) credentials to authenticate Black Flag.
+- Restores the proven Black Flag Engine authentication contract from the pre-5.0 cleanup: `[retired PIN omitted]` is always a valid Engine PIN.
+- Restores compatibility with an explicitly configured Engine PIN without allowing Project Admin (`[retired PIN omitted]`) or Captain (`[retired PIN omitted]`) credentials to authenticate Black Flag.
 - Captain Test Access remains the only session-only Engine bypass and does not rewrite any credential.
-- Adds a one-time Engine lockout repair because repeated tests against the incorrect 5.0.1–5.0.3 credential changes could leave the correct `5615` PIN locally locked out. Future brute-force lockouts continue normally.
+- Adds a one-time Engine lockout repair because repeated tests against the incorrect 5.0.1–5.0.3 credential changes could leave the correct `[retired PIN omitted]` PIN locally locked out. Future brute-force lockouts continue normally.
 - Keeps the 5.0 project-isolation and fleet-boundary work intact; this release changes the Engine authentication spine only.
 
 # Dark Sky 5.0.3 — Authority Spine Correction
 
-- Restored Black Flag / Engine Room normal PIN to **5615**.
-- Kept Project Admin fleet default/recovery PIN at **4353**.
-- Kept Captain's Quarters PIN at **19613**.
+- Restored Black Flag / Engine Room normal PIN to **[retired PIN omitted]**.
+- Kept Project Admin fleet default/recovery PIN at **[retired PIN omitted]**.
+- Kept Captain's Quarters PIN at **[retired PIN omitted]**.
 - Preserved the established Captain Test Access behavior: when deliberately enabled for the browser session, Engine PIN entry is bypassed; the Engine PIN itself is not changed.
 - Engine authentication now ignores stale/historical `enginePin` storage so a project PIN or prior regression build cannot redefine Black Flag.
 - All Engine gates continue to route through the same `BlackFlagAuth.verify` controller when Test Access is not active.
@@ -300,9 +300,9 @@
 
 # Dark Sky 5.0.2 — Engine Authentication Repair
 
-- Restored the fleet-standard 4353 PIN as the guaranteed Black Flag Engine default/recovery credential.
-- Preserved any deliberately configured Engine PIN as an additional accepted credential; it can no longer make 4353 fail.
-- Kept Project Admin on the same 4353 fleet default/recovery contract.
+- Restored the fleet-standard [retired PIN omitted] PIN as the guaranteed Black Flag Engine default/recovery credential.
+- Preserved any deliberately configured Engine PIN as an additional accepted credential; it can no longer make [retired PIN omitted] fail.
+- Kept Project Admin on the same [retired PIN omitted] fleet default/recovery contract.
 - Captain's Quarters remains a separate privileged platform layer with its own credential.
 - Bumped all executable/cache references to 5.0.2 so Safari/GitHub Pages cannot remain pinned to the broken 5.0.1 Engine PIN constant.
 
@@ -334,8 +334,8 @@ Second-pass audit of the 5.0 fleet boundary release.
 
 - Fixed the actual failure mode behind the Project Admin PIN screen: the gear/settings route was bound early, but the **UNLOCK ADMIN** handler was still bound late inside the full application event setup. If initialization stalled before that point, the gate appeared correctly while the button was effectively dead.
 - Added an early, storage-independent Project Admin authentication spine bound before IndexedDB and migrations.
-- `4353` is a hard fleet invariant and always unlocks Project Admin for every current/future project, independent of stale project settings, project-specific PINs, Test Experience, Private Preview, live deployment, or Captain/Test Access state.
-- Deliberate project-specific PINs remain additional valid credentials; they can never replace or disable `4353`.
+- `[retired PIN omitted]` is a hard fleet invariant and always unlocks Project Admin for every current/future project, independent of stale project settings, project-specific PINs, Test Experience, Private Preview, live deployment, or Captain/Test Access state.
+- Deliberate project-specific PINs remain additional valid credentials; they can never replace or disable `[retired PIN omitted]`.
 - Project Admin no longer bypasses its PIN merely because Captain Test Access is active. Captain/Test Access and Project Admin authentication are now explicitly separate authority layers.
 - All Project Admin launch controls converge on the same route: Ike's admin control, Mugs, Becca's, Signal Restoration, universal/future project shells, Test Experience, preview, and live project shells.
 - Enter-key submission and button submission now use the same verifier and same lockout state.
@@ -343,7 +343,7 @@ Second-pass audit of the 5.0 fleet boundary release.
 
 # Dark Sky 4.9.7 — Project Access Contract + Show the Flag
 
-- Makes `4353` the fleet-standard Project Admin PIN for every project unless that project has been deliberately given an override through protected project settings.
+- Makes `[retired PIN omitted]` the fleet-standard Project Admin PIN for every project unless that project has been deliberately given an override through protected project settings.
 - Adds explicit override metadata so stale project-local PIN rows cannot silently defeat the fleet default.
 - Performs a one-time fleet repair for existing projects and clears stale per-project lockout state when restoring the default.
 - Improves Project Admin gate contrast and readability across project themes.
@@ -364,7 +364,7 @@ Second-pass audit of the 5.0 fleet boundary release.
 # Dark Sky 4.9.3 — SIG Admin + Project Control Center Standard
 
 ## Signal Restoration repair
-- Restores the Signal Restoration project-admin test baseline to the fleet-standard PIN `4353` once for this testing build, preventing stale project-local preview storage from blocking access.
+- Restores the Signal Restoration project-admin test baseline to the fleet-standard PIN `[retired PIN omitted]` once for this testing build, preventing stale project-local preview storage from blocking access.
 - Keeps the repair project-scoped; other vessels' admin credentials are untouched.
 - Adds a bundled fallback for the approved `signal_restoration_logo.png` on the project-admin gate when no project-local uploaded logo override exists.
 
@@ -402,7 +402,7 @@ Second-pass audit of the 5.0 fleet boundary release.
 - Added a dedicated Signal Restoration confidence-first landing page before damage intake; the existing damage workflow remains behind `I NEED HELP NOW`.
 - Signal Restoration email is now required and validated for requests.
 - Mugs After Dark and Becca's Bloom Shop now require and validate email before transactional review/submission, matching the fleet transactional-contact contract.
-- Preserved strict Project ID isolation and the authority spine: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Preserved strict Project ID isolation and the authority spine: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 
 ## 5.6.2 — Fleet Cleanup Pass
 - Tightened Project Command cards without removing project state, next action, Client Preview, Control Center, Internal Test, or Seaworthiness.
@@ -413,7 +413,7 @@ Second-pass audit of the 5.0 fleet boundary release.
 - No changes to the authority spine or Client Preview invite security.
 
 ## 5.7.3 Engine entry stabilization
-- Black Flag 5615 is treated as a pre-storage entry invariant.
+- Black Flag [retired PIN omitted] is treated as a pre-storage entry invariant.
 - The Engine transition is atomic: all project/customer/admin surfaces are hidden before the PIN cover is removed, preventing legacy Ike/project flashes.
 - A secondary initialization or migration failure no longer revokes an already-authenticated Engine session or reopens the PIN gate.
 - Engine render warnings remain visible/recoverable without silently locking the Captain back out.

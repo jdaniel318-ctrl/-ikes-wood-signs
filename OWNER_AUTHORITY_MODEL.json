@@ -12,12 +12,11 @@
   },
   "test_credential": {
     "login": "joe",
-    "password": "8642",
     "project": "ikes-wood-signs",
     "separate_from": [
-      "project_admin_4353",
-      "engine_5615",
-      "captain_19613",
+      "project_admin_private_verifier",
+      "engine_private_verifier",
+      "captain_private_verifier",
       "client_preview"
     ],
     "purpose": "commissioning/test authority only; never implies permanent ownership of Ike\u2019s or any vessel"

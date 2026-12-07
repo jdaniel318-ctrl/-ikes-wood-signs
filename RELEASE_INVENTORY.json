@@ -1,9 +1,9 @@
 {
-  "release": "Voice Booth",
-  "name": "Voice Booth",
-  "build": "8.8.20.220",
-  "seal": "voicebooth-8820220",
-  "file_count": 1353,
+  "release": "Private Passage",
+  "name": "Private Passage",
+  "build": "8.8.20.221",
+  "seal": "privatepassage-8820221",
+  "file_count": 1354,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -400,6 +400,7 @@
     "PREPARE_RELEASE.py",
     "PREVIEW_PRICE_CHECK.json",
     "PRISM_EVIDENCE.json",
+    "PRIVATE_PASSAGE_CHECK.json",
     "PROJECT_IDENTITY_AUDIT.md",
     "PROJECT_SPECIFIC_PREVIEW_AUDIT.md",
     "PROOF_BARRIER_MODEL.json",

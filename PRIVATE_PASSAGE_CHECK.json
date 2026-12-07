@@ -1,0 +1,15 @@
+{
+  "build": "8.8.20.221",
+  "offline_release_checks": {
+    "passed": 100,
+    "failed": 0
+  },
+  "browser_rehearsal": {
+    "engine_and_admiral_entry_with_private_enrollment": true,
+    "independent_owner_entry": true,
+    "real_pin_used": false,
+    "live_network_used": false
+  },
+  "native_iPad_and_iPhone": "pending",
+  "deployed": false
+}

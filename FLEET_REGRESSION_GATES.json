@@ -25,7 +25,7 @@
     ],
     "watertight": [
       "authority_separation",
-      "project_admin_4353",
+      "project_admin_private_verifier",
       "project_id_isolation",
       "owner_not_engine_auth",
       "preview_does_not_widen_authority",

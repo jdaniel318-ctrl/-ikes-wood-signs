@@ -110,7 +110,7 @@ For every structural release:
 - Mixed-build execution is blocked before application paint.
 
 ### Watertight — authority and isolation
-- Project Admin default/recovery PIN 4353 remains valid fleet-wide unless an explicit supported project-specific credential is additionally configured.
+- Project Admin default/recovery PIN [retired PIN omitted] remains valid fleet-wide unless an explicit supported project-specific credential is additionally configured.
 - Engine, Captain, Admiral and project-owner authority remain distinct.
 - Owner entry must never require Engine authority.
 - Test/preview credentials never widen project/admin authority.

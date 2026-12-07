@@ -1,3 +1,8 @@
+BLACK FLAG RELEASE ARCHIVE — NOT CURRENT UPLOAD INSTRUCTIONS
+
+For the current release, use UPLOAD_THIS_ONE_BUILD.md and RELEASE_CONFIG.json.
+The Quartermaster notes and ZIP names below are retained for history only.
+
 # Quartermaster 8.8.20.53 — a clearer operator workspace
 
 Upload: **DarkSky882053-Quartermaster-Upload45.zip** — **45 changed/new files** over complete **Quartermaster 8.8.20.52**. Follow START_HERE_QUARTERMASTER_53.md and retain all other repository files.

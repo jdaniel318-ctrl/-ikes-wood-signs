@@ -1,12 +1,20 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Castoff 8.8.20.137
+# Black Flag Fleet
+
+**Current release:** See [release identity](RELEASE_CONFIG.json) and [upload instructions](UPLOAD_THIS_ONE_BUILD.md). The Engine Room banner shows the installed build family; a follow-up patch may retain that banner. Use the patch handoff and GitHub commit to identify the exact upload.
+
+Only the Admiral publishes updates. Keep all files in the approved upload together, and do not use old filenames or build numbers below to install a release. Offline verification does not certify physical Safari behavior, live orders, or commissioning.
+<!-- BLACKFLAG_CURRENT_RELEASE_END -->
+
+## Archive: Castoff 8.8.20.137
+
+Historical release notes, not instructions for the current fleet.
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
 Baseline: 8.8.20.136. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
 Operation Night Signal ties character footsteps to distance traveled. Duke boards a departing launch at Pier 4. The arcade distinguishes the current run from the saved best.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
-<!-- BLACKFLAG_CURRENT_RELEASE_END -->
 
 ## Wonderwake program notes
 

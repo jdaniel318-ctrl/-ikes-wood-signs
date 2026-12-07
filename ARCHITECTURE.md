@@ -26,7 +26,7 @@ The 5.7.8 line intentionally retains the proven 5.7.3 Black Flag Engine gate DOM
 
 Dark Sky treats infrastructure as replaceable and the platform spine as durable. Devices are clients, Git/source history is the code-recovery authority, and future live project/customer data must move to managed cloud data/file services with independent backup and restore. Domain, registrar, DNS, static host, API host, database, object storage, and MSP are infrastructure choices rather than project identity. See `CLOUD_READINESS.md` and `DEPLOYMENT_MANIFEST.json`.
 
-The authority spine remains Project Admin 4353, Black Flag 5615, Captain's Quarters 19613, with unique Client Preview PINs. Project ID isolation and test-contact safety remain invariant across any migration.
+The authority spine remains Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted], with unique Client Preview PINs. Project ID isolation and test-contact safety remain invariant across any migration.
 
 # 5.4.0 Contractor Experience Contract
 
@@ -38,7 +38,7 @@ Shared structure may learn from a business category, but visual evidence is proj
 - Plumbing intake creates a confidence-first landing page, plumbing-specific service categories, required email/contact capture, and a universal service-request workflow.
 - Existing commissioned plumbing projects with intake evidence are upgraded deterministically at read time, so Preview is available without recreating the vessel.
 - Project IDs, assets, orders, admin state, and runtime context remain isolated; the compiler never borrows another project's state.
-- Authority spine unchanged: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Authority spine unchanged: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 
 # 5.3.0 Guided Intake Contract
 
@@ -46,7 +46,7 @@ Commissioning is evidence-assisted, not template-copying. A new project may be t
 
 Business category inference may improve recommendations, but it never imports another vessel's branding, settings, customers, records, assets, or lifecycle evidence. The commissioning UI may suggest; the Captain/project configuration remains editable.
 
-Authority spine remains: Project Admin 4353; Black Flag Engine 5615; Captain's Quarters 19613.
+Authority spine remains: Project Admin [retired PIN omitted]; Black Flag Engine [retired PIN omitted]; Captain's Quarters [retired PIN omitted].
 
 # 5.2.0 Engine Command & Header Contract
 
@@ -60,7 +60,7 @@ The fleet-level lifecycle is **Create → Prepare → Sea Trial → Fleet Ready 
 Project Control Center headers share safe geometry and protected control zones. The visual skin is resolved only from that project's business profile and project-owned assets. Cross-project asset fallback is forbidden. Header artwork is a non-interactive presentation layer and cannot reposition or obscure Black Flag navigation controls.
 
 ## Authority spine
-Project Admin **4353**, Black Flag Engine **5615**, Captain's Quarters **19613**. 5.2.0 does not alter authentication semantics.
+Project Admin **[retired PIN omitted]**, Black Flag Engine **[retired PIN omitted]**, Captain's Quarters **[retired PIN omitted]**. 5.2.0 does not alter authentication semantics.
 
 # 5.1.0 Business Intake & Fleet Learning Contract
 
@@ -69,11 +69,11 @@ Project Admin **4353**, Black Flag Engine **5615**, Captain's Quarters **19613**
 - No imported customer records, files, graphics, contacts or project settings may be copied into another vessel. Reusable fleet learning is limited to abstract capability/pattern recommendations.
 - Uploaded site files are parsed locally in the browser. Website URL fetch is best-effort and must fail safely when cross-origin policy blocks access.
 - Visual directions use a shared structural header contract but remain project-specific skins; graphics and assets are project-owned.
-- The authority spine is untouched: Project Admin 4353, Black Flag 5615, Captain’s Quarters 19613.
+- The authority spine is untouched: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain’s Quarters [retired PIN omitted].
 
 # 5.1.0 Authority Spine Note
 
-The stable authentication hierarchy is Project Admin (`4353`) → Black Flag Engine (`5615`) → Captain's Quarters (`19613`). These are separate authority domains. Captain Test Access may grant a session-only Engine bypass when deliberately enabled, but it does not alter any PIN. The 5.0 isolation boundary remains independent from authentication and must not be weakened when credentials are repaired.
+The stable authentication hierarchy is Project Admin (`[retired PIN omitted]`) → Black Flag Engine (`[retired PIN omitted]`) → Captain's Quarters (`[retired PIN omitted]`). These are separate authority domains. Captain Test Access may grant a session-only Engine bypass when deliberately enabled, but it does not alter any PIN. The 5.0 isolation boundary remains independent from authentication and must not be weakened when credentials are repaired.
 
 # Dark Sky Architecture — 5.0 Fleet Boundary Contract
 
@@ -193,9 +193,9 @@ The platform must be adaptable without allowing feature work to rewrite authorit
 
 | Layer | Normal credential | Scope |
 | --- | --- | --- |
-| Project Admin | 4353 fleet default/recovery | One immutable project namespace only |
-| Black Flag / Engine Room | 5615 | Fleet command and project control |
-| Captain's Quarters | 19613 | Platform/captain authority |
+| Project Admin | [retired PIN omitted] fleet default/recovery | One immutable project namespace only |
+| Black Flag / Engine Room | [retired PIN omitted] | Fleet command and project control |
+| Captain's Quarters | [retired PIN omitted] | Platform/captain authority |
 | Captain Test Access | Session-only bypass after Engine + Captain verification | Engine entry convenience only; does not redefine credentials or project scope |
 
 Rules:
@@ -221,7 +221,7 @@ Customer experience reuse follows the rule: **shared principles, unique vessel**
 Client Preview is a fourth customer-facing lifecycle surface alongside Internal Preview, Sea Trial, and Live. It is presentation-only and is designed for sharing with a prospective or current business owner before publication. The preview transport is project-scoped and revision-scoped, protected by a unique preview PIN, and always executes under non-live contact safety. It must never expose Dark Sky/Black Flag/Captain authority surfaces.
 
 ## 5.7.3 Engine entry stabilization
-- Black Flag 5615 is treated as a pre-storage entry invariant.
+- Black Flag [retired PIN omitted] is treated as a pre-storage entry invariant.
 - The Engine transition is atomic: all project/customer/admin surfaces are hidden before the PIN cover is removed, preventing legacy Ike/project flashes.
 - A secondary initialization or migration failure no longer revokes an already-authenticated Engine session or reopens the PIN gate.
 - Engine render warnings remain visible/recoverable without silently locking the Captain back out.
@@ -233,7 +233,7 @@ A sealed Client Preview is a standalone runtime, not a temporary project route t
 
 The tested authority hierarchy is Admiral → Captain → Black Flag / fleet operations → project-scoped administration. Admiral is singular by default and governs Dark Sky, Black Flag, and fleet standards. Captain remains singular strategic/mission command. Delegation occurs only by explicit owner discretion.
 
-The Admiral's Deck is currently a provisional testing surface reached upward from Captain's Quarters through Admiral's Gate. It uses a distinct Admiral credential contract even while temporarily accepting the same `19613` value as Captain's Quarters. The deck returns to Captain's Quarters, preserving the hierarchy.
+The Admiral's Deck is currently a provisional testing surface reached upward from Captain's Quarters through Admiral's Gate. It uses a distinct Admiral credential contract even while temporarily accepting the same `[retired PIN omitted]` value as Captain's Quarters. The deck returns to Captain's Quarters, preserving the hierarchy.
 
 
 ## 6.3.0 — Ascension / command threshold contract
