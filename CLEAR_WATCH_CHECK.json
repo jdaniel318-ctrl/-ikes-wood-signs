@@ -1,0 +1,14 @@
+{
+  "build": "8.8.20.224",
+  "baseline": "8.8.20.221",
+  "checks": [
+    "owner-recovery-helm",
+    "ike-pickup-classification"
+  ],
+  "limits": [
+    "no real customer data",
+    "no live integration",
+    "no authority or permission changes"
+  ],
+  "database_actions": "none"
+}

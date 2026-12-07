@@ -14,6 +14,7 @@ jobs.unshift(['VERIFY_IKE_SIGN_PREVIEW.cjs',[]],['VERIFY_SIGHTLINE_BOARD.cjs',[]
 jobs.unshift(['VERIFY_LANTERN_SAIL.cjs',[]]);
 jobs.unshift(['VERIFY_WIDE_WAKE.cjs',[]]);
 jobs.unshift(['VERIFY_CANOPY_GOLD.cjs',[]],['VERIFY_VINE_MOMENTUM.cjs',[]],['VERIFY_BONUS_PASSAGE.cjs',[]]);
+jobs.unshift(['VERIFY_NIGHT_WATCH.cjs',[]],['VERIFY_PICKUP_BOUNDARY.cjs',[]]);
 let failed=0;const results=[];
 for(const [name,args]of jobs){const r=spawnSync(process.execPath,[path.join(root,name),...args],{cwd:root,encoding:'utf8',timeout:120000});fs.writeFileSync(path.join(out,name+'.log'),(r.stdout||'')+(r.stderr||''));const pass=r.status===0;failed+=!pass;results.push({name,pass,exit_code:r.status,error:r.error?.message||null});console.log(pass?'PASS':'FAIL',name);}
 const py=process.env.PYTHON||'python3';

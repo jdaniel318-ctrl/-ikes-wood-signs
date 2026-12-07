@@ -1,0 +1,8 @@
+{
+  "build": "8.8.20.223",
+  "baseline": "8.8.20.221",
+  "check": "owner-recovery-helm",
+  "scope": "source assurance only",
+  "proves_email_delivery": false,
+  "database_actions": "none"
+}
