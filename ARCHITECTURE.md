@@ -1,3 +1,27 @@
+# Dark Sky 6.0.6 — Clear Decks Architecture Note
+
+Captain navigation is explicitly hierarchical: **Engine Room → Captain’s Quarters → Captain subview**. Only the main Captain room may exit to Black Flag. Captain subviews must return to Captain’s Quarters first. This prevents overlapping navigation authorities and keeps Captain-only state from leaking into Engine transitions.
+
+# Dark Sky 6.0.3 — Drydock Reconciliation
+
+Canonical repository/root reconciliation release. Captain’s Quarters now uses one canonical production environment asset (`assets/captains_quarters_canonical.png`) across all runtime and fallback paths. The deployable `assets/` directory contains media only; application/runtime files remain at repository root. Client Preview isolation, Black Flag, project routing, authority contracts, and cloud-readiness contracts are preserved.
+
+## 6.0.3 Helm — Sunset environment restoration
+
+Captain's Quarters keeps the 5.8.1 responsive Helm architecture, but restores the clean sunset harbor command room as the production environment layer. Real controls remain HTML/CSS/JS; the environment is visual only. Black Flag, projects, Client Preview and authority boundaries remain unchanged.
+
+## 6.0.3 Helm — Captain environment/UI separation
+
+Captain’s Quarters now follows a strict environment/UI split: cinematic art is non-interactive background; all controls, data, navigation, and accessibility are real DOM elements. Captain-only responsive layout targets a single landscape viewport and preserves modal overlays above the room.
+
+## 5.7.9 Quarterdeck — Captain-only refinement
+
+Captain’s Quarters keeps the cinematic Chartroom art as a skin while live fleet facts, routing, and controls remain separate DOM/controller layers. Decorative concept metrics are masked by real Captain intelligence. No project or Engine state is stored in the artwork.
+
+## 5.7.8 Breakwater stabilization
+
+The 5.7.8 line intentionally retains the proven 5.7.3 Black Flag Engine gate DOM/authentication structure. Cleanup around this boundary is presentation- and bookkeeping-only unless a regression test explicitly proves a structural change safe.
+
 # Dark Sky 5.7.0 — Cloud Readiness / Portability Spine
 
 Dark Sky treats infrastructure as replaceable and the platform spine as durable. Devices are clients, Git/source history is the code-recovery authority, and future live project/customer data must move to managed cloud data/file services with independent backup and restore. Domain, registrar, DNS, static host, API host, database, object storage, and MSP are infrastructure choices rather than project identity. See `CLOUD_READINESS.md` and `DEPLOYMENT_MANIFEST.json`.
@@ -202,29 +226,19 @@ Client Preview is a fourth customer-facing lifecycle surface alongside Internal 
 - A secondary initialization or migration failure no longer revokes an already-authenticated Engine session or reopens the PIN gate.
 - Engine render warnings remain visible/recoverable without silently locking the Captain back out.
 
+## Client Preview isolation bulkhead (5.7.8)
+A sealed Client Preview is a standalone runtime, not a temporary project route through the fleet application. The URL fragment is detected before first paint. The normal app, default Ike shell, Engine, Project Admin, Captain surfaces, and Test Deck remain visually sealed while the preview PIN gate is constructed. The preview route executes before project storage or fleet migrations, and only the project snapshot carried by the invite may be activated. This prevents cross-project first-frame leakage and makes Client Preview independent of the browser's last active vessel.
 
-## 5.8.1 Repeatable Capability Shipyard
+## 6.2.0 authority hierarchy trial
 
-Dark Sky owns one master capability catalog. Each capability has an Engine maturity state: `available` means working behavior exists now; `foundation` means the Engine recognizes the capability contract but still owes implementation behavior. Enabled foundation capabilities are projected into a project-scoped implementation plan with a concrete next step. Preparing a foundation creates only that project's scaffold (`capabilityImplementation` + `foundationConfig`) and never mutates another Project ID. Fleet Command surfaces the highest-priority unprepared foundations as the Engine Shipyard queue. This makes lessons learned on one vessel reusable without assuming every vessel needs the same feature.
+The tested authority hierarchy is Admiral → Captain → Black Flag / fleet operations → project-scoped administration. Admiral is singular by default and governs Dark Sky, Black Flag, and fleet standards. Captain remains singular strategic/mission command. Delegation occurs only by explicit owner discretion.
 
-The repeatable sequence is: understand business → recommend capabilities → Engine approves capabilities → available capabilities operate immediately → foundation capabilities become explicit next steps → prepare project-local scaffold → implement/test behavior → promote the master capability to available only after the reusable Engine behavior is proven.
-
-
-## 5.9.6 Responsive Project Experience Contract
-- Customer Site Kit components are responsive primitives, not Legacy Plumbing templates.
-- Each vessel supplies its own logo, colors, imagery, service content, trust marks, and copy.
-- Real project-owned brand assets override generated fallbacks.
-- Mobile, tablet, and desktop are first-class layouts with device-specific composition rather than simple scaling.
-- Strong project identity is required at header and hero levels while Black Flag remains visually behind the customer experience.
+The Admiral's Deck is currently a provisional testing surface reached upward from Captain's Quarters through Admiral's Gate. It uses a distinct Admiral credential contract even while temporarily accepting the same `[retired PIN omitted]` value as Captain's Quarters. The deck returns to Captain's Quarters, preserving the hierarchy.
 
 
-## 5.9.7 North Star Responsive Benchmark
-Legacy Plumbing is the proving vessel for a responsive Customer Site Kit composition: strong project identity, unified photo-led hero, trust row, compact service chooser, proof/process/reviews/CTA, and device-specific layout behavior. The reference asset `assets/legacy_responsive_benchmark.png` is a visual QA benchmark only; customer experiences render from project data and native HTML/CSS. Other projects may reuse the composition primitives but must retain project-specific graphics, colors, copy, services, and optional modules.
-
-## 5.9.9 Branding Authority + Benchmark Contract
-- Every project may have one active canonical `projectLogo`, controlled only by the Project Control Center.
-- The canonical logo is rendered as-uploaded; layout adapts around it. The Engine must not redraw, recolor, crop, rearrange, or substitute it.
-- Replacing the Control Center logo is an explicit brand-authority action and the new upload becomes canonical for that project.
-- `designBenchmark` is a separate project-scoped reference asset. It guides design/QA but is never customer-facing by implication.
-- Benchmarks are project-specific. Reusable Customer Site Kit structure may be shared across the fleet, but another vessel’s brand assets are never inherited.
-- Legacy Plumbing carries a byte-identical bundled canonical-logo fallback and its approved responsive benchmark so fresh devices retain the correct identity and design target.
+## 6.3.0 — Ascension / command threshold contract
+- Authority hierarchy remains Admiral > Captain > Black Flag operations > project-scoped authority.
+- Captain's Helm is the proving ground for Fleet Readiness, Visual Forge, Workshop, Blueprint and controlled ascent to Admiral's Gate.
+- Captain and Admiral command entrances may use theatrical transitions, but repeat entries are shortened and reduced-motion preferences remain authoritative.
+- Admiral's Deck offers Ceremonial and Professional presentation modes over the same governance/authority state.
+- Visual capability proven at Captain or Admiral level may later be promoted explicitly into reusable fleet capability; no automatic cross-project promotion is allowed.
