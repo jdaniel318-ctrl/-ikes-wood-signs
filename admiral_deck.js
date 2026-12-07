@@ -156,6 +156,15 @@
       : c.id.startsWith('ike-') || c.id === 'known-calibration-replay'
         ? ike
         : '';
+  function pickupInstant(value) {
+    // A calendar day or an unzoned wall time cannot identify a pickup instant.
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.exec(value.trim());
+    if (!match) return NaN;
+    const [, year, month, day] = match.map(Number);
+    const calendar = new Date(Date.UTC(year, month - 1, day));
+    if (calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return NaN;
+    return Date.parse(value.trim().replace(' ', 'T'));
+  }
   function summarizeOrders(result, id) {
     if (result?.project_id !== id || result.support_role !== 'admiral' || !Array.isArray(result.records))
       throw Error();
@@ -166,6 +175,11 @@
       test = 0,
       other = 0,
       next = null;
+    let uncertainPickup = false;
+    let unclassifiedAt = Infinity;
+    let unclassifiedTimeUnknown = false;
+    const nextOrders = [];
+    const now = Date.now();
     for (const row of result.records) {
       const p = row?.payload;
       if (
@@ -173,6 +187,7 @@
         typeof p !== 'object' ||
         typeof row.status !== 'string' ||
         !row.status.trim() ||
+        (row.project_id != null && row.project_id !== id) ||
         (p.projectId && p.projectId !== id) ||
         (p.isolation?.projectId && p.isolation.projectId !== id) ||
         (p.namespace && p.namespace !== 'bf.project.' + id)
@@ -199,13 +214,44 @@
       else if (group !== 'closed') other++;
       // A requested day, a ready status or a lead-time estimate is not a booked pickup.
       if (group !== 'closed') {
-        const when = Date.parse(
-          p.confirmedPickupAt || (p.pickup?.status === 'confirmed' ? p.pickup.scheduledAt : '') || '',
-        );
-        if (Number.isFinite(when) && when >= Date.now() && (next === null || when < next)) next = when;
+        const pickup = p.pickup;
+        const pickupStatus = String(pickup?.status || '').trim().toLowerCase();
+        if (pickupStatus && pickupStatus !== 'confirmed') continue;
+        if (pickupStatus !== 'confirmed' && !p.confirmedPickupAt) continue;
+        const value = pickupStatus === 'confirmed' && pickup.scheduledAt ? pickup.scheduledAt : p.confirmedPickupAt;
+        const when = pickupInstant(value);
+        // Legacy rows can carry a proposed/confirmed time without identifying
+        // whether they came from a rehearsal. Never publish those as pickups.
+        if (id === ike && p.testMode !== false) {
+          if (!Number.isFinite(when)) unclassifiedTimeUnknown = true;
+          else if (when >= now) unclassifiedAt = Math.min(unclassifiedAt, when);
+          continue;
+        }
+        if (!Number.isFinite(when)) {
+          uncertainPickup = true;
+          continue;
+        }
+        if (when < now || (next !== null && when > next)) continue;
+        if (when !== next) {
+          next = when;
+          nextOrders.length = 0;
+        }
+        if (id === ike) {
+          const reference = [p.id, row.order_id, row.id].find(v => typeof v === 'string' && v.trim());
+          nextOrders.push({ reference: reference?.trim() || null, status: row.status.trim() });
+        }
       }
     }
-    return { review, production, ready, scheduled, test, other, next, at: result.read_at };
+    const classificationUnavailable = unclassifiedTimeUnknown ||
+      (Number.isFinite(unclassifiedAt) && (next === null || unclassifiedAt <= next));
+    if (uncertainPickup || classificationUnavailable) {
+      next = null;
+      nextOrders.length = 0;
+    }
+    return { review, production, ready, scheduled, test, other, next, at: result.read_at,
+      pickupState: classificationUnavailable ? 'classification_unavailable'
+        : uncertainPickup ? 'time_unavailable' : next === null ? 'none_confirmed' : 'confirmed',
+      ...(id === ike ? { nextOrders } : {}) };
   }
   // This is a directory of installed tools. Membership, subscriptions and ship records
   // continue to come from their own registries when the corresponding workspace opens.
@@ -487,6 +533,7 @@
         });
       if (page === 'ship' && selected && selected !== voyage) {
         const id = selected;
+        if (cache.get('orders/' + id) !== busy) cache.delete('orders/' + id);
         read('orders/' + id, async () => summarizeOrders(await api.orders(id), id));
       }
       if (page === 'access') {
@@ -675,11 +722,14 @@
         row[6] === 'pickup'
           ? [
               'Next pickup',
-              o?.next
-                ? stamp(new Date(o.next).toISOString())
-                : o === busy
-                  ? 'Reading…'
-                  : 'Schedule unavailable',
+              !valid ? (o === busy ? 'Reading…' : 'Schedule unavailable')
+                : o.pickupState === 'none_confirmed' ? 'No upcoming pickup confirmed in these orders'
+                : o.pickupState === 'classification_unavailable' ? 'Schedule unavailable: an older record needs review'
+                : o.pickupState === 'time_unavailable' ? 'Confirmed pickup time unavailable'
+                : new Date(o.next).toLocaleString(undefined, {
+                    month: 'short', day: 'numeric', year: 'numeric',
+                    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+                  }),
             ]
           : row[6] === 'scheduled'
             ? ['Scheduled', valid ? o.scheduled : missing]
@@ -691,6 +741,12 @@
           metric(row[5], valid ? o.production : missing) +
           metric(...third) +
           '</dl>' +
+          (id === ike && o?.nextOrders?.length
+            ? '<details class="finding" data-key="ike-pickup-' + o.next + '"><summary>' +
+              (o.nextOrders.length === 1 ? 'View pickup order' : 'View ' + o.nextOrders.length + ' pickup orders') +
+              '</summary><dl>' + o.nextOrders.map(order =>
+                metric(order.reference || 'Order reference unavailable', order.status)).join('') + '</dl></details>'
+            : '') +
           muted(
             valid
               ? 'Fleet order records · ' +

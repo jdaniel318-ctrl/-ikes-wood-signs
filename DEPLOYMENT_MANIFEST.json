@@ -1,10 +1,10 @@
 {
   "schema": "dark-sky-deployment-manifest-v2",
-  "build": "8.8.20.221",
-  "version": "8.8.20.221",
-  "release_name": "Private Passage",
-  "releaseName": "Private Passage",
-  "release_seal": "privatepassage-8820221",
+  "build": "8.8.20.224",
+  "version": "8.8.20.224",
+  "release_name": "Clear Watch",
+  "releaseName": "Clear Watch",
+  "release_seal": "clearwatch-8820224",
   "entrypoint": "index.html",
   "runtime": "static-web",
   "deployment_mode": "root-upload-runtime-seal",
@@ -177,8 +177,8 @@
     "client_preview_real_world_contact": "blocked",
     "project_data_boundary": "exact-project-id"
   },
-  "release_focus": "Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.",
-  "release_note": "Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.",
+  "release_focus": "Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike\u2019s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.",
+  "release_note": "Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike\u2019s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.",
   "tax_ledger_upgrade": {
     "schema": "dark-sky-fleet-tax-ledger-v1",
     "model": "TAX_LEDGER_MODEL.json",
@@ -300,8 +300,8 @@
     "algorithm": "SHA-256",
     "files": {
       "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": {
-        "sha256": "a5a357f4e22c300565aa1211f61cfcc7af2fdbfd686de39fd6386a368bc277d9",
-        "build": "8.8.20.221",
+        "sha256": "ab71888dce867b33f1ba1c550c0804497203fbfff63907fcb9c608eb804a13ea",
+        "build": "8.8.20.224",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -348,14 +348,14 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "FLEET_COMMAND_MODEL.json": {
-        "sha256": "1ff71502eac89a9492499891f673af62293187382d82d45992f50a9dd703ef18",
-        "build": "8.8.20.221",
+        "sha256": "da5c3a505d587508aa67322743b056e2a2cc8be1447f598f7661e04ebb5721c2",
+        "build": "8.8.20.224",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
       "FLEET_DOCTRINE_REGISTRY.json": {
-        "sha256": "2414f26216d3035cb9af55eb2cea10ab897485cd60ebcab8ef9c73de2528275c",
-        "build": "8.8.20.221",
+        "sha256": "d3d2065541f3f83ad4edcad3145aa5ed0588cf6958b5f328a68449e5f59ac2f0",
+        "build": "8.8.20.224",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -414,8 +414,8 @@
         "semantic_scope": "versioned bytes inventoried; not new live test evidence"
       },
       "GOLDEN_VOYAGES.json": {
-        "sha256": "dfc25b48851a5f459667e718de31994c7df4a05b98ca06b2fbc59da287c9540b",
-        "build": "8.8.20.221",
+        "sha256": "f2a92fd571c77dcdffa6d7c68bae6b93c7b8f2710b95afb969d564849e747156",
+        "build": "8.8.20.224",
         "policy": "current-runtime-build",
         "semantic_scope": "existing exact predicates plus fail-closed body integrity"
       },
@@ -577,17 +577,17 @@
       "platform_identity.js": "0beacfb452fb0e3e24aea71efd86140b1657560e98fa670a0f3bea428414232d",
       "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
-      "app.js": "7f9e8a91607f6e1f48cbc4729ce3f8a8d62edd330796e966feabcd76440b0607",
+      "app.js": "1ab2793d5af7f0f412f16fb025a2a7d36470d4be81fa253bd6667533c2db0b2d",
       "captain.js": "e7a41d051433f872ec7a48862f82762620ab180108cc8199ddd7d2d3c99aeeeb",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
-      "owner.html": "684429444438d3f501677d398ab529fefe4663c1930937fc4ff9b839555a9d50",
-      "manifest.webmanifest": "521729a008a7218cf7947892becf6b87e974d30f757c291bbd435c9c30974062",
+      "owner.html": "e9a7d657d179fbce305dc504d6166505e65c10d21b8a83c764887c91092e9bb7",
+      "manifest.webmanifest": "6f61a14df3cdfa108ca4f303214788ede20dedaa5724fcaa8e54956861d6f45c",
       "IKE_STYLE_FOUNDRY.json": "ac40df166c8a01321f764bc8ea08e36d27e870fda72fc831fea66a0cd967925f",
-      "sw.js": "eebf941e27e0a75ef40771b1082f2b02e384115acff3f2a2d50e2e58c65a958c",
-      "FLEET_DOCTRINE_REGISTRY.json": "2414f26216d3035cb9af55eb2cea10ab897485cd60ebcab8ef9c73de2528275c",
-      "GOLDEN_VOYAGES.json": "dfc25b48851a5f459667e718de31994c7df4a05b98ca06b2fbc59da287c9540b",
-      "FLEET_COMMAND_MODEL.json": "1ff71502eac89a9492499891f673af62293187382d82d45992f50a9dd703ef18",
-      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "a5a357f4e22c300565aa1211f61cfcc7af2fdbfd686de39fd6386a368bc277d9",
+      "sw.js": "4fcb1b313dab6eef37066fe5457caa160fa6c6241721435f443c382f6e4bc49e",
+      "FLEET_DOCTRINE_REGISTRY.json": "d3d2065541f3f83ad4edcad3145aa5ed0588cf6958b5f328a68449e5f59ac2f0",
+      "GOLDEN_VOYAGES.json": "f2a92fd571c77dcdffa6d7c68bae6b93c7b8f2710b95afb969d564849e747156",
+      "FLEET_COMMAND_MODEL.json": "da5c3a505d587508aa67322743b056e2a2cc8be1447f598f7661e04ebb5721c2",
+      "ADMIRAL_ENTITLEMENT_STATE_MODEL.json": "ab71888dce867b33f1ba1c550c0804497203fbfff63907fcb9c608eb804a13ea",
       "input_hygiene.js": "e54a78fe75567db53c9682d4d039f53609fdcd0d43448f0534faec61def7edae",
       "business_deck.js": "8b5f3fba32cb5157b6811fcfb2a2d7b5febd13fc2df5a0cda4c6570de5ac85ee",
       "business_deck.css": "2163658bf3c694d3a961c08cdbc10ad99ca2e5f9676a0489d74ff65242835ffb",
@@ -671,7 +671,7 @@
       "harbor.html": "31abbe0f8cafff0d77c1b59f62b520d5825b7df4a23a21441155570be0cab19d",
       "harbor.js": "a9dd4cd02cafceb220351fedcbbe60953b2582716dfc30048d66f80467936a04",
       "harbor.css": "f16fdd39c72caa7551905dbedf078ab468d399f02497f9e94859bc7c7636e0f6",
-      "admiral_deck.js": "e7adbcc4c3e02d696f12ebedc89e046c4302f7d38b1615d5130b122b1bc27e22",
+      "admiral_deck.js": "290ad8067127fc3b2a5773c70ca613606d180e1cf76c652461849f342252e74b",
       "admiral_deck.css": "6374d882e0e061081e2fddb28d2aa892923ac16807ad8efc8066fb4c463c8d04",
       "ike_board_proof.js": "5b9cc49e375c21d82814983ef951c22159134ab0ec318053eb002ae4308f4190",
       "sightline_board.js": "93a382fa117f3d7522d781f2d2a8e3fb872f94a81046f1dda35dfd93704e5eae",
@@ -1113,7 +1113,7 @@
     "project_data_mutation": false,
     "field_failure_proof": "8.8.20.13 held on styles.css because packaged DEPLOYMENT_MANIFEST runtime hash did not match packaged styles.css bytes"
   },
-  "release": "Private Passage",
+  "release": "Clear Watch",
   "clearbearing_upgrade": {
     "build": "8.8.20.22",
     "baseline": "8.8.20.14 HashLock",

@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.221';
-const RELEASE_SEAL='privatepassage-8820221';
+const RELEASE_BUILD='8.8.20.224';
+const RELEASE_SEAL='clearwatch-8820224';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

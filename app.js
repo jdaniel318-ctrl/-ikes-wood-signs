@@ -5923,6 +5923,19 @@ const engineCodePads = (() => {
   }
   function admiralLastRecovery(){try{return JSON.parse(localStorage.getItem('darkSkyLastRecovery')||'null');}catch(_){return null;}}
 
+  // Owner recovery readiness is source assurance, not an email or account test.
+  function ownerRecoveryReadiness(source){
+    const text=String(source||'');
+    const named=/async\s+function\s+sendPasswordRecovery\s*\(email\)/.test(text)
+      && /['"]\/auth\/v1\/recover\?redirect_to=['"]/.test(text)
+      && /await\s+sendPasswordRecovery\s*\(email\)/.test(text);
+    const scoped=/function\s+liveOwnerRedirect\s*\(\)\s*\{[^\n]*?searchParams\.set\(\s*['"]project['"]\s*,\s*projectId\s*\)/.test(text)
+      && /const\s+proof\s*=\s*await\s+verifySupabaseMembership\s*\(\)\s*;\s*if\s*\(!proof\.ok\)\s*return\s*\{\s*state\s*:\s*['"]denied['"]/.test(text);
+    const localClosed=/async\s+function\s+resetLocalOwnerCredential\s*\(\)\s*\{\s*throw\s+new\s+Error\(\s*(?:'[^'\r\n]*'|"[^"\r\n]*")\s*\)\s*;?\s*\}/.test(text)
+      && /if\s*\(\s*!usesSupabaseOwner\(\)\s*\)\s*\{\s*renderLocalRecovery\(\)\s*;\s*return\s*;?\s*\}/.test(text);
+    return {named,scoped,localClosed,ok:named&&scoped&&localClosed};
+  }
+
   async function runAdmiralReadinessChecks(source='manual'){
     const readSource=keelGuardSourceReader();
     // Keelbound: readiness must hydrate the durable command ledger before
@@ -6031,9 +6044,22 @@ const engineCodePads = (() => {
     const watchtower=commandModel?.fleetWatchtower;
     const watchtowerOk=watchtower?.readAuthority==='active-server-side-admiral-only'&&watchtower?.writeAuthority==='exact-vessel-active-owner-membership-only'&&watchtower?.readFunction==='admiral_read_fleet_watch'&&watchtower?.writeFunction==='vessel_publish_watch_report'&&watchtower?.ownerReadFunction==='vessel_read_own_watch_report'&&watchtower?.admiralWriteControls===false&&watchtower?.registryActivityIsOperationalTruth===false&&watchtower?.failureMode==='explicit-unavailable-no-registry-substitution';
     add('fleet-truth-signal','Fleet Watchtower truth boundary',watchtowerOk?'pass':'fail',watchtowerOk?'Vessels publish only through exact active owner membership; Admiral reads the server-attested fleet view without write controls or registry-time substitution.':'Fleet Watchtower authority, freshness, or fail-closed contract is incomplete.');
-    const ownerRecoverySource=await safe(()=>readSource('owner.html'),()=>'');
-    const recoveryHelmOk=ownerRecoverySource.includes('sendPasswordRecovery')&&ownerRecoverySource.includes('Use named-account password recovery');
-    add('owner-recovery-helm','Owner password recovery boundary',recoveryHelmOk?'pass':'fail',recoveryHelmOk?'Every Owner Entrance exposes recovery; Supabase and provisional identities follow separate exact-vessel paths, local retry lockout is present, and local recovery still cannot publish Fleet Watch truth.':'Owner recovery is missing, stale, crosses identity modes, or weakens the Fleet Watch boundary.');
+    const recoveryEvidence=await safe(async()=>{
+      const [ownerSource,manifestSource]=await Promise.all([readSource('owner.html'),readSource('DEPLOYMENT_MANIFEST.json')]);
+      const ownerManifest=JSON.parse(manifestSource);
+      const expected=ownerManifest.runtime_integrity?.files?.['owner.html'];
+      if(ownerManifest.build!==BUILD_VERSION || ownerManifest.release_seal!==window.__darkSkyExpectedRelease?.seal
+        || !expected || expected!==await keelGuardDigest(ownerSource))return null;
+      return ownerRecoveryReadiness(ownerSource);
+    },()=>null);
+    add('owner-recovery-helm','Owner password recovery boundary',recoveryEvidence?.ok?'pass':'fail',
+      recoveryEvidence?.ok?'This release routes owner recovery through the named online account, checks vessel membership, and disables local PIN-only reset. No recovery email was sent.':
+      !recoveryEvidence?'The current release could not verify its owner recovery file.':
+      'Owner recovery source check failed: '+[
+        !recoveryEvidence.named?'named online recovery':'',
+        !recoveryEvidence.scoped?'exact vessel binding':'',
+        !recoveryEvidence.localClosed?'local reset denial':''
+      ].filter(Boolean).join(', ')+'.');
     const commandOk=commandModel?.build===BUILD_VERSION && commandModel?.views?.operational==='professional-default' && commandModel?.views?.presentation==='cinematic-secondary' && Array.isArray(commandModel?.layers)&&commandModel.layers.length===3 && commandModel?.admiralCourseAuthority?.enabled===true && commandModel?.admiralCourseAuthority?.authority==='admiral'&&watchtowerOk;
     add('command-layer-placement','Engine → Captain → Admiral command model',commandOk?'pass':'fail',commandOk?'Engine operates, Captain commands, Admiral governs and may deliberately change Fleet course; professional operation remains complete without cinematic presentation.':keelGuardModelFailure(keelGuardModels,'FLEET_COMMAND_MODEL.json'));
     const admiralPassageModel=keelGuardModels.models['ADMIRAL_ENTITLEMENT_STATE_MODEL.json'];

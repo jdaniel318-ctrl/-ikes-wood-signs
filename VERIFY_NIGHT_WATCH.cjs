@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const app=fs.readFileSync(__dirname+'/app.js','utf8'), owner=fs.readFileSync(__dirname+'/owner.html','utf8');
+const start=app.indexOf('  function ownerRecoveryReadiness(source){'),end=app.indexOf('  async function runAdmiralReadinessChecks',start);
+assert.ok(start>=0 && end>start);
+const check=vm.runInNewContext('('+app.slice(start,end).trim()+')');
+assert.equal(check(owner).ok,true,'shipped recovery source');
+assert.equal(check(owner.replace('Local PIN-only reset is not available here.','Sample copy changed.')).ok,true,'visible copy is not the contract');
+assert.equal(check('').ok,false,'no source cannot pass');
+assert.equal(check(owner.replace('/auth/v1/recover?redirect_to=','/auth/v1/otp?redirect_to=')).named,false,'recovery endpoint required');
+assert.equal(check(owner.replace("u.searchParams.set('project',projectId);u.searchParams.set('view',ownerReturnView());","u.searchParams.set('view',ownerReturnView());")).scoped,false,'project redirect required');
+assert.equal(check(owner.replace("const proof=await verifySupabaseMembership();if(!proof.ok)return {state:'denied'","const proof={ok:true};if(!proof.ok)return {state:'denied'")).scoped,false,'membership denial required');
+assert.equal(check(owner.replace("throw new Error('Use password recovery for your online owner account. No local password was changed.');","return true;")).localClosed,false,'local reset cannot pass without an unconditional denial');
+assert.match(app,/expected!==await keelGuardDigest\(ownerSource\)/,'release-integrity binding');
+console.log('8 owner recovery readiness boundary tests passed; no credentials or email used.');

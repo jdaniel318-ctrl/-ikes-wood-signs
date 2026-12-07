@@ -1,21 +1,21 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.221",
-  "target_seal": "privatepassage-8820221",
+  "target_build": "8.8.20.224",
+  "target_seal": "clearwatch-8820224",
   "supported_bases": [
     {
-      "build": "8.8.20.220",
-      "source_sha256": "70e3b9ec54ad972d34660459404659f175ac79acea64ecaf6c6546c2008a5322",
-      "file_count": 1353,
+      "build": "8.8.20.221",
+      "source_sha256": "19ef0e10d6d00cce39d7377b08ed2ac0144f69ee1f139602efb7db885e1c9ecc",
+      "file_count": 1354,
       "source_format": "git-tree-regular-v1",
-      "git_tree_sha1": "dbc43edaf3bfa0f77f8400fa68024d2994f4a070",
-      "git_commit": "0f5e707a1c7de6b68cb9669e089ec53f8ed9c5b5"
+      "git_tree_sha1": "3b77effdda416fa28bbf598837962c79c05eba47",
+      "git_commit": "dd11dfd9e3f87854b5ee585bf14a9f410c0770ec"
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.220. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.221. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

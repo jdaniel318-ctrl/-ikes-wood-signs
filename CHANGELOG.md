@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Private Passage 8.8.20.221
+# Black Flag Clear Watch 8.8.20.224
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.220. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.221. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Local validation candidate: remove published shared defaults; reuse named sign-in and verify private PINs in Fleet Core.
+Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike’s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 
