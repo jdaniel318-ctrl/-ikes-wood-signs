@@ -1,9 +1,9 @@
 # 5.7.3 Engine Entry Regression Gate
 
-- Entering `5615` at the pre-login Black Flag portal must succeed even if `blackFlagPinSecurityV1.engine.lockedUntil` contains stale future state.
-- Successful 5615 entry must clear Engine PIN failure state before crossing the boundary bridge.
+- Entering `[retired PIN omitted]` at the pre-login Black Flag portal must succeed even if `blackFlagPinSecurityV1.engine.lockedUntil` contains stale future state.
+- Successful [retired PIN omitted] entry must clear Engine PIN failure state before crossing the boundary bridge.
 - Incorrect PIN attempts retain the established brute-force lockout behavior.
-- Project Admin remains 4353; Captain's Quarters remains 19613; Client Preview PINs remain invite-unique.
+- Project Admin remains [retired PIN omitted]; Captain's Quarters remains [retired PIN omitted]; Client Preview PINs remain invite-unique.
 
 # Dark Sky 5.7.0 — Cloud Readiness Regression Gate
 
@@ -11,12 +11,12 @@
 - No navigation/client-preview path may require the current GitHub Pages origin or repository path.
 - Required runtime assets must remain relative/application-local unless they are deliberate project-owned public source assets.
 - Losing browser/device-local test state must not be described as a production recovery strategy.
-- Project Admin 4353, Black Flag 5615, Captain's Quarters 19613, unique Client Preview PINs, exact Project ID isolation, and test outbound-contact safety remain unchanged.
+- Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted], unique Client Preview PINs, exact Project ID isolation, and test outbound-contact safety remain unchanged.
 - Future backend migration may change transport/storage implementation but not customer experience identity or security semantics.
 
 # 5.4.0 Contractor Experience Regression Addendum
 
-Checks required: Legacy Plumbing source assets are selected only for the Legacy Plumbing project; no other project inherits its logo or images. Plumbing preview opens at the landing page, service-card selection opens the guided intake, Back to Home returns to the landing page, and preview submissions do not persist. Project Admin 4353, Black Flag 5615, and Captain's Quarters 19613 remain unchanged.
+Checks required: Legacy Plumbing source assets are selected only for the Legacy Plumbing project; no other project inherits its logo or images. Plumbing preview opens at the landing page, service-card selection opens the guided intake, Back to Home returns to the landing page, and preview submissions do not persist. Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], and Captain's Quarters [retired PIN omitted] remain unchanged.
 
 # 5.3.2 Premium Landing Regression Addendum
 
@@ -32,7 +32,7 @@ Checks required: Legacy Plumbing source assets are selected only for the Legacy 
 - Plumbing intake creates a confidence-first landing page, plumbing-specific service categories, required email/contact capture, and a universal service-request workflow.
 - Existing commissioned plumbing projects with intake evidence are upgraded deterministically at read time, so Preview is available without recreating the vessel.
 - Project IDs, assets, orders, admin state, and runtime context remain isolated; the compiler never borrows another project's state.
-- Authority spine unchanged: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Authority spine unchanged: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 
 # 5.3.0 Guided Intake Regression Addendum
 
@@ -40,7 +40,7 @@ Checks required: Legacy Plumbing source assets are selected only for the Legacy 
 - Uploaded files are read locally and are never sent through the public-site fallback.
 - Website failure does not block commissioning; file upload and manual Business Brief remain available.
 - Intake recommendations remain editable and project-scoped.
-- Project Admin 4353 / Engine 5615 / Captain's Quarters 19613 unchanged.
+- Project Admin [retired PIN omitted] / Engine [retired PIN omitted] / Captain's Quarters [retired PIN omitted] unchanged.
 
 # 5.2.0 Engine Strengthening Regression Addendum
 
@@ -49,14 +49,14 @@ Checks required: Legacy Plumbing source assets are selected only for the Legacy 
 - Project cards expose a single visually dominant next action while Control Center/Test/Seaworthiness remain secondary.
 - Experience Test Deck copy distinguishes fleet-level Prepare from its Configure/Preview/Approve checklist.
 - Project Control header artwork is project-owned, pointer-inert, and rendered beneath protected controls.
-- Project Admin 4353, Engine 5615, Captain 19613 remain unchanged.
+- Project Admin [retired PIN omitted], Engine [retired PIN omitted], Captain [retired PIN omitted] remain unchanged.
 - No customer/order/asset query was broadened across project namespaces.
 
 # 5.1.0 Authentication Regression Addendum
 
-- Black Flag normal PIN: `5615`.
-- Project Admin default/recovery PIN: `4353`.
-- Captain's Quarters PIN: `19613`.
+- Black Flag normal PIN: `[retired PIN omitted]`.
+- Project Admin default/recovery PIN: `[retired PIN omitted]`.
+- Captain's Quarters PIN: `[retired PIN omitted]`.
 - Captain Test Access is session-only and is not a credential rewrite.
 - Engine verifier accepts the historical default and an explicitly configured Engine PIN only.
 - Project and Captain credentials are not consulted by Engine verification.
@@ -66,11 +66,11 @@ Checks required: Legacy Plumbing source assets are selected only for the Legacy 
 
 ## Required authority behavior
 
-- Project Admin accepts 4353 across the fleet.
-- Black Flag / Engine Room accepts 5615 in normal mode.
-- Black Flag rejects 4353 in normal mode.
-- Captain's Quarters remains 19613.
-- Captain Test Access can only be enabled by providing valid Engine (5615) and Captain (19613) credentials.
+- Project Admin accepts [retired PIN omitted] across the fleet.
+- Black Flag / Engine Room accepts [retired PIN omitted] in normal mode.
+- Black Flag rejects [retired PIN omitted] in normal mode.
+- Captain's Quarters remains [retired PIN omitted].
+- Captain Test Access can only be enabled by providing valid Engine ([retired PIN omitted]) and Captain ([retired PIN omitted]) credentials.
 - Once Test Access is active, Engine gates may bypass PIN entry for that browser session only.
 - Project Admin continues to require its own project credential even while Test Access is active.
 
@@ -108,11 +108,11 @@ Checks required: Legacy Plumbing source assets are selected only for the Legacy 
 - Project Command remains project-scoped and preserves one primary lifecycle action plus Client Preview.
 - Project Tools remain collapsed by default and retain Control Center, Internal Test, and Seaworthiness.
 - Client Preview unique-per-invite PIN behavior remains unchanged.
-- Authority contracts unchanged: Project Admin 4353, Black Flag 5615, Captain's Quarters 19613.
+- Authority contracts unchanged: Project Admin [retired PIN omitted], Black Flag [retired PIN omitted], Captain's Quarters [retired PIN omitted].
 - Packaging removes only superseded audit notes; no runtime assets or application modules were removed.
 
 ## 5.7.3 Engine entry stabilization
-- Black Flag 5615 is treated as a pre-storage entry invariant.
+- Black Flag [retired PIN omitted] is treated as a pre-storage entry invariant.
 - The Engine transition is atomic: all project/customer/admin surfaces are hidden before the PIN cover is removed, preventing legacy Ike/project flashes.
 - A secondary initialization or migration failure no longer revokes an already-authenticated Engine session or reopens the PIN gate.
 - Engine render warnings remain visible/recoverable without silently locking the Captain back out.

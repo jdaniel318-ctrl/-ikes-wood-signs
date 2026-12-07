@@ -26,4 +26,4 @@ All current and future customer-facing vessels must remain viable on iPhone, iPa
 - The Engine credential field must not assume a fixed PIN length.
 - Typing must never auto-submit or move the viewport on the final digit; entry occurs only on explicit submit/keyboard Enter.
 - Keep the Engine gate visually stable until Fleet Command is ready, then perform one clean transition.
-- The configured Engine PIN remains valid at its configured length; recovery credential 5615 remains separate and valid.
+- The configured Engine PIN remains valid at its configured length; recovery credential [retired PIN omitted] remains separate and valid.
