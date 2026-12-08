@@ -367,6 +367,8 @@
       measurement={photoId:photo.id,method:'shop-sheet',lengthMm,widthMm};
     }
     if(!measurement&&(scan?.shopPaperType||scan?.codedGaugeSeen))guidance='The scale check was inconclusive. You can keep designing.';
+    if(!measurement&&scan?.referenceCandidate&&scan.referenceCandidate===g.IkePhotoSize?.referenceId&&!skipRecord)
+      guidance='Possible match to a saved cedar board. Confirm this board’s size before using its dimensions. You can keep designing.';
     if(measurement?.method==='tape-record'&&(scan?.shopPaperReading||scan?.card?.shopGauge)){
       let observed=scan.shopPaperReading;
       if(!observed)try{observed=scaledReading(scan,'index-3x5',photo.id);}catch{ /* The gauge is unreadable. */ }

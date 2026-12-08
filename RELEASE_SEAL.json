@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.224",
-  "release": "Clear Watch",
-  "seal": "clearwatch-8820224",
+  "build": "8.8.20.225",
+  "release": "True Grain",
+  "seal": "truegrain-8820225",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Clear Watch",
-  "name": "Clear Watch",
-  "releaseName": "Clear Watch"
+  "release_name": "True Grain",
+  "name": "True Grain",
+  "releaseName": "True Grain"
 }

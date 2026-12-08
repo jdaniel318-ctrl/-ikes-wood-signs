@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.224",
-  "name": "Clear Watch",
-  "seal": "clearwatch-8820224",
-  "base": "8.8.20.221",
-  "base_sha256": "19ef0e10d6d00cce39d7377b08ed2ac0144f69ee1f139602efb7db885e1c9ecc",
-  "base_files": 1354,
-  "prepared_at": "2026-12-07T16:24:15.058999+00:00",
+  "build": "8.8.20.225",
+  "name": "True Grain",
+  "seal": "truegrain-8820225",
+  "base": "8.8.20.224",
+  "base_sha256": "3633da0af299e1482dc4fd5d3fa045b938a82da63cbceb1ee6331c36321851dc",
+  "base_files": 1358,
+  "prepared_at": "2026-12-08T00:44:35.698562+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike\u2019s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.",
+  "feature_notes": "Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -123,7 +123,5 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "ClearWatch.zip",
-  "base_git_tree": "3b77effdda416fa28bbf598837962c79c05eba47",
-  "base_git_commit": "dd11dfd9e3f87854b5ee585bf14a9f410c0770ec"
+  "delivery_zip": "TrueGrain.zip"
 }

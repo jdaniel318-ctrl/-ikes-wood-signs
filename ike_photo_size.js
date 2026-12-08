@@ -472,6 +472,32 @@
       return inspectShopView(photo,wood,savedView,null);
     }
   }
+  // When the warm backdrop joins the plank, use brighter connected wood
+  // regions only to propose a saved-board match. Never take scale from them.
+  function tableMatch(img,wood,edge){
+    const k=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');
+    const w=canvas.width=Math.max(1,Math.round(img.naturalWidth*k));
+    const h=canvas.height=Math.max(1,Math.round(img.naturalHeight*k));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0,w,h);
+    const source=ctx.getImageData(0,0,w,h).data;
+    function candidate(redFloor){
+      const pixels=new Uint8ClampedArray(source);
+      for(let i=0;i<pixels.length;i+=4)if(pixels[i]<redFloor)pixels[i+3]=0;
+      const scan=inspect(pixels,w,h,wood);
+      if(scan.reference!==referenceId||scan.card||!scan.region||
+        !(scan.framedAspect>1.9&&scan.framedAspect<3.2))return null;
+      return scan;
+    }
+    const a=candidate(175),b=a&&candidate(185);
+    return b&&agreeOnRegion(a.region,b.region)?b:null;
+  }
+  function agreeOnRegion(a,b){
+    const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+    const h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+    return w>0&&h>0&&w*h>=.90*Math.max(a.w*a.h,b.w*b.h);
+  }
   async function inspectShopView(photo,wood,decoded,originalView){
     const first=await analyze(photo,wood,960,true,decoded);
     if(first.reference&&!first.card)return first;
@@ -504,6 +530,16 @@
         if(smaller.reference===preview.reference && !smaller.card){
           result.reference=preview.reference;
           result.faceRegion ||= preview.faceRegion;
+        }
+      }
+    }
+    if(!result.reference&&!result.faceRegion&&!first.card&&!fine.card){
+      const a=tableMatch(decoded,wood,480),b=a&&tableMatch(decoded,wood,640);
+      if(b&&agreeOnRegion(a.region,b.region)){
+        const recognition=await globalThis.CountercraftRecognition?.analyze(photo).catch(()=>null);
+        if(recognition?.species?.candidateId==='cedar'){
+          result.referenceCandidate=referenceId;
+          // A weak-background recovery offers a match without applying dimensions.
         }
       }
     }

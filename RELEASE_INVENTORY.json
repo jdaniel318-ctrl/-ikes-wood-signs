@@ -1,8 +1,8 @@
 {
-  "release": "Clear Watch",
-  "name": "Clear Watch",
-  "build": "8.8.20.224",
-  "seal": "clearwatch-8820224",
+  "release": "True Grain",
+  "name": "True Grain",
+  "build": "8.8.20.225",
+  "seal": "truegrain-8820225",
   "file_count": 1358,
   "files": [
     ".github/workflows/drydock-batch1.yml",
