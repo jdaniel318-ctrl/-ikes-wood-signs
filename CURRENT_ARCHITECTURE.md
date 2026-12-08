@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — True Grain 8.8.20.225
+# Current architecture — Board Guard 8.8.20.226
 
 Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.213; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.
+Keep a possible board match from copying old measurements. Price unstocked customer wood by chosen or provisional whole-foot stock class while retaining independent physical measurements for Carvewright. Ike’s separate owner calculator is unchanged. No experimental long-board algorithm and no changes to sign-in, permissions, backend, or customer records.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

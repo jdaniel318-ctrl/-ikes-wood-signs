@@ -450,6 +450,13 @@
     }
     return result;
   }
+  function photoEvidence(scan){
+    // Looking like a saved board is not proof that this is the same physical
+    // stock. Keep independently measured scale, but never apply archive inches
+    // solely on the grain matcher’s verdict.
+    if(!scan.reference)return scan;
+    return {...scan,reference:null,referenceCandidate:scan.reference};
+  }
   async function shopScan(photo,wood,original=null){
     // Keep the original local to this measurement. Proofs retain their existing size.
     let decoded=null;
@@ -465,11 +472,11 @@
     const originalView=decoded;
     decoded||=await readImage(photo.dataUrl);
     try{
-      return await inspectShopView(photo,wood,decoded,originalView);
+      return photoEvidence(await inspectShopView(photo,wood,decoded,originalView));
     }catch(error){
       if(!originalView)throw error;
       const savedView=await readImage(photo.dataUrl);
-      return inspectShopView(photo,wood,savedView,null);
+      return photoEvidence(await inspectShopView(photo,wood,savedView,null));
     }
   }
   // When the warm backdrop joins the plank, use brighter connected wood

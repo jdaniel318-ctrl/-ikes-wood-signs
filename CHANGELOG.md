@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag True Grain 8.8.20.225
+# Black Flag Board Guard 8.8.20.226
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.224. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.225. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.
+Keep a possible board match from copying old measurements. Price unstocked customer wood by chosen or provisional whole-foot stock class while retaining independent physical measurements for Carvewright. Ike’s separate owner calculator is unchanged. No experimental long-board algorithm and no changes to sign-in, permissions, backend, or customer records.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

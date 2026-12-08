@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.225';
-const RELEASE_SEAL='truegrain-8820225';
+const RELEASE_BUILD='8.8.20.226';
+const RELEASE_SEAL='boardguard-8820226';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.
