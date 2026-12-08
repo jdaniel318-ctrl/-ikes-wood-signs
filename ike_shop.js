@@ -323,10 +323,10 @@
   }
   function recordReading(s,measurement){
     const details=s.request.details;
-    const q=details.plankQuote||(details.plankQuote={species:'',feet:0,centsPerFoot:0,basis:'measured'});
+    const q=details.plankQuote||(details.plankQuote={species:'',feet:0,centsPerFoot:0,basis:'photo'});
     details.plankMeasurement=measurement;
-    if(q && !(q.basis==='selected'&&q.feet>0)){
-      q.feet=measurement.lengthMm/304.8;q.basis='measured';priceFields(s);
+    if(q.basis==='measured'||!Number.isInteger(q.feet)){
+      q.feet=0;q.basis='photo';priceFields(s);
     }
     s.plankGuidance='';invalidate(s);
   }
@@ -378,11 +378,12 @@
     }
     const stockFeet=!measurement&&!reportedFeet&&!skipRecord&&!guidance
       ? g.CountercraftRecognition?.pricingLength?.(wood,info?.length,scan) : 0;
-    const feet=measurement ? measurement.lengthMm/304.8 : (reportedFeet||stockFeet||0);
+    const selected=Number.isInteger(reportedFeet)&&reportedFeet>0&&reportedFeet<=100;
+    const feet=selected ? reportedFeet : (stockFeet||0);
     valid();
     node(s,'ishTapeTools').open=false;node(s,'ishTapeLength').value='';node(s,'ishTapeWidth').value='';s.plankRates=rates;s.plankScan=scan;s.plankScanId=photo.id;node(s,'ishUnknownSpecies').open=false;node(s,'ishTagSpecies').value='';s.plankGuidance=guidance;
     if(measurement)s.request.details.plankMeasurement=measurement;else delete s.request.details.plankMeasurement;
-    s.request.details.plankQuote={species:wood,feet,centsPerFoot:0,basis:measurement?'measured':reportedFeet>0?'selected':'photo'};
+    s.request.details.plankQuote={species:wood,feet,centsPerFoot:0,basis:selected?'selected':'photo'};
     applyPlankRate(s);priceFields(s);
   }
   function priceFields(s){
@@ -495,7 +496,7 @@
         if(q.basis==='photo'&&q.species!==target.value)q.feet=0;
         q.species=target.value;
         node(s,'ishPlankFeet').value=q.feet?Number(q.feet.toFixed(4)):'';
-      }else q.feet=target.value===''?0:Number(target.value);
+      }else {const feet=Number(target.value);q.feet=Number.isSafeInteger(feet)&&feet>0&&feet<=100?feet:0;}
       if(target.id==='ishPlankFeet')q.basis='selected';
       s.request.details.plankQuote=q;applyPlankRate(s);if(target.id==='ishTagSpecies')priceFields(s);
     }else if(target.id==='ishQuantity')s.request.details.quantity=target.value.trim()===''?NaN:Number(target.value);
@@ -626,7 +627,7 @@
     <section id="ishDesignSection" class="ish-card" aria-labelledby="ishDesignHeading">
       <h2 id="ishDesignHeading">Design your sign</h2>
       <div class="ish-bench">
-        <figure class="ish-bench-proof"><div id="ishDesignPreview" class="ish-design-preview"></div><figcaption><span id="ishProofState"></span><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Pricing length in feet<input type="number" inputmode="decimal" min="0.01" max="100" step="any" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the length on the plank or its tag. Ike checks the wood before production.</small></details></div></figcaption></figure>
+        <figure class="ish-bench-proof"><div id="ishDesignPreview" class="ish-design-preview"></div><figcaption><span id="ishProofState"></span><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Stock length in whole feet<input type="number" inputmode="numeric" min="1" max="100" step="1" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the stock length from the shop tag for pricing. Board measurements are separate.</small></details></div></figcaption></figure>
         <div class="ish-bench-inputs">
           <label for="ishWords">Your words</label>
           <textarea id="ishWords" data-bf-trim="preserve" rows="2" maxlength="240" placeholder="Enter the words for your sign" spellcheck="true"></textarea>

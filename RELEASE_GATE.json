@@ -1,7 +1,7 @@
 {
   "schema": "blackflag-release-gate-v1",
-  "build": "8.8.20.225",
-  "release": "True Grain",
+  "build": "8.8.20.226",
+  "release": "Board Guard",
   "pass": false,
   "pass_scope": "Offline release suites, guarded Fleet Studio entry, microphone recording, audio review, storyboard cues, narrated export and decoded sound and picture checks.",
   "verification_status": "PREPARED_NOT_TESTED",

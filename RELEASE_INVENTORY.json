@@ -1,9 +1,9 @@
 {
-  "release": "True Grain",
-  "name": "True Grain",
-  "build": "8.8.20.225",
-  "seal": "truegrain-8820225",
-  "file_count": 1358,
+  "release": "Board Guard",
+  "name": "Board Guard",
+  "build": "8.8.20.226",
+  "seal": "boardguard-8820226",
+  "file_count": 1359,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -611,6 +611,7 @@
     "VERIFY_BOARDCRAFT_HOST.cjs",
     "VERIFY_BOARDCRAFT_INDEX.cjs",
     "VERIFY_BOARDCRAFT_STUDIO.cjs",
+    "VERIFY_BOARD_GUARD.cjs",
     "VERIFY_BONUS_PASSAGE.cjs",
     "VERIFY_BREAKWATER_BOOT.py",
     "VERIFY_BREAKWATER_HOST.py",

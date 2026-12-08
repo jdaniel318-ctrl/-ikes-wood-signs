@@ -1,15 +1,15 @@
 {
   "schema": "blackflag-release-config-v1",
-  "build": "8.8.20.225",
-  "name": "True Grain",
-  "seal": "truegrain-8820225",
-  "base": "8.8.20.224",
-  "base_sha256": "3633da0af299e1482dc4fd5d3fa045b938a82da63cbceb1ee6331c36321851dc",
+  "build": "8.8.20.226",
+  "name": "Board Guard",
+  "seal": "boardguard-8820226",
+  "base": "8.8.20.225",
+  "base_sha256": "6e40ea1734cec38a3834e8ec7848ae01ef8f322014f2b63023fff15eb197a542",
   "base_files": 1358,
-  "prepared_at": "2026-12-08T00:44:35.698562+00:00",
+  "prepared_at": "2026-12-08T03:38:56.019976+00:00",
   "app_component_revision": "8.8.20.213",
   "owner_helper_revision": "8.8.20.68",
-  "feature_notes": "Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.",
+  "feature_notes": "Keep a possible board match from copying old measurements. Price unstocked customer wood by chosen or provisional whole-foot stock class while retaining independent physical measurements for Carvewright. Ike\u2019s separate owner calculator is unchanged. No experimental long-board algorithm and no changes to sign-in, permissions, backend, or customer records.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",
@@ -123,5 +123,5 @@
       "public_configuration": "fleet-payments-service.json"
     }
   },
-  "delivery_zip": "TrueGrain.zip"
+  "delivery_zip": "BoardGuard.zip"
 }

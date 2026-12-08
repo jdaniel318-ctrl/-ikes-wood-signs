@@ -51,9 +51,10 @@ function currentPrice(){
  const centsPerFoot=pub.rates.find(row=>row.species===species)?.centsPerFoot||0;
  const stockFeet=!measured&&!size&&!first?.weakShopSheet&&!first?.dismissedMatch&&!first?.measurementConflict
    ? g.CountercraftRecognition?.pricingLength?.(species,first?.length,first?.sizeScan) : 0;
- const chosenFeet=first?.pricingLengthFeet;
- const feet=measured?size.lengthMm/304.8:(chosenFeet||stockFeet||0);
- const basis=measured?'measured':chosenFeet?'selected':'photo';
+ const chosen=first?.pricingLengthFeet;
+ const chosenFeet=Number.isSafeInteger(chosen)&&chosen>0&&chosen<=100?chosen:0;
+ const feet=chosenFeet||stockFeet||0;
+ const basis=chosenFeet?'selected':'photo';
  const totalCents=S.woodTotalCents({species,centsPerFoot,feet,basis},price.quantity);
  return {...price,species:species||null,centsPerFoot:centsPerFoot||null,measuredLengthMm:measured?size.lengthMm:null,
    pricingFeet:feet,basis,totalCents,state:totalCents===null?'review-needed':'preview-'+basis};
@@ -65,7 +66,7 @@ function woodPriceText(price){
    if(price.basis==='selected')return money(price)+' · '+price.species+' · '+Number(price.pricingFeet.toFixed(4))+' ft';
    return money(price)+' · '+price.species;
  }
- if(!price.measuredLengthMm&&!price.pricingFeet)return 'Plank measurement pending';
+ if(!price.pricingFeet)return 'Stock length pending';
  if(!price.species)return 'Wood species pending';
  return 'No current rate for '+price.species;
 }
@@ -256,7 +257,7 @@ function openEdgePicker(photo,info,stillCurrent) {
 function photoTools(st){
  const stock=pub.stocks.filter(x=>x.available);
  return '<details id="ccBoardOptions" class="cc-photo-tools"><summary>Board photo &amp; measurements</summary>' +
-   (preview&&st.plankEvidence[0]&&!st.stockId&&!C.photoSizeNote(st)?'<label>Pricing length in inches<input id="ccPricingInches" type="text" maxlength="16" placeholder="For example, 24" value="'+esc(st.plankEvidence[0]?.pricingLengthInches||'')+'"></label><button id="ccApplyPricingLength" type="button" class="cc-secondary">Use pricing length</button>':'')+
+   (preview&&st.plankEvidence[0]&&!st.stockId?'<label>Stock length in inches (whole-foot increments)<input id="ccPricingInches" type="text" maxlength="16" placeholder="For example, 24" value="'+esc(st.plankEvidence[0]?.pricingLengthInches||'')+'"></label><button id="ccApplyPricingLength" type="button" class="cc-secondary">Use pricing length</button>':'')+
    scaleMarkup(st)+'<div class="cc-buttons"><button id="ccTake" class="cc-secondary">Retake photo</button><button id="ccChoose" class="cc-secondary">Replace photo</button><button id="ccRotate" class="cc-secondary">Rotate board ↻</button></div>'+
  (stock.length?'<label>Shop inventory (optional)<select id="ccStock"><option value="">Use photographed board</option>'+stock.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===st.stockId?'selected':'')+'>'+esc(s.id+' · '+s.species+' · '+s.nominalInches+' in')+'</option>').join('')+'</select></label>':'')+
  '</details>'+photoInputs();
@@ -391,7 +392,10 @@ function bind(){const boundEpoch=sessionEpoch,sessionCurrent=()=>boundEpoch===se
  if($('ccApplyPricingLength'))$('ccApplyPricingLength').onclick=()=>run(async()=>{
    const first=flow.state().plankEvidence[0],raw=$('ccPricingInches').value.trim();
    const inches=raw?g.CarvewrightCapture.tapeMillimetres(raw)/25.4:0;
-   first.pricingLengthInches=raw;first.pricingLengthFeet=inches/12;
+   const stockFeet=Math.round(inches/12);
+   // Tape parsing converts through mm; allow only floating point noise, not fractions.
+   if(raw&&(!Number.isSafeInteger(stockFeet)||stockFeet<1||stockFeet>100||Math.abs(inches-12*stockFeet)>1e-8))throw Error('Use a whole-foot stock length: 12, 24, 36 inches, and so on.');
+   first.pricingLengthInches=raw;first.pricingLengthFeet=stockFeet;
    changed();await checkpoint();render();
  });
  if($('ccDifferent'))$('ccDifferent').onclick=()=>run(async()=>{flow.state().plankEvidence[0].dismissedMatch=true;changed();await checkpoint();render();});

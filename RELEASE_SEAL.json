@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.225",
-  "release": "True Grain",
-  "seal": "truegrain-8820225",
+  "build": "8.8.20.226",
+  "release": "Board Guard",
+  "seal": "boardguard-8820226",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "True Grain",
-  "name": "True Grain",
-  "releaseName": "True Grain"
+  "release_name": "Board Guard",
+  "name": "Board Guard",
+  "releaseName": "Board Guard"
 }
