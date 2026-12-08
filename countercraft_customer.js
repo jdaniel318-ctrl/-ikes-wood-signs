@@ -268,6 +268,7 @@ function designStep(st) {
   '<div class="cc-plank-caption">'+
   '<p class="cc-note">'+(sample?'Example price · ':'Wood price · ')+'<strong id="ccPrice">'+esc(woodPriceText(price))+'</strong></p>'+
   (size?'<p id="ccPhotoMeasurement" class="cc-note">'+esc(size)+'</p>':'')+
+  (!size&&st.plankEvidence[0]?.sizeScan?.referenceCandidate?'<p class="cc-note">Possible match to a saved cedar board. Confirm this board’s size before using its dimensions. You can keep designing.</p>':'')+
   (st.plankEvidence[0]?.measurementConflict?'<p class="cc-note">The scale readings disagree. You can keep designing while the size is checked.</p>':'')+
   '</div>'+
   (needsBoardPlacement()?'<p role="status">Choose Position lettering to mark the usable wood, or retake the photo with every edge visible.</p>':'')+
@@ -491,7 +492,7 @@ async function addPhoto(file,sample=false,nativeScan=null){
  if(g.IkePhotoSize){
    try{
      const scan=await active(g.IkePhotoSize.shopScan(p,g.BlackFlagWoodwright,file));
-     info.sizeScan={reference:scan.reference,card:scan.card,framedAspect:scan.framedAspect??null};
+     info.sizeScan={reference:scan.reference,referenceCandidate:scan.referenceCandidate??null,card:scan.card,framedAspect:scan.framedAspect??null};
      if(scan.shopPaperReading||scan.codedGaugeReading)info.shopSheet=scan.shopPaperReading||scan.codedGaugeReading;
      if((scan.shopPaperType||scan.codedGaugeSeen)&&!info.shopSheet)info.weakShopSheet=true;
      const face=g.IkePhotoSize.faceArea(p,scan);

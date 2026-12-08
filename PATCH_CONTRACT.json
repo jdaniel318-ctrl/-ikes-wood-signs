@@ -1,21 +1,18 @@
 {
   "schema": "blackflag-patch-contract-v1",
-  "target_build": "8.8.20.224",
-  "target_seal": "clearwatch-8820224",
+  "target_build": "8.8.20.225",
+  "target_seal": "truegrain-8820225",
   "supported_bases": [
     {
-      "build": "8.8.20.221",
-      "source_sha256": "19ef0e10d6d00cce39d7377b08ed2ac0144f69ee1f139602efb7db885e1c9ecc",
-      "file_count": 1354,
-      "source_format": "git-tree-regular-v1",
-      "git_tree_sha1": "3b77effdda416fa28bbf598837962c79c05eba47",
-      "git_commit": "dd11dfd9e3f87854b5ee585bf14a9f410c0770ec"
+      "build": "8.8.20.224",
+      "source_sha256": "3633da0af299e1482dc4fd5d3fa045b938a82da63cbceb1ee6331c36321851dc",
+      "file_count": 1358
     }
   ],
   "requires_deletions": false,
   "max_upload_files": 85,
   "database_actions": "none",
-  "rule": "Upload every changed/new root file over complete 8.8.20.221. Keep everything else. This software archive executes no database commands.",
+  "rule": "Upload every changed/new root file over complete 8.8.20.224. Keep everything else. This software archive executes no database commands.",
   "backend_prerequisite": {
     "project": "sjgqqtnuttnkwsoebbqf",
     "migration": "HARBORLIGHT_SESSION_HARDENING.sql",

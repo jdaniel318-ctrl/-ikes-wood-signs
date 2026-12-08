@@ -1,11 +1,11 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Current architecture — Clear Watch 8.8.20.224
+# Current architecture — True Grain 8.8.20.225
 
 Source of release identity: RELEASE_CONFIG.json. Installed page/manifest/seal/worker identity is generated together. APP_COMPONENT_REVISION is 8.8.20.213; owner helper revision is 8.8.20.68. Unchanged component bodies remain byte-identical across release-only changes.
 
 The Engine still verifies every required body, current governance models, app component contract and worker identity before executing the same script sequence. App and Captain bind audit/display freshness to the verified installed release. This context never grants permissions. The owner page keeps explicit helper compatibility checks.
 
-Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike’s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.
+Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.
 Backend prerequisites are recorded separately in PATCH_CONTRACT.json. Release preparation executes no database commands. Fleet core and Admiral programs remain distinct.
 
 ## Release commands

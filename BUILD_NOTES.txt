@@ -1,10 +1,10 @@
 <!-- BLACKFLAG_CURRENT_RELEASE_START -->
-# Black Flag Clear Watch 8.8.20.224
+# Black Flag True Grain 8.8.20.225
 
 Current instructions: UPLOAD_THIS_ONE_BUILD.md. Current identity source: RELEASE_CONFIG.json.
-Baseline: 8.8.20.221. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
+Baseline: 8.8.20.224. Shared component revisions do not need to equal the installed release: the loader verifies exact approved bytes.
 Verification: `node VERIFY_RELEASE_ALL.cjs . ../release-check-evidence`. Preparation alone does not certify tests or production readiness.
-Repair the stale owner recovery readiness check and keep unclassified rehearsal records out of Ike’s published pickup time. Ambiguous next pickup is reported as unavailable. No changes to owner sign-in, PINs, permissions, databases or order records.
+Ike's tabletop fallback offers a possible saved cedar match without applying prior dimensions. Whole-foot inventory pricing and exact Carvewright geometry remain separate. The standalone recognizer generator now reproduces the installed recognizer byte for byte. No changes to sign-in, PINs, permissions, customer records, or backend settings.
 Preparation does not deploy frontend or backend changes. See PATCH_CONTRACT.json for separately managed backend prerequisites.
 <!-- BLACKFLAG_CURRENT_RELEASE_END -->
 

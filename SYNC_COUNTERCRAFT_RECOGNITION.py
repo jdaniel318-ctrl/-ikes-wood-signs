@@ -1,5 +1,6 @@
-"""Extract the unchanged Ike photo evidence functions for the standalone customer route."""
+"""Build the standalone Ike recognizer from shared photo kernels and counter pricing policy."""
 from pathlib import Path
+import argparse
 import re
 NAMES=['ikeRgbToHsv','ikeErodeMask','ikeLargestRectangle','ikeAnalyzePlankPixelsProven','ikeAnalyzePlankPixelsLength','ikeVisualSpeciesEvidence','ikeCombineSpeciesEvidence','ikeLengthEvidenceFromGeometry','ikeCombineLengthEvidence','ikeBoardHasLiveEdge','ikeBoardSurroundsMatch','ikeOrientationFromWood','ikePhotoInsideFrame','ikeOrientationEvidence']
 def extract(source,name):
@@ -9,7 +10,45 @@ def extract(source,name):
     text=source[start:end].rstrip()
     # Function terminator is the final two-space brace before the next declaration.
     return text[:text.rfind('\n  }')+4]
+# Standalone counter policy: a calibrated stock-price band never supplies
+# physical layout dimensions. The bands themselves still come from app.js.
+PRICING_LENGTH = """  // A stock-family price is approximate. It never supplies physical layout dimensions.
+  function pricingLength(species, length, scan) {
+    if (species!=='Cedar' || !scan?.framedAspect || scan.reference || scan.card ||
+        scan.shopPaperType || scan.codedGaugeSeen || !length || length.score<.62 ||
+        length.segmentationMode!=='background-aware-core-growth' ||
+        length.shapeStability<.72 || length.backgroundSeparation<42) return 0;
+    const band=stockLengthBands.find(b=>b.calibrated && b.feet===length.candidateFeet);
+    if (!band) return 0;
+    return [length.rawCoreRatio, scan.framedAspect].every(r=>r>=band.coreMin && r<=band.coreMax) ? band.feet : 0;
+  }"""
+
+def kernels(source):
+    for name in NAMES:
+        body = extract(source, name)
+        if name == 'ikeLengthEvidenceFromGeometry':
+            marker = '    const matches=bands.filter'
+            band = re.search(r'^    const bands=\[\n.*?^    \];\n', body, re.M | re.S)
+            if not band or body.count(marker) != 1:
+                raise ValueError('Shared stock band structure changed; review the counter generator')
+            yield band[0].replace('    const bands=', '  const stockLengthBands=', 1).rstrip('\n')
+            yield body.replace(band[0], '', 1).replace(marker, '    const matches=stockLengthBands.filter', 1)
+            yield PRICING_LENGTH
+        else:
+            yield body
+
 def output():
     source=Path('app.js').read_text()
-    return "/* Unchanged Ike recognition kernels. Regenerate with SYNC_COUNTERCRAFT_RECOGNITION.py. */\n(function(g){'use strict';\n"+'\n'.join(extract(source,n) for n in NAMES)+"\nconst api={species:ikeCombineSpeciesEvidence,length:ikeCombineLengthEvidence};\napi.analyze=async function(photo){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=photo.dataUrl;});if(Math.max(img.width,img.height)/Math.max(1,Math.min(img.width,img.height))>8)return {species:null,length:null,orientation:null,boardArea:null};const proven=ikeAnalyzePlankPixelsProven(img),length=ikeAnalyzePlankPixelsLength(img);const r=proven?.usableRegion,boardArea=r?{photoId:photo.id,region:{x:r.x,y:r.y,w:r.w,h:r.h},source:'woodwright-inset-candidate',requiresVisualReview:true,productionCertified:false}:null;return {boardArea,species:ikeVisualSpeciesEvidence(img,proven),length:ikeLengthEvidenceFromGeometry(img,length),orientation:ikeOrientationEvidence(img,proven)};};\ng.CountercraftRecognition=Object.freeze(api);\n})(globalThis);\n"
-if __name__=='__main__':Path('countercraft_recognition.js').write_text(output())
+    return "/* Unchanged Ike recognition kernels. Regenerate with SYNC_COUNTERCRAFT_RECOGNITION.py. */\n(function(g){'use strict';\n"+'\n'.join(kernels(source))+"\nconst api={pricingLength,species:ikeCombineSpeciesEvidence,length:ikeCombineLengthEvidence};\napi.analyze=async function(photo){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=photo.dataUrl;});if(Math.max(img.width,img.height)/Math.max(1,Math.min(img.width,img.height))>8)return {species:null,length:null,orientation:null,boardArea:null};const proven=ikeAnalyzePlankPixelsProven(img),length=ikeAnalyzePlankPixelsLength(img);const r=proven?.usableRegion,boardArea=r?{photoId:photo.id,region:{x:r.x,y:r.y,w:r.w,h:r.h},source:'woodwright-inset-candidate',requiresVisualReview:true,productionCertified:false}:null;return {boardArea,species:ikeVisualSpeciesEvidence(img,proven),length:ikeLengthEvidenceFromGeometry(img,length),orientation:ikeOrientationEvidence(img,proven)};};\ng.CountercraftRecognition=Object.freeze(api);\n})(globalThis);\n"
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Verify exact parity without rewriting anything.')
+    args = parser.parse_args()
+    target = Path('countercraft_recognition.js')
+    expected = output().encode('utf-8')
+    if args.check:
+        if target.read_bytes() != expected:
+            parser.exit(1, 'Standalone recognizer differs from generated bytes.\n')
+        print('PASS: standalone recognizer matches generated bytes')
+    else:
+        target.write_bytes(expected)
