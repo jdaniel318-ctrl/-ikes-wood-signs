@@ -1,0 +1,228 @@
+import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
+const $=id=>document.getElementById(id);
+const ctx=document.querySelector('canvas').getContext('2d');
+const svg=$('marks'), NS='http://www.w3.org/2000/svg';
+const fresh=()=>({version:1,name:'',sources:[],sheets:[],items:defaults.map(([name,mode])=>({name,mode,visible:true}))});
+let project=fresh(), current=0, draft=null, dirty=false, busy=false, zoom=1, shape=null;
+const docs=new Map(), colors=['#a53d1c','#135682','#126349','#883277','#6043a6','#805d05'];
+const positive=n=>Number.isFinite(n)&&n>0;
+const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const say=s=>{$('status').textContent=s;};
+const sheet=()=>project.sheets[current];
+function touch(){dirty=true;}
+function options(el,pairs){el.replaceChildren(...pairs.map(([v,t])=>new Option(t,v)));}
+function modeControls(){
+ $('widthLabel').hidden=$('method').value!=='strip';
+ $('depthLabel').hidden=$('method').value!=='volume';
+ $('hint').textContent=({strip:'Use one width per run. Trace flares separately.',line:'Length only. For a variable-width walk, also trace its footprint for area.',area:'Area only. Use Linear path for a separate length on the same item.',volume:'Prismatic estimate using the entered average depth.',count:'Tap once per fixture or structure.'})[$('method').value];
+}
+function layerControls(){
+ const saved=$('item').value;
+ options($('item'),project.items.map((item,i)=>[i,item.name]));
+ if(project.items[saved])$('item').value=saved;
+ $('method').value=project.items[$('item').value].mode;modeControls();
+ const frag=document.createDocumentFragment();
+ project.items.forEach((item,i)=>{
+  const label=document.createElement('label'),box=document.createElement('input');
+  box.type='checkbox';box.checked=item.visible;
+  box.onchange=()=>{item.visible=box.checked;touch();paint();report();};
+  label.append(box,document.createTextNode(item.name));frag.append(label);
+ });$('layers').replaceChildren(frag);
+}
+function controls(){
+ for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
+ for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
+ for(const id of ['plus','minus'])$(id).disabled=busy||!shape;
+ $('save').disabled=busy||!!draft||!sheet();$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
+}
+function sheetOptions(){options($('sheet'),project.sheets.map((s,i)=>[i,s.title]));$('sheet').value=String(current);}
+const blobData=b=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('File could not be read.'));r.readAsDataURL(b);});
+let pdfLib;
+async function sourceDoc(src){
+ if(docs.has(src))return docs.get(src);
+ let doc;
+ if(src.type==='pdf'){
+  pdfLib??=await import('./takeoff-pdf.min.mjs');
+  pdfLib.GlobalWorkerOptions.workerSrc=new URL('./takeoff-pdf.worker.min.mjs',import.meta.url).href;
+  const data=Uint8Array.from(atob(src.data.split(',')[1]),c=>c.charCodeAt(0));
+  doc=await pdfLib.getDocument({data,isEvalSupported:false,standardFontDataUrl:new URL('./',import.meta.url).href,wasmUrl:new URL('./',import.meta.url).href}).promise;
+ }else{
+  doc=new Image();doc.src=src.data;await doc.decode();
+ }
+ docs.set(src,doc);return doc;
+}
+async function addSources(files){
+ for(const f of files){
+  const type=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'image';
+  const src={name:f.name,type,data:await blobData(f)};
+  if(type==='image'&&!/^data:image\/(png|jpeg|webp);base64,/.test(src.data))throw Error('Choose a PDF, PNG, JPEG or WebP plan.');
+  const doc=await sourceDoc(src),index=project.sources.length,first=project.sheets.length;
+  project.sources.push(src);
+  for(let page=1;page<=(type==='pdf'?doc.numPages:1);page++){
+   project.sheets.push({source:index,page,title:f.name+(type==='pdf'?' · p. '+page:''),scale:null,marks:[]});
+  }
+  current=first;touch();sheetOptions();
+ }
+}
+async function drawSheet(){
+ shape=null;ctx.canvas.width=1;ctx.canvas.height=1;svg.replaceChildren();zoom=1;
+ const s=sheet();if(!s)return;
+ const src=project.sources[s.source],doc=await sourceDoc(src);
+ let w,h,page;
+ if(src.type==='pdf'){page=await doc.getPage(s.page);const v=page.getViewport({scale:1});w=v.width;h=v.height;}
+ else{w=doc.naturalWidth;h=doc.naturalHeight;}
+ const scale=Math.min(4200/Math.max(w,h),Math.sqrt(11000000/(w*h)));
+ ctx.canvas.width=Math.max(1,Math.round(w*scale));ctx.canvas.height=Math.max(1,Math.round(h*scale));
+ if(page)await page.render({canvasContext:ctx,viewport:page.getViewport({scale})}).promise;
+ else ctx.drawImage(doc,0,0,ctx.canvas.width,ctx.canvas.height);
+ shape={w,h};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
+ $('view').scrollTo(0,0);setZoom(1);say(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.');paint();report();
+}
+function setZoom(value){zoom=Math.min(6,Math.max(1,value));if(shape){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=zoom*100+'%';paint();}
+async function run(action){
+ if(busy)return;busy=true;controls();
+ try{await action();}catch(e){say('Could not complete that action. '+(e.message||'Please try again.'));}
+ finally{busy=false;controls();report();}
+}
+function node(tag,attrs){
+ const el=document.createElementNS(NS,tag);
+ Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));svg.append(el);
+}
+function paint(){
+ svg.replaceChildren();if(!shape)return;
+ const unit=shape.w/Math.max(1,svg.clientWidth);
+ const draw=(m,active)=>{
+  const p=m.points;if(!p.length)return;
+  const color=active?'#a33312':colors[m.item%colors.length];
+  const polygon=['area','volume'].includes(m.mode);
+  if(p.length>1&&m.mode!=='count'){
+   node(polygon?'polygon':'polyline',{points:p.map(a=>a.join(',')).join(' '),fill:polygon?color:'none','fill-opacity':.16,stroke:color,'stroke-width':3*unit,'stroke-linejoin':'round'});
+  }
+  for(const [cx,cy] of p)node('circle',{cx,cy,r:(m.mode==='count'?6:4)*unit,fill:color,stroke:'white','stroke-width':1.3*unit});
+ };
+ const s=sheet();for(const m of s.marks)if(project.items[m.item].visible)draw(m,false);
+ if(draft)draw(draft,true);
+}
+function summaries(){
+ const totals=new Map(),records=[];
+ project.sheets.forEach((s,i)=>s.marks.forEach((m,j)=>{
+  if(!project.items[m.item].visible)return;
+  const q=quantities(m,s.scale),sum=totals.get(m.item)||{};
+  for(const [u,v] of Object.entries(q))sum[u]=(sum[u]||0)+v;
+  totals.set(m.item,sum);records.push({s,i,m,j,q});
+ }));return {totals,records};
+}
+const formatted=q=>units.filter(k=>k in q).map(k=>number.format(q[k])+' '+k).join(' · ');
+function line(parent,label,value){
+ const row=document.createElement('div');row.className='line';
+ const text=document.createElement('span'),qty=document.createElement('strong');
+ text.textContent=label;qty.textContent=value;row.append(text,qty);parent.append(row);return row;
+}
+function report(){
+ const {totals,records}=summaries();$('records').replaceChildren();$('totals').replaceChildren();
+ const chosen=Number($('item').value);$('itemTotal').textContent=totals.has(chosen)?project.items[chosen].name+' · '+formatted(totals.get(chosen)):'';
+ if(!records.length)$('totals').textContent='No visible measurements yet.';
+ project.items.forEach((item,i)=>{if(totals.has(i))line($('totals'),item.name,formatted(totals.get(i)));});
+ for (const {s,m,j,q} of records){
+  const row=line($('records'),[s.title,project.items[m.item].name,m.tag].filter(Boolean).join(' · '),formatted(q));
+  const del=document.createElement('button');del.textContent='Delete';del.disabled=busy||!!draft;
+  del.onclick=()=>{if(confirm('Delete this measured item?')){s.marks.splice(j,1);touch();paint();report();}};
+  row.append(del);
+ }
+ $('csv').disabled=!records.length;
+}
+function begin(type){
+ if(!shape||draft)return;
+ const item=Number($('item').value),mode=$('method').value,width=Number($('width').value),depth=Number($('depth').value);
+ if(type==='measure'){
+  if(!sheet().scale&&mode!=='count'){say('Set this sheet’s scale first.');return;}
+  if(!project.items[item].visible){say('Turn on this item in Visible layers before tracing it.');return;}
+  if((mode==='strip'&&!positive(width))||(mode==='volume'&&!positive(depth))){say('Enter the plan '+(mode==='strip'?'width':'average depth')+' in feet first.');return;}
+ }
+ draft={type,item,mode:type==='scale'?'line':mode,width,depth,tag:$('tag').value,points:[]};controls();report();
+ say(type==='scale'?'Tap the two ends of a known plan dimension.':mode==='count'?'Tap each location, then finish.':mode==='area'||mode==='volume'?'Tap around the boundary in order, then finish to close it.':'Tap along the centerline, including bends, then finish.');
+}
+function end(msg){draft=null;paint();controls();report();say(msg);}
+svg.addEventListener('click',e=>{
+ if(!draft||!shape||$('cal').open)return;
+ const b=svg.getBoundingClientRect(),p=[(e.clientX-b.left)/b.width*shape.w,(e.clientY-b.top)/b.height*shape.h];
+ if(draft.points.length && distance(draft.points.at(-1),p)<1e-6)return;
+ draft.points.push(p);paint();controls();
+ if(draft.type==='scale'&&draft.points.length===2){$('feet').value='';$('cal').returnValue='';$('cal').showModal();}
+ else say(draft.points.length+' point'+(draft.points.length===1?'':'s')+' marked. '+(draft.type==='scale'?'Tap the other end.':'Continue or finish the measurement.'));
+});
+$('cal').onclose=()=>{
+ if(!draft)return;
+ if($('cal').returnValue!=='ok'){end('Calibration canceled.');return;}
+ const scale=Number($('feet').value)/distance(...draft.points);
+ if(!positive(scale)){end('Invalid scale. Choose two different points.');return;}
+ sheet().scale=scale;touch();end('Sheet calibrated. Choose an item and start measuring.');
+};
+$('finish').onclick=()=>{
+ if(!draft||draft.type!=='measure')return;
+ const {type,...mark}=draft,needed={count:1,line:2,strip:2,area:3,volume:3}[mark.mode];
+ if(mark.points.length<needed){say('Mark at least '+needed+' points first.');return;}
+ if(['area','volume'].includes(mark.mode)&&!simplePolygon(mark.points)){say('Trace a boundary with no crossing edges. Use Undo last point to adjust.');return;}
+ sheet().marks.push(mark);touch();end(project.items[mark.item].name+' added · '+formatted(quantities(mark,sheet().scale)));
+};
+$('undo').onclick=()=>{draft.points.pop();paint();controls();say(draft.points.length+' points marked.');};
+$('cancel').onclick=()=>end('Trace canceled.');$('start').onclick=()=>begin('measure');$('scale').onclick=()=>begin('scale');
+$('plus').onclick=()=>setZoom(zoom+0.5);$('minus').onclick=()=>setZoom(zoom-0.5);
+$('name').oninput=()=>{project.name=$('name').value;touch();};
+$('item').onchange=()=>{$('method').value=project.items[$('item').value].mode;modeControls();report();};
+$('method').onchange=modeControls;
+$('create').onclick=()=>{
+ const name=$('custom').value.trim();if(!name)return;
+ if(project.items.some(i=>i.name.toLowerCase()===name.toLowerCase())){say('That item already exists.');return;}
+ project.items.push({name,mode:'line',visible:true});layerControls();$('item').value=project.items.length-1;$('item').onchange();$('custom').value='';touch();say('Custom item added. Choose its measurement method.');
+};
+for(const id of ['all','none'])$(id).onclick=()=>{project.items.forEach(x=>x.visible=id==='all');touch();layerControls();paint();report();};
+$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);await drawSheet();});
+$('add').onclick=()=>$('files').click();$('files').onchange=()=>run(async()=>{
+ const files=[...$('files').files];$('files').value='';if(!files.length)return;
+ try{await addSources(files);}finally{if(sheet())await drawSheet();}
+});
+$('sample').onclick=()=>run(async()=>{
+ const r=await fetch('./takeoff-practice.pdf');if(!r.ok)throw Error('Practice plan unavailable.');
+ await addSources([new File([await r.blob()],'Practice community.pdf',{type:'application/pdf'})]);await drawSheet();
+});
+function download(name,blob){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+const filename=()=>(project.name.trim()||'Community').replace(/[^\w -]/g,'_').slice(0,100);
+$('save').onclick=()=>{download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));dirty=false;say('Project download prepared with plan sheets and measurements. Keep the file in Files.');};
+function valid(p){
+ if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!p.sources.length||!Array.isArray(p.sheets)||!p.sheets.length||!Array.isArray(p.items)||!p.items.length)return false;
+ if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
+ if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
+  (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
+ return p.sheets.every(s=>s&&typeof s.title==='string'&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
+}
+$('open').onclick=()=>$('restore').click();$('restore').onchange=()=>run(async()=>{
+ const f=$('restore').files[0];$('restore').value='';if(!f)return;
+ const p=JSON.parse(await f.text());if(!valid(p))throw Error('This is not a valid takeoff project.');
+ if(dirty&&!confirm('Replace the current unsaved project?'))return;
+ const staged=[];
+ try{
+  for(const src of p.sources)staged.push(await sourceDoc(src));
+  if(p.sheets.some(s=>s.page>(staged[s.source].numPages||1)))throw Error('Invalid plan page.');
+ }catch(e){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw e;}
+ const previous=project,previousPage=current;
+ project=p;current=0;
+ try{await drawSheet();}
+ catch(e){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw e;}
+ for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
+ $('name').value=p.name;layerControls();sheetOptions();dirty=false;say('Project opened. All saved layers and measurements restored.');
+});
+$('csv').onclick=()=>{
+ const {totals,records}=summaries();
+ const rows=[['Community','Record','Plan sheet','Item','Label','Method','Width (ft)','Depth (ft)',...units]];
+ for(const {s,m,q} of records)rows.push([project.name,'Measured',s.title,project.items[m.item].name,m.tag,methods[m.mode],m.mode==='strip'?m.width:'',m.mode==='volume'?m.depth:'',...units.map(k=>q[k]??'')]);
+ for(const [i,q] of totals)rows.push([project.name,'Total','',project.items[i].name,'','','','',...units.map(k=>q[k]??'')]);
+ const esc=v=>{let s=typeof v==='number'?String(Math.round(v*10000)/10000):String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ download(filename()+'-quantities.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+};
+function leave(){if((dirty||draft)&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
+$('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
+new ResizeObserver(()=>{if(shape)setZoom(zoom);}).observe($('view'));
+options($('method'),Object.entries(methods));layerControls();controls();report();
