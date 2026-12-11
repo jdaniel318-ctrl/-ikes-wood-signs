@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css?v=lotfit1"><main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css?v=planfit2"><main id="appContent">
 <header><div><small>Black Flag · Estimating</small><h1>Community takeoffs</h1></div><button id="back">Back to Engine Room</button></header>
-<section class="project"><label>Community<input id="name" placeholder="Community name" maxlength="120"></label><button id="add">Add plan sheets</button><button id="sample">Try practice plan</button><button id="save">Save project</button><button id="open">Open saved project</button><input hidden id="files" type="file" multiple accept=".pdf,image/png,image/jpeg,image/webp"><input hidden id="restore" type="file" accept=".json"></section>
-<nav class="workmode" aria-label="Plan workspace"><button id="quantMode" aria-pressed="true">Quantities</button><button id="lotMode" aria-pressed="false"><span class="keyline"></span>Lot fit</button></nav>
-<div class="grid"><section><div class="bar"><label>Plan sheet<select id="sheet"></select></label><button id="scale">Set sheet scale</button><button id="minus" aria-label="Zoom out">−</button><output id="z">100%</output><button id="plus" aria-label="Zoom in">+</button></div>
+<section class="project"><label>Community<input id="name" placeholder="Community name" maxlength="120"></label><button id="add">Add plan sheets</button><button id="sample">Try practice plan</button><button id="save">Save project</button><button id="open">Open saved project</button><a id="packetLink" hidden></a><input hidden id="files" type="file" multiple accept=".pdf,image/png,image/jpeg,image/webp"><input hidden id="restore" type="file" accept=".json"></section>
+<nav class="workmode" aria-label="Plan workspace"><button id="quantMode" aria-pressed="true">Quantities</button><button id="lotMode" aria-pressed="false"><span class="keyline"></span>Lot fit</button><button id="plansMode" aria-pressed="false">House plans</button></nav>
+<div class="grid" id="planGrid"><section><div class="bar"><label>Plan sheet<select id="sheet"></select></label><button id="scale">Set sheet scale</button><button id="minus" aria-label="Zoom out">−</button><output id="z">100%</output><button id="plus" aria-label="Zoom in">+</button></div>
 <p id="status" role="status">Add a PDF or plan image, or try the practice plan.</p>
 <div id="view"><div id="paper"><canvas></canvas><svg id="marks" aria-label="Plan measurement surface"></svg></div></div>
 <div class="bar" id="measureActions"><button id="undo">Undo last point</button><button id="finish">Finish measurement</button><button id="cancel">Cancel trace</button></div>
@@ -12,6 +12,8 @@
 <label>Lot on this sheet<select id="lotSelect"></select></label><div class="lotRow"><button id="focusLot">Zoom to lot</button><button id="overview">See all</button></div>
 <label class="switch"><input id="showSetbacks" type="checkbox" checked>Green setback lines</label>
 <p class="fine" id="lotNote"></p><p class="fine" id="zoningBasis"></p>
+<section id="singlePlans" hidden><h3>House plans on this lot</h3><div id="planFits"></div>
+<button id="restoreDrawing" hidden>Clear preview</button><div class="lotRow"><button id="managePlans">Manage plans</button><button id="onePDF">Lot PDF</button></div></section>
 <fieldset id="homePanel"><legend>Test a home</legend><div class="lotRow"><label>Width (ft)<input id="houseW" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Width"></label><label>Depth (ft)<input id="houseD" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Depth"></label></div>
 <label>Rotation (degrees)<input id="houseAngle" type="number" inputmode="decimal" step="any"></label><div class="lotRow"><button id="faceFront">Align to front</button><button id="turnHouse">Turn 90°</button></div>
 <button id="findHome" class="primary">Find a placement</button><button id="placeHome">Place by tapping plan</button><output id="fitResult" role="status"></output><button id="clearHome" hidden>Remove footprint</button></fieldset>
@@ -25,5 +27,14 @@
 <button id="lotDone" hidden>Done marking</button>
 </aside></div>
 <section class="report" id="quantityReport"><div class="bar"><h2>Community quantities</h2><button id="csv">Export visible CSV</button></div><p>Totals include measured items on visible layers across all sheets.</p><div id="totals"></div><details><summary>Measured items by sheet</summary><div id="records"></div></details></section>
-<dialog id="cal"><form method="dialog"><h2>Known plan distance</h2><label>Feet between the two marks<input id="feet" type="number" min=".000001" step="any" required></label><p>Updating the scale recalculates existing quantities on this sheet.</p><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Set scale</button></form></dialog>
-</main><script type="module" src="takeoff-tool.mjs?v=lotfit1"></script></html>
+<section id="catalogPage" hidden>
+<div class="catalogHeading"><div><h2>House plans</h2><p>Enter the outside width and depth in feet, including the garage and any projections you want to check.</p></div><button id="addModel" class="primary">Add house plan</button></div>
+<form id="modelForm" hidden><h3 id="formTitle">New house plan</h3><label>House name<input id="modelName" required maxlength="80" autocomplete="off"></label><label>Width (ft)<input id="modelW" required type="number" min="0.000001" step="any" inputmode="decimal"></label><label>Depth (ft)<input id="modelD" required type="number" min="0.000001" step="any" inputmode="decimal"></label><div><button type="submit" id="storeModel" class="primary">Add plan</button> <button type="button" id="discardModel">Cancel</button></div></form>
+<div id="modelCards"></div>
+<div class="catalogHeading resultHeading"><div><h2>Lot comparisons</h2><p id="catalogStatus" role="status"></p></div><label>Show lots<select id="modelFilter"></select></label></div>
+<label class="switch angleOption"><input type="checkbox" id="allowTurns">Also try rotating homes 5° and 10° either way</label>
+<div class="packetBar"><label>Footprint to feature in the PDF<select id="preferredPlan"></select></label><button class="primary" id="allPDF">Download all lots PDF</button><p>One page per lot. If the featured plan has no placement, the page shows another verified footprint when available.</p></div>
+<p class="methodNote">Fits means the rectangle clears the selected yards at a tested placement. The search aligns width with the lot front and also checks matching saved placements. Review plat restrictions and easements separately. Use Save project to keep your house plans.</p>
+<div class="matrixScroll"><table id="fitMatrix"><thead><tr><th scope="col">Lot</th><th scope="col">Fits</th><th scope="col">No placement found / review</th></tr></thead><tbody id="matrixRows"></tbody></table></div>
+</section><dialog id="cal"><form method="dialog"><h2>Known plan distance</h2><label>Feet between the two marks<input id="feet" type="number" min=".000001" step="any" required></label><p>Updating the scale recalculates existing quantities on this sheet.</p><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Set scale</button></form></dialog>
+</main><div id="packetStatus" role="status" hidden></div><script type="module" src="takeoff-tool.mjs?v=ridge40"></script></html>

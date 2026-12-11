@@ -138,6 +138,38 @@ export function validLot(lot){
   (!h||(pt(h.center)&&Number.isFinite(h.width)&&h.width>0&&Number.isFinite(h.depth)&&h.depth>0&&Number.isFinite(h.angle)));
 }
 
+// Rotate the lot once. Each candidate footprint is then an axis-aligned rectangle.
+function placementTest(lot,spec,scale){
+ const angle=spec.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const local=([x,y])=>[c*x+s*y,-s*x+c*y];
+ const {edges,tip}=geometry(lot,scale),hx=spec.width/(2*scale),hy=spec.depth/(2*scale);
+ const pad=1e-6/scale;
+ const boundaries=edges.map(e=>{
+  const a=local(e.a),b=local(e.b),dx=b[0]-a[0],dy=b[1]-a[1];
+  return {a,b,dx,dy,len2:dx*dx+dy*dy,d:Math.max(0,e.d-pad),
+   left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1])};
+ });
+ const tipSupport=tip?hx*Math.abs(tip.nx*c+tip.ny*s)+hy*Math.abs(-tip.nx*s+tip.ny*c):0;
+ return center=>{
+  if(!inside(center,lot.points)||(tip&&tipClearance(center,tip)-tipSupport < -pad))return false;
+  const [x,y]=local(center),x0=x-hx,x1=x+hx,y0=y-hy,y1=y+hy;
+  for(const e of boundaries){
+   if(e.right<x0-e.d||e.left>x1+e.d||e.bottom<y0-e.d||e.top>y1+e.d)continue;
+   const d2=e.d*e.d;
+   for(const [px,py] of [e.a,e.b]){
+    if(Math.max(x0-px,0,px-x1)**2+Math.max(y0-py,0,py-y1)**2<d2)return false;
+   }
+   // A segment can cross the box even with both endpoints outside.
+   if(e.right>=x0&&e.left<=x1&&e.bottom>=y0&&e.top<=y1&&
+    Math.abs(e.dx*(y-e.a[1])-e.dy*(x-e.a[0]))<=Math.abs(e.dx)*hy+Math.abs(e.dy)*hx)return false;
+   for(const px of [x0,x1])for(const py of [y0,y1]){
+    const t=((px-e.a[0])*e.dx+(py-e.a[1])*e.dy)/(e.len2||1);
+    if(t>0&&t<1&&(px-e.a[0]-t*e.dx)**2+(py-e.a[1]-t*e.dy)**2<d2)return false;
+   }
+  }
+  return true;
+ };
+}
 export function findPlacement(lot,spec,scale){
  const offsets=rect({...spec,center:[0,0]},scale);
  const x=lot.points.map(p=>p[0]),y=lot.points.map(p=>p[1]);
@@ -146,12 +178,20 @@ export function findPlacement(lot,spec,scale){
  if(maxX<minX||maxY<minY)return null;
  const subdiv=(span)=>Math.max(1,Math.min(145,Math.ceil(span*scale)));
  const nx=subdiv(maxX-minX),ny=subdiv(maxY-minY),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
- const centers=[[cx,cy]];
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)centers.push([minX+i*(maxX-minX)/nx,minY+j*(maxY-minY)/ny]);
- centers.sort((a,b)=>(a[0]-cx)**2+(a[1]-cy)**2-(b[0]-cx)**2-(b[1]-cy)**2);
- for(const center of centers){
+ const fits=placementTest(lot,spec,scale);
+ const candidate=center=>{
+  if(!fits(center))return null;
   const home={...spec,center};
-  if(inside(center,lot.points)&&checkHome(lot,home,scale).fits)return home;
+  return checkHome(lot,home,scale).fits?home:null;
+ };
+ const middle=candidate([cx,cy]);
+ if(middle)return middle;
+ let best=null,bestDistance=Infinity;
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+  const x=minX+i*(maxX-minX)/nx,y=minY+j*(maxY-minY)/ny,d=(x-cx)**2+(y-cy)**2;
+  if(d>=bestDistance)continue;
+  const home=candidate([x,y]);
+  if(home){best=home;bestDistance=d;}
  }
- return null;
+ return best;
 }

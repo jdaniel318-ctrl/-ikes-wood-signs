@@ -1,5 +1,6 @@
-import {lotWorkspace} from './takeoff-lots.mjs';
-import {validLot} from './takeoff-setbacks.mjs';
+import {lotWorkspace} from './takeoff-lots.mjs?v=ridge40';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=ridge40';
+import {validLot} from './takeoff-setbacks.mjs?v=planfit2';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
@@ -11,9 +12,14 @@ const positive=n=>Number.isFinite(n)&&n>0;
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const say=s=>{$('status').textContent=s;};
 const sheet=()=>project.sheets[current];
-function touch(){dirty=true;}
-const lots=lotWorkspace({sheet, shape:()=>shape, say, touch, paint, controls, setZoom,
+function touch(){dirty=true;lots.forgetPacket();}
+const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
+async function goToLot(sheetIndex,lotIndex){
+ if(busy||draft||!lots.leaveCatalog())return;
+ if(current!==sheetIndex)await run(async()=>{current=sheetIndex;sheetOptions();await drawSheet();});
+ if(current===sheetIndex&&shape)lots.showLot(lotIndex);
+}
 function options(el,pairs){el.replaceChildren(...pairs.map(([v,t])=>new Option(t,v)));}
 function modeControls(){
  $('widthLabel').hidden=$('method').value!=='strip';
@@ -84,7 +90,7 @@ async function drawSheet(){
  shape={w,h};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
  $('view').scrollTo(0,0);setZoom(1);say(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.');paint();report();
 }
-function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}
+function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape&&$('view').clientWidth){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}
 async function run(action){
  if(busy)return;busy=true;controls();
  try{await action();}catch(e){say('Could not complete that action. '+(e.message||'Please try again.'));}
@@ -186,10 +192,11 @@ $('create').onclick=()=>{
 for(const id of ['all','none'])$(id).onclick=()=>{project.items.forEach(x=>x.visible=id==='all');touch();layerControls();paint();report();};
 $('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);await drawSheet();});
 $('add').onclick=()=>$('files').click();$('files').onchange=()=>run(async()=>{
- const files=[...$('files').files];$('files').value='';if(!files.length)return;
+ const files=[...$('files').files];$('files').value='';if(!files.length||!lots.commitCatalog())return;
  try{await addSources(files);}finally{if(sheet())await drawSheet();}
 });
 $('sample').onclick=()=>run(async()=>{
+ if(!lots.commitCatalog())return;
  const r=await fetch('./takeoff-practice.pdf');if(!r.ok)throw Error('Practice plan unavailable.');
  await addSources([new File([await r.blob()],'Practice community.pdf',{type:'application/pdf'})]);await drawSheet();
 });
@@ -197,9 +204,10 @@ function download(name,blob){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 const filename=()=>(project.name.trim()||'Community').replace(/[^\w -]/g,'_').slice(0,100);
-$('save').onclick=()=>{download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));dirty=false;say('Project download prepared with plan sheets and measurements. Keep the file in Files.');};
+$('save').onclick=()=>{if(!lots.commitCatalog())return;download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));dirty=false;say('Project download prepared with plan sheets and measurements. Keep the file in Files.');};
 function valid(p){
  if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!p.sources.length||!Array.isArray(p.sheets)||!p.sheets.length||!Array.isArray(p.items)||!p.items.length)return false;
+ if(p.housePlans!==undefined&&!validPlans(p.housePlans))return false;
  if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
  if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
@@ -208,14 +216,14 @@ function valid(p){
 $('open').onclick=()=>$('restore').click();$('restore').onchange=()=>run(async()=>{
  const f=$('restore').files[0];$('restore').value='';if(!f)return;
  const p=JSON.parse(await f.text());if(!valid(p))throw Error('This is not a valid takeoff project.');
- if(dirty&&!confirm('Replace the current unsaved project?'))return;
+ if((dirty||lots.hasCatalogDraft())&&!confirm('Replace the current unsaved project?'))return;
  const staged=[];
  try{
   for(const src of p.sources)staged.push(await sourceDoc(src));
   if(p.sheets.some(s=>s.page>(staged[s.source].numPages||1)))throw Error('Invalid plan page.');
  }catch(e){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw e;}
- const previous=project,previousPage=current;
- project=p;current=0;
+ const previous=project,previousPage=current;lots.leaveCatalog(true);
+ modelsOf(p);project=p;current=0;
  try{await drawSheet();}
  catch(e){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw e;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
@@ -229,7 +237,7 @@ $('csv').onclick=()=>{
  const esc=v=>{let s=typeof v==='number'?String(Math.round(v*10000)/10000):String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
  download(filename()+'-quantities.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
-function leave(){if((dirty||draft||lots.locked())&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
+function leave(){if((dirty||draft||lots.locked()||lots.hasCatalogDraft())&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape)setZoom(zoom);}).observe($('view'));
 options($('method'),Object.entries(methods));layerControls();controls();report();
