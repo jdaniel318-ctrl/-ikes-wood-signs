@@ -1,0 +1,157 @@
+export const defaultRules = {front:35, street:15, rear:30, a:7.5, b:7.5};
+export const edgeNames = {front:'Front', street:'Side street', rear:'Rear', a:'Side A', b:'Side B'};
+const norm = Math.hypot;
+const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+export function inside(p,ring) {
+ let yes=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
+  const a=ring[i],b=ring[j];
+  if((a[1]>p[1])!==(b[1]>p[1]) && p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;
+ }
+ return yes;
+}
+function dist2(x,y,a,b) {
+ const dx=b[0]-a[0],dy=b[1]-a[1];
+ const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+ return (x-a[0]-t*dx)**2+(y-a[1]-t*dy)**2;
+}
+export function nearestEdge(p,lot) {
+ let best=Infinity,edge=0;
+ lot.points.forEach((a,i)=>{const d=dist2(...p,a,lot.points[(i+1)%lot.points.length]);if(d<best){best=d;edge=i;}});
+ return edge;
+}
+export function ready(lot) {
+ const roles=lot.roles;
+ if(!roles.includes('front'))return 'Mark the front street edge.';
+ if(roles.includes('unset'))return 'Assign a yard to each property edge.';
+ if(!roles.includes('rear') && lot.apex==null && !lot.through)return 'Mark a rear edge, a pointed rear or a through lot.';
+ if(lot.through && roles.filter((r,i)=>r==='front'&&roles[(i+roles.length-1)%roles.length]!=='front').length<2)return 'Through lots need two separate frontages marked Front.';
+ if(lot.preset==='petersburg2022'){
+  const r=lot.rules;
+  if(r.front<35 || r.street<15 || r.rear<30 || r.a<6 || r.b<6)return 'Use at least 35 ft front, 15 ft side street, 30 ft rear and 6 ft on each interior side.';
+  if(r.a+r.b<15-1e-8)return 'Both interior side yards must total at least 15 ft.';
+ }
+ return '';
+}
+function frontDirection(lot) {
+ // Join consecutive front segments, including the run that crosses the closing vertex.
+ const p=lot.points,r=lot.roles,n=p.length;
+ const starts=r.map((v,i)=>v==='front'&&r[(i+n-1)%n]!=='front'?i:-1).filter(i=>i>=0);
+ let best=0,chord=[1,0],origin=p[0];
+ for(const i of starts){
+  let j=i,len=0;
+  do {const k=(j+1)%n;len+=norm(p[k][0]-p[j][0],p[k][1]-p[j][1]);j=k;} while(j!==i && r[j]==='front');
+  const dx=p[j][0]-p[i][0],dy=p[j][1]-p[i][1],d=norm(dx,dy);
+  if(len>best&&d>0){best=len;chord=[dx/d,dy/d];origin=[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];}
+ }
+ return {chord,origin};
+}
+export function frontAngle(lot) {
+ const {chord}=frontDirection(lot);return Math.round(Math.atan2(chord[1],chord[0])*180/Math.PI*10)/10;
+}
+function geometry(lot,scale){
+ const edges=lot.points.map((p,i)=>({a:p,b:lot.points[(i+1)%lot.points.length],d:lot.rules[lot.roles[i]]/scale}));
+ let tip=null;
+ if(lot.apex!=null){
+  const p=lot.points[lot.apex],{chord,origin}=frontDirection(lot);
+  let nx=-chord[1],ny=chord[0];
+  if((origin[0]-p[0])*nx+(origin[1]-p[1])*ny<0){nx=-nx;ny=-ny;}
+  tip={p,nx,ny,d:lot.rules.rear/scale};
+ }
+ return {edges,tip};
+}
+function tipClearance(p,t){return (p[0]-t.p[0])*t.nx+(p[1]-t.p[1])*t.ny-t.d;}
+export function rect(home,scale) {
+ const rad=home.angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+ return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+  const x=i*home.width/(2*scale),y=j*home.depth/(2*scale);
+  return [home.center[0]+x*c-y*s,home.center[1]+x*s+y*c];
+ });
+}
+function segDist(a,b,c,d) {
+ if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return 0;
+ return Math.sqrt(Math.min(dist2(...a,c,d),dist2(...b,c,d),dist2(...c,a,b),dist2(...d,a,b)));
+}
+export function checkHome(lot,home,scale){
+ const ring=rect(home,scale),{edges,tip}=geometry(lot,scale);
+ let min=Infinity,role='';
+ for(let i=0;i<edges.length;i++){
+  const {a,b,d}=edges[i];let gap=Infinity;
+  for(let j=0;j<4;j++)gap=Math.min(gap,segDist(a,b,ring[j],ring[(j+1)%4]));
+  const v=(gap-d)*scale;
+  if(v<min){min=v;role=edgeNames[lot.roles[i]];}
+ }
+ if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;if(v<min){min=v;role='Rear tip';}}
+ const inLot=ring.every(p=>inside(p,lot.points));
+ return {fits:inLot&&min>=-1e-6,margin:min,role,inLot};
+}
+// Contour the signed distance to finite property edges. The green line is sampled;
+// actual house checks use direct distances between every rectangle and lot edge.
+export function contours(lot,scale){
+ if(!scale||ready(lot))return [];
+ const {edges,tip}=geometry(lot,scale),p=lot.points;
+ const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),left=Math.min(...xs),top=Math.min(...ys);
+ const width=Math.max(...xs)-left,height=Math.max(...ys)-top;
+ const step=Math.max(.6/scale,Math.max(width,height)/260);
+ const x0=left-2*step,y0=top-2*step,nx=Math.ceil(width/step)+5,ny=Math.ceil(height/step)+5;
+ const z=new Float64Array(nx*ny);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+  const px=x0+x*step,py=y0+y*step;let margin=Infinity,inlot=false;
+  for(const {a,b,d} of edges){
+   if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])inlot=!inlot;
+   margin=Math.min(margin,Math.sqrt(dist2(px,py,a,b))-d);
+  }
+  if(tip)margin=Math.min(margin,tipClearance([px,py],tip));
+  z[y*nx+x]=inlot?margin:-Math.max(.000001,Math.abs(margin));
+ }
+ const coords=new Map(),links=new Map();
+ function link(a,b){if(!links.has(a))links.set(a,[]);links.get(a).push(b);}
+ for(let y=0;y+1<ny;y++)for(let x=0;x+1<nx;x++){
+  const i=y*nx+x,ids=[i,i+1,i+nx+1,i+nx],hits=[];
+  for(let j=0;j<4;j++){
+   const a=ids[j],b=ids[(j+1)%4];
+   if((z[a]>0)===(z[b]>0))continue;
+   const key=Math.min(a,b)*2+(Math.abs(a-b)>1?1:0);hits.push(key);
+   if(!coords.has(key)){
+    const t=z[a]/(z[a]-z[b]);coords.set(key,[x0+((a%nx)*(1-t)+(b%nx)*t)*step,y0+(Math.floor(a/nx)*(1-t)+Math.floor(b/nx)*t)*step]);
+   }
+  }
+  if(hits.length===4 && (z[i]>0)!==(ids.reduce((s,k)=>s+z[k],0)>0))hits.unshift(hits.pop());
+  for(let j=0;j<hits.length;j+=2){link(hits[j],hits[j+1]);link(hits[j+1],hits[j]);}
+ }
+ const used=new Set(),rings=[];
+ for(const start of links.keys()){
+  if(used.has(start))continue;
+  const ring=[];let cur=start;
+  while(!used.has(cur)){used.add(cur);ring.push(coords.get(cur));cur=links.get(cur).find(v=>!used.has(v))??start;}
+  if(ring.length>=3)rings.push(ring);
+ }
+ return rings;
+}
+export function validLot(lot){
+ const pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+ const h=lot?.home;
+ return !!lot && typeof lot.name==='string' && Array.isArray(lot.points)&&lot.points.length>=3&&lot.points.length<=2000&&lot.points.every(pt)&&
+  Array.isArray(lot.roles)&&lot.roles.length===lot.points.length&&lot.roles.every(r=>r==='unset'||Object.hasOwn(edgeNames,r))&&
+  !!lot.rules&&Object.keys(defaultRules).every(k=>Number.isFinite(lot.rules[k])&&lot.rules[k]>0)&&
+  (lot.apex==null||(Number.isInteger(lot.apex)&&lot.apex>=0&&lot.apex<lot.points.length))&&
+  (!h||(pt(h.center)&&Number.isFinite(h.width)&&h.width>0&&Number.isFinite(h.depth)&&h.depth>0&&Number.isFinite(h.angle)));
+}
+
+export function findPlacement(lot,spec,scale){
+ const offsets=rect({...spec,center:[0,0]},scale);
+ const x=lot.points.map(p=>p[0]),y=lot.points.map(p=>p[1]);
+ const minX=Math.min(...x)-Math.min(...offsets.map(p=>p[0])),maxX=Math.max(...x)-Math.max(...offsets.map(p=>p[0]));
+ const minY=Math.min(...y)-Math.min(...offsets.map(p=>p[1])),maxY=Math.max(...y)-Math.max(...offsets.map(p=>p[1]));
+ if(maxX<minX||maxY<minY)return null;
+ const subdiv=(span)=>Math.max(1,Math.min(145,Math.ceil(span*scale)));
+ const nx=subdiv(maxX-minX),ny=subdiv(maxY-minY),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ const centers=[[cx,cy]];
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)centers.push([minX+i*(maxX-minX)/nx,minY+j*(maxY-minY)/ny]);
+ centers.sort((a,b)=>(a[0]-cx)**2+(a[1]-cy)**2-(b[0]-cx)**2-(b[1]-cy)**2);
+ for(const center of centers){
+  const home={...spec,center};
+  if(inside(center,lot.points)&&checkHome(lot,home,scale).fits)return home;
+ }
+ return null;
+}

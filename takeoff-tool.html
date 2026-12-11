@@ -1,12 +1,29 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css"><main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css?v=lotfit1"><main>
 <header><div><small>Black Flag · Estimating</small><h1>Community takeoffs</h1></div><button id="back">Back to Engine Room</button></header>
 <section class="project"><label>Community<input id="name" placeholder="Community name" maxlength="120"></label><button id="add">Add plan sheets</button><button id="sample">Try practice plan</button><button id="save">Save project</button><button id="open">Open saved project</button><input hidden id="files" type="file" multiple accept=".pdf,image/png,image/jpeg,image/webp"><input hidden id="restore" type="file" accept=".json"></section>
+<nav class="workmode" aria-label="Plan workspace"><button id="quantMode" aria-pressed="true">Quantities</button><button id="lotMode" aria-pressed="false"><span class="keyline"></span>Lot fit</button></nav>
 <div class="grid"><section><div class="bar"><label>Plan sheet<select id="sheet"></select></label><button id="scale">Set sheet scale</button><button id="minus" aria-label="Zoom out">−</button><output id="z">100%</output><button id="plus" aria-label="Zoom in">+</button></div>
 <p id="status" role="status">Add a PDF or plan image, or try the practice plan.</p>
 <div id="view"><div id="paper"><canvas></canvas><svg id="marks" aria-label="Plan measurement surface"></svg></div></div>
-<div class="bar"><button id="undo">Undo last point</button><button id="finish">Finish measurement</button><button id="cancel">Cancel trace</button></div>
-</section><aside><h2>Measure</h2><label>Item<select id="item"></select></label><label>Method<select id="method"></select></label><small id="hint"></small><label id="widthLabel">Width (ft)<input id="width" type="number" min=".001" step="any" placeholder="Enter plan width"></label><label id="depthLabel">Average depth (ft)<input id="depth" type="number" min=".001" step="any"></label><label>Label or lot (optional)<input id="tag" maxlength="120"></label><button id="start" class="primary">Start measurement</button><details><summary>Add a custom item</summary><label>Item name<input id="custom" maxlength="90"></label><button id="create">Add item</button></details>
-<output id="itemTotal"></output><h2>Visible layers</h2><div class="bar"><button id="all">Show all</button><button id="none">Hide all</button></div><div id="layers"></div></aside></div>
-<section class="report"><div class="bar"><h2>Community quantities</h2><button id="csv">Export visible CSV</button></div><p>Totals include measured items on visible layers across all sheets.</p><div id="totals"></div><details><summary>Measured items by sheet</summary><div id="records"></div></details></section>
+<div class="bar" id="measureActions"><button id="undo">Undo last point</button><button id="finish">Finish measurement</button><button id="cancel">Cancel trace</button></div>
+</section><aside id="measureAside"><h2>Measure</h2><label>Item<select id="item"></select></label><label>Method<select id="method"></select></label><small id="hint"></small><label id="widthLabel">Width (ft)<input id="width" type="number" min=".001" step="any" placeholder="Enter plan width"></label><label id="depthLabel">Average depth (ft)<input id="depth" type="number" min=".001" step="any"></label><label>Label or lot (optional)<input id="tag" maxlength="120"></label><button id="start" class="primary">Start measurement</button><details><summary>Add a custom item</summary><label>Item name<input id="custom" maxlength="90"></label><button id="create">Add item</button></details>
+<output id="itemTotal"></output><h2>Visible layers</h2><div class="bar"><button id="all">Show all</button><button id="none">Hide all</button></div><div id="layers"></div></aside>
+<aside id="lotAside" hidden><h2>Lot fit</h2>
+<label>Lot on this sheet<select id="lotSelect"></select></label><div class="lotRow"><button id="focusLot">Zoom to lot</button><button id="overview">See all</button></div>
+<label class="switch"><input id="showSetbacks" type="checkbox" checked>Green setback lines</label>
+<p class="fine" id="lotNote"></p><p class="fine" id="zoningBasis"></p>
+<fieldset id="homePanel"><legend>Test a home</legend><div class="lotRow"><label>Width (ft)<input id="houseW" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Width"></label><label>Depth (ft)<input id="houseD" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Depth"></label></div>
+<label>Rotation (degrees)<input id="houseAngle" type="number" inputmode="decimal" step="any"></label><div class="lotRow"><button id="faceFront">Align to front</button><button id="turnHouse">Turn 90°</button></div>
+<button id="findHome" class="primary">Find a placement</button><button id="placeHome">Place by tapping plan</button><output id="fitResult" role="status"></output><button id="clearHome" hidden>Remove footprint</button></fieldset>
+<details id="editLots"><summary>Lot boundaries and setbacks</summary>
+<button id="newLot">Trace a new lot</button><div id="traceButtons" hidden><div class="lotRow"><button id="lotUndo">Undo point</button><button id="lotClose">Close lot</button></div><button id="lotCancel">Cancel trace</button></div>
+<div id="editFields"><label>Lot name<input id="lotName" maxlength="90"></label><label>Setback rules<select id="lotPreset"><option value="petersburg2022">Petersburg R-1 · 2022</option><option value="custom">Custom</option></select></label>
+<div class="ruleGrid"></div>
+<label class="switch"><input id="throughLot" type="checkbox">Through lot</label>
+<label>Yard to assign<select id="edgeRole"></select></label><button id="assignEdge">Assign edges on plan</button><button id="selectTip">Mark pointed rear</button><button id="clearTip" hidden>Remove pointed rear</button>
+<button id="deleteLot">Delete selected lot</button></div></details>
+<button id="lotDone" hidden>Done marking</button>
+</aside></div>
+<section class="report" id="quantityReport"><div class="bar"><h2>Community quantities</h2><button id="csv">Export visible CSV</button></div><p>Totals include measured items on visible layers across all sheets.</p><div id="totals"></div><details><summary>Measured items by sheet</summary><div id="records"></div></details></section>
 <dialog id="cal"><form method="dialog"><h2>Known plan distance</h2><label>Feet between the two marks<input id="feet" type="number" min=".000001" step="any" required></label><p>Updating the scale recalculates existing quantities on this sheet.</p><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Set scale</button></form></dialog>
-</main><script type="module" src="takeoff-tool.mjs"></script></html>
+</main><script type="module" src="takeoff-tool.mjs?v=lotfit1"></script></html>

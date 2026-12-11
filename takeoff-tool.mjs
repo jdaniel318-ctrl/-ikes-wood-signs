@@ -1,3 +1,5 @@
+import {lotWorkspace} from './takeoff-lots.mjs';
+import {validLot} from './takeoff-setbacks.mjs';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
@@ -10,6 +12,8 @@ const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const say=s=>{$('status').textContent=s;};
 const sheet=()=>project.sheets[current];
 function touch(){dirty=true;}
+const lots=lotWorkspace({sheet, shape:()=>shape, say, touch, paint, controls, setZoom,
+ zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 function options(el,pairs){el.replaceChildren(...pairs.map(([v,t])=>new Option(t,v)));}
 function modeControls(){
  $('widthLabel').hidden=$('method').value!=='strip';
@@ -30,10 +34,12 @@ function layerControls(){
  });$('layers').replaceChildren(frag);
 }
 function controls(){
+ lots.controls();
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
  for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
  for(const id of ['plus','minus'])$(id).disabled=busy||!shape;
- $('save').disabled=busy||!!draft||!sheet();$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
+ if(lots.locked())for(const id of ['sheet','add','sample','open','scale'])$(id).disabled=true;
+ $('save').disabled=busy||!!draft||lots.locked()||!sheet();$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
 }
 function sheetOptions(){options($('sheet'),project.sheets.map((s,i)=>[i,s.title]));$('sheet').value=String(current);}
 const blobData=b=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('File could not be read.'));r.readAsDataURL(b);});
@@ -65,7 +71,7 @@ async function addSources(files){
  }
 }
 async function drawSheet(){
- shape=null;ctx.canvas.width=1;ctx.canvas.height=1;svg.replaceChildren();zoom=1;
+ lots.changeSheet();shape=null;ctx.canvas.width=1;ctx.canvas.height=1;svg.replaceChildren();zoom=1;
  const s=sheet();if(!s)return;
  const src=project.sources[s.source],doc=await sourceDoc(src);
  let w,h,page;
@@ -78,7 +84,7 @@ async function drawSheet(){
  shape={w,h};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
  $('view').scrollTo(0,0);setZoom(1);say(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.');paint();report();
 }
-function setZoom(value){zoom=Math.min(6,Math.max(1,value));if(shape){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=zoom*100+'%';paint();}
+function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}
 async function run(action){
  if(busy)return;busy=true;controls();
  try{await action();}catch(e){say('Could not complete that action. '+(e.message||'Please try again.'));}
@@ -100,6 +106,7 @@ function paint(){
   }
   for(const [cx,cy] of p)node('circle',{cx,cy,r:(m.mode==='count'?6:4)*unit,fill:color,stroke:'white','stroke-width':1.3*unit});
  };
+ if(lots.active()){lots.paint(unit);return;}
  const s=sheet();for(const m of s.marks)if(project.items[m.item].visible)draw(m,false);
  if(draft)draw(draft,true);
 }
@@ -144,7 +151,7 @@ function begin(type){
 }
 function end(msg){draft=null;paint();controls();report();say(msg);}
 svg.addEventListener('click',e=>{
- if(!draft||!shape||$('cal').open)return;
+ if(lots.active()||!draft||!shape||$('cal').open)return;
  const b=svg.getBoundingClientRect(),p=[(e.clientX-b.left)/b.width*shape.w,(e.clientY-b.top)/b.height*shape.h];
  if(draft.points.length && distance(draft.points.at(-1),p)<1e-6)return;
  draft.points.push(p);paint();controls();
@@ -156,7 +163,7 @@ $('cal').onclose=()=>{
  if($('cal').returnValue!=='ok'){end('Calibration canceled.');return;}
  const scale=Number($('feet').value)/distance(...draft.points);
  if(!positive(scale)){end('Invalid scale. Choose two different points.');return;}
- sheet().scale=scale;touch();end('Sheet calibrated. Choose an item and start measuring.');
+ sheet().scale=scale;lots.changeScale();touch();end('Sheet calibrated. Choose an item and start measuring.');
 };
 $('finish').onclick=()=>{
  if(!draft||draft.type!=='measure')return;
@@ -166,7 +173,7 @@ $('finish').onclick=()=>{
  sheet().marks.push(mark);touch();end(project.items[mark.item].name+' added · '+formatted(quantities(mark,sheet().scale)));
 };
 $('undo').onclick=()=>{draft.points.pop();paint();controls();say(draft.points.length+' points marked.');};
-$('cancel').onclick=()=>end('Trace canceled.');$('start').onclick=()=>begin('measure');$('scale').onclick=()=>begin('scale');
+$('cancel').onclick=()=>end('Trace canceled.');$('start').onclick=()=>begin('measure');$('scale').onclick=()=>{if(lots.active())$('quantMode').click();begin('scale');};
 $('plus').onclick=()=>setZoom(zoom+0.5);$('minus').onclick=()=>setZoom(zoom-0.5);
 $('name').oninput=()=>{project.name=$('name').value;touch();};
 $('item').onchange=()=>{$('method').value=project.items[$('item').value].mode;modeControls();report();};
@@ -196,7 +203,7 @@ function valid(p){
  if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
  if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
- return p.sheets.every(s=>s&&typeof s.title==='string'&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
+ return p.sheets.every(s=>s&&typeof s.title==='string'&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(validLot)&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
 }
 $('open').onclick=()=>$('restore').click();$('restore').onchange=()=>run(async()=>{
  const f=$('restore').files[0];$('restore').value='';if(!f)return;
@@ -212,7 +219,7 @@ $('open').onclick=()=>$('restore').click();$('restore').onchange=()=>run(async()
  try{await drawSheet();}
  catch(e){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw e;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
- $('name').value=p.name;layerControls();sheetOptions();dirty=false;say('Project opened. All saved layers and measurements restored.');
+ $('name').value=p.name;layerControls();sheetOptions();dirty=false;lots.openProject(p);say(lots.active()?'Tap a lot or select its number to test a home.':'Project opened. All saved layers and measurements restored.');
 });
 $('csv').onclick=()=>{
  const {totals,records}=summaries();
@@ -222,7 +229,7 @@ $('csv').onclick=()=>{
  const esc=v=>{let s=typeof v==='number'?String(Math.round(v*10000)/10000):String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
  download(filename()+'-quantities.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
-function leave(){if((dirty||draft)&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
+function leave(){if((dirty||draft||lots.locked())&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape)setZoom(zoom);}).observe($('view'));
 options($('method'),Object.entries(methods));layerControls();controls();report();
