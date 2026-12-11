@@ -1,4 +1,4 @@
-import {checkHome,findPlacement,frontAngle,ready} from './takeoff-setbacks.mjs?v=planfit2';
+import {checkHome,findPlacement,frontAngle,frontScore,inFrontBand,ready} from './takeoff-setbacks.mjs?v=frontband1';
 
 export const examples=()=>[
  {id:'test-harbor',name:'Harbor · test',width:40,depth:46},
@@ -22,34 +22,44 @@ export function validPlans(plans){
 }
 export function reviewLot(lot,scale,models,allowTurns=true){
  const reason=scale?ready(lot):'Set the sheet scale.';
- const saved=(!reason&&lot.home&&checkHome(lot,lot.home,scale).fits)?lot.home:null;
+ const savedCheck=!reason&&lot.home?checkHome(lot,lot.home,scale):null;
+ const saved=savedCheck?.fits?lot.home:null;
  const angle=frontAngle(lot);
  const tested=new Map();
  const results=models.map(model=>{
   const key=model.width+'x'+model.depth;
   if(!tested.has(key)){
    const savedMatch=saved&&saved.width===model.width&&saved.depth===model.depth;
-   let home=savedMatch?saved:null;
-   if(!home&&!reason){
-    for(const turn of allowTurns?[0,-5,5,-10,10]:[0]){
-     home=findPlacement(lot,{width:model.width,depth:model.depth,angle:Math.round((angle+turn)*10)/10},scale);
-     if(home)break;
+   let home=savedMatch?saved:null,check=home?savedCheck:null;
+   // Keep a manual placement within the requested band. Otherwise search for
+   // a preferred preview without changing the saved footprint on the lot.
+   if(!reason&&!(home&&inFrontBand(check.frontMargin))){
+    const turns=allowTurns?[0,-5,5,-10,10]:[0];
+    const angles=turns.map(turn=>Math.round((angle+turn)*10)/10);
+    if(savedMatch&&!angles.includes(saved.angle))angles.push(saved.angle);
+    for(const rotation of angles){
+     const candidate=findPlacement(lot,{width:model.width,depth:model.depth,angle:rotation},scale);
+     if(!candidate)continue;
+     const next=checkHome(lot,candidate,scale);
+     if(!check||frontScore(next.frontMargin)<frontScore(check.frontMargin)-1e-6){home=candidate;check=next;}
+     if(check&&frontScore(check.frontMargin)<=1e-6)break;
     }
    }
-   const check=home?checkHome(lot,home,scale):null;
-   tested.set(key,{home,margin:check?.margin,role:check?.role,fromSaved:!!savedMatch});
+   tested.set(key,{home,margin:check?.margin,role:check?.role,frontMargin:check?.frontMargin,
+    otherMargin:check?.otherMargin,otherRole:check?.otherRole,fromSaved:!!home&&home===saved});
+
   }
   return {id:model.id,...tested.get(key)};
  });
- return {results,reason,saved,angle};
+ return {results,reason,saved,savedCheck,angle};
 }
 export function selectDrawing(result,models,preferred=''){
- const pick=r=>({home:r.home,label:models.find(m=>m.id===r.id).name,margin:r.margin,role:r.role});
+ const pick=r=>({home:r.home,label:models.find(m=>m.id===r.id).name,frontMargin:r.frontMargin,margin:r.margin,role:r.role});
  const preferredFit=result.results.find(r=>r.id===preferred&&r.home);
  if(preferredFit)return pick(preferredFit);
  if(result.saved){
-  const match=result.results.find(r=>r.fromSaved);
-  return match?pick(match):{home:result.saved,label:'Saved footprint'};
+  const match=result.results.find(r=>r.home&&r.home.width===result.saved.width&&r.home.depth===result.saved.depth);
+  return match?pick(match):{home:result.saved,label:'Saved footprint',frontMargin:result.savedCheck.frontMargin};
  }
  const first=result.results.find(r=>r.home);
  return first?pick(first):null;

@@ -1,5 +1,5 @@
-import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=planfit2';
-import {housePlans} from './takeoff-house-plans.mjs?v=ridge40';
+import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=frontband1';
+import {housePlans} from './takeoff-house-plans.mjs?v=frontband1';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};
 const lineGreen='#00883f';
@@ -71,8 +71,9 @@ export function lotWorkspace(host){
   $('clearTip').hidden=l?.apex==null;$('clearHome').hidden=!l?.home;
   $('lotUndo').disabled=!trace.length;$('lotClose').disabled=trace.length<3;
   $('lotNote').textContent=l?(l.note||''):sheet()?.scale?'Trace the property boundary to add a lot.':'Calibrate a sheet before tracing a lot.';
-  $('zoningBasis').textContent=l?'Green shows the selected yard setbacks. Check the recorded plat and easements separately.':'';
+  $('zoningBasis').textContent=l?'Aim for 0.50–1.00 ft behind the green front line. Check the recorded plat and easements separately.':'';
   if(l){
+   if(l.through)$('zoningBasis').textContent+=' Front clearance uses the longest marked frontage.';
    $('lotName').value=l.name;$('lotPreset').value=l.preset||'custom';$('throughLot').checked=!!l.through;
    for(const [k,input] of Object.entries(ruleInputs))input.value=l.rules[k];
    if(l.home){$('houseW').value=l.home.width;$('houseD').value=l.home.depth;$('houseAngle').value=l.home.angle;}
@@ -81,14 +82,16 @@ export function lotWorkspace(host){
   status();if(active&&!catalog.opened())catalog.single();controls();
  }
  function status(){
-  const o=$('fitResult'),l=lot();o.textContent='';o.dataset.fit='pending';if(!l)return;
+  const o=$('fitResult'),l=lot();o.textContent='';delete o.dataset.frontAlert;o.dataset.fit='pending';if(!l)return;
   const why=ready(l);
   if(why){o.textContent=why;return;}
   if(!l.home)return;
   const res=checkHome(l,l.home,sheet().scale);
   o.dataset.fit=res.fits?'yes':'no';
   const dims=units(l.home.width)+' × '+units(l.home.depth)+' ft';
-  o.textContent=res.fits?dims+' fits this outline here. '+units(Math.max(0,res.margin))+' ft to spare at '+res.role.toLowerCase()+'.':
+  const tag=frontClearance(res.frontMargin);
+  if(res.fits&&(tag.low||!tag.band))o.dataset.frontAlert='yes';
+  o.textContent=res.fits?dims+' fits this outline here. '+tag.label+(res.otherRole?'. '+Number(res.otherMargin.toFixed(2))+' ft to spare at '+res.otherRole.toLowerCase()+'.':'.'):
    !res.inLot?dims+' crosses the lot boundary at this placement.':dims+' misses the '+res.role.toLowerCase()+' setback by '+units(Math.max(0,-res.margin))+' ft here.';
  }
  function path(points,color,width,attrs={}){

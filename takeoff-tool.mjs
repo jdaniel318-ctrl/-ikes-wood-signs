@@ -1,6 +1,6 @@
-import {lotWorkspace} from './takeoff-lots.mjs?v=ridge40';
-import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=ridge40';
-import {validLot} from './takeoff-setbacks.mjs?v=planfit2';
+import {lotWorkspace} from './takeoff-lots.mjs?v=frontband1';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=frontband1';
+import {validLot} from './takeoff-setbacks.mjs?v=frontband1';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');

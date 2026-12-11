@@ -22,6 +22,7 @@ export function nearestEdge(p,lot) {
 }
 export function ready(lot) {
  const roles=lot.roles;
+ if(roles.every(r=>r==='front'))return 'Mark the primary frontage and the remaining yard edges.';
  if(!roles.includes('front'))return 'Mark the front street edge.';
  if(roles.includes('unset'))return 'Assign a yard to each property edge.';
  if(!roles.includes('rear') && lot.apex==null && !lot.through)return 'Mark a rear edge, a pointed rear or a through lot.';
@@ -37,23 +38,24 @@ function frontDirection(lot) {
  // Join consecutive front segments, including the run that crosses the closing vertex.
  const p=lot.points,r=lot.roles,n=p.length;
  const starts=r.map((v,i)=>v==='front'&&r[(i+n-1)%n]!=='front'?i:-1).filter(i=>i>=0);
- let best=0,chord=[1,0],origin=p[0];
+ let best=0,chord=[1,0],origin=p[0],indices=[];
  for(const i of starts){
-  let j=i,len=0;
-  do {const k=(j+1)%n;len+=norm(p[k][0]-p[j][0],p[k][1]-p[j][1]);j=k;} while(j!==i && r[j]==='front');
+  let j=i,len=0;const run=[];
+  do {run.push(j);const k=(j+1)%n;len+=norm(p[k][0]-p[j][0],p[k][1]-p[j][1]);j=k;} while(j!==i && r[j]==='front');
   const dx=p[j][0]-p[i][0],dy=p[j][1]-p[i][1],d=norm(dx,dy);
-  if(len>best&&d>0){best=len;chord=[dx/d,dy/d];origin=[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];}
+  if(len>best&&d>0){best=len;indices=run;chord=[dx/d,dy/d];origin=[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];}
  }
- return {chord,origin};
+ return {chord,origin,indices};
 }
 export function frontAngle(lot) {
  const {chord}=frontDirection(lot);return Math.round(Math.atan2(chord[1],chord[0])*180/Math.PI*10)/10;
 }
 function geometry(lot,scale){
- const edges=lot.points.map((p,i)=>({a:p,b:lot.points[(i+1)%lot.points.length],d:lot.rules[lot.roles[i]]/scale}));
+ const front=frontDirection(lot),primary=new Set(front.indices);
+ const edges=lot.points.map((p,i)=>({a:p,b:lot.points[(i+1)%lot.points.length],d:lot.rules[lot.roles[i]]/scale,primary:primary.has(i)}));
  let tip=null;
  if(lot.apex!=null){
-  const p=lot.points[lot.apex],{chord,origin}=frontDirection(lot);
+  const p=lot.points[lot.apex],{chord,origin}=front;
   let nx=-chord[1],ny=chord[0];
   if((origin[0]-p[0])*nx+(origin[1]-p[1])*ny<0){nx=-nx;ny=-ny;}
   tip={p,nx,ny,d:lot.rules.rear/scale};
@@ -72,18 +74,20 @@ function segDist(a,b,c,d) {
  if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return 0;
  return Math.sqrt(Math.min(dist2(...a,c,d),dist2(...b,c,d),dist2(...c,a,b),dist2(...d,a,b)));
 }
-export function checkHome(lot,home,scale){
- const ring=rect(home,scale),{edges,tip}=geometry(lot,scale);
- let min=Infinity,role='';
+export function checkHome(lot,home,scale,geom=geometry(lot,scale)){
+ const ring=rect(home,scale),{edges,tip}=geom;
+ let frontMargin=Infinity,otherMargin=Infinity,otherRole, min=Infinity,role='';
  for(let i=0;i<edges.length;i++){
   const {a,b,d}=edges[i];let gap=Infinity;
   for(let j=0;j<4;j++)gap=Math.min(gap,segDist(a,b,ring[j],ring[(j+1)%4]));
   const v=(gap-d)*scale;
+  if(edges[i].primary)frontMargin=Math.min(frontMargin,v);
+  else if(v<otherMargin){otherMargin=v;otherRole=lot.roles[i]==='front'?'Other frontage':edgeNames[lot.roles[i]];}
   if(v<min){min=v;role=edgeNames[lot.roles[i]];}
  }
- if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;if(v<min){min=v;role='Rear tip';}}
+ if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;if(v<otherMargin){otherMargin=v;otherRole='Rear tip';}if(v<min){min=v;role='Rear tip';}}
  const inLot=ring.every(p=>inside(p,lot.points));
- return {fits:inLot&&min>=-1e-6,margin:min,role,inLot};
+ return {fits:inLot&&min>=-1e-6,margin:min,role,inLot,frontMargin,otherMargin,otherRole};
 }
 // Contour the signed distance to finite property edges. The green line is sampled;
 // actual house checks use direct distances between every rectangle and lot edge.
@@ -139,10 +143,10 @@ export function validLot(lot){
 }
 
 // Rotate the lot once. Each candidate footprint is then an axis-aligned rectangle.
-function placementTest(lot,spec,scale){
+function placementTest(lot,spec,scale,geom){
  const angle=spec.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
  const local=([x,y])=>[c*x+s*y,-s*x+c*y];
- const {edges,tip}=geometry(lot,scale),hx=spec.width/(2*scale),hy=spec.depth/(2*scale);
+ const {edges,tip}=geom,hx=spec.width/(2*scale),hy=spec.depth/(2*scale);
  const pad=1e-6/scale;
  const boundaries=edges.map(e=>{
   const a=local(e.a),b=local(e.b),dx=b[0]-a[0],dy=b[1]-a[1];
@@ -170,28 +174,102 @@ function placementTest(lot,spec,scale){
   return true;
  };
 }
+// Sliding a rectangle against a setback line is equivalent to moving its center
+// around the convex hull of the frontage segment minus the four corner offsets.
+// The circular joins also cover the ends of curved or angled front segments.
+function centerHull(edge,offsets){
+ const points=[edge.a,edge.b].flatMap(([x,y])=>offsets.map(([dx,dy])=>[x-dx,y-dy]));
+ points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ function chain(sorted){
+  const h=[];for(const p of sorted){
+   while(h.length>=2 && cross(h[h.length-2],h[h.length-1],p)<=1e-10)h.pop();
+   h.push(p);
+  }
+  return h.slice(0,-1);
+ }
+ return chain(points).concat(chain(points.reverse()));
+}
+function sampleOffset(hull,radius,spacing,emit){
+ const normals=hull.map((a,i)=>{
+  const b=hull[(i+1)%hull.length],dx=b[0]-a[0],dy=b[1]-a[1],len=norm(dx,dy)||1;
+  return [dy/len,-dx/len];
+ });
+ for(const [i,a] of hull.entries()){
+  const b=hull[(i+1)%hull.length],n=normals[i],prior=normals[(i+hull.length-1)%hull.length];
+  const count=Math.max(1,Math.min(400,Math.ceil(norm(b[0]-a[0],b[1]-a[1])/spacing)));
+  for(let j=0;j<=count;j++){
+   const t=j/count;emit(a[0]+(b[0]-a[0])*t+radius*n[0],a[1]+(b[1]-a[1])*t+radius*n[1]);
+  }
+  const angle=Math.atan2(prior[1],prior[0]),end=Math.atan2(n[1],n[0]);
+  const arc=(end-angle+2*Math.PI)%(2*Math.PI);
+  const steps=Math.min(400,Math.ceil(arc*radius/spacing));
+  for(let j=1;j<steps;j++){
+   const t=angle+arc*j/steps;emit(a[0]+radius*Math.cos(t),a[1]+radius*Math.sin(t));
+  }
+ }
+}
+const EPS=1e-6;
+export const inFrontBand=value=>value>=.5-EPS && value<=1+EPS;
+export function frontScore(value){
+ if(inFrontBand(value))return Math.max(0,1-value);
+ // Every placement in the preferred band outranks any fallback.
+ return 1+(value<.5?.5-value:value-1);
+}
+export function frontClearance(value){
+ const ft=Math.max(0,value);
+ const nearBound=[.5,1].some(b=>Math.abs(ft-b)>EPS&&Math.abs(ft-b)<.005);
+ let amount=ft.toFixed(nearBound?4:2);
+ if(nearBound&&[.5,1].includes(Number(amount)))amount=(ft<Number(amount)?'<':'>')+amount;
+ const band=inFrontBand(value),low=value<=.5+EPS;
+ const note=low?(band?'6 in limit':'Below 6 in'):band?'Preferred':'Beyond 1 ft';
+ return {band,low,note,label:'Front '+amount+' ft · '+note};
+}
 export function findPlacement(lot,spec,scale){
- const offsets=rect({...spec,center:[0,0]},scale);
- const x=lot.points.map(p=>p[0]),y=lot.points.map(p=>p[1]);
- const minX=Math.min(...x)-Math.min(...offsets.map(p=>p[0])),maxX=Math.max(...x)-Math.max(...offsets.map(p=>p[0]));
- const minY=Math.min(...y)-Math.min(...offsets.map(p=>p[1])),maxY=Math.max(...y)-Math.max(...offsets.map(p=>p[1]));
+ const offsets=rect({...spec,center:[0,0]},scale),geom=geometry(lot,scale);
+ const xs=lot.points.map(p=>p[0]),ys=lot.points.map(p=>p[1]);
+ const minX=Math.min(...xs)-Math.min(...offsets.map(p=>p[0])),maxX=Math.max(...xs)-Math.max(...offsets.map(p=>p[0]));
+ const minY=Math.min(...ys)-Math.min(...offsets.map(p=>p[1])),maxY=Math.max(...ys)-Math.max(...offsets.map(p=>p[1]));
  if(maxX<minX||maxY<minY)return null;
- const subdiv=(span)=>Math.max(1,Math.min(145,Math.ceil(span*scale)));
- const nx=subdiv(maxX-minX),ny=subdiv(maxY-minY),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
- const fits=placementTest(lot,spec,scale);
- const candidate=center=>{
-  if(!fits(center))return null;
-  const home={...spec,center};
-  return checkHome(lot,home,scale).fits?home:null;
- };
- const middle=candidate([cx,cy]);
- if(middle)return middle;
- let best=null,bestDistance=Infinity;
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const x=minX+i*(maxX-minX)/nx,y=minY+j*(maxY-minY)/ny,d=(x-cx)**2+(y-cy)**2;
-  if(d>=bestDistance)continue;
-  const home=candidate([x,y]);
-  if(home){best=home;bestDistance=d;}
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2,fits=placementTest(lot,spec,scale,geom);
+ let best=null,score=Infinity,centerDistance=Infinity;
+ function consider(x,y){
+  if(x<minX-EPS||x>maxX+EPS||y<minY-EPS||y>maxY+EPS)return;
+  const dist=(x-cx)**2+(y-cy)**2;
+  if(score<=EPS&&dist>=centerDistance)return;
+  const center=[x,y];if(!fits(center))return;
+  const home={...spec,center},check=checkHome(lot,home,scale,geom);
+  if(!check.fits)return;
+  const rank=frontScore(check.frontMargin);
+  if(rank<score-EPS||(Math.abs(rank-score)<=EPS&&dist<centerDistance)){
+   best=home;score=rank;centerDistance=dist;
+  }
+ }
+ const hulls=geom.edges.filter(e=>e.primary).map(e=>centerHull(e,offsets));
+ function traceFront(target){
+  const radius=(lot.rules.front+target)/scale;
+  for(const hull of hulls)sampleOffset(hull,radius,.5/scale,consider);
+ }
+ traceFront(1);
+ if(score<=EPS)return best;
+ // A conventional grid supplies fallbacks deep on a lot or between target contours.
+ const subdiv=span=>Math.max(1,Math.min(145,Math.ceil(span*scale)));
+ const nx=subdiv(maxX-minX),ny=subdiv(maxY-minY);
+ consider(cx,cy);
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)consider(minX+i*(maxX-minX)/nx,minY+j*(maxY-minY)/ny);
+ for(const target of [.875,.75,.625,.5]){
+  if(score<=1-target+EPS)break;
+  traceFront(target);
+ }
+ if(!best)traceFront(0);
+ // Refine the closest verified seed to recover sub-grid clearances on tight lots.
+ if(best){
+  for(let step=.5;step>=.00001&&score>EPS;step/=2){
+   for(let pass=0;pass<5&&score>EPS;pass++){
+    const [x,y]=best.center,old=score;
+    for(const dx of [-1,0,1])for(const dy of [-1,0,1])if(dx||dy)consider(x+dx*step/scale,y+dy*step/scale);
+    if(score>=old-EPS)break;
+   }
+  }
  }
  return best;
 }

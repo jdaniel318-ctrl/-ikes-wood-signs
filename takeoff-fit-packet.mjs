@@ -1,9 +1,9 @@
 import PDF from './takeoff-pdf-writer.mjs';
-import {contours,rect} from './takeoff-setbacks.mjs?v=planfit2';
-import {selectDrawing,size} from './takeoff-fit-models.mjs?v=ridge40';
+import {contours,rect,frontClearance} from './takeoff-setbacks.mjs?v=frontband1';
+import {selectDrawing,size} from './takeoff-fit-models.mjs?v=frontband1';
 const {rgb,PDFDocument,StandardFonts,pushGraphicsState,popGraphicsState,rectangle,clip,endPath,concatTransformationMatrix}=PDF;
 const color=hex=>rgb(...hex.match(/../g).map(n=>parseInt(n,16)/255));
-const ink=color('17352f'),sub=color('445c54'),green=color('00873d'),blue=color('175b91'),line=color('c5d2c8'),white=rgb(1,1,1);
+const ink=color('17352f'),sub=color('445c54'),green=color('00873d'),blue=color('175b91'),amber=color('8a460c'),line=color('c5d2c8'),white=rgb(1,1,1);
 const yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0));
 const round=n=>Number(n.toFixed(1));
 function fitView(points,x,y,w,h){
@@ -107,7 +107,7 @@ export async function createPacket({project,rows,reviews,models,preferred='',sou
   const heading=Math.max(0,lotTitle.length-1)*36+Math.max(0,projectTitle.length-1)*13;
   const modelBlocks=models.map((m,i)=>({m,r:review.results[i],nameLines:wrap(m.name,bold,11,224)}));
   const notes=wrap([lot.note,review.reason].filter(Boolean).join(' '),normal,9,430);
-  const rightHeight=modelBlocks.reduce((sum,b)=>sum+44+13*(b.nameLines.length-1),0);
+  const rightHeight=modelBlocks.reduce((sum,b)=>sum+58+13*(b.nameLines.length-1),0);
   const shown=drawing?wrap(drawing.label+'  /  '+size(drawing.home),bold,11,430):['No verified footprint to show'];
   const headerH=88+heading;
   const bodyH=Math.max(374,rightHeight+78);
@@ -138,7 +138,8 @@ export async function createPacket({project,rows,reviews,models,preferred='',sou
     text(page,feet+' ft',x,labelY-10,8,'normal',sub);}
   }
   labelY-=26;for(const t of shown){text(page,t,30,labelY,11,'bold');labelY-=14;}
-  if(drawing){text(page,'Shown at '+round(drawing.home.angle)+'° on this sheet.',30,labelY,9,'normal',sub);labelY-=13;}
+  if(drawing){const tag=frontClearance(drawing.frontMargin);
+   text(page,'Shown at '+round(drawing.home.angle)+'° on this sheet.  '+tag.label,30,labelY,9,'bold',tag.low||!tag.band?amber:sub);labelY-=13;}
   for(const t of notes){text(page,t,30,labelY,9,'normal',sub);labelY-=11;}
   let y=top-20;
   text(page,'House plans',512,y,23,'serif');y-=20;
@@ -152,7 +153,9 @@ export async function createPacket({project,rows,reviews,models,preferred='',sou
    if(r.home){
     const turn=round(((r.home.angle-review.angle+540)%360)-180);
     const note=r.fromSaved?' · saved position':turn?' · turned '+turn+'°':'';
-    text(page,round(Math.max(0,r.margin))+' ft spare at '+r.role.toLowerCase()+note,513,y,9,'normal',sub);
+    const tag=frontClearance(r.frontMargin);
+    text(page,tag.label,513,y,10,'bold',tag.low||!tag.band?amber:ink);y-=13;
+    if(r.otherRole)text(page,Number(Math.max(0,r.otherMargin).toFixed(2))+' ft spare at '+r.otherRole.toLowerCase()+note,513,y,9,'normal',sub);
    }
    y-=4;
   }
@@ -160,8 +163,8 @@ export async function createPacket({project,rows,reviews,models,preferred='',sou
   const footer='Selected yards (ft)  ·  Front '+rules.front+'   /   Street side '+rules.street+'   /   Rear '+rules.rear+'   /   Sides '+rules.a+' and '+rules.b;
   drawLine(30,63,762,63);text(page,footer,30,49,9,'bold',sub);
   const search=project.allowSmallTurns!==false?'Search checks front alignment and turns of ±5° and ±10°.':'Search checks front alignment.';
-  text(page,search+' Matching saved placements are also checked. Verify the plat, easements and house projections.',30,33,8,'normal',sub);
-  text(page,'Placement screening',30,17,8,'normal',sub);text(page,(index+1)+' / '+rows.length,716,17,9,'bold',sub);
+  text(page,search+' Saved placements within the preferred band are retained. Verify the plat, easements and house projections.',30,33,8,'normal',sub);
+  text(page,'Front target 0.50–1.00 ft behind the primary front setback line. The 6 in limit is included in the preferred range.',30,17,8,'normal',sub);text(page,(index+1)+' / '+rows.length,716,17,9,'bold',sub);
  }
  if(rows.length>1){
   const ctx=doc.context,root=ctx.nextRef(),pages=doc.getPages(),refs=rows.map(()=>ctx.nextRef());

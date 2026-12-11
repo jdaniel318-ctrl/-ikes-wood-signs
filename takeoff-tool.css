@@ -18,3 +18,5 @@
 .angleOption{margin:5px 0 12px;font-size:14px}
 
 #packetLink{align-self:center;color:#195442;text-underline-offset:3px;font-weight:600;padding:8px}
+
+#planFits .frontNotice,#fitMatrix .frontNotice,#fitResult[data-front-alert=yes]{color:#7d3e0d;background:#fff1da;font-weight:650}#fitMatrix td>div+div{margin-top:4px}
