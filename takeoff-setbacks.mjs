@@ -76,18 +76,21 @@ function segDist(a,b,c,d) {
 }
 export function checkHome(lot,home,scale,geom=geometry(lot,scale)){
  const ring=rect(home,scale),{edges,tip}=geom;
+ const margins={};
  let frontMargin=Infinity,otherMargin=Infinity,otherRole, min=Infinity,role='';
  for(let i=0;i<edges.length;i++){
   const {a,b,d}=edges[i];let gap=Infinity;
   for(let j=0;j<4;j++)gap=Math.min(gap,segDist(a,b,ring[j],ring[(j+1)%4]));
   const v=(gap-d)*scale;
+  const yard=edges[i].primary?'Front':lot.roles[i]==='front'?'Other frontage':edgeNames[lot.roles[i]];
+  margins[yard]=Math.min(margins[yard]??Infinity,v);
   if(edges[i].primary)frontMargin=Math.min(frontMargin,v);
   else if(v<otherMargin){otherMargin=v;otherRole=lot.roles[i]==='front'?'Other frontage':edgeNames[lot.roles[i]];}
   if(v<min){min=v;role=edgeNames[lot.roles[i]];}
  }
- if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;if(v<otherMargin){otherMargin=v;otherRole='Rear tip';}if(v<min){min=v;role='Rear tip';}}
+ if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;margins['Rear tip']=Math.min(margins['Rear tip']??Infinity,v);if(v<otherMargin){otherMargin=v;otherRole='Rear tip';}if(v<min){min=v;role='Rear tip';}}
  const inLot=ring.every(p=>inside(p,lot.points));
- return {fits:inLot&&min>=-1e-6,margin:min,role,inLot,frontMargin,otherMargin,otherRole};
+ return {fits:inLot&&min>=-1e-6,margin:min,role,inLot,frontMargin,otherMargin,otherRole,margins};
 }
 // Contour the signed distance to finite property edges. The green line is sampled;
 // actual house checks use direct distances between every rectangle and lot edge.
@@ -224,50 +227,71 @@ export function frontClearance(value){
  const note=low?(band?'6 in limit':'Below 6 in'):band?'Preferred':'Beyond 1 ft';
  return {band,low,note,label:'Front '+amount+' ft · '+note};
 }
+// Preferences are measured from the setback envelope, after the required yards.
+export function placementKind(check){
+ if(!check?.fits)return 'unplaced';
+ if(check.otherMargin<1-EPS||check.frontMargin<=.5+EPS)return 'tight';
+ return check.frontMargin>1+EPS?'deeper':'standard';
+}
+function rankPlacement(check,turn){
+ const kind=placementKind(check),f=check.frontMargin;
+ const sides=['Side A','Side B','Side street'].map(k=>check.margins[k]).filter(Number.isFinite);
+ const sideRoom=sides.length>=2?Math.min(...sides):check.otherMargin;
+ const frontDistance=Math.abs(1-f);
+ if(kind==='tight'){
+  const preferred=f>.5+EPS&&f<=1+EPS;
+  return [2,preferred?0:1,preferred?Math.max(0,1-check.otherMargin):frontDistance,
+   preferred?frontDistance:Math.max(0,1-check.otherMargin),Math.abs(turn),-sideRoom,-check.otherMargin];
+ }
+ return [kind==='standard'?0:1,frontDistance,Math.abs(turn),-sideRoom,-check.otherMargin];
+}
+function betterRank(candidate,current){
+ if(!current)return true;
+ for(let i=0;i<candidate.length;i++){
+  const delta=candidate[i]-current[i];if(Math.abs(delta)>EPS)return delta<0;
+ }
+ return false;
+}
+export function betterPlacement(a,angleA,b,angleB,alignment){
+ return !b||betterRank(rankPlacement(a,angleA-alignment),rankPlacement(b,angleB-alignment));
+}
 export function findPlacement(lot,spec,scale){
  const offsets=rect({...spec,center:[0,0]},scale),geom=geometry(lot,scale);
  const xs=lot.points.map(p=>p[0]),ys=lot.points.map(p=>p[1]);
  const minX=Math.min(...xs)-Math.min(...offsets.map(p=>p[0])),maxX=Math.max(...xs)-Math.max(...offsets.map(p=>p[0]));
  const minY=Math.min(...ys)-Math.min(...offsets.map(p=>p[1])),maxY=Math.max(...ys)-Math.max(...offsets.map(p=>p[1]));
  if(maxX<minX||maxY<minY)return null;
- const cx=(minX+maxX)/2,cy=(minY+maxY)/2,fits=placementTest(lot,spec,scale,geom);
- let best=null,score=Infinity,centerDistance=Infinity;
+ const fits=placementTest(lot,spec,scale,geom);
+ let best=null,bestRank=null;
  function consider(x,y){
   if(x<minX-EPS||x>maxX+EPS||y<minY-EPS||y>maxY+EPS)return;
-  const dist=(x-cx)**2+(y-cy)**2;
-  if(score<=EPS&&dist>=centerDistance)return;
   const center=[x,y];if(!fits(center))return;
   const home={...spec,center},check=checkHome(lot,home,scale,geom);
   if(!check.fits)return;
-  const rank=frontScore(check.frontMargin);
-  if(rank<score-EPS||(Math.abs(rank-score)<=EPS&&dist<centerDistance)){
-   best=home;score=rank;centerDistance=dist;
-  }
+  const rank=rankPlacement(check,0);
+  if(betterRank(rank,bestRank)){best=home;bestRank=rank;}
  }
- const hulls=geom.edges.filter(e=>e.primary).map(e=>centerHull(e,offsets));
+ const frontHulls=geom.edges.filter(e=>e.primary).map(e=>centerHull(e,offsets));
  function traceFront(target){
-  const radius=(lot.rules.front+target)/scale;
-  for(const hull of hulls)sampleOffset(hull,radius,.5/scale,consider);
+  for(const hull of frontHulls)sampleOffset(hull,(lot.rules.front+target)/scale,.12/scale,consider);
  }
  traceFront(1);
- if(score<=EPS)return best;
- // A conventional grid supplies fallbacks deep on a lot or between target contours.
+ if(bestRank?.[0]===0&&bestRank[1]<EPS)return best;
+ for(const target of [.875,.75,.625,.501,.5,0])traceFront(target);
+ // Follow the one-foot side/rear limits so a narrow deeper option can be
+ // found between grid points. The grid also covers the interior and rear tips.
+ for(const edge of geom.edges){
+  if(!edge.primary)sampleOffset(centerHull(edge,offsets),edge.d+1/scale,.35/scale,consider);
+ }
  const subdiv=span=>Math.max(1,Math.min(145,Math.ceil(span*scale)));
  const nx=subdiv(maxX-minX),ny=subdiv(maxY-minY);
- consider(cx,cy);
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)consider(minX+i*(maxX-minX)/nx,minY+j*(maxY-minY)/ny);
- for(const target of [.875,.75,.625,.5]){
-  if(score<=1-target+EPS)break;
-  traceFront(target);
- }
- if(!best)traceFront(0);
- // Refine the closest verified seed to recover sub-grid clearances on tight lots.
  if(best){
-  for(let step=.5;step>=.00001&&score>EPS;step/=2){
-   for(let pass=0;pass<5&&score>EPS;pass++){
-    const [x,y]=best.center,old=score;
+  for(let step=.5;step>=.00005;step/=2){
+   for(let pass=0;pass<12;pass++){
+    const old=best,[x,y]=old.center;
     for(const dx of [-1,0,1])for(const dy of [-1,0,1])if(dx||dy)consider(x+dx*step/scale,y+dy*step/scale);
-    if(score>=old-EPS)break;
+    if(old===best)break;
    }
   }
  }

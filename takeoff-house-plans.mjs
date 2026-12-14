@@ -1,5 +1,5 @@
-import {frontClearance} from './takeoff-setbacks.mjs?v=frontband1';
-import {modelsOf,size,reviewLot,lotRows} from './takeoff-fit-models.mjs?v=frontband1';
+import {frontClearance} from './takeoff-setbacks.mjs?v=lotfitr4';
+import {modelsOf,size,reviewLot,lotRows,nearestClear,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotfitr4';
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!=null)node.textContent=content;return node;}
 function button(label,action){const b=el('button',label);b.type='button';b.onclick=action;return b;}
@@ -12,7 +12,7 @@ function calculate(rows,models,allowTurns,progress){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
    }resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=frontband1',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=lotfitr4',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}
@@ -24,6 +24,7 @@ function calculate(rows,models,allowTurns,progress){
  });
 }
 export function housePlans(host){
+ let manualMode=false;
  let open=false,editing=null,original='',featuredPreview='',previewLot=null,singleCache=null,bulk=null,renderNumber=0,exporting=false;
  const project=host.project;
  function forgetPacket(){
@@ -67,9 +68,9 @@ export function housePlans(host){
  }
  function options(){
   const all=models(),preferred=$('preferredPlan'),filter=$('modelFilter'),old=filter.value;
-  preferred.replaceChildren(new Option('Saved footprint or first fit',''),...all.map(m=>new Option(m.name,m.id)));
+  preferred.replaceChildren(new Option('Largest model by footprint',''),...all.map(m=>new Option(m.name,m.id)));
   preferred.value=all.some(m=>m.id===project().featuredHouseId)?project().featuredHouseId:'';
-  filter.replaceChildren(new Option('All lots',''),new Option('Front clearance at or below 6 in','@six'),new Option('Front clearance outside preferred range','@outside'),...all.map(m=>new Option('Fits '+m.name,m.id)));
+  filter.replaceChildren(new Option('All lots',''),new Option('Awaiting front-clearance approval','@pending'),new Option('Front clearance at or below 6 in','@six'),new Option('Front clearance outside preferred range','@outside'),...all.map(m=>new Option('Fits '+m.name,m.id)));
   filter.value=([...filter.options].some(o=>o.value===old))?old:'';
  }
  function renderMatrix(rows,results){
@@ -77,7 +78,8 @@ export function housePlans(host){
   for(const [i,row] of rows.entries()){
    const review=results[i],fits=review.results.filter(r=>r.home).map(r=>r.id);
    const frontResults=review.results.filter(r=>r.home);
-   if(id==='@six'){if(!frontResults.some(r=>frontClearance(r.frontMargin).low))continue;}
+   if(id==='@pending'){if(!frontResults.some(r=>r.status==='pending'))continue;}
+   else if(id==='@six'){if(!frontResults.some(r=>frontClearance(r.frontMargin).low))continue;}
    else if(id==='@outside'){if(!frontResults.some(r=>!frontClearance(r.frontMargin).band))continue;}
    else if(id&&!fits.includes(id))continue;
    const tr=el('tr'),first=el('th');
@@ -85,8 +87,12 @@ export function housePlans(host){
    first.append(el('small',project().sheets[row.sheetIndex].title));tr.append(first);
    const fitCell=el('td');
    for(const r of frontResults){
-    const model=all.find(m=>m.id===r.id),tag=frontClearance(r.frontMargin),line=el('div',model.name+' · '+tag.label);
-    if(tag.low||!tag.band)line.className='frontNotice';fitCell.append(line);
+    const model=all.find(m=>m.id===r.id),tag=frontClearance(r.frontMargin),line=el('div',model.name+' · '+clearanceSummary(r));
+    if(r.status==='pending'){
+     const other=largestClear(review);line.className='frontNotice';
+     line.append(el('small',r.kind==='deeper'?(r.declined?'Deeper placement declined':'Deeper placement awaiting approval'):'Tight clearance · approval required'+(other?' · Clear option: '+other.label:'')));
+    }else if(r.status==='approved'){line.className='frontNotice';line.append(el('small','Approved for this lot'));}
+    fitCell.append(line);
    }
    if(!frontResults.length)fitCell.textContent=review.reason?'Review lot setup':'—';
    tr.append(fitCell,
@@ -119,7 +125,10 @@ export function housePlans(host){
   $('allPDF').disabled=!entry.rows.length;$('catalogStatus').textContent='Checking '+entry.rows.length+' lots…';$('matrixRows').replaceChildren();
   try{
    const results=await entry.promise;if(!open||seq!==renderNumber)return;
-   stats.forEach((n,i)=>{n.textContent='Fits '+results.filter(r=>r.results[i].home).length+' of '+results.length+' lots';});
+   stats.forEach((n,i)=>{
+    const count=status=>results.filter(r=>r.results[i].status===status).length;
+    n.textContent=(count('clear')+count('approved'))+' lots available · '+count('pending')+' awaiting approval';
+   });
    $('catalogStatus').textContent=results.length+' lots checked against '+all.length+' house plan'+(all.length===1?'':'s')+'.';
    renderMatrix(entry.rows,results);
   }catch(e){if(seq===renderNumber)$('catalogStatus').textContent='Could not compare lots. '+e.message;}
@@ -132,33 +141,92 @@ export function housePlans(host){
   if(key!==singleCache?.key)singleCache={key,result:reviewLot(lot,scale,all,allowTurns)};
   return singleCache.result;
  }
+ function shownMessage(drawing){return drawing?drawing.label+' · '+size(drawing)+'. '+clearanceSummary(drawing)+'.':'';}
  function single(){
-  const l=host.lot(),target=$('planFits');target.replaceChildren();
+  const l=host.lot(),target=$('planFits'),top=$('lotFitTop');target.replaceChildren();top.replaceChildren();
   if(previewLot!==l){clearPreview();previewLot=l;}
-  $('onePDF').disabled=!l;$('singlePlans').hidden=!l;
-  if(!l)return;
-  const review=localReview(l,host.sheet().scale),all=models();
-  for(const [i,r] of review.results.entries()){
-   const m=all[i],row=el('div'),detail=el('div'),name=el('strong',m.name);
-   detail.append(name,el('small',size(m)+' · '+(review.reason?'Review':r.home?'Fits':'No placement found')));row.append(detail);
-   if(r.home){
-    const tag=frontClearance(r.frontMargin),summary=el('small',tag.label);
-    if(tag.low||!tag.band)summary.className='frontNotice';detail.append(summary);
-    const b=button(featuredPreview===m.id?'Shown':'View',()=>{
-    featuredPreview=m.id;previewLot=l;host.cancelMarking();host.focus();single();host.paint();
-    host.say(m.name+' fits '+l.name+'. '+tag.label+(r.otherRole?'. '+Number(r.otherMargin.toFixed(2))+' ft to spare at '+r.otherRole.toLowerCase()+'.':'.'));
-   });b.setAttribute('aria-label','View '+m.name+' on '+l.name);row.append(b);}
-   target.append(row);
+  top.hidden=!l;$('singlePlans').hidden=!l;$('onePDF').disabled=!l;if(!l)return;
+  const scale=host.sheet().scale,review=localReview(l,scale);
+  if(featuredPreview&&!review.results.some(r=>r.id===featuredPreview))clearPreview();
+  const choice=currentChoice();
+  const invalidManual=manualMode&&l.home&&!review.savedOption;
+  const title=invalidManual?'Test footprint · '+size(l.home)+' · outside buildable area':choiceTitle(choice);
+  top.append(el('strong',l.name+' — '+title));
+  if(!choice.drawing||choice.drawing.id!==largestClear(review)?.id||choice.drawing.status!=='clear')top.append(el('small',largestLabel(review)));
+  else top.append(el('small','Largest model that clears all buffers'));
+  const selected=choice.offer||choice.drawing;
+  if(selected)top.append(el('small',clearanceSummary(selected)));
+  if(choice.explanation)top.append(el('small',choice.explanation));
+  function refresh(requested=''){
+   manualMode=false;featuredPreview=requested;host.cancelMarking();host.focus();single();host.paint();host.announceSelection();
   }
-  if(!all.length)target.append(el('p','Add a model on the House plans page.'));
-  if(featuredPreview&&!review.results.some(r=>r.id===featuredPreview&&r.home))clearPreview();
-  $('restoreDrawing').hidden=!featuredPreview;
+  function approve(entry){
+   if(!confirmApproval(l,entry))return;
+   setApproval(l,scale,entry,true);declineDeeper(l,scale,entry,false);host.touch();
+   if(entry.id===null){manualMode=true;single();host.paint();host.announceSelection();}else refresh(entry.id);
+  }
+  function skip(entry){
+   declineDeeper(l,scale,entry,true);host.touch();refresh();
+  }
+  if(choice.offer){
+   const offer=choice.offer,actions=el('div');
+   top.classList.add('offer');actions.className='lotDecision';
+   actions.append(button('Approve deeper placement…',()=>approve(offer)));
+   actions.append(button('Decline and check next size',()=>skip(offer)));
+   top.append(actions);
+  }else top.classList.remove('offer');
+  function show(r){
+   if(choice.offer&&r.id!==choice.offer.id&&r.width*r.depth<choice.offer.width*choice.offer.depth){
+    if(!confirm('Set aside the deeper '+choice.offer.label+' on '+l.name+' and view '+r.label+'?'))return;
+    declineDeeper(l,scale,choice.offer,true);host.touch();
+   }
+   refresh(r.id);
+  }
+  const sorted=[...review.results].sort((a,b)=>b.width*b.depth-a.width*a.depth||b.width-a.width);
+  for(const entry of sorted){
+   const row=el('div'),detail=el('div'),actions=el('div');actions.className='houseActions';
+   detail.append(el('strong',entry.label),el('small',size(entry)));row.append(detail);
+   if(!entry.home){detail.append(el('small',review.reason||'No placement found'));target.append(row);continue;}
+   const summary=el('small',clearanceSummary(entry));detail.append(summary);
+   if(entry.status!=='clear')summary.className='frontNotice';
+   if(entry.status==='pending'){
+    row.classList.add('requiresApproval');
+    detail.append(el('small',entry.declined?'Deeper option declined':entry.kind==='deeper'?'Deeper placement requires approval':'Tight clearance requires approval'));
+    if(choice.offer?.id!==entry.id){
+     actions.append(button(entry.kind==='deeper'?'Approve deeper placement…':'Approve tight placement…',()=>approve(entry)));
+    }
+   }else{
+    const b=button(choice.drawing?.id===entry.id?'Shown':'View',()=>show(entry));
+    b.setAttribute('aria-label','View '+entry.label+' on '+l.name);actions.append(b);
+    if(entry.status==='approved'){
+     detail.append(el('small','Approved for '+l.name));
+     actions.append(button('Revoke approval',()=>{setApproval(l,scale,entry,false);host.touch();refresh();}));
+    }
+   }
+   if(actions.children.length)row.append(actions);target.append(row);
+  }
+  if(!sorted.length)target.append(el('p','Add a model on the House plans page.'));
+  $('restoreDrawing').hidden=!featuredPreview&&!manualMode;
  }
- function clearPreview(){featuredPreview='';$('restoreDrawing').hidden=true;}
- $('restoreDrawing').onclick=()=>{clearPreview();single();host.paint();};
- function preview(){if(!featuredPreview||host.lot()!==previewLot)return null;
-  return localReview(previewLot,host.sheet().scale).results.find(r=>r.id===featuredPreview)?.home;}
- function refreshAll(){clearPreview();if(open)renderPage();else if(host.lot())single();}
+ function clearPreview(){featuredPreview='';manualMode=false;$('restoreDrawing').hidden=true;}
+ function testManual(){clearPreview();manualMode=true;}
+ $('restoreDrawing').onclick=()=>{clearPreview();single();host.paint();host.announceSelection();};
+ function currentChoice(){
+  const l=host.lot();if(!l||host.lot()!==previewLot)return null;
+  return resolveChoice(localReview(l,host.sheet().scale),featuredPreview||project().featuredHouseId,manualMode);
+ }
+ function preview(fallback){
+  const choice=currentChoice();
+  if(manualMode&&fallback&&!localReview(host.lot(),host.sheet().scale).savedOption)return fallback;
+  return choice?.drawing?.home;
+ }
+ function proposal(){return currentChoice()?.offer?.home;}
+ function manualAlternative(requested){return nearestClear(localReview(host.lot(),host.sheet().scale),requested);}
+ function choiceMessage(){
+  const choice=currentChoice();if(!choice)return '';
+  return [choice.explanation,shownMessage(choice.drawing)].filter(Boolean).join(' ');
+ }
+ function refreshAll(){clearPreview();if(open)renderPage();else if(host.lot()){single();host.paint();}}
  function show(){
   if(host.busy()||host.locked())return;
   open=true;host.cancelMarking();$('planGrid').hidden=true;$('quantityReport').hidden=true;$('catalogPage').hidden=false;
@@ -179,9 +247,9 @@ export function housePlans(host){
   try{
    signal.textContent='Preparing lot fit PDF…';await tick();
    const reviews=one?[localReview(rows[0].lot,rows[0].scale)]:await batch().promise;
-   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=frontband1');
+   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=lotfitr4');
    const blob=await createPacket({project:p,models:all,rows,reviews,sourceDoc:host.sourceDoc,
-    preferred:(one?featuredPreview:'')||p.featuredHouseId||'',progress:(n,total)=>{signal.textContent='Preparing lot page '+n+' of '+total+'…';}});
+    preferred:(one?featuredPreview:'')||p.featuredHouseId||'',manual:one&&manualMode,progress:(n,total)=>{signal.textContent='Preparing lot page '+n+' of '+total+'…';}});
    const name=(p.name||'Community')+' - '+(one?rows[0].lot.name:'All lots');
    forgetPacket();const a=$('packetLink');
    a.href=URL.createObjectURL(blob);a.download=name.replace(/[^\p{L}\p{N} ._-]/gu,'_')+'.pdf';
@@ -192,5 +260,5 @@ export function housePlans(host){
   finally{$('appContent').inert=false;exporting=false;signal.hidden=true;}
  }
  $('allPDF').onclick=()=>packet(false);$('onePDF').onclick=()=>packet(true);
- return {leave,single,preview,clearPreview,commit,draftChanged,forgetPacket,opened:()=>open};
+ return {leave,single,preview,proposal,testManual,manualAlternative,choiceMessage,clearPreview,commit,draftChanged,forgetPacket,opened:()=>open};
 }
