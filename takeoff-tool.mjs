@@ -1,6 +1,8 @@
-import {lotWorkspace} from './takeoff-lots.mjs?v=lotfitr4';
-import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotfitr4';
-import {validLot} from './takeoff-setbacks.mjs?v=lotfitr4';
+import {planIntake} from './takeoff-intake.mjs?v=planintake6';
+import {communityStore} from './takeoff-communities.mjs?v=planintake6';
+import {lotWorkspace} from './takeoff-lots.mjs?v=planintake6';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';
+import {validLot} from './takeoff-setbacks.mjs?v=planintake6';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
@@ -12,9 +14,18 @@ const positive=n=>Number.isFinite(n)&&n>0;
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const say=s=>{$('status').textContent=s;};
 const sheet=()=>project.sheets[current];
-function touch(){dirty=true;lots.forgetPacket();}
-const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot, shape:()=>shape, say, touch, paint, controls, setZoom,
+let store=null;
+try{store=communityStore(window.parent);}catch{}
+let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
+let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
+function touch(){edits++;dirty=true;lots.forgetPacket();scheduleSave();controls();}
+const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot,rememberLot, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
+const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
+ unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,selectLot:lots.showLot});
+function rememberLot(index){
+ if(revision&&store)store.rememberView(activeId,current,index);
+}
 async function goToLot(sheetIndex,lotIndex){
  if(busy||draft||!lots.leaveCatalog())return;
  if(current!==sheetIndex)await run(async()=>{current=sheetIndex;sheetOptions();await drawSheet();});
@@ -40,12 +51,14 @@ function layerControls(){
  });$('layers').replaceChildren(frag);
 }
 function controls(){
- lots.controls();
+ lots.controls();intake.update();
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
  for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
  for(const id of ['plus','minus'])$(id).disabled=busy||!shape;
  if(lots.locked())for(const id of ['sheet','add','sample','open','scale'])$(id).disabled=true;
- $('save').disabled=busy||!!draft||lots.locked()||!sheet();$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
+ for(const id of ['communityPicker','newCommunity','retrySave','copyCommunity'])$(id).disabled=busy||!!draft||lots.locked();
+ $('communityPicker').disabled||=!store||!communities.size;
+ $('save').disabled=busy||!!draft||lots.locked()||!(project.name||sheet()||dirty||revision||project.housePlans);$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
 }
 function sheetOptions(){options($('sheet'),project.sheets.map((s,i)=>[i,s.title]));$('sheet').value=String(current);}
 const blobData=b=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('File could not be read.'));r.readAsDataURL(b);});
@@ -64,17 +77,37 @@ async function sourceDoc(src){
  docs.set(src,doc);return doc;
 }
 async function addSources(files){
+ let bestSheet=-1,bestScore=0,added=false;
  for(const f of files){
   const type=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'image';
   const src={name:f.name,type,data:await blobData(f)};
   if(type==='image'&&!/^data:image\/(png|jpeg|webp);base64,/.test(src.data))throw Error('Choose a PDF, PNG, JPEG or WebP plan.');
-  const doc=await sourceDoc(src),index=project.sources.length,first=project.sheets.length;
-  project.sources.push(src);
-  for(let page=1;page<=(type==='pdf'?doc.numPages:1);page++){
-   project.sheets.push({source:index,page,title:f.name+(type==='pdf'?' · p. '+page:''),scale:null,marks:[]});
+  const existing=project.sources.findIndex(other=>other.type===src.type&&other.data===src.data);
+  if(existing>=0){
+   if(!added&&sheet()?.source!==existing)current=Math.max(0,project.sheets.findIndex(s=>s.source===existing));
+   continue;
   }
-  current=first;touch();sheetOptions();
+  const doc=await sourceDoc(src),index=project.sources.length,first=project.sheets.length;
+  const pages=[];
+  for(let page=1;page<=(type==='pdf'?doc.numPages:1);page++){
+   const s={source:index,page,title:f.name+(type==='pdf'?' · p. '+page:''),scale:null,marks:[]};
+   if(type==='pdf'){
+    say('Reading '+f.name+' · sheet '+page+' of '+doc.numPages+'…');
+    try{
+     const score=await intake.inspect(s,await doc.getPage(page));
+     if(score>bestScore){bestScore=score;bestSheet=first+page-1;}
+    }catch{s.pdfIntake={code:'',feetPerInch:null};}
+   }
+   pages.push(s);
+  }
+  project.sources.push(src);project.sheets.push(...pages);current=first;added=true;
+  if(!project.name.trim()){project.name=f.name.replace(/\.[^.]*$/,'').slice(0,120);$('name').value=project.name;}
+  touch();sheetOptions();
  }
+ if(bestSheet>=0&&bestScore>=3){
+  current=bestSheet;sheetOptions();await intake.scan(sheet());
+ }
+ sheetOptions();return added;
 }
 async function drawSheet(){
  lots.changeSheet();shape=null;ctx.canvas.width=1;ctx.canvas.height=1;svg.replaceChildren();zoom=1;
@@ -88,7 +121,7 @@ async function drawSheet(){
  if(page)await page.render({canvasContext:ctx,viewport:page.getViewport({scale})}).promise;
  else ctx.drawImage(doc,0,0,ctx.canvas.width,ctx.canvas.height);
  shape={w,h};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
- $('view').scrollTo(0,0);setZoom(1);say(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.');paint();report();
+ $('view').scrollTo(0,0);setZoom(1);say(lots.active()?(s.lots?.length?'Tap a lot or select its number to test a home.':s.scale?'Trace a lot boundary to test a home.':'Set sheet scale using a dimension on this page.'):(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.'));paint();report();
 }
 function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape&&$('view').clientWidth){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}
 async function run(action){
@@ -112,7 +145,7 @@ function paint(){
   }
   for(const [cx,cy] of p)node('circle',{cx,cy,r:(m.mode==='count'?6:4)*unit,fill:color,stroke:'white','stroke-width':1.3*unit});
  };
- if(lots.active()){lots.paint(unit);return;}
+ if(lots.active()){intake.draw(unit);lots.paint(unit);return;}
  const s=sheet();for(const m of s.marks)if(project.items[m.item].visible)draw(m,false);
  if(draft)draw(draft,true);
 }
@@ -190,10 +223,12 @@ $('create').onclick=()=>{
  project.items.push({name,mode:'line',visible:true});layerControls();$('item').value=project.items.length-1;$('item').onchange();$('custom').value='';touch();say('Custom item added. Choose its measurement method.');
 };
 for(const id of ['all','none'])$(id).onclick=()=>{project.items.forEach(x=>x.visible=id==='all');touch();layerControls();paint();report();};
-$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);await drawSheet();});
+$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);await drawSheet();rememberLot(0);});
 $('add').onclick=()=>$('files').click();$('files').onchange=()=>run(async()=>{
  const files=[...$('files').files];$('files').value='';if(!files.length||!lots.commitCatalog())return;
- try{await addSources(files);}finally{if(sheet())await drawSheet();}
+ let added;
+ try{added=await addSources(files);}finally{if(sheet())await drawSheet();}
+ if(!added)say('These plan sheets are already saved in this community.');
 });
 $('sample').onclick=()=>run(async()=>{
  if(!lots.commitCatalog())return;
@@ -204,31 +239,144 @@ function download(name,blob){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 const filename=()=>(project.name.trim()||'Community').replace(/[^\w -]/g,'_').slice(0,100);
-$('save').onclick=()=>{if(!lots.commitCatalog())return;download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));dirty=false;say('Project download prepared with plan sheets and measurements. Keep the file in Files.');};
+$('save').onclick=()=>{if(!lots.commitCatalog())return;download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));say('Project backup prepared for download.');};
 function valid(p){
- if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!p.sources.length||!Array.isArray(p.sheets)||!p.sheets.length||!Array.isArray(p.items)||!p.items.length)return false;
+ if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!Array.isArray(p.sheets)||!Array.isArray(p.items)||!p.items.length)return false;
+ if(Boolean(p.sources.length)!==Boolean(p.sheets.length))return false;
  if(p.housePlans!==undefined&&!validPlans(p.housePlans))return false;
  if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
  if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
- return p.sheets.every(s=>s&&typeof s.title==='string'&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(validLot)&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
+ return p.sheets.every(s=>s&&typeof s.title==='string'&&(s.pdfIntake===undefined||(s.pdfIntake&&typeof s.pdfIntake.code==='string'&&(s.pdfIntake.feetPerInch===null||positive(s.pdfIntake.feetPerInch))))&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(validLot)&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
 }
-$('open').onclick=()=>$('restore').click();$('restore').onchange=()=>run(async()=>{
- const f=$('restore').files[0];$('restore').value='';if(!f)return;
- const p=JSON.parse(await f.text());if(!valid(p))throw Error('This is not a valid takeoff project.');
- if((dirty||lots.hasCatalogDraft())&&!confirm('Replace the current unsaved project?'))return;
+function saveMessage(message,warning=false) {
+ $('saveStatus').textContent=message;
+ $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
+}
+function projectList(){
+ const sorted=[...communities.values()].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)||a.id.localeCompare(b.id));
+ const names=new Set(),duplicates=new Set();
+ for(const row of sorted){if(names.has(row.name))duplicates.add(row.name);names.add(row.name);}
+ options($('communityPicker'),[['','Choose a community'],...sorted.map(row=>{
+  const name=row.name.trim()||'Untitled community';
+  return [row.id,duplicates.has(row.name)?name+' · '+row.id.slice(0,6):name];
+ })]);
+ $('communityPicker').value=communities.has(activeId)?activeId:'';
+}
+function scheduleSave(){
+ clearTimeout(saveTimer);
+ if(!store){saveMessage('Open through the signed-in Engine Room to save to your account. Project tools includes Export backup.',true);return;}
+ if(conflict)return;
+ $('retrySave').hidden=true;
+ saveMessage('Saving changes…');
+ saveTimer=setTimeout(()=>{flush().catch(()=>{});},550);
+}
+async function flush(){
+ clearTimeout(saveTimer);
+ if(!dirty)return;
+ if(!store)throw Error('Export a backup or reopen this tool from your signed-in Engine Room.');
+ if(conflict)throw Error('Save your edits as a separate community first.');
+ if(saving)return saving;
+ saving=(async()=>{
+  try{
+   while(dirty){
+    if(!pendingWrite){
+     const {name,sources,...data}=project;
+     const token=crypto.randomUUID();
+     const payload={name,project_data:data,write_id:token};
+     if(!revision)payload.id=activeId;
+     if(!revision||syncedSources!==sources.length)payload.sources=sources;
+     pendingWrite={id:activeId,revision,token,body:JSON.stringify(payload),edit:edits,sourceCount:sources.length};
+    }
+    const row=await store.save(pendingWrite);
+    revision=row.revision;syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
+    pendingWrite=null;communities.set(row.id,row);store.remember(row.id);projectList();controls();
+    if(!dirty){
+     $('retrySave').hidden=true;
+     saveMessage('Saved to your account · '+new Date(row.updated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+    }
+   }
+  }catch(error){
+   conflict=!!error.conflict;
+   $('copyCommunity').hidden=!conflict;$('retrySave').hidden=conflict;
+   saveMessage(conflict?error.message:'Changes haven’t been confirmed saved. '+error.message,true);
+   throw error;
+  }
+ })();
+ try{await saving;}finally{saving=null;}
+}
+async function beforeSwitch(){
+ if(!lots.commitCatalog())return false;
+ if(dirty){
+  if(store)await flush();
+  else if(!confirm('Leave this project? Export a backup first to keep these changes.'))return false;
+ }
+ return true;
+}
+async function activate(p,row=null){
+ if(!valid(p))throw Error('This file or saved record is not a valid takeoff project.');
  const staged=[];
  try{
   for(const src of p.sources)staged.push(await sourceDoc(src));
   if(p.sheets.some(s=>s.page>(staged[s.source].numPages||1)))throw Error('Invalid plan page.');
- }catch(e){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw e;}
- const previous=project,previousPage=current;lots.leaveCatalog(true);
- modelsOf(p);project=p;current=0;
+ }catch(error){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw error;}
+ const previous=project,previousPage=current;
+ lots.leaveCatalog(true);modelsOf(p);project=p;
+ const lotPage=p.sheets.findIndex(s=>s.lots?.length);
+ const view=row?store.view(row.id):null;
+ current=view&&Number.isInteger(view.sheet)&&p.sheets[view.sheet]?view.sheet:Math.max(0,lotPage);
  try{await drawSheet();}
- catch(e){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw e;}
+ catch(error){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
- $('name').value=p.name;layerControls();sheetOptions();dirty=false;lots.openProject(p);say(lots.active()?'Tap a lot or select its number to test a home.':'Project opened. All saved layers and measurements restored.');
+ activeId=row?.id||crypto.randomUUID();revision=row?.revision||0;
+ syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
+ $('retrySave').hidden=true;$('copyCommunity').hidden=true;
+ $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p,view?.lot);
+ if(row){communities.set(row.id,row);store.remember(row.id);saveMessage('Opened from your account. Changes save automatically.');}
+ projectList();
+ say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':sheet()?'Choose a sheet with lots or trace a boundary.':'Upload a community plan PDF to begin.');
+}
+async function loadSaved(){
+ if(!store){saveMessage('Open through the signed-in Engine Room to use saved communities.',true);return;}
+ const rows=await store.list();
+ communities=new Map(rows.map(row=>[row.id,row]));projectList();
+ if(rows.length&&!dirty&&!revision){
+  const choice=communities.get(store.last())||rows[0];
+  const saved=await store.open(choice.id);await activate(saved.project,saved.row);
+ }else if(!revision&&!dirty)saveMessage('Create a community and upload its plan PDF. Changes save to your account.');
+ $('retrySave').hidden=true;
+}
+async function loadListWithStatus(){
+ try{await loadSaved();}
+ catch(error){saveMessage('Could not open saved communities. '+error.message,true);$('retrySave').hidden=false;}
+}
+$('communityPicker').onchange=()=>run(async()=>{
+ const id=$('communityPicker').value;projectList();
+ if(!id||id===activeId||!await beforeSwitch())return;
+ const saved=await store.open(id);await activate(saved.project,saved.row);
 });
+$('newCommunity').onclick=()=>run(async()=>{
+ const name=prompt('Name the new community.');if(!name?.trim()||!await beforeSwitch())return;
+ const next=fresh();next.name=name.trim().slice(0,120);await activate(next);touch();if(store)await flush();
+});
+$('open').onclick=()=>$('restore').click();
+$('restore').onchange=()=>run(async()=>{
+ const f=$('restore').files[0];$('restore').value='';if(!f)return;
+ const p=JSON.parse(await f.text());
+ if(!valid(p))throw Error('Choose a Community takeoffs project backup.');
+ if(!await beforeSwitch())return;
+ await activate(p);$('projectTools').open=false;touch();if(store)await flush();
+});
+$('retrySave').onclick=()=>run(async()=>{if(dirty)await flush();else await loadListWithStatus();});
+$('copyCommunity').onclick=()=>run(async()=>{
+ if(!conflict||!lots.commitCatalog())return;
+ activeId=crypto.randomUUID();revision=0;syncedSources=0;pendingWrite=null;conflict=false;
+ project.name=((project.name||'Community').slice(0,112)+' (copy)');$('name').value=project.name;$('copyCommunity').hidden=true;
+ touch();await flush();
+});
+addEventListener('online',()=>{if(store&&dirty&&!conflict)flush().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&store&&dirty&&!conflict)flush().catch(()=>{});});
+addEventListener('beforeunload',e=>{if(dirty||draft||lots.locked()||lots.hasCatalogDraft()){e.preventDefault();e.returnValue='';}});
 $('csv').onclick=()=>{
  const {totals,records}=summaries();
  const rows=[['Community','Record','Plan sheet','Item','Label','Method','Width (ft)','Depth (ft)',...units]];
@@ -237,7 +385,16 @@ $('csv').onclick=()=>{
  const esc=v=>{let s=typeof v==='number'?String(Math.round(v*10000)/10000):String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
  download(filename()+'-quantities.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
-function leave(){if((dirty||draft||lots.locked()||lots.hasCatalogDraft())&&!confirm('Leave this takeoff? Save project first to keep your work.'))return;if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';}
+async function leave(){
+ if(busy)return;
+ if((draft||lots.locked())&&!confirm('Leave with an unfinished trace? Its points will be discarded.'))return;
+ if(!lots.commitCatalog())return;
+ if(dirty&&store){try{await flush();}catch(error){say(error.message+' Export a backup or retry the save before leaving.');return;}}
+ if(dirty&&!store&&!confirm('Leave this project? Export a backup first to keep your changes.'))return;
+ if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';
+}
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape)setZoom(zoom);}).observe($('view'));
 options($('method'),Object.entries(methods));layerControls();controls();report();
+lots.openProject(project);
+run(loadListWithStatus);

@@ -1,6 +1,6 @@
-import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotfitr4';
-import {housePlans} from './takeoff-house-plans.mjs?v=lotfitr4';
-import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotfitr4';
+import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=planintake6';
+import {housePlans} from './takeoff-house-plans.mjs?v=planintake6';
+import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=planintake6';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};
 const lineGreen='#00883f';
@@ -11,7 +11,7 @@ export function lotWorkspace(host){
  let active=false,index=-1,action='',trace=[],visible=true,cache=new WeakMap(),scaleSeen=null;
  const lot=()=>sheet()?.lots?.[index];
  const locked=()=>action==='trace';
- function announceSelection(){say(lot()?[lot().name+' selected.',catalog.choiceMessage()].filter(Boolean).join(' '):'Select a lot to test a home.');}
+ function announceSelection(){host.rememberLot(index);say(lot()?[lot().name+' selected.',catalog.choiceMessage()].filter(Boolean).join(' '):'Select a lot to test a home.');}
  const catalog=housePlans({...host,lot,locked,focus,announceSelection,restoreMode(){
   $('quantMode').setAttribute('aria-pressed',String(!active));$('lotMode').setAttribute('aria-pressed',String(active));
   $('quantityReport').hidden=active;
@@ -38,17 +38,17 @@ export function lotWorkspace(host){
   $('lotAside').hidden=!v;
   if(!v && host.zoom()>6)host.setZoom(1);
   if(v&&index<0&&sheet()?.lots?.length)index=0;
-  refresh();paint();host.controls();say(v?'Tap a lot or select its number to test a home.':'Choose an item and start a measurement.');
+  refresh();paint();host.controls();say(!sheet()?'Open a saved community or upload its plan PDF.':v?'Tap a lot or select its number to test a home.':'Choose an item and start a measurement.');
  }
  $('quantMode').onclick=()=>setActive(false);$('lotMode').onclick=()=>setActive(true);
- function openProject(p){
+ function openProject(p,rememberedLot){
   catalog.leave(true);
-  const v=!!p.sheets[0]?.lots?.length;
-  // Opening runs inside the host transaction, so update the view before controls unlock.
-  active=v;action='';index=v?0:-1;
-  $('quantMode').setAttribute('aria-pressed',String(!v));$('lotMode').setAttribute('aria-pressed',String(v));
-  for(const id of ['measureAside','measureActions','quantityReport'])$(id).hidden=v;
-  $('lotAside').hidden=!v;refresh();paint();
+  active=true;action='';
+  const selected=Number.isInteger(rememberedLot)&&sheet()?.lots?.[rememberedLot];
+  index=selected?rememberedLot:sheet()?.lots?.length?0:-1;
+  $('quantMode').setAttribute('aria-pressed','false');$('lotMode').setAttribute('aria-pressed','true');
+  for(const id of ['measureAside','measureActions','quantityReport'])$(id).hidden=true;
+  $('lotAside').hidden=false;refresh();paint();
  }
  function changeSheet(){if(catalog.opened())catalog.leave();action='';trace=[];index=sheet()?.lots?.length?0:-1;refresh();}
  function changed(l){cache.delete(l);touch();refresh();paint();}
@@ -69,11 +69,13 @@ export function lotWorkspace(host){
   $('lotFitTop').hidden=!active||!lot();
   visible=sheet()?.lotLinesVisible!==false;$('showSetbacks').checked=visible;
   refreshList();const l=lot(),drawing=locked();
+  $('verifyOutline').hidden=!l?.needsPlanReview;
+  $('interiorFront').hidden=!l?.needsPlanReview||l.points.length!==4;
   $('editFields').hidden=!l||drawing;$('traceButtons').hidden=!drawing;$('newLot').hidden=drawing;
-  $('lotDone').hidden=!['place','edge','tip'].includes(action);
+  $('lotDone').hidden=!['place','edge','tip','interiorFront'].includes(action);
   $('clearTip').hidden=l?.apex==null;$('clearHome').hidden=!l?.home;
   $('lotUndo').disabled=!trace.length;$('lotClose').disabled=trace.length<3;
-  $('lotNote').textContent=l?(l.note||''):sheet()?.scale?'Trace the property boundary to add a lot.':'Calibrate a sheet before tracing a lot.';
+  $('lotNote').textContent=l?(l.note||''):!sheet()?'Upload a community plan PDF or open a saved community.':sheet().scale?'Trace the property boundary to add a lot.':'Calibrate a sheet before tracing a lot.';
   $('zoningBasis').textContent=l?'Aim for 1 ft behind the green front line. Keep an extra 1 ft at both sides and the rear. Check the recorded plat and easements separately.':'';
   if(l){
    if(l.through)$('zoningBasis').textContent+=' Front clearance uses the longest marked frontage.';
@@ -125,12 +127,27 @@ export function lotWorkspace(host){
      element('polygon',{points,fill:'none',stroke:lineGreen,'stroke-width':(selected?2.5:1.5)*unit,'stroke-linejoin':'round','data-envelope':l.name});
     }
    }
+   if(l.needsPlanReview&&!selected)path(l.points,'#285d8c',1.2*unit,{'stroke-dasharray':(4*unit)+' '+(3*unit)});
    if(selected){
     path(l.points,'#355f6b',1.15*unit,{'stroke-dasharray':(4*unit)+' '+(3*unit)});
-    if(['edge','tip'].includes(action))l.points.forEach((p,i)=>{
+    if(['edge','tip','interiorFront'].includes(action))l.points.forEach((p,i)=>{
      const b=l.points[(i+1)%l.points.length];
      element('line',{x1:p[0],y1:p[1],x2:b[0],y2:b[1],stroke:palette[l.roles[i]],'stroke-width':3*unit});
     });
+    if(action==='edge'&&l.needsPlanReview){
+     // Label each run at its longest segment so curved frontages stay readable.
+     for(let start=0;start<l.roles.length;start++){
+      const role=l.roles[start],n=l.roles.length;
+      if(role==='unset'||l.roles[(start+n-1)%n]===role)continue;
+      let i=start,best=i,span=0;
+      do{const a=l.points[i],b=l.points[(i+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+       if(d>span){span=d;best=i;}i=(i+1)%n;
+      }while(i!==start&&l.roles[i]===role);
+      const a=l.points[best],b=l.points[(best+1)%n];
+      element('text',{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2-3*unit,'font-size':12*unit,'text-anchor':'middle',
+       fill:palette[role],stroke:'white','stroke-width':3*unit,'paint-order':'stroke','pointer-events':'none'},edgeNames[role]);
+     }
+    }
     if(l.apex!=null&&action==='tip'){const [cx,cy]=l.points[l.apex];element('circle',{cx,cy,r:4*unit,fill:palette.rear});}
     const drawn=catalog.preview(l.home);
     const proposal=catalog.proposal();
@@ -181,6 +198,16 @@ export function lotWorkspace(host){
  $('lotName').onchange=()=>{const l=lot();if(!l)return;const val=$('lotName').value.trim();if(val)l.name=val;changed(l);};
  $('lotPreset').onchange=()=>{const l=lot();if(!l)return;l.preset=$('lotPreset').value;if(l.preset==='petersburg2022')l.rules={...defaultRules};changed(l);};
  $('throughLot').onchange=()=>{const l=lot();if(!l)return;l.through=$('throughLot').checked;changed(l);};
+ $('verifyOutline').onclick=()=>{
+  const l=lot();if(!l?.needsPlanReview||host.busy())return;
+  const issue=ready({...l,needsPlanReview:false});
+  if(issue){say(issue);return;}
+  delete l.needsPlanReview;action='';changed(l);announceSelection();
+ };
+ $('interiorFront').onclick=()=>{
+  if(lot()?.points.length!==4)return;
+  action='interiorFront';refresh();paint();say('For an interior lot, tap its front property edge. Check Side A, Rear and Side B before confirming.');
+ };
  $('assignEdge').onclick=()=>{action='edge';refresh();paint();say('Choose a yard, then tap the property edge to assign it. Tap Done marking when finished.');};
  $('selectTip').onclick=()=>{action='tip';refresh();paint();say('Tap the pointed rear vertex. The rear line will run parallel to the primary front chord.');};
  $('clearTip').onclick=()=>{const l=lot();delete l.apex;changed(l);};
@@ -222,10 +249,14 @@ export function lotWorkspace(host){
    if(!trace.length||Math.hypot(trace.at(-1)[0]-p[0],trace.at(-1)[1]-p[1])>.001)trace.push(p);
    $('lotUndo').disabled=!trace.length;$('lotClose').disabled=trace.length<3;paint();say(trace.length+' lot points marked.');return;
   }
-  if(action==='edge'&&l){
+  if((action==='edge'||action==='interiorFront')&&l){
    const i=nearestEdge(p,l),a=l.points[i],b=l.points[(i+1)%l.points.length],dx=b[0]-a[0],dy=b[1]-a[1];
    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
    if(Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)>14*sh.w/r.width){say('Tap closer to the selected lot’s property edge.');return;}
+   if(action==='interiorFront'){
+    for(const [offset,role] of ['front','a','rear','b'].entries())l.roles[(i+offset)%4]=role;
+    action='edge';changed(l);say('Check the four assigned yards. Change any edge, then confirm the outline and yards.');return;
+   }
    l.roles[i]=$('edgeRole').value;changed(l);say(edgeNames[l.roles[i]]+' assigned. '+(ready(l)||'Green setback line updated.'));return;
   }
   if(action==='tip'&&l){

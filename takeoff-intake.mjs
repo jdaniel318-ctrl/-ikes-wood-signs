@@ -1,0 +1,92 @@
+import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=planintake6';
+
+const $=id=>document.getElementById(id);
+const yards=[['front','Front'],['rear','Rear'],['street','Side street'],['a','Side A'],['b','Side B']];
+const title=n=>'Lot '+n;
+const numberOf=name=>/^(?:lot\s*[#-]?\s*)?0*([1-9]\d*)$/i.exec(name.trim())?.[1];
+
+export function planIntake(host){
+ const states=new WeakMap();
+ const summary=s=>s?.pdfIntake;
+ const state=s=>{if(!states.has(s))states.set(s,{});return states.get(s);};
+ async function inspect(s,page){
+  const info=await sheetInfo(page);
+  state(s).info=info;
+  s.pdfIntake={code:info.code,feetPerInch:info.feetPerInch};
+  if(info.code&&!s.title.startsWith(info.code+' · '))s.title=info.code+' · '+s.title;
+  return Math.max(0,...info.groups.map(g=>new Set(g.map(i=>i.n)).size));
+ }
+ async function scan(s){
+  const src=host.project().sources[s.source];if(src.type!=='pdf')return;
+  const entry=state(s);entry.error='';
+  try{
+   const page=await (await host.sourceDoc(src)).getPage(s.page);
+   if(!entry.info)await inspect(s,page);
+   host.say('Reading numbered lots and linework on '+(s.pdfIntake.code||'this sheet')+'…');
+   entry.found=(await findLots(page,host.pdfLib(),entry.info)).filter(c=>host.simplePolygon(c.points));
+   entry.show=true;
+  }catch{entry.error='Automatic outline reading is unavailable for this sheet. Use the boundary tracing tool.';}
+  update();host.paint();
+ }
+ function unused(s){
+  const existing=new Set(host.project().sheets.flatMap(sh=>(sh.lots||[]).map(l=>numberOf(l.name))));
+  return (states.get(s)?.found||[]).filter(c=>!existing.has(String(c.number)));
+ }
+ function update(){
+  const s=host.sheet(),panel=$('sheetIntake');
+  panel.hidden=!s||!summary(s)||!host.lotActive();
+  if(panel.hidden)return;
+  const e=state(s),free=unused(s),printed=summary(s).feetPerInch;
+  $('intakeHeading').textContent=(summary(s).code||s.title)+' · Plan review';
+  $('readScale').hidden=!!s.scale||!Number.isFinite(printed)||printed<=0;
+  $('readScale').textContent='Use printed scale · 1″ = '+printed+'′';
+  $('readScale').disabled=host.unavailable();
+  $('readLots').hidden=!!e.found||(!e.error&&s.pdfIntake.reviewed===true);
+  $('readLots').disabled=host.unavailable();
+  $('useLots').hidden=!free.length;
+  $('useLots').disabled=!s.scale||host.unavailable();
+  $('useLots').textContent='Add '+free.length+' outline'+(free.length===1?'':'s')+' for review';
+  $('outlineVisibility').hidden=!free.length;
+  $('previewLots').checked=e.show!==false;
+  const message=e.error||(
+   e.found?(free.length?free.length+' proposed lot outlines. Check the dashed outlines against the property lines.':
+    e.found.length?'The numbered outlines found here are already in this community.':'No numbered, closed lot outlines were recognized. Trace lots from the plan.') :
+   s.pdfIntake.reviewed?'Outlines added. Select a lot to review its boundary and yard assignments.':'Read the numbered outlines on this sheet or trace a lot.');
+  $('intakeMessage').textContent=message+(!s.scale?(printed?' Confirm the printed scale or calibrate with a known dimension.':' Set sheet scale with a known dimension.'):'');
+ }
+ function draw(unit){
+  const s=host.sheet(),e=states.get(s);if(!e?.show)return;
+  for(const c of unused(s))host.node('polygon',{points:c.points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#285d8c','stroke-dasharray':4*unit+' '+3*unit,'stroke-width':1.5*unit,'pointer-events':'none'});
+ }
+ $('readLots').onclick=()=>host.run(()=>scan(host.sheet()));
+ $('readScale').onclick=()=>{
+  const s=host.sheet(),feet=summary(s)?.feetPerInch;
+  if(!s||s.scale||!Number.isFinite(feet)||feet<=0||host.unavailable())return;
+  s.scale=feet/72;host.changeScale();host.touch();host.paint();host.say('Using the printed scale of 1″ = '+feet+'′ on '+(summary(s).code||s.title)+'.');
+ };
+ $('previewLots').onchange=()=>{state(host.sheet()).show=$('previewLots').checked;host.paint();};
+ const fields=$('intakeYards');
+ for(const [key,label] of yards){
+  const wrapper=document.createElement('label'),input=document.createElement('input');
+  input.name=key;input.required=true;input.type='number';input.step='any';input.min='.01';input.inputMode='decimal';wrapper.append(label+' (ft)',input);fields.append(wrapper);
+ }
+ $('useLots').onclick=()=>{
+  if(host.unavailable()||!host.sheet()?.scale)return;
+  for(const [key] of yards)$('yardReviewForm').elements[key].value=host.project().intakeYards?.[key]??'';
+  $('yardReview').showModal();
+ };
+ $('cancelYards').onclick=()=>$('yardReview').close();
+ $('yardReviewForm').onsubmit=e=>{
+  e.preventDefault();const s=host.sheet(),p=host.project(),rules={};
+  for(const [key] of yards){
+   const value=e.target.elements[key].valueAsNumber;if(!Number.isFinite(value)||value<=0)return;rules[key]=value;
+  }
+  const free=unused(s);if(!s?.scale||!free.length)return;
+  const lots=s.lots??=[],first=lots.length;
+  for(const c of free)lots.push({name:title(c.number),points:c.points,roles:c.points.map(()=>'unset'),rules:{...rules},preset:'custom',needsPlanReview:true});
+  p.intakeYards=rules;s.pdfIntake.reviewed=true;state(s).show=false;
+  $('yardReview').close();host.touch();host.selectLot(first);
+  $('editLots').open=true;host.say('Select a lot, assign its yard edges and confirm its outline against the plan.');
+ };
+ return {inspect,scan,draw,update};
+}

@@ -29,3 +29,40 @@
 #lotFitTop strong,#lotFitTop small{display:block;overflow-wrap:anywhere}
 #lotFitTop strong{font-size:1.1rem}#lotFitTop small{margin-top:3px}#lotFitTop.offer{background:#fff2dd;border-color:#98601c}
 .lotDecision{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+.workmode {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px;
+  margin:12px 3% 0; padding:8px 12px;
+  border:1px solid #294e44; border-radius:8px; background:#20453e; color:white;
+}
+#communityMenu {font-size:.9rem; padding:0 6px; color:#e0ece6}
+.modeLinks,.projectRow,.toolItems,.saveRow {display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.workmode .modeLinks button {
+  border:1px solid transparent; border-radius:5px; color:#f5f9f6; background:transparent;
+  min-height:44px; padding:6px 16px; font-weight:500;
+}
+.workmode .modeLinks button[aria-pressed=true] {color:#173f32; background:#fff9e8; border-color:#fff9e8; font-weight:750}
+.workmode button:focus-visible {outline-color:#ffd277}
+.project {display:grid; gap:6px; align-items:start; padding-block:11px}
+.projectRow {align-items:end; gap:8px}
+.projectRow label {max-width:100%}
+#communityPicker {width:clamp(180px,28vw,420px);max-width:100%}
+#projectTools {padding:0}
+#projectTools summary {padding:9px 12px; min-height:44px; border:1px solid #849992; border-radius:7px; background:#fff}
+#projectTools[open] summary {margin-bottom:6px}
+.saveRow {min-height:20px; color:#39594b; font-size:.875rem}
+.saveRow[data-state=warning] {color:#85400e}
+.saveRow button {min-height:44px}
+@media(max-width:600px){
+  .workmode {gap:3px; padding:7px}
+  #communityMenu {width:100%;padding:0 8px 3px}
+  .workmode .modeLinks button {padding-inline:11px}
+  #communityPicker {width:min(240px,70vw)}
+  .projectRow {align-items:center}
+}
+
+#sheetIntake{margin:10px 0;padding:12px 14px;border:1px solid #aebfb8;border-radius:7px;background:#fcfcf8}
+#intakeMessage{margin:4px 0 8px;color:#40594f;font-size:.9rem}
+.intakeActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#intakeYards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#yardReview{width:min(94vw,430px);max-width:430px}

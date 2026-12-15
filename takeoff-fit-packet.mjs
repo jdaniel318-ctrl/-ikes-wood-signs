@@ -1,6 +1,6 @@
 import PDF from './takeoff-pdf-writer.mjs';
-import {contours,rect,frontClearance} from './takeoff-setbacks.mjs?v=lotfitr4';
-import {resolveChoice,size,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotfitr4';
+import {contours,rect,frontClearance} from './takeoff-setbacks.mjs?v=planintake6';
+import {resolveChoice,size,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=planintake6';
 const {rgb,PDFDocument,StandardFonts,pushGraphicsState,popGraphicsState,rectangle,clip,endPath,concatTransformationMatrix}=PDF;
 const color=hex=>rgb(...hex.match(/../g).map(n=>parseInt(n,16)/255));
 const ink=color('17352f'),sub=color('445c54'),green=color('00873d'),blue=color('175b91'),amber=color('8a460c'),line=color('c5d2c8'),white=rgb(1,1,1);
@@ -109,11 +109,11 @@ export async function createPacket({project,rows,reviews,models,preferred='',man
   const modelBlocks=review.results.map(r=>({m:r,r,nameLines:wrap(r.label,bold,11,236),
    yardLines:r.home?wrap(clearanceSummary(r).split(' · ').slice(2).join(' · '),normal,9,245):[]
   })).sort((a,b)=>b.r.width*b.r.depth-a.r.width*a.r.depth);
-  const fitTitle=wrap(choiceTitle(choice),bold,15,705);
+  const fitTitle=wrap(lot.needsPlanReview?'Lot outline awaiting review':choiceTitle(choice),bold,15,705);
   const largest=largestClear(review);
   const qualifier=drawing?.id===largest?.id&&drawing?.status==='clear'?'Largest model that clears all buffers':largestLabel(review);
-  const subTitle=wrap(qualifier,normal,10,705);
-  const notes=wrap([explanation,drawing?.status==='approved'?'Clearance exception approved for this placement.':null,lot.note,review.reason].filter(Boolean).join(' '),normal,9,430);
+  const subTitle=wrap(lot.needsPlanReview?'Confirm the property lines and yard assignments before testing house types.':qualifier,normal,10,705);
+  const notes=wrap([lot.needsPlanReview?null:explanation,drawing?.status==='approved'?'Clearance exception approved for this placement.':null,lot.note,review.reason].filter(Boolean).join(' '),normal,9,430);
   const rightHeight=modelBlocks.reduce((sum,b)=>sum+67+13*(b.nameLines.length-1)+11*Math.max(0,b.yardLines.length-1),0);
   const shown=drawing?wrap(drawing.label+'  /  '+size(drawing.home),bold,11,430):['No available footprint to show'];
   const headerH=96+heading+fitTitle.length*18+subTitle.length*13;
@@ -136,10 +136,11 @@ export async function createPacket({project,rows,reviews,models,preferred='',man
   const bg=await backdrop(doc,project,sheet,sourceDoc,cache);
   await drawPlan(doc,page,bg,view,mapX,mapY,mapW,mapH);
   page.drawRectangle({x:mapX,y:mapY,width:mapW,height:mapH,borderWidth:.65,borderColor:line});
+  if(lot.needsPlanReview)polygon(page,lot.points,view,{borderColor:blue,borderWidth:1.3});
   if(scale&&!review.reason)for(const ring of contours(lot,scale))polygon(page,ring,view,{borderColor:green,borderWidth:1.6});
   if(drawing)polygon(page,rect(drawing.home,scale),view,{color:blue,opacity:.17,borderColor:blue,borderWidth:1.5});
   let labelY=mapY-18;
-  drawLine(31,labelY+3,47,labelY+3,green,2);text(page,'Yard setback',52,labelY,9);
+  drawLine(31,labelY+3,47,labelY+3,lot.needsPlanReview?blue:green,2);text(page,lot.needsPlanReview?'Outline for review':'Yard setback',52,labelY,9);
   if(drawing){drawLine(143,labelY+3,159,labelY+3,blue,2);text(page,'Shown footprint',164,labelY,9);}
   if(scale){
    const feet=[1,2,5,10,20,50,100,200,500,1000].filter(n=>n*view.k/scale<83).pop();
@@ -157,7 +158,7 @@ export async function createPacket({project,rows,reviews,models,preferred='',man
   }else if(offer){text(page,'Awaiting approval · no selected footprint',30,labelY,10,'bold',amber);labelY-=13;}
   for(const t of notes){text(page,t,30,labelY,9,'normal',sub);labelY-=11;}
   let y=top-20;
-  text(page,'House plans',512,y,23,'serif');y-=20;
+  text(page,'House types',512,y,23,'serif');y-=20;
   const count=review.results.filter(r=>r.status==='clear'||r.status==='approved').length;
   const pendingCount=review.results.filter(r=>r.status==='pending').length;
   text(page,review.reason?'Review lot setup':count+' of '+models.length+' available · '+pendingCount+' awaiting approval',513,y,10,'normal',sub);y-=12;

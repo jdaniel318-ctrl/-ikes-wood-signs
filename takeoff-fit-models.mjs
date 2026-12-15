@@ -1,4 +1,4 @@
-import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=lotfitr4';
+import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=planintake6';
 
 export const examples=()=>[
  {id:'test-harbor',name:'Harbor · test',width:40,depth:46},

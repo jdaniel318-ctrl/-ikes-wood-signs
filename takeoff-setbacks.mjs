@@ -21,6 +21,7 @@ export function nearestEdge(p,lot) {
  return edge;
 }
 export function ready(lot) {
+ if(lot.needsPlanReview)return 'Review the PDF boundary and assign yard edges before confirming this lot.';
  const roles=lot.roles;
  if(roles.every(r=>r==='front'))return 'Mark the primary frontage and the remaining yard edges.';
  if(!roles.includes('front'))return 'Mark the front street edge.';

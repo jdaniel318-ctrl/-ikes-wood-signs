@@ -1,0 +1,83 @@
+// Use the same account and session as the Engine Room that opened this tool.
+export function communityStore(host) {
+  if (!host || host === window) return null;
+  const gate = host.DarkSkyAdmiralSession;
+  const config = host.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
+  const stamp = gate?.status()?.startedAt;
+  if (!stamp || !gate.status().reusable || !config?.url || !config.publishableKey) return null;
+  const client = host.DarkSkySupabase.create({...config, sessionKey:'darkSkySupabaseAdmiralSessionV1', build:host.__darkSkyVerifiedRelease?.build});
+  const owner = client.readSession()?.user?.id;
+  if (!owner) return null;
+  const endpoint = new URL('/rest/v1/community_takeoff_projects',config.url);
+  const fields = 'id,name,revision,updated_at,write_id';
+  const isCurrent = () => gate.status()?.reusable && gate.status().startedAt === stamp && client.readSession()?.user?.id === owner;
+  function checkSession() {
+    if (!isCurrent()) throw Error('Reopen Community takeoffs from your signed-in Engine Room.');
+  }
+  async function request(query, method='GET', body) {
+    checkSession();
+    const session = await client.currentSession();
+    checkSession();
+    if (session?.user?.id !== owner || !session.access_token) throw Error('Sign in again through the Engine Room.');
+    const url = new URL(endpoint);
+    for (const [name,value] of Object.entries(query)) url.searchParams.set(name,value);
+    const headers = {apikey:config.publishableKey, Authorization:'Bearer '+session.access_token};
+    if (body !== undefined) Object.assign(headers, {'Content-Type':'application/json', Prefer:'return=representation'});
+    const abort = new AbortController();
+    const timer = setTimeout(()=>abort.abort(),60000);
+    try {
+      const response = await fetch(url,{method,headers,body,signal:abort.signal,cache:'no-store'});
+      checkSession();
+      if (!response.ok) {
+        const reason = response.status===401 || response.status===403 ? 'Check your Admiral sign-in.' :
+          response.status===413 ? 'The project exceeds the service upload limit. Export a backup.' : 'Please retry.';
+        const error = Error('Community service returned '+response.status+'. '+reason);
+        error.status = response.status;
+        throw error;
+      }
+      const result = await response.json();
+      checkSession();
+      return result;
+    } finally { clearTimeout(timer); }
+  }
+  async function list(){
+    const rows=[];
+    for (;;) {
+      const page = await request({select:fields,order:'updated_at.desc,id.asc',limit:200,offset:rows.length});
+      rows.push(...page);
+      if(page.length<200)return rows;
+    }
+  }
+  async function open(id) {
+    const [row] = await request({select:fields+',sources,project_data',id:'eq.'+id});
+    if (!row) throw Error('This community is no longer available to this account.');
+    return {row,project:{...row.project_data,name:row.name,sources:row.sources}};
+  }
+  async function save(write) {
+    const {id,revision,token,body}=write;
+    let rows;
+    try {
+      rows = revision ? await request({id:'eq.'+id,revision:'eq.'+revision,select:fields},'PATCH',body)
+                      : await request({select:fields},'POST',body);
+    } catch (error) {
+      if(error.status!==409)throw error;
+    }
+    if(rows?.length)return rows[0];
+    // A previous request may have committed before its response reached this device.
+    const [latest]=await request({id:'eq.'+id,select:fields});
+    if(latest?.write_id===token)return latest;
+    const conflict=Error('A newer version was saved elsewhere. Save your edits as a separate community.');
+    conflict.conflict=true;
+    throw conflict;
+  }
+  const lastKey='blackflag.takeoffs.last.'+owner;
+  function remember(id) {try{localStorage.setItem(lastKey,id);}catch{}}
+  function last(){try{return localStorage.getItem(lastKey);}catch{return null;}}
+  function rememberView(id,sheet,lot){
+    try{localStorage.setItem(lastKey+'.'+id,JSON.stringify({sheet,lot}));}catch{}
+  }
+  function view(id){
+    try{return JSON.parse(localStorage.getItem(lastKey+'.'+id));}catch{return null;}
+  }
+  return {list,open,save,last,remember,rememberView,view};
+}

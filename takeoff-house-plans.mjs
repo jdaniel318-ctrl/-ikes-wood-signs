@@ -1,5 +1,5 @@
-import {frontClearance} from './takeoff-setbacks.mjs?v=lotfitr4';
-import {modelsOf,size,reviewLot,lotRows,nearestClear,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotfitr4';
+import {frontClearance} from './takeoff-setbacks.mjs?v=planintake6';
+import {modelsOf,size,reviewLot,lotRows,nearestClear,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=planintake6';
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!=null)node.textContent=content;return node;}
 function button(label,action){const b=el('button',label);b.type='button';b.onclick=action;return b;}
@@ -12,7 +12,7 @@ function calculate(rows,models,allowTurns,progress){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
    }resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=lotfitr4',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=planintake6',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}
@@ -41,7 +41,7 @@ export function housePlans(host){
   const m=models().find(m=>m.id===id);editing=id;$('modelName').setCustomValidity('');
   $('modelName').value=m?.name??'';$('modelW').value=m?.width??'';$('modelD').value=m?.depth??'';
   original=JSON.stringify(fields());$('modelForm').hidden=false;
-  $('formTitle').textContent=m?'Edit house plan':'New house plan';$('storeModel').textContent=m?'Save changes':'Add plan';
+  $('formTitle').textContent=m?'Edit house type':'New house type';$('storeModel').textContent=m?'Save changes':'Add house type';
   $('modelName').focus();
  }
  function commit(){
@@ -61,7 +61,7 @@ export function housePlans(host){
  $('modelForm').onsubmit=e=>{e.preventDefault();if(commit())closeForm();};
  function remove(id){
   const m=models().find(m=>m.id===id);
-  if(!confirm('Remove '+m.name+' from this project’s house plans?'))return;
+  if(!confirm('Remove '+m.name+' from this project’s house types?'))return;
   if(editing===id)closeForm();project().housePlans=models().filter(m=>m.id!==id);
   if(project().featuredHouseId===id)delete project().featuredHouseId;
   host.touch();refreshAll();
@@ -121,7 +121,7 @@ export function housePlans(host){
    editButton.setAttribute('aria-label','Edit '+m.name);removeButton.setAttribute('aria-label','Remove '+m.name);
    actions.append(editButton,removeButton);card.append(head,dim,qty,actions);target.append(card);stats.push(qty);
   }
-  if(!all.length)target.append(el('p','Add your first house plan to check it against the lots.'));
+  if(!all.length)target.append(el('p','Add your first house type to check it against the lots.'));
   $('allPDF').disabled=!entry.rows.length;$('catalogStatus').textContent='Checking '+entry.rows.length+' lots…';$('matrixRows').replaceChildren();
   try{
    const results=await entry.promise;if(!open||seq!==renderNumber)return;
@@ -129,7 +129,7 @@ export function housePlans(host){
     const count=status=>results.filter(r=>r.results[i].status===status).length;
     n.textContent=(count('clear')+count('approved'))+' lots available · '+count('pending')+' awaiting approval';
    });
-   $('catalogStatus').textContent=results.length+' lots checked against '+all.length+' house plan'+(all.length===1?'':'s')+'.';
+   $('catalogStatus').textContent=results.length+' lots checked against '+all.length+' house type'+(all.length===1?'':'s')+'.';
    renderMatrix(entry.rows,results);
   }catch(e){if(seq===renderNumber)$('catalogStatus').textContent='Could not compare lots. '+e.message;}
  }
@@ -146,6 +146,11 @@ export function housePlans(host){
   const l=host.lot(),target=$('planFits'),top=$('lotFitTop');target.replaceChildren();top.replaceChildren();
   if(previewLot!==l){clearPreview();previewLot=l;}
   top.hidden=!l;$('singlePlans').hidden=!l;$('onePDF').disabled=!l;if(!l)return;
+  if(l.needsPlanReview){
+   top.append(el('strong',l.name+' — Outline needs review'));
+   top.append(el('small','Confirm the property lines and yard assignments in Lot boundaries and setbacks.'));
+   $('singlePlans').hidden=true;return;
+  }
   const scale=host.sheet().scale,review=localReview(l,scale);
   if(featuredPreview&&!review.results.some(r=>r.id===featuredPreview))clearPreview();
   const choice=currentChoice();
@@ -205,7 +210,7 @@ export function housePlans(host){
    }
    if(actions.children.length)row.append(actions);target.append(row);
   }
-  if(!sorted.length)target.append(el('p','Add a model on the House plans page.'));
+  if(!sorted.length)target.append(el('p','Add a model on the House types page.'));
   $('restoreDrawing').hidden=!featuredPreview&&!manualMode;
  }
  function clearPreview(){featuredPreview='';manualMode=false;$('restoreDrawing').hidden=true;}
@@ -247,7 +252,7 @@ export function housePlans(host){
   try{
    signal.textContent='Preparing lot fit PDF…';await tick();
    const reviews=one?[localReview(rows[0].lot,rows[0].scale)]:await batch().promise;
-   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=lotfitr4');
+   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=planintake6');
    const blob=await createPacket({project:p,models:all,rows,reviews,sourceDoc:host.sourceDoc,
     preferred:(one?featuredPreview:'')||p.featuredHouseId||'',manual:one&&manualMode,progress:(n,total)=>{signal.textContent='Preparing lot page '+n+' of '+total+'…';}});
    const name=(p.name||'Community')+' - '+(one?rows[0].lot.name:'All lots');

@@ -1,20 +1,46 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css?v=lotfitr4"><main id="appContent">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Community takeoffs · Black Flag</title><link rel="stylesheet" href="takeoff-tool.css?v=planintake6"><main id="appContent">
 <header><div><small>Black Flag · Estimating</small><h1>Community takeoffs</h1></div><button id="back">Back to Engine Room</button></header>
-<section class="project"><label>Community<input id="name" placeholder="Community name" maxlength="120"></label><button id="add">Add plan sheets</button><button id="sample">Try practice plan</button><button id="save">Save project</button><button id="open">Open saved project</button><a id="packetLink" hidden></a><input hidden id="files" type="file" multiple accept=".pdf,image/png,image/jpeg,image/webp"><input hidden id="restore" type="file" accept=".json"></section>
-<nav class="workmode" aria-label="Plan workspace"><button id="quantMode" aria-pressed="true">Quantities</button><button id="lotMode" aria-pressed="false"><span class="keyline"></span>Lot fit</button><button id="plansMode" aria-pressed="false">House plans</button></nav>
+<nav class="workmode" aria-labelledby="communityMenu">
+  <strong id="communityMenu">Community menu</strong>
+  <div class="modeLinks">
+    <button id="lotMode" aria-pressed="true">Lot fit</button>
+    <button id="quantMode" aria-pressed="false">Quantities</button>
+    <button id="plansMode" aria-pressed="false">House types</button>
+  </div>
+</nav>
+<section class="project" aria-label="Community projects">
+  <div class="projectRow">
+    <label>Saved communities<select id="communityPicker"><option value="">Choose a community</option></select></label>
+    <button id="newCommunity">New community</button>
+    <label>Community name<input id="name" placeholder="Community name" maxlength="120"></label>
+    <button id="add">Upload community plans</button>
+    <details id="projectTools"><summary>Project tools</summary><div class="toolItems">
+      <button id="open">Restore backup</button>
+      <button id="save">Export backup</button>
+      <button id="sample">Try practice plan</button>
+    </div></details>
+    <a id="packetLink" hidden></a>
+  </div>
+  <div class="saveRow"><span id="saveStatus" role="status"></span><button id="retrySave" hidden>Retry</button><button id="copyCommunity" hidden>Save my copy</button></div>
+  <input hidden id="files" type="file" multiple accept=".pdf,image/png,image/jpeg,image/webp"><input hidden id="restore" type="file" accept=".json,application/json">
+</section>
 <div class="grid" id="planGrid"><section><div class="bar"><label>Plan sheet<select id="sheet"></select></label><button id="scale">Set sheet scale</button><button id="minus" aria-label="Zoom out">−</button><output id="z">100%</output><button id="plus" aria-label="Zoom in">+</button></div>
+<section id="sheetIntake" hidden aria-labelledby="intakeHeading">
+<strong id="intakeHeading"></strong><p id="intakeMessage"></p>
+<div class="intakeActions"><button id="readScale"></button><button id="readLots">Find lot outlines</button><button id="useLots" class="primary"></button>
+<label class="switch" id="outlineVisibility"><input type="checkbox" checked id="previewLots">Show proposed outlines</label></div></section>
 <section id="lotFitTop" hidden aria-label="Selected house"></section>
-<p id="status" role="status">Add a PDF or plan image, or try the practice plan.</p>
+<p id="status" role="status">Upload a community plan PDF or choose a saved community.</p>
 <div id="view"><div id="paper"><canvas></canvas><svg id="marks" aria-label="Plan measurement surface"></svg></div></div>
-<div class="bar" id="measureActions"><button id="undo">Undo last point</button><button id="finish">Finish measurement</button><button id="cancel">Cancel trace</button></div>
-</section><aside id="measureAside"><h2>Measure</h2><label>Item<select id="item"></select></label><label>Method<select id="method"></select></label><small id="hint"></small><label id="widthLabel">Width (ft)<input id="width" type="number" min=".001" step="any" placeholder="Enter plan width"></label><label id="depthLabel">Average depth (ft)<input id="depth" type="number" min=".001" step="any"></label><label>Label or lot (optional)<input id="tag" maxlength="120"></label><button id="start" class="primary">Start measurement</button><details><summary>Add a custom item</summary><label>Item name<input id="custom" maxlength="90"></label><button id="create">Add item</button></details>
+<div class="bar" id="measureActions" hidden><button id="undo">Undo last point</button><button id="finish">Finish measurement</button><button id="cancel">Cancel trace</button></div>
+</section><aside id="measureAside" hidden><h2>Measure</h2><label>Item<select id="item"></select></label><label>Method<select id="method"></select></label><small id="hint"></small><label id="widthLabel">Width (ft)<input id="width" type="number" min=".001" step="any" placeholder="Enter plan width"></label><label id="depthLabel">Average depth (ft)<input id="depth" type="number" min=".001" step="any"></label><label>Label or lot (optional)<input id="tag" maxlength="120"></label><button id="start" class="primary">Start measurement</button><details><summary>Add a custom item</summary><label>Item name<input id="custom" maxlength="90"></label><button id="create">Add item</button></details>
 <output id="itemTotal"></output><h2>Visible layers</h2><div class="bar"><button id="all">Show all</button><button id="none">Hide all</button></div><div id="layers"></div></aside>
-<aside id="lotAside" hidden><h2>Lot fit</h2>
+<aside id="lotAside"><h2>Lot fit</h2>
 <label>Lot on this sheet<select id="lotSelect"></select></label><div class="lotRow"><button id="focusLot">Zoom to lot</button><button id="overview">See all</button></div>
 <label class="switch"><input id="showSetbacks" type="checkbox" checked>Green setback lines</label>
 <p class="fine" id="lotNote"></p><p class="fine" id="zoningBasis"></p>
-<section id="singlePlans" hidden><h3>House plans on this lot</h3><div id="planFits"></div>
-<button id="restoreDrawing" hidden>Return to lot recommendation</button><div class="lotRow"><button id="managePlans">Manage plans</button><button id="onePDF">Lot PDF</button></div></section>
+<section id="singlePlans" hidden><h3>House types on this lot</h3><div id="planFits"></div>
+<button id="restoreDrawing" hidden>Return to lot recommendation</button><div class="lotRow"><button id="managePlans">Manage house types</button><button id="onePDF">Lot PDF</button></div></section>
 <fieldset id="homePanel"><legend>Test a home</legend><div class="lotRow"><label>Width (ft)<input id="houseW" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Width"></label><label>Depth (ft)<input id="houseD" type="number" inputmode="decimal" min="0.01" step="any" placeholder="Depth"></label></div>
 <label>Rotation (degrees)<input id="houseAngle" type="number" inputmode="decimal" step="any"></label><div class="lotRow"><button id="faceFront">Align to front</button><button id="turnHouse">Turn 90°</button></div>
 <button id="findHome" class="primary">Find a placement</button><button id="placeHome">Place by tapping plan</button><output id="fitResult" role="status"></output><button id="approveManual" hidden></button><button id="clearHome" hidden>Remove footprint</button></fieldset>
@@ -23,19 +49,20 @@
 <div id="editFields"><label>Lot name<input id="lotName" maxlength="90"></label><label>Setback rules<select id="lotPreset"><option value="petersburg2022">Petersburg R-1 · 2022</option><option value="custom">Custom</option></select></label>
 <div class="ruleGrid"></div>
 <label class="switch"><input id="throughLot" type="checkbox">Through lot</label>
-<label>Yard to assign<select id="edgeRole"></select></label><button id="assignEdge">Assign edges on plan</button><button id="selectTip">Mark pointed rear</button><button id="clearTip" hidden>Remove pointed rear</button>
-<button id="deleteLot">Delete selected lot</button></div></details>
+<label>Yard to assign<select id="edgeRole"></select></label><button id="interiorFront" hidden>Assign four yards from front edge</button><button id="assignEdge">Assign edges on plan</button><button id="selectTip">Mark pointed rear</button><button id="clearTip" hidden>Remove pointed rear</button>
+<button id="verifyOutline" class="primary" hidden>Confirm outline and yards</button><button id="deleteLot">Delete selected lot</button></div></details>
 <button id="lotDone" hidden>Done marking</button>
 </aside></div>
-<section class="report" id="quantityReport"><div class="bar"><h2>Community quantities</h2><button id="csv">Export visible CSV</button></div><p>Totals include measured items on visible layers across all sheets.</p><div id="totals"></div><details><summary>Measured items by sheet</summary><div id="records"></div></details></section>
+<section class="report" id="quantityReport" hidden><div class="bar"><h2>Community quantities</h2><button id="csv">Export visible CSV</button></div><p>Totals include measured items on visible layers across all sheets.</p><div id="totals"></div><details><summary>Measured items by sheet</summary><div id="records"></div></details></section>
 <section id="catalogPage" hidden>
-<div class="catalogHeading"><div><h2>House plans</h2><p>Enter the outside width and depth in feet, including the garage and any projections you want to check.</p></div><button id="addModel" class="primary">Add house plan</button></div>
-<form id="modelForm" hidden><h3 id="formTitle">New house plan</h3><label>House name<input id="modelName" required maxlength="80" autocomplete="off"></label><label>Width (ft)<input id="modelW" required type="number" min="0.000001" step="any" inputmode="decimal"></label><label>Depth (ft)<input id="modelD" required type="number" min="0.000001" step="any" inputmode="decimal"></label><div><button type="submit" id="storeModel" class="primary">Add plan</button> <button type="button" id="discardModel">Cancel</button></div></form>
+<div class="catalogHeading"><div><h2>House types</h2><p>Enter the outside width and depth in feet, including the garage and any projections you want to check.</p></div><button id="addModel" class="primary">Add house type</button></div>
+<form id="modelForm" hidden><h3 id="formTitle">New house type</h3><label>House name<input id="modelName" required maxlength="80" autocomplete="off"></label><label>Width (ft)<input id="modelW" required type="number" min="0.000001" step="any" inputmode="decimal"></label><label>Depth (ft)<input id="modelD" required type="number" min="0.000001" step="any" inputmode="decimal"></label><div><button type="submit" id="storeModel" class="primary">Add house type</button> <button type="button" id="discardModel">Cancel</button></div></form>
 <div id="modelCards"></div>
 <div class="catalogHeading resultHeading"><div><h2>Lot comparisons</h2><p id="catalogStatus" role="status"></p></div><label>Show lots<select id="modelFilter"></select></label></div>
 <label class="switch angleOption"><input type="checkbox" id="allowTurns">Allow turns up to 10° either way</label>
 <div class="packetBar"><label>Footprint to feature in the PDF<select id="preferredPlan"></select></label><button class="primary" id="allPDF">Download all lots PDF</button><p>One page per lot. A plan awaiting approval is listed with its warning. A deeper option is offered for approval before choosing a smaller model.</p></div>
-<p class="methodNote">Fits means the rectangle clears the selected yards at a tested placement. Front clearance is the extra space between the footprint and the primary front setback line. The search aims for 1 ft. A front clearance of 6 inches or less, or over 1 ft, requires approval for that placement. Sides and rear need 1 ft of additional clearance. The automatic choice ranks models by footprint area. On through lots it uses the longest marked frontage. Review plat restrictions and easements separately. Use Save project to keep your house plans and lot approvals.</p>
+<p class="methodNote">Fits means the rectangle clears the selected yards at a tested placement. Front clearance is the extra space between the footprint and the primary front setback line. The search aims for 1 ft. A front clearance of 6 inches or less, or over 1 ft, requires approval for that placement. Sides and rear need 1 ft of additional clearance. The automatic choice ranks models by footprint area. On through lots it uses the longest marked frontage. Review plat restrictions and easements separately. House types and lot approvals save with the community.</p>
 <div class="matrixScroll"><table id="fitMatrix"><thead><tr><th scope="col">Lot</th><th scope="col">Fits and approvals</th><th scope="col">No placement found / review</th></tr></thead><tbody id="matrixRows"></tbody></table></div>
 </section><dialog id="cal"><form method="dialog"><h2>Known plan distance</h2><label>Feet between the two marks<input id="feet" type="number" min=".000001" step="any" required></label><p>Updating the scale recalculates existing quantities on this sheet.</p><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Set scale</button></form></dialog>
-</main><div id="packetStatus" role="status" hidden></div><script type="module" src="takeoff-tool.mjs?v=lotfitr4"></script></html>
+<dialog id="yardReview" aria-labelledby="yardReviewTitle"><form id="yardReviewForm"><h2 id="yardReviewTitle">Yard distances</h2><p>Enter the setbacks specified for this community. You can adjust individual lots. Each outline needs its yard edges reviewed before testing a home.</p><div id="intakeYards"></div><button class="primary" type="submit">Add outlines</button><button type="button" id="cancelYards">Cancel</button></form></dialog>
+</main><div id="packetStatus" role="status" hidden></div><script type="module" src="takeoff-tool.mjs?v=planintake6"></script></html>
