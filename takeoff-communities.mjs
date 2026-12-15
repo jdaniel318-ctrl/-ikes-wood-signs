@@ -1,5 +1,7 @@
 // Use the same account and session as the Engine Room that opened this tool.
-export function communityStore(host) {
+import {planFiles} from './takeoff-plan-files.mjs?v=plankeep9';
+
+export function communityStore(host, progress) {
   if (!host || host === window) return null;
   const gate = host.DarkSkyAdmiralSession;
   const config = host.BlackFlagV3Identity?.productionAuth?.readClientConfig?.();
@@ -14,14 +16,18 @@ export function communityStore(host) {
   function checkSession() {
     if (!isCurrent()) throw Error('Reopen Community takeoffs from your signed-in Engine Room.');
   }
-  async function request(query, method='GET', body) {
+  async function authHeaders() {
     checkSession();
     const session = await client.currentSession();
     checkSession();
     if (session?.user?.id !== owner || !session.access_token) throw Error('Sign in again through the Engine Room.');
+    return {apikey:config.publishableKey, Authorization:'Bearer '+session.access_token};
+  }
+  const files = planFiles({base:config.url, owner, authHeaders, checkSession, progress});
+  async function request(query, method='GET', body) {
+    const headers = await authHeaders();
     const url = new URL(endpoint);
     for (const [name,value] of Object.entries(query)) url.searchParams.set(name,value);
-    const headers = {apikey:config.publishableKey, Authorization:'Bearer '+session.access_token};
     if (body !== undefined) Object.assign(headers, {'Content-Type':'application/json', Prefer:'return=representation'});
     const abort = new AbortController();
     const timer = setTimeout(()=>abort.abort(),60000);
@@ -51,10 +57,20 @@ export function communityStore(host) {
   async function open(id) {
     const [row] = await request({select:fields+',sources,project_data',id:'eq.'+id});
     if (!row) throw Error('This community is no longer available to this account.');
-    return {row,project:{...row.project_data,name:row.name,sources:row.sources}};
+    const sources = [];
+    for (const ref of row.sources) sources.push(await files.open(id, ref));
+    checkSession();
+    if (sources.length) progress?.('Opening saved sheets…');
+    return {row,project:{...row.project_data,name:row.name,sources}};
   }
   async function save(write) {
-    const {id,revision,token,body}=write;
+    const {id,revision,token}=write;
+    const payload = {...write.payload};
+    if (write.sources) {
+      payload.sources = [];
+      for (const source of write.sources) payload.sources.push(await files.save(id, source));
+    }
+    const body = JSON.stringify(payload);
     let rows;
     try {
       rows = revision ? await request({id:'eq.'+id,revision:'eq.'+revision,select:fields},'PATCH',body)
@@ -79,5 +95,5 @@ export function communityStore(host) {
   function view(id){
     try{return JSON.parse(localStorage.getItem(lastKey+'.'+id));}catch{return null;}
   }
-  return {list,open,save,last,remember,rememberView,view};
+  return {list,open,save,last,remember,rememberView,view,trackSource:files.track};
 }

@@ -1,6 +1,6 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=sheetpilot7';
-import {communityStore} from './takeoff-communities.mjs?v=sheetpilot7';
+import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
 import {lotWorkspace} from './takeoff-lots.mjs?v=sheetpilot7';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';
 import {validLot} from './takeoff-setbacks.mjs?v=planintake6';
@@ -16,7 +16,7 @@ const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const say=s=>{$('status').textContent=s;};
 const sheet=()=>project.sheets[current];
 let store=null;
-try{store=communityStore(window.parent);}catch{}
+try{store=communityStore(window.parent, saveMessage);}catch{}
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
 function touch(){edits++;dirty=true;lots.forgetPacket();scheduleSave();controls();}
@@ -136,7 +136,8 @@ async function addSources(files){
  try{
   for(const f of files){
    const type=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'image';
-   const src={name:f.name,type,data:await blobData(f)};
+   const src={name:f.name,type,data:await blobData(type==='pdf' && f.type!=='application/pdf' ? f.slice(0,f.size,'application/pdf') : f)};
+   store?.trackSource(src,f);
    if(type==='image'&&!/^data:image\/(png|jpeg|webp);base64,/.test(src.data))throw Error('Choose a PDF, PNG, JPEG or WebP plan.');
    const existing=project.sources.findIndex(other=>other.type===src.type&&other.data===src.data);
    if(existing>=0){project.sheets.filter(s=>s.source===existing).forEach(s=>imported.add(s));continue;}
@@ -300,6 +301,9 @@ function valid(p){
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
  return p.sheets.every(s=>s&&typeof s.title==='string'&&(s.pdfIntake===undefined||(s.pdfIntake&&typeof s.pdfIntake.code==='string'&&(s.pdfIntake.feetPerInch===null||positive(s.pdfIntake.feetPerInch))))&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(validLot)&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
 }
+function planCount(p) {
+ return p.sources.length+' plan file'+(p.sources.length===1?'':'s')+' · '+p.sheets.length+' sheet'+(p.sheets.length===1?'':'s');
+}
 function saveMessage(message,warning=false) {
  $('saveStatus').textContent=message;
  $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
@@ -334,17 +338,17 @@ async function flush(){
     if(!pendingWrite){
      const {name,sources,...data}=project;
      const token=crypto.randomUUID();
-     const payload={name,project_data:data,write_id:token};
+     const payload={name,project_data:structuredClone(data),write_id:token};
      if(!revision)payload.id=activeId;
-     if(!revision||syncedSources!==sources.length)payload.sources=sources;
-     pendingWrite={id:activeId,revision,token,body:JSON.stringify(payload),edit:edits,sourceCount:sources.length};
+     const sourceSnapshot = !revision || syncedSources !== sources.length ? sources.slice() : null;
+     pendingWrite={id:activeId,revision,token,payload,sources:sourceSnapshot,edit:edits,sourceCount:sources.length};
     }
     const row=await store.save(pendingWrite);
     revision=row.revision;syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
     pendingWrite=null;communities.set(row.id,row);store.remember(row.id);projectList();controls();
     if(!dirty){
      $('retrySave').hidden=true;
-     saveMessage('Saved to your account · '+new Date(row.updated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+     saveMessage('Saved to your account · '+planCount(project)+' · '+new Date(row.updated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
     }
    }
   }catch(error){
@@ -390,7 +394,7 @@ async function activate(p,row=null){
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
  $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p,remembered===sheet()?view?.lot:null);
- if(row){communities.set(row.id,row);store.remember(row.id);saveMessage('Opened from your account. Changes save automatically.');}
+ if(row){communities.set(row.id,row);store.remember(row.id);saveMessage(p.sheets.length ? 'Opened from your account · '+planCount(p)+'.' : 'Community opened. No plan files have been saved yet.');}
  projectList();
  say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
   taskViews.lot?'Opened '+sheetLabel(sheet())+' for Lot fit.':
