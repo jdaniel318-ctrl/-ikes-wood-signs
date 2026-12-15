@@ -1,4 +1,4 @@
-import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=planintake6';
+import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=sheetpilot7';
 
 const $=id=>document.getElementById(id);
 const yards=[['front','Front'],['rear','Rear'],['street','Side street'],['a','Side A'],['b','Side B']];
@@ -12,9 +12,10 @@ export function planIntake(host){
  async function inspect(s,page){
   const info=await sheetInfo(page);
   state(s).info=info;
-  s.pdfIntake={code:info.code,feetPerInch:info.feetPerInch};
-  if(info.code&&!s.title.startsWith(info.code+' · '))s.title=info.code+' · '+s.title;
-  return Math.max(0,...info.groups.map(g=>new Set(g.map(i=>i.n)).size));
+  const previous=s.pdfIntake||{};
+  s.pdfIntake={...previous,code:info.code||previous.code||'',kind:previous.kind||info.kind,
+   feetPerInch:info.feetPerInch??previous.feetPerInch??null,labelCount:info.labelCount,indexed:true};
+  return info.labelCount;
  }
  async function scan(s){
   const src=host.project().sources[s.source];if(src.type!=='pdf')return;
@@ -25,8 +26,9 @@ export function planIntake(host){
    host.say('Reading numbered lots and linework on '+(s.pdfIntake.code||'this sheet')+'…');
    entry.found=(await findLots(page,host.pdfLib(),entry.info)).filter(c=>host.simplePolygon(c.points));
    entry.show=true;
+   if(entry.found.length&&!s.pdfIntake.kind)s.pdfIntake.kind='numbered';
   }catch{entry.error='Automatic outline reading is unavailable for this sheet. Use the boundary tracing tool.';}
-  update();host.paint();
+  update();host.paint();return entry.found?.length||0;
  }
  function unused(s){
   const existing=new Set(host.project().sheets.flatMap(sh=>(sh.lots||[]).map(l=>numberOf(l.name))));
@@ -88,5 +90,5 @@ export function planIntake(host){
   $('yardReview').close();host.touch();host.selectLot(first);
   $('editLots').open=true;host.say('Select a lot, assign its yard edges and confirm its outline against the plan.');
  };
- return {inspect,scan,draw,update};
+ return {inspect,scan,draw,update,hasScan:s=>!!states.get(s)?.found};
 }

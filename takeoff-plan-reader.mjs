@@ -1,3 +1,4 @@
+import {sheetKind} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 // PDF page coordinates everywhere in this module use the same viewport as the plan canvas.
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const multiply=(a,b)=>[
@@ -89,7 +90,12 @@ export async function sheetInfo(page){
  for(const t of tokens){const ft=parse(t.text);if(ft>0&&(anchor.some(a=>length(a.p,t.p)<Math.max(a.h,t.h)*9)||(/^scale\s*:/i.test(t.text)&&nearTitle(t))))rates.add(ft);}
  const codes=tokens.filter(t=>/^[A-Z]{1,3}[-.]\d{1,3}(?:\.\d+)?$/i.test(t.text)&&nearTitle(t)).sort((a,b)=>b.h-a.h);
  const code=codes.length&&codes.filter(t=>Math.abs(t.h-codes[0].h)<.01).every(t=>t.text===codes[0].text)?codes[0].text:'';
- return {code,feetPerInch:rates.size===1?[...rates][0]:null,groups};
+ // A sheet index can name every discipline. Limit title matching to the plan border.
+ const titleTokens=tokens.filter(t=>t.p[0]>view.width*.90 || t.p[1]>view.height*.92)
+  .sort((a,b)=>b.h-a.h);
+ const kind=titleTokens.map(t=>sheetKind(t.text)).find(Boolean)||'';
+ const labelCount=Math.max(0,...groups.map(g=>new Set(g.map(label=>label.n)).size));
+ return {code,feetPerInch:rates.size===1?[...rates][0]:null,groups,kind,labelCount};
 }
 
 // Some CAD exports draw a dashed property or right-of-way line as many short solid strokes.

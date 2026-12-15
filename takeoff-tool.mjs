@@ -1,6 +1,7 @@
-import {planIntake} from './takeoff-intake.mjs?v=planintake6';
-import {communityStore} from './takeoff-communities.mjs?v=planintake6';
-import {lotWorkspace} from './takeoff-lots.mjs?v=planintake6';
+import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
+import {planIntake} from './takeoff-intake.mjs?v=sheetpilot7';
+import {communityStore} from './takeoff-communities.mjs?v=sheetpilot7';
+import {lotWorkspace} from './takeoff-lots.mjs?v=sheetpilot7';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';
 import {validLot} from './takeoff-setbacks.mjs?v=planintake6';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -19,12 +20,12 @@ try{store=communityStore(window.parent);}catch{}
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
 function touch(){edits++;dirty=true;lots.forgetPacket();scheduleSave();controls();}
-const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot,rememberLot, shape:()=>shape, say, touch, paint, controls, setZoom,
+const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
  unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,selectLot:lots.showLot});
 function rememberLot(index){
- if(revision&&store)store.rememberView(activeId,current,index);
+ if(revision&&store)store.rememberView(activeId,current,index,taskMode());
 }
 async function goToLot(sheetIndex,lotIndex){
  if(busy||draft||!lots.leaveCatalog())return;
@@ -52,6 +53,7 @@ function layerControls(){
 }
 function controls(){
  lots.controls();intake.update();
+ $('measureActions').hidden=lots.active()&&draft?.type!=='scale';
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
  for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
  for(const id of ['plus','minus'])$(id).disabled=busy||!shape;
@@ -60,7 +62,7 @@ function controls(){
  $('communityPicker').disabled||=!store||!communities.size;
  $('save').disabled=busy||!!draft||lots.locked()||!(project.name||sheet()||dirty||revision||project.housePlans);$('finish').disabled=!draft||draft.type==='scale';$('undo').disabled=!draft?.points.length;$('cancel').disabled=!draft;
 }
-function sheetOptions(){options($('sheet'),project.sheets.map((s,i)=>[i,s.title]));$('sheet').value=String(current);}
+function sheetOptions(){options($('sheet'),project.sheets.map((s,i)=>[i,sheetLabel(s)]));$('sheet').value=String(current);}
 const blobData=b=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('File could not be read.'));r.readAsDataURL(b);});
 let pdfLib;
 async function sourceDoc(src){
@@ -69,52 +71,99 @@ async function sourceDoc(src){
  if(src.type==='pdf'){
   pdfLib??=await import('./takeoff-pdf.min.mjs');
   pdfLib.GlobalWorkerOptions.workerSrc=new URL('./takeoff-pdf.worker.min.mjs',import.meta.url).href;
-  const data=Uint8Array.from(atob(src.data.split(',')[1]),c=>c.charCodeAt(0));
+  const encoded=src.data.slice(src.data.indexOf(',')+1);
+  let data;
+  if(typeof Uint8Array.fromBase64==='function')data=Uint8Array.fromBase64(encoded);
+  else{
+   const bytes=atob(encoded);data=new Uint8Array(bytes.length);
+   for(let i=0;i<bytes.length;i++)data[i]=bytes.charCodeAt(i);
+  }
   doc=await pdfLib.getDocument({data,isEvalSupported:false,standardFontDataUrl:new URL('./',import.meta.url).href,wasmUrl:new URL('./',import.meta.url).href}).promise;
  }else{
   doc=new Image();doc.src=src.data;await doc.decode();
  }
  docs.set(src,doc);return doc;
 }
-async function addSources(files){
- let bestSheet=-1,bestScore=0,added=false;
- for(const f of files){
-  const type=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'image';
-  const src={name:f.name,type,data:await blobData(f)};
-  if(type==='image'&&!/^data:image\/(png|jpeg|webp);base64,/.test(src.data))throw Error('Choose a PDF, PNG, JPEG or WebP plan.');
-  const existing=project.sources.findIndex(other=>other.type===src.type&&other.data===src.data);
-  if(existing>=0){
-   if(!added&&sheet()?.source!==existing)current=Math.max(0,project.sheets.findIndex(s=>s.source===existing));
-   continue;
-  }
-  const doc=await sourceDoc(src),index=project.sources.length,first=project.sheets.length;
-  const pages=[];
-  for(let page=1;page<=(type==='pdf'?doc.numPages:1);page++){
-   const s={source:index,page,title:f.name+(type==='pdf'?' · p. '+page:''),scale:null,marks:[]};
-   if(type==='pdf'){
-    say('Reading '+f.name+' · sheet '+page+' of '+doc.numPages+'…');
-    try{
-     const score=await intake.inspect(s,await doc.getPage(page));
-     if(score>bestScore){bestScore=score;bestSheet=first+page-1;}
-    }catch{s.pdfIntake={code:'',feetPerInch:null};}
+// Keep an intentional sheet choice for each task while this community is open.
+let taskViews={};
+const taskMode=()=>lots.active()?'lot':'quantity';
+function switchTask(mode){
+ const target=taskViews[mode]||preferredSheet(project.sheets,mode);
+ if(!target||target===sheet())return;
+ return run(async()=>{current=project.sheets.indexOf(target);sheetOptions();await drawSheet();say('Opened '+sheetLabel(target)+' for '+(mode==='lot'?'Lot fit.':'Quantities.'));});
+}
+async function indexSheets(sources,sheets){
+ for(const [index,src] of sources.entries()){
+  const pending=sheets.filter(s=>s.source===index&&src.type==='pdf'&&!s.pdfIntake?.indexed);
+  if(!pending.length)continue;
+  const doc=await sourceDoc(src),hints=await bookmarkSheets(doc);
+  for(const s of pending){
+   const hint=hints.get(s.page),old=s.pdfIntake||{};
+   s.pdfIntake={...old,code:old.code||hint?.code||'',feetPerInch:old.feetPerInch??null,kind:hint?.kind||''};
+   if(hint?.kind){
+    s.pdfIntake.indexed=true;
+    continue;
    }
-   pages.push(s);
+   say('Reading sheet '+s.page+' of '+doc.numPages+'…');
+   try{const page=await doc.getPage(s.page);await intake.inspect(s,page);page.cleanup();}
+   catch{ /* The sheet is still available for manual selection. */ }
   }
-  project.sources.push(src);project.sheets.push(...pages);current=first;added=true;
-  if(!project.name.trim()){project.name=f.name.replace(/\.[^.]*$/,'').slice(0,120);$('name').value=project.name;}
-  touch();sheetOptions();
  }
- if(bestSheet>=0&&bestScore>=3){
-  current=bestSheet;sheetOptions();await intake.scan(sheet());
+}
+async function selectImported(sheets){
+ const mode=taskMode();
+ let target=preferredSheet(sheets,mode);
+ if(!target&&mode==='lot'){
+  const candidates=sheets.filter(s=>!s.pdfIntake?.kind&&s.pdfIntake?.labelCount>=3)
+   .sort((a,b)=>b.pdfIntake.labelCount-a.pdfIntake.labelCount);
+  for(const candidate of candidates){
+   if(await intake.scan(candidate)){target=candidate;break;}
+  }
  }
- sheetOptions();return added;
+ const selected=target||(sheets.includes(sheet())?sheet():sheets[0]);
+ if(!selected)return;
+ current=project.sheets.indexOf(selected);sheetOptions();
+ if(target){
+  taskViews[mode]=target;
+  if(mode==='lot'&&project.sources[target.source].type==='pdf'&&!target.lots?.length&&!target.pdfIntake?.reviewed&&!intake.hasScan(target))
+   await intake.scan(target);
+ }
+ return !!target;
+}
+async function addSources(files){
+ let added=false;
+ const imported=new Set();
+ try{
+  for(const f of files){
+   const type=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'image';
+   const src={name:f.name,type,data:await blobData(f)};
+   if(type==='image'&&!/^data:image\/(png|jpeg|webp);base64,/.test(src.data))throw Error('Choose a PDF, PNG, JPEG or WebP plan.');
+   const existing=project.sources.findIndex(other=>other.type===src.type&&other.data===src.data);
+   if(existing>=0){project.sheets.filter(s=>s.source===existing).forEach(s=>imported.add(s));continue;}
+   const doc=await sourceDoc(src),index=project.sources.length;
+   const pages=[];
+   for(let page=1;page<=(type==='pdf'?doc.numPages:1);page++){
+    pages.push({source:index,page,title:f.name+(type==='pdf'?' · p. '+page:''),scale:null,marks:[]});
+   }
+   project.sources.push(src);project.sheets.push(...pages);pages.forEach(s=>imported.add(s));added=true;
+   if(!project.name.trim()){project.name=f.name.replace(/\.[^.]*$/,'').slice(0,120);$('name').value=project.name;}
+  }
+  const sheets=[...imported];
+  await indexSheets(project.sources,sheets);
+  const routed=await selectImported(sheets);
+  return {added,routed};
+ }finally{if(added)touch();}
 }
 async function drawSheet(){
  lots.changeSheet();shape=null;ctx.canvas.width=1;ctx.canvas.height=1;svg.replaceChildren();zoom=1;
  const s=sheet();if(!s)return;
  const src=project.sources[s.source],doc=await sourceDoc(src);
  let w,h,page;
- if(src.type==='pdf'){page=await doc.getPage(s.page);const v=page.getViewport({scale:1});w=v.width;h=v.height;}
+ if(src.type==='pdf'){page=await doc.getPage(s.page);
+  if(s.pdfIntake&&!Number.isFinite(s.pdfIntake.labelCount)){
+   try{await intake.inspect(s,page);}catch{/* Keep bookmark routing for scans or unreadable text. */}
+  }
+  const v=page.getViewport({scale:1});w=v.width;h=v.height;}
  else{w=doc.naturalWidth;h=doc.naturalHeight;}
  const scale=Math.min(4200/Math.max(w,h),Math.sqrt(11000000/(w*h)));
  ctx.canvas.width=Math.max(1,Math.round(w*scale));ctx.canvas.height=Math.max(1,Math.round(h*scale));
@@ -145,7 +194,7 @@ function paint(){
   }
   for(const [cx,cy] of p)node('circle',{cx,cy,r:(m.mode==='count'?6:4)*unit,fill:color,stroke:'white','stroke-width':1.3*unit});
  };
- if(lots.active()){intake.draw(unit);lots.paint(unit);return;}
+ if(lots.active()){intake.draw(unit);lots.paint(unit);if(draft?.type==='scale')draw(draft,true);return;}
  const s=sheet();for(const m of s.marks)if(project.items[m.item].visible)draw(m,false);
  if(draft)draw(draft,true);
 }
@@ -190,7 +239,7 @@ function begin(type){
 }
 function end(msg){draft=null;paint();controls();report();say(msg);}
 svg.addEventListener('click',e=>{
- if(lots.active()||!draft||!shape||$('cal').open)return;
+ if(!draft||!shape||$('cal').open)return;
  const b=svg.getBoundingClientRect(),p=[(e.clientX-b.left)/b.width*shape.w,(e.clientY-b.top)/b.height*shape.h];
  if(draft.points.length && distance(draft.points.at(-1),p)<1e-6)return;
  draft.points.push(p);paint();controls();
@@ -202,7 +251,7 @@ $('cal').onclose=()=>{
  if($('cal').returnValue!=='ok'){end('Calibration canceled.');return;}
  const scale=Number($('feet').value)/distance(...draft.points);
  if(!positive(scale)){end('Invalid scale. Choose two different points.');return;}
- sheet().scale=scale;lots.changeScale();touch();end('Sheet calibrated. Choose an item and start measuring.');
+ sheet().scale=scale;lots.changeScale();touch();end(lots.active()?'Sheet calibrated for Lot fit.':'Sheet calibrated. Choose an item and start measuring.');
 };
 $('finish').onclick=()=>{
  if(!draft||draft.type!=='measure')return;
@@ -212,7 +261,7 @@ $('finish').onclick=()=>{
  sheet().marks.push(mark);touch();end(project.items[mark.item].name+' added · '+formatted(quantities(mark,sheet().scale)));
 };
 $('undo').onclick=()=>{draft.points.pop();paint();controls();say(draft.points.length+' points marked.');};
-$('cancel').onclick=()=>end('Trace canceled.');$('start').onclick=()=>begin('measure');$('scale').onclick=()=>{if(lots.active())$('quantMode').click();begin('scale');};
+$('cancel').onclick=()=>end('Trace canceled.');$('start').onclick=()=>begin('measure');$('scale').onclick=()=>begin('scale');
 $('plus').onclick=()=>setZoom(zoom+0.5);$('minus').onclick=()=>setZoom(zoom-0.5);
 $('name').oninput=()=>{project.name=$('name').value;touch();};
 $('item').onchange=()=>{$('method').value=project.items[$('item').value].mode;modeControls();report();};
@@ -223,12 +272,14 @@ $('create').onclick=()=>{
  project.items.push({name,mode:'line',visible:true});layerControls();$('item').value=project.items.length-1;$('item').onchange();$('custom').value='';touch();say('Custom item added. Choose its measurement method.');
 };
 for(const id of ['all','none'])$(id).onclick=()=>{project.items.forEach(x=>x.visible=id==='all');touch();layerControls();paint();report();};
-$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);await drawSheet();rememberLot(0);});
+$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);taskViews[taskMode()]=sheet();await drawSheet();rememberLot(0);});
 $('add').onclick=()=>$('files').click();$('files').onchange=()=>run(async()=>{
  const files=[...$('files').files];$('files').value='';if(!files.length||!lots.commitCatalog())return;
- let added;
- try{added=await addSources(files);}finally{if(sheet())await drawSheet();}
- if(!added)say('These plan sheets are already saved in this community.');
+ let result;
+ try{result=await addSources(files);}finally{sheetOptions();if(sheet())await drawSheet();}
+ if(!result.added)say('These plan sheets are already in this community. Opened '+sheetLabel(sheet())+'.');
+ else if(result.routed)say('Opened '+sheetLabel(sheet())+' for '+(lots.active()?'Lot fit.':'Quantities.'));
+ else if(project.sheets.length>1)say('Choose the layout from Plan sheet. The PDF did not identify a suitable sheet for this task.');
 });
 $('sample').onclick=()=>run(async()=>{
  if(!lots.commitCatalog())return;
@@ -322,19 +373,28 @@ async function activate(p,row=null){
  }catch(error){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw error;}
  const previous=project,previousPage=current;
  lots.leaveCatalog(true);modelsOf(p);project=p;
- const lotPage=p.sheets.findIndex(s=>s.lots?.length);
+ const oldViews=taskViews;taskViews={};
  const view=row?store.view(row.id):null;
- current=view&&Number.isInteger(view.sheet)&&p.sheets[view.sheet]?view.sheet:Math.max(0,lotPage);
- try{await drawSheet();}
- catch(error){project=previous;current=previousPage;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
+ const remembered=view&&Number.isInteger(view.sheet)?p.sheets[view.sheet]:null;
+ try{
+  await indexSheets(p.sources,p.sheets);
+  const selected=remembered&&(view.task==='lot'||(!view.task&&remembered.lots?.length))?remembered:preferredSheet(p.sheets,'lot');
+  if(remembered&&view.task==='quantity')taskViews.quantity=remembered;
+  current=selected?p.sheets.indexOf(selected):0;
+  if(selected)taskViews.lot=selected;
+  await drawSheet();
+ }
+ catch(error){project=previous;current=previousPage;taskViews=oldViews;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
  activeId=row?.id||crypto.randomUUID();revision=row?.revision||0;
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
- $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p,view?.lot);
+ $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p,remembered===sheet()?view?.lot:null);
  if(row){communities.set(row.id,row);store.remember(row.id);saveMessage('Opened from your account. Changes save automatically.');}
  projectList();
- say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':sheet()?'Choose a sheet with lots or trace a boundary.':'Upload a community plan PDF to begin.');
+ say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
+  taskViews.lot?'Opened '+sheetLabel(sheet())+' for Lot fit.':
+  sheet()?'Choose the layout from Plan sheet or trace a boundary.':'Upload a community plan PDF to begin.');
 }
 async function loadSaved(){
  if(!store){saveMessage('Open through the signed-in Engine Room to use saved communities.',true);return;}

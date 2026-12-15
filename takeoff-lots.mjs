@@ -39,8 +39,13 @@ export function lotWorkspace(host){
   if(!v && host.zoom()>6)host.setZoom(1);
   if(v&&index<0&&sheet()?.lots?.length)index=0;
   refresh();paint();host.controls();say(!sheet()?'Open a saved community or upload its plan PDF.':v?'Tap a lot or select its number to test a home.':'Choose an item and start a measurement.');
+  return true;
  }
- $('quantMode').onclick=()=>setActive(false);$('lotMode').onclick=()=>setActive(true);
+ function openTask(v){
+  if(host.busy()||locked())return;
+  if(setActive(v))host.switchTask(v?'lot':'quantity');
+ }
+ $('quantMode').onclick=()=>openTask(false);$('lotMode').onclick=()=>openTask(true);
  function openProject(p,rememberedLot){
   catalog.leave(true);
   active=true;action='';

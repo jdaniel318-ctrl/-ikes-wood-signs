@@ -73,8 +73,8 @@ export function communityStore(host) {
   const lastKey='blackflag.takeoffs.last.'+owner;
   function remember(id) {try{localStorage.setItem(lastKey,id);}catch{}}
   function last(){try{return localStorage.getItem(lastKey);}catch{return null;}}
-  function rememberView(id,sheet,lot){
-    try{localStorage.setItem(lastKey+'.'+id,JSON.stringify({sheet,lot}));}catch{}
+  function rememberView(id,sheet,lot,task){
+    try{localStorage.setItem(lastKey+'.'+id,JSON.stringify({sheet,lot,task}));}catch{}
   }
   function view(id){
     try{return JSON.parse(localStorage.getItem(lastKey+'.'+id));}catch{return null;}
