@@ -1,5 +1,5 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
-import {planIntake} from './takeoff-intake.mjs?v=sheetpilot7';
+import {planIntake} from './takeoff-intake.mjs?v=lotreader10';
 import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
 import {lotWorkspace} from './takeoff-lots.mjs?v=sheetpilot7';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';

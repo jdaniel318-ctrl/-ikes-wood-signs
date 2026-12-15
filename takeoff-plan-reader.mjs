@@ -79,8 +79,24 @@ function labelGroups(items,view){
  }
  return [...groups.values()].filter(g=>g.length>=3);
 }
+// Read ordinary PDF text in chunks. The bundled getTextContent() uses async
+// iteration over a ReadableStream, which isn't available on every browser.
+async function sheetText(page){
+ if(page.isPureXfa || typeof page.streamTextContent!=='function'){
+  return (await page.getTextContent()).items.filter(item=>item.str?.trim());
+ }
+ const reader=page.streamTextContent().getReader();
+ const items=[];
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)return items;
+   for(const item of value.items)if(item.str?.trim())items.push(item);
+  }
+ }finally{reader.releaseLock();}
+}
 export async function sheetInfo(page){
- const view=page.getViewport({scale:1}),items=(await page.getTextContent()).items.filter(i=>i.str?.trim());
+ const view=page.getViewport({scale:1}),items=await sheetText(page);
  const groups=labelGroups(items,view);
  const tokens=items.map(i=>({text:i.str.trim(),p:point(view.transform,i.transform[4],i.transform[5]),h:i.height*view.userUnit}));
  function nearTitle(t){return t.p[0]>view.width*.68||t.p[1]>view.height*.86;}

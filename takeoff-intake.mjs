@@ -1,4 +1,4 @@
-import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=sheetpilot7';
+import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=lotreader10';
 
 const $=id=>document.getElementById(id);
 const yards=[['front','Front'],['rear','Rear'],['street','Side street'],['a','Side A'],['b','Side B']];
@@ -20,14 +20,24 @@ export function planIntake(host){
  async function scan(s){
   const src=host.project().sources[s.source];if(src.type!=='pdf')return;
   const entry=state(s);entry.error='';
+  let step='open the PDF page';
+  const label=s.pdfIntake?.code||s.title;
+  host.say('Reading '+label+'…');
   try{
    const page=await (await host.sourceDoc(src)).getPage(s.page);
+   step='read the lot numbers';
    if(!entry.info)await inspect(s,page);
-   host.say('Reading numbered lots and linework on '+(s.pdfIntake.code||'this sheet')+'…');
+   step='read the boundary lines';
+   host.say('Reading numbered lots and linework on '+label+'…');
    entry.found=(await findLots(page,host.pdfLib(),entry.info)).filter(c=>host.simplePolygon(c.points));
    entry.show=true;
    if(entry.found.length&&!s.pdfIntake.kind)s.pdfIntake.kind='numbered';
-  }catch{entry.error='Automatic outline reading is unavailable for this sheet. Use the boundary tracing tool.';}
+   host.say(entry.found.length?'Finished reading the numbered outlines on '+label+'.':'Finished checking '+label+'.');
+  }catch(error){
+   entry.error='Could not '+step+' on '+label+'. Tap Find lot outlines to retry.';
+   console.warn('Lot outline reader:',step,error);
+   host.say(entry.error);
+  }
   update();host.paint();return entry.found?.length||0;
  }
  function unused(s){
@@ -52,7 +62,8 @@ export function planIntake(host){
   $('previewLots').checked=e.show!==false;
   const message=e.error||(
    e.found?(free.length?free.length+' proposed lot outlines. Check the dashed outlines against the property lines.':
-    e.found.length?'The numbered outlines found here are already in this community.':'No numbered, closed lot outlines were recognized. Trace lots from the plan.') :
+    e.found.length?'The numbered outlines found here are already in this community.':
+    e.info?.labelCount?'Lot numbers were found, but no matching closed boundaries were recognized. You can trace a lot from the plan.':'No group of readable lot numbers was found. You can trace a lot from the plan.') :
    s.pdfIntake.reviewed?'Outlines added. Select a lot to review its boundary and yard assignments.':'Read the numbered outlines on this sheet or trace a lot.');
   $('intakeMessage').textContent=message+(!s.scale?(printed?' Confirm the printed scale or calibrate with a known dimension.':' Set sheet scale with a known dimension.'):'');
  }
