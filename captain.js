@@ -1539,7 +1539,7 @@ const admiralVesselLogos = new Map([
     text('admiralEntrancePinState',account?'Next':'Required');
     text('admiralEntranceAccountState',account?'Required':'Signed in');
     text('admiralUnlockBtn','Verify PIN →');
-    text('admiralSessionReuseNote','The workspace locks after inactivity. Sign in again after one hour.');
+    text('admiralSessionReuseNote','This workspace locks after 30 minutes without activity.');
     text('admiralVisualStatus','The workspace stays locked until both checks pass.');
     const pin=byId('admiralEntrancePinStep'),identity=byId('admiralEntranceAccountStep');
     identity?.classList.toggle('is-complete',!account);
@@ -1553,7 +1553,7 @@ const admiralVesselLogos = new Map([
     const time=ms=>ms?new Date(ms).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'not verified';
     const set=(id,value)=>{const n=byId(id);if(n&&n.textContent!==value)n.textContent=value;};
     set('admiralSessionReceipt',s?.receipt||'Commissioned Admiral office · secure session required.');
-    set('admiralSessionTiming',s?.reusable?`Full sign-in ${time(s.startedAt)} · Authority checked ${time(s.checkedAt)} · Idle lock in ${fmt(s.idleRemainingMs)} · Maximum window ${fmt(s.maximumRemainingMs)} remaining`:'No reusable Admiral workspace session.');
+    set('admiralSessionTiming',s?.reusable?`Full sign-in ${time(s.startedAt)} · Authority checked ${time(s.checkedAt)} · Idle lock in ${fmt(s.idleRemainingMs)}`:'No reusable Admiral workspace session.');
     const strip=byId('admiralSessionStrip');if(strip)strip.dataset.state=s?.reusable?'active':'locked';
     const gate=byId('admiralGateOverlay');
     // Never steal focus or recreate the form when the status timer ticks.
@@ -5019,14 +5019,11 @@ return mountEnrollment;})();
   }
   function updateLockNotice(panel) {
     const session=window.DarkSkyAdmiralSession?.status();
-    const warning=session?.maximumRemainingMs<=120000
-      ? 'Your sign-in expires within two minutes. Save your work before signing in again.'
-      : session?.idleRemainingMs<=120000
-        ? 'ScheduleJoe locks within two minutes of inactivity.'
-        : '';
+    const warning=session?.reusable && session.idleRemainingMs<=120000
+      ? 'ScheduleJoe locks within two minutes of inactivity.'
+      : '';
     let notice=el('joeLockNotice');
     if(!warning){notice?.remove();return;}
-    const idle=session.maximumRemainingMs>120000;
     const dialogs=Array.from(panel.querySelectorAll('dialog[open]'));
     const host=dialogs.at(-1)||panel;
     if(!notice){notice=document.createElement('p');notice.id='joeLockNotice';notice.setAttribute('role','status');}
@@ -5034,10 +5031,8 @@ return mountEnrollment;})();
     if(notice.dataset.message!==warning){
       notice.dataset.message=warning;
       notice.textContent=warning+' ';
-      if(idle){
-        const keep=document.createElement('button');keep.type='button';keep.textContent='Keep working';
-        notice.append(keep);
-      }
+      const keep=document.createElement('button');keep.type='button';keep.textContent='Keep working';
+      notice.append(keep);
     }
   }
   async function open(button) {

@@ -58,7 +58,7 @@
   // HarborMaster bounds this document's Admiral workspace. This is a client
   // defense, NOT a server session-expiry policy, token revocation or a role grant.
   const ADMIRAL_KEY = 'darkSkySupabaseAdmiralSessionV1';
-  const IDLE_MS = 15 * 60_000, SCHEDULE_IDLE_MS = 30 * 60_000, MAX_MS = 60 * 60_000;
+  const IDLE_MS = 30 * 60_000;
   let admiralWindow = null, authGeneration = 0, refreshFlight = null;
   let endReason = 'new-document', lastReceipt = '', windowTimer = 0;
   let lastWall = Date.now(), monoBase = typeof performance !== 'undefined' ? performance.now() : 0, wallBase = lastWall;
@@ -90,20 +90,16 @@
   }
   function windowState() {
     const now = windowNow();
-    const idleMs = scheduleIsOpen(admiralWindow?.schedulePanel) ? SCHEDULE_IDLE_MS : IDLE_MS;
-    if (admiralWindow) {
-      if (now >= admiralWindow.startedAt + MAX_MS) endWindow('maximum-age');
-      else if (now >= admiralWindow.lastActivityAt + idleMs) endWindow('idle');
-    }
+    if (admiralWindow && now >= admiralWindow.lastActivityAt + IDLE_MS) endWindow('idle');
     const w = admiralWindow;
     return Object.freeze({
       available: !!w, reusable: !!w && !!w.verifiedAt,
       startedAt: w?.startedAt || null, lastActivityAt: w?.lastActivityAt || null,
       checkedAt: w?.verifiedAt || null,
-      idleRemainingMs: w ? Math.max(0, w.lastActivityAt + idleMs - now) : 0,
-      maximumRemainingMs: w ? Math.max(0, w.startedAt + MAX_MS - now) : 0,
+      idleRemainingMs: w ? Math.max(0, w.lastActivityAt + IDLE_MS - now) : 0,
+      maximumRemainingMs: null,
       reason: endReason, receipt: lastReceipt,
-      idleLimitMinutes: w ? idleMs / 60_000 : IDLE_MS / 60_000, maximumLimitMinutes: MAX_MS / 60_000,
+      idleLimitMinutes: IDLE_MS / 60_000, maximumLimitMinutes: null,
       enforcement: 'browser-workspace-only', serverTimeoutVerified: false
     });
   }
@@ -112,7 +108,7 @@
     if (!admiralWindow) return;
     const s = windowState();
     if (!s.available) return;
-    windowTimer = setTimeout(() => { windowState(); emitWindow(); scheduleWindow(); }, Math.min(5000, s.idleRemainingMs, s.maximumRemainingMs));
+    windowTimer = setTimeout(() => { windowState(); emitWindow(); scheduleWindow(); }, Math.min(5000, s.idleRemainingMs));
   }
   function startWindow(session, generation) {
     if (generation !== authGeneration) throw new Error('Sign-in was cancelled. No workspace was opened.');
@@ -133,8 +129,8 @@
     if (first) lastReceipt = 'Commissioned Admiral authority verified. Secure workspace open.';
     emitWindow(); return true;
   }
-  // ScheduleJoe calls this after its account check. Opening the schedule does
-  // not renew activity or move the original full sign-in deadline.
+  // Register the visible schedule after its account check. Opening the panel
+  // does not count as input.
   function enterSchedule(panel, userId, startedAt) {
     if (!windowState().reusable || admiralWindow.userId !== userId || admiralWindow.startedAt !== startedAt) return;
     if (panel !== document.getElementById('bootstrapSchedule') || !scheduleIsOpen(panel)) return;
@@ -175,7 +171,9 @@
     // Check the deadline before activity; a late click cannot revive a window.
     if (!windowState().reusable || !event.isTrusted || document.visibilityState !== 'visible') return;
     const target = event.target instanceof Element ? event.target : null;
-    const host = target?.closest('#admiralDeck, #bootstrapFleet, #foundryWorkspace, #authorityLedger, #cgWorkspace');
+    const panel = admiralWindow.schedulePanel;
+    const host = panel?.contains(target) && scheduleIsOpen(panel) ? panel :
+      target?.closest('#admiralDeck, #bootstrapFleet, #foundryWorkspace, #authorityLedger, #cgWorkspace, #enginePanel, #fleetCatalog');
     if (!host || host.hidden || host.inert || host.classList.contains('hidden') || host.getAttribute('aria-hidden') === 'true') return;
     // Contract editing uses the same idle policy, not a longer authority window.
     if (host.id === 'cgWorkspace' && window.DarkSkyCharterGuard?.isWorkspaceOpen?.() !== true) return;
@@ -184,7 +182,28 @@
     admiralWindow.lastActivityAt = windowNow();
     scheduleWindow();
   }
-  for (const type of ['pointerdown','keydown','wheel','touchstart']) document.addEventListener(type, trustedActivity, {capture:true,passive:true});
+  const inputEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  const captureInput = {capture: true, passive: true};
+  for (const type of inputEvents) document.addEventListener(type, trustedActivity, captureInput);
+
+  // Input in the plan iframe does not bubble into the Engine Room.
+  document.addEventListener('load', event => {
+    const frame = event.target;
+    if (!(frame instanceof HTMLIFrameElement)) return;
+    const dialog = frame.closest('dialog[aria-label="Community takeoffs"]');
+    const plan = frame.contentDocument;
+    if (!dialog || !plan || plan.URL !== new URL('takeoff-tool.html', document.baseURI).href) return;
+    if (!windowState().reusable) return;
+    const openedSession = admiralWindow;
+    function onPlanInput(input) {
+      if (!input.isTrusted || document.visibilityState !== 'visible' || plan.visibilityState !== 'visible') return;
+      if (frame.contentDocument !== plan || !dialog.matches(':modal') || !frame.getClientRects().length) return;
+      if (!windowState().reusable || admiralWindow !== openedSession) return;
+      admiralWindow.lastActivityAt = windowNow();
+      scheduleWindow();
+    }
+    for (const type of inputEvents) plan.addEventListener(type, onPlanInput, captureInput);
+  }, true);
   document.addEventListener('visibilitychange', () => { windowState(); emitWindow(); });
   window.addEventListener('focus', () => { windowState(); emitWindow(); });
   window.addEventListener('pagehide', () => endWindow('document-left'));

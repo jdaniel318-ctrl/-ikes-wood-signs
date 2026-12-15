@@ -575,10 +575,10 @@
       "platform_core.js": "7fb1504a8b8de0fe319bfd29bed4d0875784565d45ede84a07a61c767491da68",
       "platform_v4.js": "f1596bec1fa4689f5edd75378241da7042ff04eb879401a83f3bd7a2d5cc4e9e",
       "platform_identity.js": "0beacfb452fb0e3e24aea71efd86140b1657560e98fa670a0f3bea428414232d",
-      "fleet_supabase.js": "f4b93e3db718daca7403d8f12077a961f57456f9a3f2a961dd0fca01cabe6757",
+      "fleet_supabase.js": "9af07a141181c7ce8539a2c5d439c478cdf6cfb32b86a60ce71724bc96cecf43",
       "ike_style_registry.js": "6fbd9215c317247d5464454ede83074cf98c1ffee7f56a4ebe2b29323f000510",
-      "app.js": "1ab2793d5af7f0f412f16fb025a2a7d36470d4be81fa253bd6667533c2db0b2d",
-      "captain.js": "e7a41d051433f872ec7a48862f82762620ab180108cc8199ddd7d2d3c99aeeeb",
+      "app.js": "2c532859844b835df489636f831d89dc3c16ed64d2251686bd333f940f5a8df8",
+      "captain.js": "322a76b217e9556bee2249b65c5a5ad753e46e3f130b3d2eedb486d26883a0dd",
       "simple_books.js": "55174352fb410a3f633f07812d247fbfe917ee866825c7067dc345c450883643",
       "owner.html": "4f91e3d174904e1939c4c370726f458ebc939a43826762ac0bc039729ca68d5e",
       "manifest.webmanifest": "57e571ea0e4e48829911ccabf1bac7902ad587c57e2cae1724275208b1a0d873",
@@ -2162,5 +2162,10 @@
     "database_prerequisite": "SOUNDINGS_CAPTAIN_DOCUMENTS.sql",
     "assignment_authority": "Verified Admiral for the selected fleet vessel",
     "entry_sha256": "a80ed5f284445077beee7d209d9f0d584a87d88f8b039f2e1dc1b089326590ea"
+  },
+  "admiral_workspace_session": {
+    "idle_minutes": 30,
+    "maximum_minutes": null,
+    "enforcement": "browser-workspace-only"
   }
 }
