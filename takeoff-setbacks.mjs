@@ -141,7 +141,7 @@ export function validLot(lot){
  const h=lot?.home;
  return !!lot && typeof lot.name==='string' && Array.isArray(lot.points)&&lot.points.length>=3&&lot.points.length<=2000&&lot.points.every(pt)&&
   Array.isArray(lot.roles)&&lot.roles.length===lot.points.length&&lot.roles.every(r=>r==='unset'||Object.hasOwn(edgeNames,r))&&
-  !!lot.rules&&Object.keys(defaultRules).every(k=>Number.isFinite(lot.rules[k])&&lot.rules[k]>0)&&
+  !!lot.rules&&Object.keys(defaultRules).every(k=>Number.isFinite(lot.rules[k])&&lot.rules[k]>=0)&&
   (lot.apex==null||(Number.isInteger(lot.apex)&&lot.apex>=0&&lot.apex<lot.points.length))&&
   (!h||(pt(h.center)&&Number.isFinite(h.width)&&h.width>0&&Number.isFinite(h.depth)&&h.depth>0&&Number.isFinite(h.angle)));
 }

@@ -1,4 +1,5 @@
-import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=lotreader10';
+import {readProjectYards} from './takeoff-yard-reader.mjs?v=planview11';
+import {sheetInfo,findLots} from './takeoff-plan-reader.mjs?v=planview11';
 
 const $=id=>document.getElementById(id);
 const yards=[['front','Front'],['rear','Rear'],['street','Side street'],['a','Side A'],['b','Side B']];
@@ -55,6 +56,8 @@ export function planIntake(host){
   $('readScale').disabled=host.unavailable();
   $('readLots').hidden=!!e.found||(!e.error&&s.pdfIntake.reviewed===true);
   $('readLots').disabled=host.unavailable();
+  $('communityYards').hidden=!s.lots?.length;
+  $('communityYards').disabled=host.unavailable();
   $('useLots').hidden=!free.length;
   $('useLots').disabled=!s.scale||host.unavailable();
   $('useLots').textContent='Add '+free.length+' outline'+(free.length===1?'':'s')+' for review';
@@ -78,28 +81,69 @@ export function planIntake(host){
   s.scale=feet/72;host.changeScale();host.touch();host.paint();host.say('Using the printed scale of 1″ = '+feet+'′ on '+(summary(s).code||s.title)+'.');
  };
  $('previewLots').onchange=()=>{state(host.sheet()).show=$('previewLots').checked;host.paint();};
- const fields=$('intakeYards');
+ const form=$('yardReviewForm'), fields=$('intakeYards'), evidence={}, edited=new Set(), readings=new WeakMap();
+ let addMode=false, dialogRun=0;
  for(const [key,label] of yards){
-  const wrapper=document.createElement('label'),input=document.createElement('input');
-  input.name=key;input.required=true;input.type='number';input.step='any';input.min='.01';input.inputMode='decimal';wrapper.append(label+' (ft)',input);fields.append(wrapper);
+  const wrapper=document.createElement('label'),input=document.createElement('input'),note=document.createElement('small');
+  input.name=key;input.required=true;input.type='number';input.step='any';input.min='0';input.inputMode='decimal';
+  input.oninput=()=>edited.add(key);evidence[key]=note;wrapper.append(label+' (ft)',input,note);fields.append(wrapper);
  }
- $('useLots').onclick=()=>{
-  if(host.unavailable()||!host.sheet()?.scale)return;
-  for(const [key] of yards)$('yardReviewForm').elements[key].value=host.project().intakeYards?.[key]??'';
+ async function openYards(add){
+  const s=host.sheet(),p=host.project();if(host.unavailable()||!s?.scale)return;
+  const run=++dialogRun;addMode=add;edited.clear();
+  for(const [key] of yards){
+   form.elements[key].value=p.intakeYards?.[key]??'';
+   evidence[key].textContent=p.intakeYards?.[key]!=null?'Saved community value':'';
+  }
+  $('saveYards').textContent=add?'Add outlines and see overview':'Save setbacks';
+  $('yardSource').textContent='Checking the saved plan sheets for labeled yard distances…';
   $('yardReview').showModal();
- };
+  let scan=readings.get(p);
+  if(!scan || scan.count!==p.sheets.length){
+   scan={count:p.sheets.length,promise:readProjectYards(p,host.sourceDoc,(i,total)=>{
+    if(run===dialogRun&&$('yardReview').open)$('yardSource').textContent='Reading setback notes · sheet '+i+' of '+total;
+   })};readings.set(p,scan);
+  }
+  try{
+   const {values,missed}=await scan.promise;
+   if(run!==dialogRun||host.project()!==p||!$('yardReview').open)return;
+   if(missed)readings.delete(p);
+   const any=Object.keys(values).length>0;
+   $('yardSource').textContent=(any?'Check the cited plan notes before saving.':'No labeled numeric yard distances found in the readable plan text.')+(missed?' '+missed+' sheets could not be read.':'');
+   for(const [key] of yards){
+    const match=values[key];if(!match)continue;
+    const src=match.sources.map(m=>m.sheet+' · '+m.text).join(' / ');
+    if(match.value==null){evidence[key].textContent='Several values found. Check '+src;continue;}
+    const input=form.elements[key];
+    if(!missed&&!edited.has(key)&&p.intakeYards?.[key]==null)input.value=match.value;
+    evidence[key].textContent=src+(input.valueAsNumber!==match.value?' · Check against your entry.':'');
+   }
+  }catch{
+   readings.delete(p);
+   if(run===dialogRun&&$('yardReview').open)$('yardSource').textContent='Could not read the setback notes. You can enter or keep the values below.';
+  }
+ }
+ $('useLots').onclick=()=>openYards(true);
+ $('communityYards').onclick=()=>openYards(false);
  $('cancelYards').onclick=()=>$('yardReview').close();
- $('yardReviewForm').onsubmit=e=>{
+ form.onsubmit=e=>{
   e.preventDefault();const s=host.sheet(),p=host.project(),rules={};
   for(const [key] of yards){
-   const value=e.target.elements[key].valueAsNumber;if(!Number.isFinite(value)||value<=0)return;rules[key]=value;
+   const value=form.elements[key].valueAsNumber;if(!Number.isFinite(value)||value<0)return;rules[key]=value;
   }
-  const free=unused(s);if(!s?.scale||!free.length)return;
-  const lots=s.lots??=[],first=lots.length;
-  for(const c of free)lots.push({name:title(c.number),points:c.points,roles:c.points.map(()=>'unset'),rules:{...rules},preset:'custom',needsPlanReview:true});
-  p.intakeYards=rules;s.pdfIntake.reviewed=true;state(s).show=false;
-  $('yardReview').close();host.touch();host.selectLot(first);
-  $('editLots').open=true;host.say('Select a lot, assign its yard edges and confirm its outline against the plan.');
+  if(!s?.scale)return;
+  const old=p.intakeYards;
+  if(old)for(const sh of p.sheets)for(const lot of sh.lots||[]){
+   if(!lot.needsPlanReview||lot.preset!=='custom')continue;
+   for(const [key] of yards)if(lot.rules[key]===old[key]&&!lot.yardOverrides?.includes(key))lot.rules[key]=rules[key];
+  }
+  if(addMode){
+   const lots=s.lots??=[];
+   for(const c of unused(s))lots.push({name:title(c.number),points:c.points,roles:c.points.map(()=>'unset'),rules:{...rules},preset:'custom',needsPlanReview:true});
+   s.pdfIntake.reviewed=true;state(s).show=false;
+  }
+  p.intakeYards=rules;
+  $('yardReview').close();host.touch();host.changeScale();host.showOverview();
  };
  return {inspect,scan,draw,update,hasScan:s=>!!states.get(s)?.found};
 }

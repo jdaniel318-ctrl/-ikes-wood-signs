@@ -33,7 +33,7 @@ function dark(color){
  return typeof color==='string'&&/^#[a-f\d]{6}$/i.test(color)&&
  (parseInt(color.slice(1,3),16)*.21+parseInt(color.slice(3,5),16)*.72+parseInt(color.slice(5),16)*.07)<115;
 }
-async function strokes(page,lib){
+export async function strokes(page,lib){
  const view=page.getViewport({scale:1}),op=lib.OPS,list=await page.getOperatorList({annotationMode:lib.AnnotationMode.DISABLE});
  let state={matrix:view.transform,width:1,color:'#000000',dashed:false,alpha:1};
  const stack=[],groups=new Map();
@@ -81,7 +81,7 @@ function labelGroups(items,view){
 }
 // Read ordinary PDF text in chunks. The bundled getTextContent() uses async
 // iteration over a ReadableStream, which isn't available on every browser.
-async function sheetText(page){
+export async function sheetText(page){
  if(page.isPureXfa || typeof page.streamTextContent!=='function'){
   return (await page.getTextContent()).items.filter(item=>item.str?.trim());
  }
@@ -239,7 +239,7 @@ function lineDistance(p,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
  return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
 }
-function simplifyRing(points){
+export function simplifyRing(points){
  const first=points[0],far=points.reduce((best,p,i)=>length(p,first)>length(points[best],first)?i:best,0);
  function chain(arr){
   let best=.13,split=0;

@@ -1,9 +1,9 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
-import {planIntake} from './takeoff-intake.mjs?v=lotreader10';
+import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
-import {lotWorkspace} from './takeoff-lots.mjs?v=sheetpilot7';
+import {lotWorkspace} from './takeoff-lots.mjs?v=planview11';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';
-import {validLot} from './takeoff-setbacks.mjs?v=planintake6';
+import {validLot} from './takeoff-setbacks.mjs?v=planview11';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
@@ -20,10 +20,10 @@ try{store=communityStore(window.parent, saveMessage);}catch{}
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
 function touch(){edits++;dirty=true;lots.forgetPacket();scheduleSave();controls();}
-const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
+const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
- unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,selectLot:lots.showLot});
+ unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,showOverview:lots.showOverview});
 function rememberLot(index){
  if(revision&&store)store.rememberView(activeId,current,index,taskMode());
 }
@@ -184,7 +184,7 @@ function node(tag,attrs){
  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));svg.append(el);
 }
 function paint(){
- svg.replaceChildren();if(!shape)return;
+ svg.replaceChildren();if(!shape||!lots.active())$('overviewSummary').hidden=true;if(!shape)return;
  const unit=shape.w/Math.max(1,svg.clientWidth);
  const draw=(m,active)=>{
   const p=m.points;if(!p.length)return;
@@ -382,7 +382,7 @@ async function activate(p,row=null){
  const remembered=view&&Number.isInteger(view.sheet)?p.sheets[view.sheet]:null;
  try{
   await indexSheets(p.sources,p.sheets);
-  const selected=remembered&&(view.task==='lot'||(!view.task&&remembered.lots?.length))?remembered:preferredSheet(p.sheets,'lot');
+  const selected=preferredSheet(p.sheets,'lot') || remembered;
   if(remembered&&view.task==='quantity')taskViews.quantity=remembered;
   current=selected?p.sheets.indexOf(selected):0;
   if(selected)taskViews.lot=selected;
@@ -393,7 +393,7 @@ async function activate(p,row=null){
  activeId=row?.id||crypto.randomUUID();revision=row?.revision||0;
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
- $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p,remembered===sheet()?view?.lot:null);
+ $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p);
  if(row){communities.set(row.id,row);store.remember(row.id);saveMessage(p.sheets.length ? 'Opened from your account · '+planCount(p)+'.' : 'Community opened. No plan files have been saved yet.');}
  projectList();
  say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
