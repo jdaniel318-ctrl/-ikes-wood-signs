@@ -1,9 +1,9 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
-import {lotWorkspace} from './takeoff-lots.mjs?v=planview11';
-import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=planintake6';
-import {validLot} from './takeoff-setbacks.mjs?v=planview11';
+import {lotWorkspace} from './takeoff-lots.mjs?v=fitfirst12';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {validLot} from './takeoff-setbacks.mjs?v=fitfirst12';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');

@@ -1,4 +1,4 @@
-import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=planintake6';
+import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=fitfirst12';
 
 export const examples=()=>[
  {id:'test-harbor',name:'Harbor · test',width:40,depth:46},
@@ -61,8 +61,10 @@ export function confirmApproval(lot,entry){
 export function clearanceSummary(entry){
  if(!entry.home)return 'No placement found';
  const yardLines=Object.entries(entry.margins||{}).filter(([k])=>k!=='Front').map(([k,v])=>{
-  const places=Math.abs(v-1)<.005&&Math.abs(v-1)>1e-6?4:2;
-  return k+' '+Math.max(0,v).toFixed(places)+' ft';
+  const near=Math.abs(v-1)<.005&&Math.abs(v-1)>1e-10;
+  let value=Math.max(0,v).toFixed(near?4:2);
+  if(near&&Number(value)===1)value=(v<1?'<':'>')+value;
+  return k+' '+value+' ft';
  });
  return [frontClearance(entry.frontMargin).label,...yardLines].join(' · ');
 }
@@ -111,53 +113,28 @@ export function reviewLot(lot,scale,models,allowTurns=true){
  const approvedChoice=[...results,savedOption].find(r=>r?.status==='approved'&&placementKey(r)===lot.frontApprovals?.chosen);
  return {results,reason,saved,savedCheck,savedOption,approvedChoice,angle};
 }
-export function nearestClear(review,requested){
- let best=null,distance=Infinity,widthGap=Infinity;
- for(const option of review.results){
-  if(option.status!=='clear'||option.id===requested.id)continue;
-  const dw=Math.abs(option.width-requested.width),dd=option.depth-requested.depth;
-  const next=dw*dw+dd*dd;
-  if(next<distance||(next===distance&&dw<widthGap)){
-   best=option;distance=next;widthGap=dw;
-  }
- }
- return best;
-}
 const bySize=(a,b)=>b.width*b.depth-a.width*a.depth||b.width-a.width;
 export function largestClear(review){
  return review.results.filter(r=>r.status==='clear').sort(bySize)[0]||null;
 }
 export function resolveChoice(review,preferred='',manual=false){
  const ranked=[...review.results].sort(bySize);
- const explicit=ranked.find(r=>r.id===preferred);
- const requested=manual?review.savedOption:explicit||review.approvedChoice||ranked[0]||review.savedOption||null;
- if(!requested)return {drawing:null,requested,offer:null,explanation:''};
- const candidates=[requested,...ranked.filter(r=>r!==requested)];
- const skipped=[];
- for(const entry of candidates){
-  if(entry.status==='clear'||entry.status==='approved'){
-   return {drawing:entry,requested,offer:null,explanation:skipped.join(' ')};
-  }
-  if(entry.kind==='deeper'&&!entry.declined){
-   return {drawing:null,requested,offer:entry,explanation:'Deeper placement meets the side and rear buffers. Approve it or decline to consider the next model.'};
-  }
-  if(entry.declined)skipped.push(entry.label+' deeper placement declined.');
-  else if(!entry.home)skipped.push(entry.label+' had no placement in the search.');
-  else{
-   const limited=entry.otherMargin<1-1e-6?entry.otherRole.toLowerCase()+' '+Math.max(0,entry.otherMargin).toFixed(2)+' ft':'front '+Math.max(0,entry.frontMargin).toFixed(2)+' ft';
-   skipped.push(entry.label+' needs approval ('+limited+'). No deeper placement met all buffers in the search.');
-  }
- }
- return {drawing:null,requested,offer:null,explanation:'No house available without an exception.'};
+ const explicit=manual?review.savedOption:ranked.find(r=>r.id===preferred);
+ const drawing=explicit&&['clear','approved'].includes(explicit.status)?explicit:largestClear(review);
+ const flagged=ranked.filter(entry=>entry.status==='pending');
+ if(explicit?.status==='pending'&&!flagged.includes(explicit))flagged.push(explicit);
+ const explanation=flagged.map(entry=>entry.label+' · '+size(entry)+' '+(entry.declined?'was declined':'needs approval')+' ('+
+  (entry.kind==='deeper'?'deeper placement, ':'')+clearanceSummary(entry)+').').join(' ');
+ return {drawing,requested:explicit||ranked[0]||null,flagged,explanation};
+
 }
 export function largestLabel(review){
  const largest=largestClear(review);
  return largest?'Largest without approval · '+largest.label+' · '+size(largest):'No tested model clears all automatic-fit buffers.';
 }
 export function choiceTitle(choice){
- if(choice.offer)return 'Proposed deeper · '+choice.offer.label+' · '+size(choice.offer);
  if(choice.drawing)return 'Shown · '+choice.drawing.label+' · '+size(choice.drawing)+(choice.drawing.status==='approved'?' · approved exception':'');
- return 'No house shown';
+ return 'No tested house clears all buffers';
 }
 export function selectDrawing(review,models,preferred=''){
  return resolveChoice(review,preferred).drawing;

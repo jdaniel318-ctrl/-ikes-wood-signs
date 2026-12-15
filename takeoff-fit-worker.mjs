@@ -1,4 +1,4 @@
-import {reviewLot} from './takeoff-fit-models.mjs?v=planintake6';
+import {reviewLot} from './takeoff-fit-models.mjs?v=fitfirst12';
 self.onmessage=({data:{rows,models,allowTurns}})=>{
  try{
   const results=[];

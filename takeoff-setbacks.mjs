@@ -213,7 +213,9 @@ function sampleOffset(hull,radius,spacing,emit){
  }
 }
 const EPS=1e-6;
-export const inFrontBand=value=>value>=.5-EPS && value<=1+EPS;
+// Account for coordinate roundoff without letting display rounding decide approval.
+const limitEpsilon=1e-10;
+export const inFrontBand=value=>value>=.5-limitEpsilon && value<=1+limitEpsilon;
 export function frontScore(value){
  if(inFrontBand(value))return Math.max(0,1-value);
  // Every placement in the preferred band outranks any fallback.
@@ -221,18 +223,18 @@ export function frontScore(value){
 }
 export function frontClearance(value){
  const ft=Math.max(0,value);
- const nearBound=[.5,1].some(b=>Math.abs(ft-b)>EPS&&Math.abs(ft-b)<.005);
+ const nearBound=[.5,1].some(b=>Math.abs(ft-b)>limitEpsilon&&Math.abs(ft-b)<.005);
  let amount=ft.toFixed(nearBound?4:2);
  if(nearBound&&[.5,1].includes(Number(amount)))amount=(ft<Number(amount)?'<':'>')+amount;
- const band=inFrontBand(value),low=value<=.5+EPS;
- const note=low?(band?'6 in limit':'Below 6 in'):band?'Preferred':'Beyond 1 ft';
+ const band=inFrontBand(value),low=value<=.5+limitEpsilon;
+ const note=low?(band?'At 6 in (warning)':'Below 6 in'):band?'Preferred':'Beyond 1 ft';
  return {band,low,note,label:'Front '+amount+' ft · '+note};
 }
 // Preferences are measured from the setback envelope, after the required yards.
 export function placementKind(check){
  if(!check?.fits)return 'unplaced';
- if(check.otherMargin<1-EPS||check.frontMargin<=.5+EPS)return 'tight';
- return check.frontMargin>1+EPS?'deeper':'standard';
+ if(check.otherMargin<1-limitEpsilon||check.frontMargin<.5-limitEpsilon)return 'tight';
+ return check.frontMargin>1+limitEpsilon?'deeper':'standard';
 }
 function rankPlacement(check,turn){
  const kind=placementKind(check),f=check.frontMargin;
@@ -240,7 +242,7 @@ function rankPlacement(check,turn){
  const sideRoom=sides.length>=2?Math.min(...sides):check.otherMargin;
  const frontDistance=Math.abs(1-f);
  if(kind==='tight'){
-  const preferred=f>.5+EPS&&f<=1+EPS;
+  const preferred=inFrontBand(f);
   return [2,preferred?0:1,preferred?Math.max(0,1-check.otherMargin):frontDistance,
    preferred?frontDistance:Math.max(0,1-check.otherMargin),Math.abs(turn),-sideRoom,-check.otherMargin];
  }
