@@ -1,7 +1,7 @@
-import {placementEditor} from './takeoff-placement-editor.mjs?v=lotgauge13';
+import {placementEditor} from './takeoff-placement-editor.mjs?v=lotlens15';
 import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=lotgauge13';
-import {screenLot} from './takeoff-overview-worker.mjs?v=lotgauge13';
-import {communityOverview} from './takeoff-overview.mjs?v=lotgauge13';
+import {screenLot} from './takeoff-overview-worker.mjs?v=lotlens15';
+import {communityOverview} from './takeoff-overview.mjs?v=lotlens15';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {housePlans} from './takeoff-house-plans.mjs?v=lotgauge13';
 import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
@@ -26,8 +26,13 @@ export function lotWorkspace(host){
   const r=svg.getBoundingClientRect(),sh=host.shape();
   return [(event.clientX-r.left)*sh.w/r.width,(event.clientY-r.top)*sh.h/r.height];
  }
- editor=placementEditor({svg,context:()=>selectedContext,position:pointOnSheet,redraw:paintSelected,controls:host.controls,
-   commit(l){catalog.clearPreview();changed(l);host.controls();},say,available:()=>!!selectedContext?.home&&!host.busy()&&!action});
+ editor=placementEditor({svg,context:()=>selectedContext,position:pointOnSheet,redraw:paintSelected,controls:host.controls, getZoom:host.zoom, setZoom:host.setZoom, fitLot:focus,
+   commit(l,entry){
+    if(entry)overall.stagePlacement(index,{id:entry.id,label:entry.label,width:entry.width,depth:entry.depth,
+      home:l.keptPlacement.home,points:pointString(rect(entry.home,sheet().scale)),adjusted:true,
+      front:frontClearance(entry.frontMargin).label,clearances:clearanceSummary(entry)});
+    catalog.clearPreview();changed(l);host.controls();
+   },say,available:()=>!!selectedContext?.home&&!host.busy()&&!action});
  function resetSelection(){editor.clear();selectedContext=null;selectedLayer=null;editor.sync(null);$('lotReviewFlags').hidden=true;}
  function paintSelected(){
   if(!selectedLayer?.isConnected||!selectedContext?.home)return;
@@ -37,7 +42,7 @@ export function lotWorkspace(host){
   if(editor.active())mark(selectedLayer,'polygon',{points:pointString(rect(editor.origin(),c.scale)),fill:'none',stroke:'#566e6b','stroke-width':lastUnit,'stroke-dasharray':[4*lastUnit,3*lastUnit].join(' '),'pointer-events':'none'});
   const box=mark(selectedLayer,'polygon',{points:pointString(rect(h,c.scale)),fill:ink,'fill-opacity':.23,stroke:ink,
     'stroke-width':1.65*lastUnit,'data-gauge-house':c.lot.name,'data-home':c.lot.name});
-  mark(box,'title',{},c.lot.name+' · '+c.label);
+  if(!$('lotFocus').open)mark(box,'title',{},c.lot.name+' · '+c.label);
   sizeLabel(selectedLayer,h,c.scale,lastUnit,true);
   if(!action&&!host.busy())drawMeasures(selectedLayer,c.yards,h,c.scale,lastUnit);
  }
@@ -46,7 +51,7 @@ export function lotWorkspace(host){
   panel.hidden=!items.length;
   if(flagsLot!==l){panel.open=false;flagsLot=l;flagsKey='';}
   if(key===flagsKey)return;
-  flagsKey=key;panel.querySelector('summary').textContent='Review flags ('+items.length+')';
+  flagsKey=key;panel.querySelector('summary').textContent='Yard and placement notes ('+items.length+')';
   panel.querySelector('ul').replaceChildren(...items.map(note=>{const el=document.createElement('li');el.textContent=note;return el;}));
  }
  const ruleInputs={};const rulesGrid=document.querySelector('.ruleGrid');
@@ -162,6 +167,7 @@ export function lotWorkspace(host){
   if(scaleSeen!==s.scale){cache=new WeakMap();scaleSeen=s.scale;}
   for(const [j,l] of (s.lots||[]).entries()){
    const selected=j===index;
+   if(!selected&&$('lotFocus').open)continue;
    overall.draw(l,j,unit,visible,selected,path,element);
    if(visible&&s.scale&&selected&&!l.needsPlanReview){
     if(!cache.has(l))cache.set(l,contours(l,s.scale).map(pointString));
@@ -212,7 +218,7 @@ export function lotWorkspace(host){
      if(top.lastElementChild!==top.firstElementChild&&top.lastElementChild)
       top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':'',h.front].filter(Boolean).join(' · '):row?.issue||'';
     }
-    const notes=[];
+    const notes=(row?.priority||[]).filter(note=>!row?.explanation||note.endsWith('warning only.'));
     if(row?.issue)notes.push(row.issue);
     if(l.needsPlanReview&&(!proposal||proposal.uncertain))notes.push('Yards · '+(proposal?.reason||'Review the property edges.'));
     if(row?.explanation)notes.push(row.explanation);
@@ -237,7 +243,8 @@ export function lotWorkspace(host){
   const xs=l.points.map(p=>p[0]),ys=l.points.map(p=>p[1]);
   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
   const view=$('view'),base=Math.min(view.clientWidth,view.clientHeight*sh.w/sh.h);
-  host.setZoom(Math.max(1,Math.min(view.clientWidth*sh.w/((w||1)*base),view.clientHeight*sh.w/((h||1)*base))*.72));
+  const fraction=$('lotFocus').open ? .83 : .72;
+  host.setZoom(Math.max(1,Math.min(view.clientWidth*sh.w/((w||1)*base),view.clientHeight*sh.w/((h||1)*base))*fraction));
   const paper=$('paper'),vr=view.getBoundingClientRect(),pr=paper.getBoundingClientRect();
   view.scrollTo(view.scrollLeft+pr.left-vr.left+(x+w/2)/sh.w*pr.width-view.clientWidth/2,view.scrollTop+pr.top-vr.top+(y+h/2)/sh.h*pr.height-view.clientHeight/2);
  }
@@ -353,5 +360,5 @@ export function lotWorkspace(host){
   if(i>=0&&i!==index)select(i,true);
  });
  $('editLots').addEventListener('toggle',()=>{if(active&&lot())paint();});
- return {editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
+ return {resizeFocus:editor.resized,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
 }

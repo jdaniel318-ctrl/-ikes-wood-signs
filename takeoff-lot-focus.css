@@ -1,0 +1,72 @@
+#placementSaveStatus { color:#34584e; }
+#placementSaveStatus[data-warning="true"] { color:#884716; }
+html.lot-focus-open, html.lot-focus-open body { overflow:hidden; }
+#lotFocus {
+  position:fixed; inset:0; margin:0; border:0; border-radius:0;
+  max-width:none; max-height:none; width:100%; height:100%; height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden; background:#f4f4ed; color:#183a34;
+}
+#lotFocus[open] {
+  display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr) 224px;
+  grid-template-areas:"heading heading" "map tools";
+}
+#lotFocus::backdrop { background:#133230; }
+.focusHead {
+  grid-area:heading; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:10px clamp(12px,2.25vw,32px); color:#faf7e9; background:#173a36;
+}
+.focusHead h2 { font-size:clamp(20px,3vw,28px); line-height:1.15; }
+.focusHead p { margin:2px 0 0; color:#dae9df; font-size:14px; overflow-wrap:anywhere; }
+.focusActions, .focusZoom, .angleRow { display:flex; align-items:center; gap:6px; }
+#lotFocus button, #lotFocus select, #lotFocus input { min-height:44px; }
+.focusActions button { white-space:nowrap; }
+.focusActions .primary { background:#f6e9bd; color:#17372f; border-color:#f6e9bd; font-weight:650; }
+.focusActions #cancelAdjustment { background:transparent; color:#fff; border-color:#93aaa2; }
+#focusMap { grid-area:map; position:relative; min-width:0; min-height:0; }
+#focusMap #view { position:absolute; inset:0; border:0; border-radius:0; height:100%; width:100%; overflow-anchor:none; }
+#focusMap #view { z-index:1; background:transparent; }
+#focusMap #paper canvas { visibility:hidden; }
+#focusBackdrop { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; background:#cdd6cc; }
+#focusLotName:focus { outline:none; }
+#focusMap #marks.adjusting-house { touch-action:pan-x pan-y; }
+#focusMap #marks [data-gauge-house] { touch-action:none; }
+.focusZoom { position:absolute; bottom:10px; left:10px; z-index:2; gap:0; background:#fffff9; border:1px solid #93a79d; border-radius:8px; overflow:hidden; }
+.focusZoom button { border:0; border-radius:0; background:transparent; min-width:44px; }
+.focusZoom #focusFit { border-inline:1px solid #c5d1c8; font-size:14px; }
+#lotFocus #placementEditor {
+  grid-area:tools; min-height:0; overflow:auto; align-self:stretch; align-content:start;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:16px;
+  background:#fbfcf7; padding:16px; border-left:1px solid #bdcac1;
+}
+.focusGroup { display:grid; gap:6px; align-content:start; }
+#lotFocus #placementEditor label { font-size:14px; font-weight:650; }
+.movePad { display:grid; grid-template-columns:repeat(3,44px); grid-template-areas:". up ." "left down right"; gap:4px; justify-content:center; }
+.movePad [data-nudge="0,-1"] { grid-area:up; }
+.movePad [data-nudge="-1,0"] { grid-area:left; }
+.movePad [data-nudge="1,0"] { grid-area:right; }
+.movePad [data-nudge="0,1"] { grid-area:down; }
+.movePad button { font-size:19px; }
+.angleRow button { flex:0 0 44px; }
+#lotFocus #editDegrees { width:0; min-width:0; flex:1; text-align:center; padding-inline:2px; }
+#lotFocus #adjustmentNote { font-size:14px; line-height:1.4; font-variant-numeric:tabular-nums; }
+@media (max-width:820px), (orientation:portrait) {
+  #lotFocus[open] { grid-template-areas:"heading" "map" "tools"; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+  #lotFocus #placementEditor { padding:8px 12px; border-left:0; border-top:1px solid #bdcac1; gap:6px 12px; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto; align-items:end; max-height:34dvh; }
+  .movePad { display:flex; gap:4px; justify-content:start; }
+  .movePad button { flex:1; }
+  .movePad [data-nudge="-1,0"] { order:-1; }
+  #placementEditor .focusGroup:first-child { grid-template-columns:auto minmax(0,1fr); align-items:center; }
+  .focusGroup .movePad { grid-column:1/-1; }
+  #lotFocus #adjustmentNote { grid-column:1/-1; min-height:2.8em; }
+}
+@media (max-width:550px) {
+  .focusHead { gap:6px; padding:8px; }
+  .focusHead p { font-size:12px; }
+  .focusActions { gap:4px; }
+  .focusActions button { padding-inline:7px; font-size:14px; }
+  #lotFocus #placementEditor { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 8px; padding:7px; max-height:36dvh; }
+  #lotFocus #undoAdjustment { grid-column:2; grid-row:2; justify-self:end; }
+  #lotFocus #adjustmentNote { grid-column:1; grid-row:2; min-height:0; }
+  #lotFocus .movePad { gap:2px; } #lotFocus .movePad button { min-width:0; padding-inline:3px; }
+}

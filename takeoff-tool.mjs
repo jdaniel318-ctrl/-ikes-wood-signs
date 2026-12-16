@@ -1,7 +1,7 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
-import {lotWorkspace} from './takeoff-lots.mjs?v=lotgauge13';
+import {lotWorkspace} from './takeoff-lots.mjs?v=lotlens15';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -458,7 +458,7 @@ async function leave(){
  if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);else location.href='./index.html';
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
-new ResizeObserver(()=>{if(shape)setZoom(zoom);}).observe($('view'));
+new ResizeObserver(()=>{if(shape&&!lots.resizeFocus())setZoom(zoom);}).observe($('view'));
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 run(loadListWithStatus);

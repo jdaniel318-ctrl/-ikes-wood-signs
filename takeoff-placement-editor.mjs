@@ -1,3 +1,4 @@
+import {lotFocus} from './takeoff-lot-focus.mjs?v=lotlens15';
 import {placementEntry,confirmApproval,setApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
 
@@ -5,19 +6,28 @@ const $=id=>document.getElementById(id);
 const clone=h=>({...h,center:[...h.center]});
 const same=(a,b)=>a.angle===b.angle&&a.center.every((v,i)=>v===b.center[i]);
 
-export function placementEditor({svg,context,position,redraw,controls,commit,say,available}){
+export function placementEditor({svg,context,position,redraw,controls,commit,say,available,getZoom,setZoom,fitLot}){
   let draft=null,drag=null,history=[],frame=0,suppressClick=false;
   const panel=$('placementEditor'),toolbar=$('gaugeTools');
+  const screen=lotFocus({getZoom,setZoom,fitLot,onCancel:cancel});
+  const saveNote=$('placementSaveStatus'),accountStatus=$('saveStatus');
+  let savedLot=null;
+  function updateSaveNote(){
+    if(saveNote.hidden)return;
+    saveNote.textContent=accountStatus.textContent;
+    saveNote.dataset.warning=String(accountStatus.parentElement.dataset.state==='warning');
+  }
+  new MutationObserver(updateSaveNote).observe(accountStatus,{childList:true});
   const entry=()=>placementEntry(draft.yards,draft.scale,draft.home,draft.id,draft.label);
   function render(){
-    panel.hidden=!draft;$('adjustHouse').hidden=!!draft;svg.classList.toggle('adjusting-house',!!draft);
+    panel.hidden=!draft;svg.classList.toggle('adjusting-house',!!draft);
     if(!draft)return;
     $('useAutomatic').hidden=true;
     const e=entry(),tag=frontClearance(e.frontMargin);
     $('editDegrees').value=Number(draft.home.angle.toFixed(2));
     $('undoAdjustment').disabled=!history.length;
     const btn=$('keepPlacement');btn.disabled=!e.fits||same(draft.home,draft.start);
-    btn.textContent=e.status==='pending'?'Approve and keep…':'Keep placement';
+    btn.textContent=e.status==='pending'?'Approve and save…':'Save placement';
     let message;
     if(!e.fits)message=!e.inLot?'Outside the lot boundary. Move the box inside.':'Inside the '+e.role.toLowerCase()+' setback. Move the box inside the buildable area.';
     else if(e.status==='pending')message=(e.kind==='deeper'?'Deeper placement':'Tight placement')+' requires approval. '+clearanceSummary(e);
@@ -27,7 +37,7 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
   function clear(){
     if(frame){cancelAnimationFrame(frame);frame=0;}
     if(drag&&svg.hasPointerCapture?.(drag.pointer))svg.releasePointerCapture(drag.pointer);
-    drag=null;draft=null;history=[];render();
+    drag=null;draft=null;history=[];render();screen.close();
   }
   function update(){
     if(frame)return;
@@ -45,9 +55,10 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     history.push(clone(draft.home));draft.home=next;render();redraw();
   }
   function rotate(value){return ((value+180)%360+360)%360-180;}
-  $('adjustHouse').onclick=begin;
+  $('adjustHouse').onclick=()=>{if(begin())screen.open(draft);};
   $('undoAdjustment').onclick=()=>{if(history.length){draft.home=history.pop();render();redraw();}};
-  $('cancelAdjustment').onclick=()=>{clear();controls();redraw();say('Placement edit canceled.');};
+  function cancel(){clear();controls();redraw();say('Placement edit canceled.');}
+  $('cancelAdjustment').onclick=cancel;
   $('keepPlacement').onclick=()=>{
     if(!draft)return;
     $('useAutomatic').hidden=true;
@@ -59,7 +70,7 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
       draft.lot.frontApprovals=draft.yards.frontApprovals;
     }
     const l=draft.lot;l.keptPlacement={modelId:draft.id,home:clone(draft.home)};
-    clear();commit(l);say(l.name+' · Adjusted placement kept.');
+    savedLot=l;commit(l,e);clear();controls();redraw();say(l.name+' · Placement updated.');
   };
   $('useAutomatic').onclick=()=>{
     const c=context();if(!c?.lot.keptPlacement||draft)return;
@@ -70,9 +81,10 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     if(Number.isFinite(field.valueAsNumber))change(h=>({...h,angle:rotate(field.valueAsNumber)}));
     render();
   };
-  for(const b of toolbar.querySelectorAll('[data-turn]'))b.onclick=()=>change(h=>({...h,angle:rotate(h.angle+Number(b.dataset.turn))}));
-  for(const b of toolbar.querySelectorAll('[data-nudge]'))b.onclick=()=>change(h=>{
-    const step=Number($('nudgeFeet').value)/draft.scale,dir=b.dataset.nudge.split(',').map(Number);
+  for(const b of panel.querySelectorAll('[data-turn]'))b.onclick=()=>change(h=>({...h,angle:rotate(h.angle+Number(b.dataset.turn))}));
+  for(const b of panel.querySelectorAll('[data-nudge]'))b.onclick=()=>change(h=>{
+    const stepChoice=$('nudgeFeet').value;
+    const step=(stepChoice==='inch'?1/12:Number(stepChoice))/draft.scale,dir=b.dataset.nudge.split(',').map(Number);
     return {...h,center:h.center.map((v,i)=>v+step*dir[i])};
   });
   svg.addEventListener('pointerdown',event=>{
@@ -104,14 +116,17 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     }
     suppressClick=!cancel;
     if(svg.hasPointerCapture?.(event.pointerId))svg.releasePointerCapture(event.pointerId);
-    if(!cancel){render();redraw();setTimeout(()=>{suppressClick=false;},0);}
+    if(!cancel){
+      if(last.moved&&!last.wasEditing&&draft)screen.open(draft);
+      render();redraw();setTimeout(()=>{suppressClick=false;},0);}
   }
   svg.addEventListener('pointerup',e=>finish(e,false));
   svg.addEventListener('pointercancel',e=>finish(e,true));
   svg.addEventListener('lostpointercapture',e=>finish(e,true));
-  return {active:()=>!!draft,home:()=>draft?.home,origin:()=>draft?.start,clear,
+  return {resized:screen.resized,active:()=>!!draft,home:()=>draft?.home,origin:()=>draft?.start,clear,
     skipClick:()=>suppressClick||!!draft,
-    sync(c){toolbar.hidden=!c&&!draft;$('useAutomatic').hidden=!!draft||!c?.lot?.keptPlacement;
+    sync(c){saveNote.hidden=!c||!!draft||c.lot!==savedLot;updateSaveNote();
+      toolbar.hidden=!c&&!draft;$('useAutomatic').hidden=!!draft||!c?.lot?.keptPlacement;
       $('adjustHouse').disabled=!c?.home;panel.hidden=!draft;}
   };
 }

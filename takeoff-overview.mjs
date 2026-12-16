@@ -6,6 +6,16 @@ export function communityOverview(host) {
   const linework=new WeakMap();
   let job=null,worker=null,rows=[],frame=0,phase='';
   const colors=['#185f93','#6d52a1','#17736f','#8c4262','#435480','#386a31'];
+  let savedPreview=null;
+  function stagePlacement(i,house){
+    const row=rows[i],s=host.sheet();
+    if(row && s) savedPreview={i,s,signature:JSON.stringify([s.scale,s.lots,modelsOf(host.project()),host.project().allowSmallTurns!==false]),row:{...row,house}};
+  }
+  function displayRow(i){
+    if(savedPreview?.i===i && savedPreview.s===job?.s && savedPreview.signature===job.signature && !rows[i]?.complete)
+      return savedPreview.row;
+    return rows[i];
+  }
   let modelColors=new Map(),legendKey='',listKey='';
   function legend(models) {
     const key=JSON.stringify(models);
@@ -38,7 +48,7 @@ export function communityOverview(host) {
   }
   async function screenRows(input){
     const {inferFrontages}=await import('./takeoff-frontage.mjs?v=fitfirst12');
-    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=lotgauge13');
+    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=lotlens15');
     const grouped=new Map(),project=host.project();
     for(const row of input){
       const s=project.sheets[row.sheetIndex];
@@ -64,7 +74,8 @@ export function communityOverview(host) {
     const receive=m=>{
       if (job!==key) return;
       if (m.phase==='yards') rows[m.result.i]=m.result;
-      if (m.phase==='fit') Object.assign(rows[m.i],{house:m.house,flags:m.flags,warning:m.warning,explanation:m.explanation,complete:true});
+      if (m.phase==='fit') Object.assign(rows[m.i],{house:m.house,flags:m.flags,warning:m.warning,priority:m.priority,explanation:m.explanation,complete:true});
+      if(m.phase==='fit'&&savedPreview?.i===m.i)savedPreview=null;
       phase=m.phase;
       if (phase==='done'||phase==='error') {worker?.terminate();worker=null;}
       schedulePaint();
@@ -72,12 +83,12 @@ export function communityOverview(host) {
     async function locally() {
       worker?.terminate();worker=null;
       try {
-        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=lotgauge13');
+        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=lotlens15');
         if(job===key) await overviewResults(data,receive,()=>job===key);
       } catch {receive({phase:'error'});}
     }
     try {
-      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=lotgauge13',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=lotlens15',import.meta.url),{type:'module'});
       worker.onmessage=e=>receive(e.data);
       worker.onerror=e=>{e.preventDefault();if(job===key)locally();};
       worker.postMessage(data);
@@ -90,6 +101,7 @@ export function communityOverview(host) {
     legend(models);
     const signature=JSON.stringify([s.scale,s.lots,models,turns]);
     if (job?.s!==s || job.signature!==signature) {
+      if(savedPreview && (savedPreview.s!==s||savedPreview.signature!==signature))savedPreview=null;
       const topology=JSON.stringify(s.lots.map(l=>[l.points,l.roles]));
       const keys=s.lots.map(l=>JSON.stringify([l,s.scale,models,turns]));
       const retained=keys.map((k,i)=>{
@@ -101,20 +113,18 @@ export function communityOverview(host) {
     }
     if(panel.hidden)return;
     const envelopes=rows.filter(r=>r?.rings.length);
-    const yardReview=row=>row?.issue||row?.preliminary&&(!row.proposal||row.proposal.uncertain);
-    const parts=[envelopes.length+' buildable outlines',rows.filter(yardReview).length+' flagged for yard review'];
-    const houses=rows.filter(r=>r?.house).length,flags=rows.filter(r=>r?.warning).length;
-    if(models.length)parts.push(houses+' house previews',flags+' with a placement flag');
+    const parts=[envelopes.length+' buildable outlines'];
+    const houses=rows.filter(r=>r?.house).length;
+    if(models.length)parts.push(houses+' house previews');
     else parts.push('Add a model in House types to see placements');
     const listings=rows.flatMap((row,i)=>{
       if(!row)return [];
-      const notes=row.flags?.slice()||[];
-      if(yardReview(row))notes.push('Yard review · '+(row.issue||row.proposal?.reason||'Check yard assignments.'));
-      if(!row.issue&&!row.rings.length)notes.push('No buildable area found with these setbacks');
+      const notes=row.priority||[];
       if(!notes.length)return [];
       const h=row.house;
       return [[i,s.lots[i].name+(h?' — '+h.label+' · '+h.width+' × '+h.depth+' ft':''),notes.join(' · ')]];
     });
+    parts.push(listings.length+' '+(listings.length===1?'lot':'lots')+' to review');
     const list=document.getElementById('overviewReviews'),listSignature=JSON.stringify(listings);
     list.hidden=!listings.length;
     if(listKey!==listSignature){
@@ -132,7 +142,7 @@ export function communityOverview(host) {
     progress.textContent=parts.join(' · ');
   }
   function draw(l,i,unit,visible,detail,path,element) {
-    const row=rows[i];
+    const row=displayRow(i);
     if(!row||detail&&!row.preliminary)return;
     const thin=Math.min(1.3*unit,1.6), dash=[2.2*thin,1.6*thin].join(' ');
     if (row.issue) {
@@ -152,10 +162,10 @@ export function communityOverview(host) {
       title.textContent=l.name+' · '+h.label+' · '+h.width+' × '+h.depth+' ft';box.append(title);
       sizeLabel(box.parentNode,h.home,job.s.scale,unit);
     }
-    if(!detail&&(row.warning||row.preliminary&&row.proposal?.uncertain)){
+    if(!detail&&row.priority?.length){
       const [x,y]=l.points[0];
       element('circle',{cx:x,cy:y,r:2.3*unit,fill:'#a96512',stroke:'white','stroke-width':.6*unit,'data-placement-warning':l.name});
     }
   }
-  return {update,draw,stop,screenRows,color:id=>modelColors.get(id)||'#185f93',row:i=>rows[i]};
+  return {update,draw,stop,screenRows,stagePlacement,color:id=>modelColors.get(id)||'#185f93',row:displayRow};
 }
