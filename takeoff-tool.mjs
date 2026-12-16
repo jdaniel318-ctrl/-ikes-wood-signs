@@ -1,9 +1,10 @@
-import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=curbtrace21';
-import {projectHome} from './takeoff-home.mjs?v=perch19';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=lotstudio22';
+import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=lotstudio22';
+import {projectHome} from './takeoff-home.mjs?v=lotstudio22';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=planglass20';
+import {lotWorkspace} from './takeoff-lots.mjs?v=lotstudio22';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -30,10 +31,11 @@ const cacheKey=s=>{
  const scope=store?.cacheScope(projectIds.get(project)||activeId,project.sources[s.source]);
  return scope ? JSON.stringify([...scope,s.page]) : null;
 };
-const lots=lotWorkspace({cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
+const studio=lotStudio();
+const lots=lotWorkspace({studio,cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const planInk=planWindow(ctx.canvas);
-const refs=planReferences(sourceDoc,()=>pdfLib);
+const refs=planReferences(sourceDoc,()=>pdfLib,studio.drainage);
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
  unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,showOverview:lots.showOverview});
 function rememberLot(index){
@@ -202,6 +204,7 @@ function node(tag,attrs){
 function paint(){
  if(home?.outsideWorkspace()){home.schedule();return;}
  const selected=lots.active()&&shape?.sheet===sheet()?lots.selected():null;
+ studio.show(selected,project.name,sheet());
  refs.update(selected,shape?.sheet,project.sources[sheet()?.source],project.sheets);
  if(shape)planInk.update(shape,lots.active());
  svg.replaceChildren();if(!shape||!lots.active())$('overviewSummary').hidden=true;if(!shape)return;
@@ -487,6 +490,7 @@ async function leave(){
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
 home=projectHome({
+ pageChanged(page){if(page!=='lot'){studio.show(null);refs.update(null);}},
  project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
  editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
  opening:()=>openingName||(initialOpen?'Opening project':''),

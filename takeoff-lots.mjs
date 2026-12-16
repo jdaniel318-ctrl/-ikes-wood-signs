@@ -227,6 +227,9 @@ export function lotWorkspace(host){
      if(top.lastElementChild!==top.firstElementChild&&top.lastElementChild)
       top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':h.yardTurn?yardTurnLabel(h.yardTurn):'',h.front?.replace(/^Front /,'Front setback clearance ')].filter(Boolean).join(' · '):row?.issue||'';
     }
+    if(host.studio.active()){
+     host.studio.placement(l,selectedContext,h,row);
+    }
     selectedYards=yards;
     notes.update(l,lotNotes(l,row));
    }
@@ -254,7 +257,7 @@ export function lotWorkspace(host){
   const lotFit=Math.min(view.clientWidth/Math.max(1,right-left),view.clientHeight/Math.max(1,bottom-top));
   const editing=$('lotFocus').open;
   // Leave a band of adjacent lots around the boundary in the inline preview.
-  host.setZoom(lotFit*(editing ? .83 : .60)/sheetFit);
+  host.setZoom(lotFit*(editing ? .83 : host.studio.active() ? .74 : .60)/sheetFit);
   const paper=$('paper');
   const centerX=paper.offsetLeft+(left+right)/2*svg.clientWidth/shape.w;
   const centerY=paper.offsetTop+(top+bottom)/2*svg.clientHeight/shape.h;
@@ -262,6 +265,7 @@ export function lotWorkspace(host){
   if(!editing)fittedPreview={lot:current,width:view.clientWidth,height:view.clientHeight,zoom:host.zoom()};
  }
  function revealPreview(){
+  if(host.studio.active()){window.scrollTo(0,0);return;}
   const view=$('view'),bounds=view.getBoundingClientRect();
   // Only move the app page, leaving the map's internal scroll and the outer site alone.
   const viewport=window.visualViewport;

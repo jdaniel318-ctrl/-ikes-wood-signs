@@ -1,0 +1,55 @@
+body[data-lot-studio] #appContent>header,
+body[data-lot-studio]:not([data-lot-tools]) #planGrid{display:none}
+body[data-lot-studio] #planGrid{padding:14px 0}
+body[data-lot-studio] #lotAside>label:first-of-type{display:none}
+#lotStudio{max-width:1600px;margin:0 auto;color:var(--ac-ink)}
+#lotStudio button:focus-visible,#lotStudio select:focus-visible,#lotStudio summary:focus-visible{outline:3px solid #6277c1;outline-offset:1px}
+.ls-crumb,.ls-heading,.ls-sub,.ls-maphead,.ls-inlet-head,.ls-rule,.ls-layers{display:flex;align-items:center;gap:12px}
+.ls-crumb{font-size:14px;color:var(--ac-muted)}.ls-crumb>span{color:#8894a7}.ls-crumb .ac-crumb{padding:0;gap:5px}
+.ls-heading{justify-content:space-between;gap:16px;margin:8px 0 23px}
+#lsSelector{display:inline-block;max-width:100%;position:relative}
+#lsTitle{font-family:inherit;font-weight:700;letter-spacing:-.055em;font-size:clamp(32px,3.7vw,53px);line-height:1.2;margin:0;padding-right:32px;overflow-wrap:anywhere}
+#lsSelector select{position:absolute;appearance:none;-webkit-appearance:none;inset:0;z-index:1;opacity:0;width:100%;height:100%;cursor:pointer}
+#lsSelector:has(select:focus-visible){outline:3px solid #6277c1;border-radius:9px}
+#lsSelector:after{content:'';pointer-events:none;position:absolute;right:6px;top:43%;width:8px;height:8px;border:solid var(--ac-muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ls-heading>div:first-child{min-width:0}.ls-sub{margin-top:6px;flex-wrap:wrap;gap:8px 12px;font-size:clamp(14px,1.2vw,18px);color:var(--ac-muted)}
+#lsSize:not(:empty){border-left:1px solid var(--ac-line);padding-left:12px;color:var(--ac-ink)}.ls-sub :empty{display:none}
+.ls-badge{display:inline-block;padding:5px 10px;border:1px solid #dce2ec;border-radius:10px;background:#eef2f8;color:#536378;font-size:12px;font-weight:620}
+#lotStudio #gaugeTools{padding:0;text-align:right;max-width:310px}#lotStudio #adjustHouse{padding:9px 20px;border-radius:24px;border:1px solid #5363b1;background:linear-gradient(140deg,#6576c6,#475aaa);box-shadow:var(--ac-soft);color:white;font-weight:660;min-height:44px}
+#lotStudio #useAutomatic{background:none;border:0;color:var(--ac-blue);font-size:13px}#lotStudio #placementSaveStatus{display:block;font-size:12px}
+.ls-board{display:grid;grid-template-columns:minmax(0,2.38fr) minmax(228px,1fr);align-items:start;gap:clamp(12px,1.4vw,22px)}
+.ls-map{overflow:hidden;min-width:0}.ls-maphead{justify-content:space-between;padding:clamp(13px,1.4vw,21px)}.ls-maphead .ls-badge{max-width:54%;overflow-wrap:anywhere}
+#lotStudio .ac-cardhead h2{font-family:inherit;font-weight:680;letter-spacing:-.04em;font-size:clamp(17px,1.4vw,22px);color:var(--ac-ink)}
+#lsViewport{position:relative;background:#fff;border-block:1px solid var(--ac-line)}
+#lsViewport #planStage{border-radius:0;background:#fff}
+#lsViewport #view{border:0;border-radius:0;height:clamp(360px,calc(100svh - 296px),740px);background:transparent}
+#lsViewport #lotBackdrop{background:#fff;opacity:.60}
+#lsViewport #marks [data-gauge-house]{fill-opacity:.40}#lsViewport #marks [data-yard-measure] rect{fill:white;fill-opacity:.96}
+#civilMarks.ls-hide-inlets [data-inlet]{display:none}
+#lsScale{position:absolute;bottom:10px;left:12px;pointer-events:none;border-radius:7px;padding:5px 8px;background:#fffffff0;border:1px solid #dbe1ea;color:var(--ac-muted);font-size:11px;font-weight:600;z-index:1}
+#lsScale i{display:block;height:4px;border:solid #536175;border-width:0 1px 1px}
+.ls-layers{gap:6px 9px;flex-wrap:wrap;padding:11px 15px}
+#lsCivil{display:contents}.ls-layers #planRefs{display:contents;margin:0}.ls-layers #civilStatus{flex-basis:100%;order:4;font-size:12px;color:var(--ac-muted)}.ls-layers #civilStatus:empty{display:none}
+.ls-layers #lsFull{margin-left:auto;background:none;border-color:transparent;color:var(--ac-blue)}
+.ls-layers button,.ls-layers label.switch{position:relative;display:inline-flex;align-items:center;gap:6px;background:#f3f5fb;color:#435186;padding:6px 10px;border:1px solid var(--ac-line);border-radius:10px;font-size:13px;font-weight:620;min-height:44px}
+.ls-layers input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#526bad}.ls-layers .ac-icon{width:16px;height:16px;flex-basis:16px}
+.ls-layers [aria-pressed=true],.ls-layers #planRefs [aria-pressed=true]{background:#e5ebf9;border-color:#b6c4e7}.ls-layers #planRefs button{font:inherit;font-size:13px;color:#435186;padding:6px 10px;border-color:var(--ac-line);background:#f3f5fb;min-height:44px}
+.ls-inspector{display:grid;gap:14px;min-width:0}.ls-card{padding:clamp(14px,1.4vw,23px);min-width:0}.ls-card .ac-cardhead{margin:0}.ls-card p{font-size:14px;line-height:1.45;margin:8px 0 0;color:var(--ac-muted)}.ls-card p:empty{display:none}
+#lsDistances{margin:9px 0 0}#lsDistances>div,.ls-rule{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #e3e8ef}
+#lsDistances>div:first-child{border-top:0}#lsDistances>div:last-child{padding-bottom:1px}#lsDistances dt,.ls-rule span{color:var(--ac-muted);font-size:14px}#lsDistances dd,.ls-rule b{margin:0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ls-inlet .ac-cardhead i,.ls-inlet .ls-badge{color:#216d63;background:#e5f3ed}.ls-inlet-head{justify-content:space-between;margin:12px 0}.ls-inlet-head:has(> [hidden]:first-child){margin:0}.ls-inlet-head strong{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.05em}
+.ls-rule{margin-top:14px;padding:12px 0 0}.ls-reason{display:block;margin-top:13px;line-height:1.3;font-size:17px;color:var(--ac-ink)}
+#lsNotes #lotReviewFlags{margin:11px 0 0;padding:4px 0 0;border-top:1px solid var(--ac-line);font-size:13px}
+#lsNotes #lotReviewFlags summary{min-height:36px}#lsNotes .mapNoteChoices button{max-width:100%}
+#lotStudio #status{color:var(--ac-muted);font-size:13px;font-weight:500;min-height:0;margin:10px 0 3px}
+.ls-tools{border:0;background:none;color:var(--ac-blue);display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;min-height:44px}
+#lotFocus .focusHead{background:#303d65}#lotFocus .focusHead h2{font-family:inherit;font-weight:660;letter-spacing:-.04em}
+#lotFocus #keepPlacement{background:#e5eafa;color:#273965}#lotFocus #placementEditor{background:#f7f8fc}
+@media(min-width:761px) and (max-width:1000px){.ls-board{grid-template-columns:minmax(0,1fr) 210px}.ls-layers{padding:8px}.ls-card{padding:12px}}
+@media(max-width:760px){.ls-board{grid-template-columns:1fr}.ls-inspector{grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}.ls-heading{margin:4px 0 14px}.ls-layers{padding:9px}#lsViewport #view{height:clamp(330px,56svh,600px)}}
+@media(max-width:480px){.ls-sub{gap:5px 8px}.ls-heading{align-items:start}.ls-heading #adjustHouse{padding:7px 12px;font-size:13px}.ls-card{padding:15px}.ls-inspector{grid-template-columns:1fr}.ls-maphead{padding:12px}.ls-layers #lsFull{margin-left:0}}
+
+#lsLayerStatus{display:none;flex-basis:100%}.ls-layers:has(#streetLayer[aria-pressed=true]) #lsLayerStatus,body[data-lot-tools] #lsLayerStatus{display:block}
+#lsLayerStatus:has(:empty){display:none}
+
+#lotStudio:has(#gaugeTools[hidden]) #lsFull{display:none}

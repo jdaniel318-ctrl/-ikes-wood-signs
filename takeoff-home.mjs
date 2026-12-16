@@ -4,6 +4,9 @@ import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);
 const icons={
+ drain:'M3 7h18v10H3z M7 9v6m4-6v6m4-6v6m3-6v6',
+ spin:'M4 12a8 8 0 1 1 4 7 M4 6v6h6',
+ expand:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5',
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  lot:'M3 7l13-4 5 13-13 5z M7 9l7-2 3 7-7 3z',
  quantities:'M3 15L15 3l6 6L9 21z M9 9l3 3 M12 6l2 2 M6 12l2 2',
@@ -18,7 +21,7 @@ const icons={
  pin:'M12 21s7-7 7-12a7 7 0 10-14 0c0 5 7 12 7 12z M12 7a2 2 0 100 4 2 2 0 000-4',
  exit:'M11 4H4v16h7 M10 12h11 M17 8l4 4-4 4'
 };
-const icon=k=>'<svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
+export const icon=k=>'<svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
 const navButton=(id,label,k,count='')=>'<button data-route="'+id+'">'+icon(k)+'<span>'+label+'</span>'+(count?'<small id="'+count+'"></small>':'')+'</button>';
 const handle=kind=>'<button class="ac-handle" data-handle="'+kind+'" aria-label="Move '+(kind==='mix'?'House mix':'Review queue')+' to the other position" title="Drag, or tap to swap positions">'+icon('move')+'</button>';
 const groups=[['empty','No automatic fit'],['larger','Larger house to review'],['other','Placement to review']];
@@ -72,7 +75,7 @@ export function projectHome(host){
    }
  }
  function showPage(next){
-   page=next;document.body.dataset.acornPage=next;
+   page=next;document.body.dataset.acornPage=next;host.pageChanged?.(next);
    $('acHome').hidden=page!=='home';$('acDirectory').hidden=!['projects','sheets'].includes(page);
    for(const el of $('acRail').querySelectorAll('[data-route]')){
      if(el.dataset.route===page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');

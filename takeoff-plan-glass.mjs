@@ -182,7 +182,7 @@ function nearLot(sheet,lot,poly){
  return {center,dist:inPolygon(center,lot.points)?0:dist};
 }
 
-export function planReferences(sourceDoc,pdfLib){
+export function planReferences(sourceDoc,pdfLib,reportDrainage){
  const bar=el('planRefs'),status=el('civilStatus'),layer=el('civilMarks');
  const buttons=[...bar.querySelectorAll('[data-discipline]')],documents=new WeakMap();
  const raster=svgElement('g',{'aria-hidden':'true'},layer),features=svgElement('g',{},layer);
@@ -258,7 +258,7 @@ export function planReferences(sourceDoc,pdfLib){
   const labelPositions=[];
   for(const [i,f] of plan.inlets.entries()){
    const pts=f.poly.map(p=>p.join(',')).join(' '),label='Inlet '+f.id;
-   const g=svgElement('g',{'data-inlet':f.id,'aria-label':label+' · '+f.description+' · '+plan.item.code},features);
+   const g=svgElement('g',{'data-inlet':f.id,'data-nearest':String(i===0),'aria-label':label+' · '+f.description+' · '+plan.item.code},features);
    svgElement('title',{},g).textContent=g.getAttribute('aria-label');
    svgElement('polygon',{points:pts,fill:'none',stroke:'white','stroke-width':3.3*u,'stroke-linejoin':'round'},g);
    svgElement('polygon',{points:pts,fill:'#10a895','fill-opacity':.63,stroke:'#00564f','stroke-width':1.35*u,'stroke-linejoin':'round'},g);
@@ -266,10 +266,15 @@ export function planReferences(sourceDoc,pdfLib){
    const [x,y]=f.center,cheek=ctx.center[0]>x?-1:1;
    let dx=cheek*23*u,dy=-(i%2?18:24)*u;
    if(labelPositions.some(q=>Math.abs(x+dx-q[0])<60*u&&Math.abs(y+dy-q[1])<16*u))dy=22*u;
+   if(i===0)dy=20*u;
    labelPositions.push([x+dx,y+dy]);
+   if(i===0){
+    const width=(label.length*7.5+12)*u;
+    svgElement('rect',{x:cheek>0?x+dx:x+dx-width,y:y+dy-9*u,width,height:18*u,rx:4*u,fill:'#176b62',stroke:'white','stroke-width':.8*u},g);
+   }
    svgElement('path',{d:'M'+x+' '+y+'l'+dx+' '+dy,fill:'none',stroke:'#00645a','stroke-width':u},g);
-   svgElement('text',{x:x+dx+cheek*2*u,y:y+dy,'text-anchor':cheek>0?'start':'end','dominant-baseline':'middle',
-    fill:'#00554d',stroke:'white','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round','font-family':'system-ui,sans-serif','font-size':12*u,'font-weight':700},g).textContent=label;
+   svgElement('text',{x:x+dx+cheek*(i===0?5:2)*u,y:y+dy,'text-anchor':cheek>0?'start':'end','dominant-baseline':'middle',
+    fill:i===0?'white':'#00554d',stroke:i===0?'none':'white','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round','font-family':'system-ui,sans-serif','font-size':12*u,'font-weight':700},g).textContent=label;
   }
  }
  const resize=new ResizeObserver(()=>{if(current?.drain)highlight(current);});resize.observe(layer);
@@ -320,6 +325,8 @@ export function planReferences(sourceDoc,pdfLib){
  return {update(lot,sheet,source,allSheets){
   if(current?.lot===lot&&current?.sheet===sheet||!lot&&!current)return;
   dropImage();features.replaceChildren();bar.hidden=true;current=null;status.textContent='';
+  for(const button of buttons){button.hidden=true;button.setAttribute('aria-pressed','false');}
+  reportDrainage(lot,null,lot&&source?.type==='pdf'?'Checking the drainage sheets…':'No drainage sheet linked.');
   if(!lot||source?.type!=='pdf'||!lot.points?.length)return;
   const [l,t,r,b]=bounds(lot.points);
   const ctx={lot,sheet,center:[(l+r)/2,(t+b)/2],extent:Math.max(r-l,b-t),layers:new Map(),mode:'',pages:[]};current=ctx;
@@ -332,13 +339,14 @@ export function planReferences(sourceDoc,pdfLib){
    if(current!==ctx)return;
    for(const b of buttons){b.hidden=!ctx.pages.some(p=>p.kind===b.dataset.discipline);b.setAttribute('aria-pressed','false');}
    bar.hidden=buttons.every(b=>b.hidden);
-   if(!ctx.pages.some(p=>p.kind==='drainage'))return;
+   if(!ctx.pages.some(p=>p.kind==='drainage')){reportDrainage(lot,null,'No drainage sheet linked.');return;}
    status.textContent='Locating drainage structures…';
    ctx.drain=await resolve(ctx,'drainage');
    if(current!==ctx)return;
+   reportDrainage(lot,ctx.drain,ctx.drain?'No identified inlet near this lot.':'Drainage alignment unavailable for this lot.');
    highlight(ctx);
    if(!ctx.touched&&ctx.drain&&!ctx.drain.inlets.length)await choose(ctx,'drainage');
    else if(!ctx.mode)status.textContent=baseStatus(ctx);
-  })().catch(()=>{if(current===ctx&&!ctx.mode)status.textContent='Drainage layer unavailable for this lot.';});
+  })().catch(()=>{if(current===ctx){reportDrainage(lot,null,'Drainage layer unavailable for this lot.');if(!ctx.mode)status.textContent='Drainage layer unavailable for this lot.';}});
  }};
 }

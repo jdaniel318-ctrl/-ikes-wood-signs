@@ -67,11 +67,11 @@ body:not([data-acorn-page=projects]) #appContent>.project{display:none}
 @media(min-width:761px){#acPlan{min-height:clamp(430px,calc(100svh - 240px),850px)}#acBoard[data-size=wide] #acPlan{min-height:clamp(300px,calc(100svh - 455px),535px)}}
 /* Give the existing plan and lot editor the full drawing width. */
 @media(min-width:761px){
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #appContent{margin-left:0}
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail{position:static;width:100%;display:flex;flex-direction:row;align-items:center;gap:6px;padding:5px 9px;margin-bottom:15px;border-radius:15px}
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail .ac-navgroup{display:contents}
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail :is(.ac-navgroup p,small,#acExit){display:none}
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail button{width:auto;margin:0;font-size:14px;padding:7px 9px}
- body:is([data-acorn-page=lot],[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail .ac-brand{margin-right:auto}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #appContent{margin-left:0}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail{position:static;width:100%;display:flex;flex-direction:row;align-items:center;gap:6px;padding:5px 9px;margin-bottom:15px;border-radius:15px}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail .ac-navgroup{display:contents}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail :is(.ac-navgroup p,small,#acExit){display:none}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail button{width:auto;margin:0;font-size:14px;padding:7px 9px}
+ body:is([data-acorn-page=lot]:not([data-lot-studio]),[data-acorn-page=quantity],[data-acorn-page=catalog]) #acRail .ac-brand{margin-right:auto}
 }
 .ac-mark svg{position:static;display:block;width:100%;height:100%}

@@ -1,0 +1,153 @@
+import {icon} from './takeoff-home.mjs?v=lotstudio22';
+import {propertyMeasures} from './takeoff-property-measures.mjs?v=planglass20';
+import {checkHome} from './takeoff-setbacks.mjs?v=lotgauge13';
+import {sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
+
+const $=id=>document.getElementById(id);
+const cardTitle=(key,title)=>'<div class="ac-cardhead"><i>'+icon(key)+'</i><h2>'+title+'</h2></div>';
+const yardOrder=['Front','Side A','Side B','Side street','Other frontage','Rear','Rear tip'];
+const yardStatus=lot=>lot.needsPlanReview?'Preliminary':lot.roles?.includes('unset')?'Yards unassigned':'Reviewed yards';
+const yardLabel=role=>({'Side street':'Street side','Other frontage':'2nd frontage'})[role]||role;
+function put(id,value){
+ const node=$(id);
+ if(node.textContent!==value)node.textContent=value;
+}
+
+export function lotStudio(){
+ const grid=$('planGrid');
+ grid.insertAdjacentHTML('beforebegin',`
+ <section id="lotStudio" hidden aria-label="Lot fit detail">
+  <div class="ls-crumb"><button class="ac-crumb" id="lsHome">${icon('back')}<span></span></button><span aria-hidden="true">/</span> Lot fit</div>
+  <div class="ls-heading"><div>
+   <div id="lsSelector"><h1 id="lsTitle"></h1></div>
+   <div class="ls-sub"><span id="lsHouse"></span><strong id="lsSize"></strong><span id="lsYards" class="ls-badge"></span></div>
+  </div><div id="lsActions"></div></div>
+  <div class="ls-board">
+   <section class="ac-surface ls-map">
+    <div class="ls-maphead">${cardTitle('layers','Lot plan')}<span class="ls-badge" id="lsSheet"></span></div>
+    <div id="lsViewport"><div id="lsScale" hidden aria-hidden="true"><span></span><i></i></div></div>
+    <div class="ls-layers"><div id="lsSetbacks"></div><div id="lsCivil"></div><button id="lsInletToggle" hidden type="button" aria-pressed="true">${icon('drain')} Inlets</button><button id="lsFull" type="button">${icon('expand')} Full screen</button><div id="lsLayerStatus"></div></div>
+   </section>
+   <div class="ls-inspector">
+    <section class="ac-surface ls-card">${cardTitle('quantities','Property lines')}<p id="lsDistanceLabel">House box to lot line</p><dl id="lsDistances"></dl></section>
+    <section class="ac-surface ls-card ls-inlet">${cardTitle('drain','Curb inlet')}<div class="ls-inlet-head"><strong id="lsInletName"></strong><span id="lsInletSheet" class="ls-badge" hidden></span></div><p id="lsInletMessage" role="status"></p><div class="ls-rule" id="lsInletSpec" hidden><span></span><b></b></div></section>
+    <section class="ac-surface ls-card">${cardTitle('spin','Placement')}<strong class="ls-reason" id="lsReason"></strong><p id="lsExplanation"></p><div class="ls-rule" id="lsMargin" hidden><span>Front setback clearance</span><b></b></div><div id="lsNotes"></div></section>
+   </div>
+  </div>
+  <div id="lsMessage"></div><button type="button" class="ls-tools" id="lsTools" aria-controls="planGrid" aria-expanded="false">${icon('adjust')} Plan &amp; lot tools</button>
+ </section>`);
+ let selected=null,metricsKey='',feature=null;
+ const slots=[];
+ for(const [id,to,parent] of [['lotSelect','lsSelector'],['gaugeTools','lsActions'],['planStage','lsViewport'],['streetLayer','lsCivil'],['civilStatus','lsLayerStatus'],['showSetbacks','lsSetbacks',true],['lotReviewFlags','lsNotes'],['status','lsMessage']]){
+  const node=parent?$(id).parentElement:$(id);
+  const position=document.createComment('Original '+id+' position');
+  node.before(position);slots.push({node,position,to:$(to)});
+ }
+ const picker=$('lotSelect'),switchLabel=$('showSetbacks').parentElement;
+ const pickLabel=picker.getAttribute('aria-label');
+ function more(open){
+  $('lsTools').setAttribute('aria-expanded',String(open));
+  document.body.toggleAttribute('data-lot-tools',open);
+ }
+ $('lsTools').onclick=()=>more(!$('lsTools').matches('[aria-expanded=true]'));
+ $('lsHome').onclick=()=>document.querySelector('#acRail .ac-brand').click();
+ $('lsFull').onclick=()=>$('adjustHouse').click();
+ const toggle=$('lsInletToggle');
+ function setInlets(on){
+  toggle.setAttribute('aria-pressed',String(on));
+  $('civilMarks').classList.toggle('ls-hide-inlets',!on);
+ }
+ toggle.onclick=()=>setInlets(toggle.getAttribute('aria-pressed')!=='true');
+ function show(lot,project,sheet){
+  if(document.body.dataset.acornPage!=='lot')lot=null;
+  lot=lot||null;
+  if(selected===lot)return;
+  const entering=!selected&&!!lot;
+  const leaving=!!selected&&!lot;
+  selected=lot;metricsKey='';feature=null;more(false);setInlets(true);
+  $('lotStudio').hidden=!lot;document.body.toggleAttribute('data-lot-studio',!!lot);
+  if(entering){
+   for(const s of slots)s.to.prepend(s.node);
+   picker.setAttribute('aria-label','Lot on this sheet');
+   $('adjustHouse').textContent='Move or rotate';$('drainLayer').textContent='Drainage sheet';
+   switchLabel.lastChild.textContent='Setbacks';
+  }else if(leaving){
+   for(const s of slots)s.position.after(s.node);
+   if(pickLabel===null)picker.removeAttribute('aria-label');else picker.setAttribute('aria-label',pickLabel);
+   $('adjustHouse').textContent='Move or rotate · Full screen';$('drainLayer').textContent='Drainage & inlets';
+   switchLabel.lastChild.textContent='Green setback lines';
+  }
+  if(!lot)return;
+  $('lsHome').querySelector('span').textContent=project||'Project home';
+  put('lsTitle',lot.name);put('lsSheet',sheetLabel(sheet));
+  put('lsYards',yardStatus(lot));
+  drainage(lot,null,'Checking the drainage sheets…');
+ }
+ function drainage(lot,plan,message){
+  if(!lot||lot!==selected)return;
+  feature=plan?.inlets?.[0];
+  toggle.hidden=!feature;
+  const badge=$('lsInletSheet'),info=$('lsInletSpec');
+  $('lsInletMessage').hidden=!!feature;put('lsInletMessage',feature?'':message);
+  $('lsInletName').hidden=!feature;badge.hidden=!plan;info.hidden=!feature;
+  badge.textContent=plan?.item.code||'';
+  if(!feature){put('lsInletName','');return;}
+  put('lsInletName','Inlet '+feature.id);
+  const parts=feature.description.match(/^(.*?),\s*L\s*=\s*([\d.]+)'$/i);
+  info.firstElementChild.textContent=parts?parts[1]:feature.description;
+  info.lastElementChild.textContent=parts?parts[2]+' ft long':'';
+ }
+ function placement(lot,context,house,row){
+  if(selected!==lot)return;
+  const h=context?.home;
+  put('lsTitle',lot.name);put('lsYards',yardStatus(lot));
+  put('lsHouse',h?context.label:'');put('lsSize',h?h.width+' × '+h.depth+' ft':'');
+  $('lsFull').hidden=!h;
+  const turn=h&&house?.home===h&&house?.yardTurn;
+  const adjusted=!!h&&(house?.adjusted||h===lot.keptPlacement?.home);
+  const front=$('lsMargin'),scaleBar=$('lsScale');
+  scaleBar.hidden=!context?.scale;
+  if(context?.scale){
+   const marks=$('marks'),world=marks.viewBox.baseVal.width,pxPerFoot=marks.clientWidth/world/context.scale;
+   const step=[1,2,5,10,20,50,100,200,500,1000].filter(v=>v*pxPerFoot<=68).pop();
+   if(step&&Number.isFinite(pxPerFoot)&&pxPerFoot>0){
+    scaleBar.querySelector('span').textContent=step+' ft';scaleBar.querySelector('i').style.width=(step*pxPerFoot)+'px';
+   }else scaleBar.hidden=true;
+  }
+  const currentWhy=$('lotFitTop').textContent;
+  // Include geometry and the displayed model in the key, even on older saved projects.
+  const key=JSON.stringify([h,context?.scale,context?.yards?.points,context?.yards?.roles,context?.yards?.rules,context?.yards?.apex,context?.yards?.through,house?.status,turn,!!adjusted,currentWhy]);
+  if(key===metricsKey)return;metricsKey=key;
+  const list=$('lsDistances');list.replaceChildren();front.hidden=true;
+  if(!h){
+   put('lsDistanceLabel','Select a house placement to see its distances.');
+   put('lsReason',row?.issue||$('lotFitTop').firstElementChild?.textContent||'Placement pending');
+   put('lsExplanation',$('lotFitTop').querySelector('small')?.textContent||'');return;
+  }
+  put('lsDistanceLabel','House box to lot line');
+  const distances=propertyMeasures(context.yards,h,context.scale);
+  distances.sort((a,b)=>yardOrder.indexOf(a.role)-yardOrder.indexOf(b.role));
+  for(const m of distances){
+   const group=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');
+   name.textContent=yardLabel(m.role);value.textContent=m.feet.toFixed(2)+' ft';
+   group.append(name,value);list.append(group);
+  }
+  const result=checkHome(context.yards,h,context.scale);
+  if(Number.isFinite(result.frontMargin)){
+   front.hidden=false;front.lastElementChild.textContent=result.frontMargin.toFixed(2)+' ft';
+  }
+  let reason=adjusted?'Saved adjustment':'House placement';
+  let desc=house?.front?.split(' · ').slice(1).join(' · ')||'';
+  if(turn&&!adjusted){
+   reason=Math.abs(turn.turn)+'° '+(turn.turn>0?'clockwise':'counterclockwise')+' turn';
+   desc='Softens the backyard angle with '+turn.neighbor+'.';
+  }else if(!result.fits){
+   reason=result.inLot?'Inside the '+result.role.toLowerCase()+' setback':'Outside the lot boundary';
+   desc='Open the placement editor to adjust the house.';
+  }else if(!desc){
+   desc=$('lotFitTop').querySelector('small')?.textContent||'';
+  }
+  put('lsReason',reason);put('lsExplanation',desc);
+ }
+ return {show,drainage,placement,active:()=>!!selected};
+}
