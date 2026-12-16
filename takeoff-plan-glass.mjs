@@ -1,4 +1,5 @@
-import {sheetInfo} from './takeoff-plan-reader.mjs';
+import {civilGeometry,registerLot,identifyInlets,structureSchedule,textPositions,inverse} from './takeoff-civil-register.mjs?v=curbtrace21';
+import {sheetInfo,sheetText} from './takeoff-plan-reader.mjs';
 const el=id=>document.getElementById(id);
 const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
@@ -152,7 +153,7 @@ function locate(base,lot,meta){
     if(count<3)continue;
     const pad=Math.min(p[0],meta.width-p[0],p[1],meta.height-p[1])/(extent*k);
     const score=count-error/(count+1)+Math.min(.25,Math.max(0,pad)*.1);
-    if(!best||score>best.score)best={point:p,extent:extent*k,score};
+    if(!best||score>best.score)best={point:p,extent:extent*k,score,cos,sin,from:a.p};
    }
    if(best)centers.push(best);
   }
@@ -163,89 +164,181 @@ function locate(base,lot,meta){
  return first;
 }
 
-export function planReferences(sourceDoc){
- const bar=el('planRefs'),panel=el('planReference'),caption=el('refCaption'),ink=el('refInk');
- const buttons=[...bar.querySelectorAll('[data-discipline]')],cache=new WeakMap();
- let current=null,lot=null,pages=[],version=0,request=0,task=null,selected=null,shown=null,doc=null;
- function close(){
-  request++;task?.cancel();task=null;selected=null;shown=null;
-  panel.hidden=true;ink.hidden=true;ink.width=ink.height=1;
-  for(const b of buttons)b.setAttribute('aria-expanded','false');
+const svgNS='http://www.w3.org/2000/svg';
+function svgElement(tag,attrs,parent){
+ const child=document.createElementNS(svgNS,tag);
+ for(const [name,value] of Object.entries(attrs))child.setAttribute(name,value);
+ parent.append(child);return child;
+}
+const mapPoint=(m,[x,y])=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+function nearLot(sheet,lot,poly){
+ const center=poly.reduce((a,q)=>[a[0]+q[0]/poly.length,a[1]+q[1]/poly.length],[0,0]);
+ let dist=Infinity;
+ for(const [i,p] of lot.points.entries()){
+  const q=lot.points[(i+1)%lot.points.length],dx=q[0]-p[0],dy=q[1]-p[1];
+  const t=Math.max(0,Math.min(1,((center[0]-p[0])*dx+(center[1]-p[1])*dy)/(dx*dx+dy*dy||1)));
+  dist=Math.min(dist,span(center,[p[0]+t*dx,p[1]+t*dy]));
  }
- function size(){return [ink.clientWidth,ink.clientHeight];}
- async function render(result,id){
-  if(id!==request)return;
-  task?.cancel();
-  const {item,meta,match}=result;
-  const page=await doc.getPage(item.page);
-  if(id!==request||shown!==result)return;
-  ink.hidden=false;
-  const [width,height]=size();
-  if(!width||!height)return;
-  result.size=width+'/'+height;
-  const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2800000/(width*height)));
-  const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
-  const scale=match?Math.min(w/(match.extent*1.7),h/(match.extent*1.7)):Math.min(w/meta.width,h/meta.height);
-  const viewport=page.getViewport({scale}),center=match?.point||[meta.width/2,meta.height/2];
-  const crop=(length,view,at)=>length>view?Math.max(0,Math.min(length-view,at*scale-view/2)):(length-view)/2;
-  const left=crop(viewport.width,w,center[0]),top=crop(viewport.height,h,center[1]);
-  const buffer=document.createElement('canvas');buffer.width=w;buffer.height=h;
-  const running=page.render({canvasContext:buffer.getContext('2d'),viewport,transform:[1,0,0,1,-left,-top]});task=running;
-  try{
-   await running.promise;
-   if(id!==request||task!==running)return;
-   ink.width=w;ink.height=h;ink.getContext('2d').drawImage(buffer,0,0);
-   caption.textContent=item.code+' · '+(item.kind==='street'?'Site layout':'Drainage plan')+' · '+(match?lot.name:'Whole sheet');
-   ink.setAttribute('aria-label',caption.textContent);
-  }catch(e){if(e.name!=='RenderingCancelledException'&&id===request){ink.hidden=true;caption.textContent='This sheet could not be drawn. Close the reference and try again.';}}
-  finally{if(task===running)task=null;buffer.width=buffer.height=1;}
+ return {center,dist:inPolygon(center,lot.points)?0:dist};
+}
+
+export function planReferences(sourceDoc,pdfLib){
+ const bar=el('planRefs'),status=el('civilStatus'),layer=el('civilMarks');
+ const buttons=[...bar.querySelectorAll('[data-discipline]')],documents=new WeakMap();
+ const raster=svgElement('g',{'aria-hidden':'true'},layer),features=svgElement('g',{},layer);
+ let current=null,serial=0,renderTask=null,imageUrl='';
+ function dropImage(){
+  serial++;renderTask?.cancel();renderTask=null;raster.replaceChildren();
+  if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl='';}
  }
- function pageMeta(pdf,page){
-  const bag=cache.get(pdf);
-  if(!bag.info.has(page))bag.info.set(page,(async()=>{
-   const p=await pdf.getPage(page),v=p.getViewport({scale:1});
-   const {groups}=await sheetInfo(p).catch(()=>({groups:[]}));
-   return {width:v.width,height:v.height,groups};
-  })().catch(e=>{bag.info.delete(page);throw e;}));
-  return bag.info.get(page);
+ function cached(map,key,fn){
+  if(!map.has(key))map.set(key,Promise.resolve().then(fn).catch(e=>{map.delete(key);throw e;}));
+  return map.get(key);
  }
- async function open(kind){
-  if(kind===selected){close();return;}
-  close();selected=kind;const id=request,pdf=doc;
-  panel.hidden=false;caption.textContent='Opening reference sheet…';
-  buttons.find(b=>b.dataset.discipline===kind).setAttribute('aria-expanded','true');
-  try{
-   const base=anchors(current,(await pageMeta(pdf,current.page)).groups);
-   if(id!==request)return;
-   const options=[];
-   for(const item of pages.filter(i=>i.kind===kind)){
-    const meta=await pageMeta(pdf,item.page);
-    if(id!==request)return;
-    options.push({item,meta,match:locate(base,lot,meta)});
+ function metadata(ctx,n){
+  return cached(ctx.cache.metadata,n,async()=>{
+   const page=await ctx.pdf.getPage(n),view=page.getViewport({scale:1});
+   const info=await sheetInfo(page);
+   return {width:view.width,height:view.height,groups:info.groups};
+  });
+ }
+ function pageText(ctx,n){
+  return cached(ctx.cache.text,n,async()=>{
+   const page=await ctx.pdf.getPage(n);
+   return textPositions(await sheetText(page),page.getViewport({scale:1}));
+  });
+ }
+ function schedule(ctx,items){
+  return cached(ctx.cache.schedules,'drainage',async()=>{
+   const result=new Map();
+   for(const item of items.filter(s=>s.kind==='drainage')){
+    for(const [id,name] of structureSchedule(await pageText(ctx,item.page))){
+     if(result.has(id)&&result.get(id)!==name)result.set(id,null);
+     else if(!result.has(id))result.set(id,name);
+    }
    }
-   options.sort((a,b)=>(b.match?.score??-1)-(a.match?.score??-1));
-   shown=options[0];await render(shown,id);
-  }catch{if(id===request){ink.hidden=true;caption.textContent='This reference could not be opened. Close it and try again.';}}
+   for(const [id,value] of result)if(!value)result.delete(id);
+   return result;
+  });
  }
- for(const b of buttons)b.onclick=()=>open(b.dataset.discipline);
- el('closeRef').onclick=()=>{const b=buttons.find(b=>b.dataset.discipline===selected);close();b?.focus({preventScroll:true});};
- new ResizeObserver(()=>{
-  if(shown&&!ink.hidden&&size().join('/')!==shown.size)render(shown,request).catch(()=>{});
- }).observe(ink);
- return {update(next,s,source,allSheets){
-  if(next===lot&&s===current)return;
-  close();bar.hidden=true;lot=next;current=s;doc=null;pages=[];
-  const v=++version;
-  if(!next||source?.type!=='pdf')return;
+ async function resolve(ctx,kind){
+  return cached(ctx.layers,kind,async()=>{
+   const options=[],base=anchors(ctx.sheet,(await metadata(ctx,ctx.sheet.page)).groups);
+   for(const item of ctx.pages.filter(s=>s.kind===kind)){
+    if(current!==ctx)return null;
+    const meta=await metadata(ctx,item.page),coarse=locate(base,ctx.lot,meta);
+    if(coarse)options.push({item,meta,coarse});
+   }
+   options.sort((a,b)=>b.coarse.score-a.coarse.score);
+   for(const opt of options){
+    if(current!==ctx)return null;
+    const n=opt.item.page,page=await ctx.pdf.getPage(n);
+    const geometry=await cached(ctx.cache.geometry,n,()=>civilGeometry(page,pdfLib()));
+    const alignment=registerLot(ctx.lot,ctx.sheet,opt.coarse,geometry);
+    if(!alignment)continue;
+    const back=inverse(alignment.matrix),result={...opt,page,alignment,back};
+    if(kind==='drainage'){
+     const symbols=await cached(ctx.cache.symbols,n,async()=>identifyInlets(geometry,await pageText(ctx,n),await schedule(ctx,ctx.pages)));
+     result.inlets=symbols.map(sym=>{
+      const poly=sym.ring.poly.map(p=>mapPoint(back,p));
+      return {...nearLot(ctx.sheet,ctx.lot,poly),poly,id:sym.id,description:sym.description};
+     }).filter(f=>f.dist<ctx.extent*.72).sort((a,b)=>a.dist-b.dist);
+    }
+    return result;
+   }
+   return null;
+  });
+ }
+ function highlight(ctx){
+  features.replaceChildren();
+  const plan=ctx.drain;
+  if(!plan)return;
+  const world=layer.viewBox.baseVal.width/(layer.getBoundingClientRect().width||1);
+  const u=Math.min(ctx.extent/22,Math.max(ctx.extent/850,world));
+  const labelPositions=[];
+  for(const [i,f] of plan.inlets.entries()){
+   const pts=f.poly.map(p=>p.join(',')).join(' '),label='Inlet '+f.id;
+   const g=svgElement('g',{'data-inlet':f.id,'aria-label':label+' · '+f.description+' · '+plan.item.code},features);
+   svgElement('title',{},g).textContent=g.getAttribute('aria-label');
+   svgElement('polygon',{points:pts,fill:'none',stroke:'white','stroke-width':3.3*u,'stroke-linejoin':'round'},g);
+   svgElement('polygon',{points:pts,fill:'#10a895','fill-opacity':.63,stroke:'#00564f','stroke-width':1.35*u,'stroke-linejoin':'round'},g);
+   if(i>4)continue;
+   const [x,y]=f.center,cheek=ctx.center[0]>x?-1:1;
+   let dx=cheek*23*u,dy=-(i%2?18:24)*u;
+   if(labelPositions.some(q=>Math.abs(x+dx-q[0])<60*u&&Math.abs(y+dy-q[1])<16*u))dy=22*u;
+   labelPositions.push([x+dx,y+dy]);
+   svgElement('path',{d:'M'+x+' '+y+'l'+dx+' '+dy,fill:'none',stroke:'#00645a','stroke-width':u},g);
+   svgElement('text',{x:x+dx+cheek*2*u,y:y+dy,'text-anchor':cheek>0?'start':'end','dominant-baseline':'middle',
+    fill:'#00554d',stroke:'white','stroke-width':3*u,'paint-order':'stroke','stroke-linejoin':'round','font-family':'system-ui,sans-serif','font-size':12*u,'font-weight':700},g).textContent=label;
+  }
+ }
+ const resize=new ResizeObserver(()=>{if(current?.drain)highlight(current);});resize.observe(layer);
+ async function drawSheet(ctx,result,id){
+  const m=result.alignment.matrix,poly=ctx.lot.points.map(p=>mapPoint(m,p));
+  const [l,t,r,b]=bounds(poly),pad=Math.max(r-l,b-t)*.70;
+  const x=Math.max(0,l-pad),y=Math.max(0,t-pad),w=Math.min(result.meta.width,r+pad)-x,h=Math.min(result.meta.height,b+pad)-y;
+  if(w<=0||h<=0)throw Error('No coverage');
+  const k=Math.min(2048/Math.max(w,h),Math.sqrt(2800000/(w*h)));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.ceil(w*k));canvas.height=Math.max(1,Math.ceil(h*k));
+  const task=result.page.render({canvasContext:canvas.getContext('2d'),viewport:result.page.getViewport({scale:k}),transform:[1,0,0,1,-x*k,-y*k]});
+  renderTask=task;
+  try{
+   await task.promise;
+   if(current!==ctx||id!==serial)return;
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+   if(current!==ctx||id!==serial)return;
+   if(!blob)throw Error('No plan image');
+   imageUrl=URL.createObjectURL(blob);
+   svgElement('image',{x,y,width:canvas.width/k,height:canvas.height/k,transform:'matrix('+result.back.join(' ')+')',href:imageUrl,
+    'data-source':result.item.code,preserveAspectRatio:'none'},raster);
+  }finally{if(renderTask===task)renderTask=null;canvas.width=canvas.height=1;}
+ }
+ function baseStatus(ctx){
+  const inlet=ctx.drain?.inlets[0];
+  if(inlet)return ctx.drain.item.code+' · Inlet '+inlet.id+' · '+inlet.description.replace(/,\s*L\s*=\s*([\d.]+)'/,' · $1 ft');
+  return ctx.drain?'Drainage plan available':ctx.pages.some(p=>p.kind==='drainage')?'Drainage alignment unavailable for this lot':'';
+ }
+ async function choose(ctx,kind){
+  dropImage();const id=serial;ctx.mode=kind;
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.discipline===kind));
+  if(!kind){status.textContent=baseStatus(ctx);return;}
+  status.textContent='Aligning '+(kind==='street'?'street':'drainage')+' plan…';
+  try{
+   const result=await resolve(ctx,kind);
+   if(current!==ctx||id!==serial)return;
+   if(!result){status.textContent='Sheet alignment unavailable for this lot.';return;}
+   await drawSheet(ctx,result,id);
+   if(current!==ctx||id!==serial)return;
+   status.textContent=result.item.code+' · '+(kind==='street'?'Street layout':'Drainage plan')+(ctx.drain?.inlets[0]?' · Inlet '+ctx.drain.inlets[0].id:'');
+  }catch{if(current===ctx&&id===serial)status.textContent='Could not draw this layer. Tap again to retry.';}
+ }
+ for(const b of buttons)b.onclick=()=>{
+  if(!current)return;
+  current.touched=true;choose(current,current.mode===b.dataset.discipline?'':b.dataset.discipline);
+ };
+ return {update(lot,sheet,source,allSheets){
+  if(current?.lot===lot&&current?.sheet===sheet||!lot&&!current)return;
+  dropImage();features.replaceChildren();bar.hidden=true;current=null;status.textContent='';
+  if(!lot||source?.type!=='pdf'||!lot.points?.length)return;
+  const [l,t,r,b]=bounds(lot.points);
+  const ctx={lot,sheet,center:[(l+r)/2,(t+b)/2],extent:Math.max(r-l,b-t),layers:new Map(),mode:'',pages:[]};current=ctx;
   (async()=>{
    const pdf=await sourceDoc(source);
-   if(v!==version)return;
-   if(!cache.has(pdf))cache.set(pdf,{info:new Map(),catalog:catalog(pdf,allSheets.filter(sh=>sh.source===s.source))});
-   const found=await cache.get(pdf).catalog;
-   if(v!==version)return;
-   doc=pdf;pages=found.filter(p=>p.page!==s.page);
-   for(const b of buttons)b.hidden=!pages.some(p=>p.kind===b.dataset.discipline);
+   if(current!==ctx)return;
+   if(!documents.has(pdf))documents.set(pdf,{metadata:new Map(),geometry:new Map(),text:new Map(),symbols:new Map(),schedules:new Map(),
+    catalog:catalog(pdf,allSheets.filter(sh=>sh.source===sheet.source))});
+   ctx.pdf=pdf;ctx.cache=documents.get(pdf);ctx.pages=(await ctx.cache.catalog).filter(p=>p.page!==sheet.page);
+   if(current!==ctx)return;
+   for(const b of buttons){b.hidden=!ctx.pages.some(p=>p.kind===b.dataset.discipline);b.setAttribute('aria-pressed','false');}
    bar.hidden=buttons.every(b=>b.hidden);
-  })().catch(()=>{});
+   if(!ctx.pages.some(p=>p.kind==='drainage'))return;
+   status.textContent='Locating drainage structures…';
+   ctx.drain=await resolve(ctx,'drainage');
+   if(current!==ctx)return;
+   highlight(ctx);
+   if(!ctx.touched&&ctx.drain&&!ctx.drain.inlets.length)await choose(ctx,'drainage');
+   else if(!ctx.mode)status.textContent=baseStatus(ctx);
+  })().catch(()=>{if(current===ctx&&!ctx.mode)status.textContent='Drainage layer unavailable for this lot.';});
  }};
 }

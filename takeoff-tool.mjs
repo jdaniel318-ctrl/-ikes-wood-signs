@@ -1,4 +1,4 @@
-import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=planglass20';
+import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=curbtrace21';
 import {projectHome} from './takeoff-home.mjs?v=perch19';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
@@ -33,7 +33,7 @@ const cacheKey=s=>{
 const lots=lotWorkspace({cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const planInk=planWindow(ctx.canvas);
-const refs=planReferences(sourceDoc);
+const refs=planReferences(sourceDoc,()=>pdfLib);
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
  unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,showOverview:lots.showOverview});
 function rememberLot(index){
@@ -186,7 +186,7 @@ async function drawSheet(){
  ctx.canvas.width=Math.max(1,Math.round(w*scale));ctx.canvas.height=Math.max(1,Math.round(h*scale));
  if(page)await page.render({canvasContext:ctx,viewport:page.getViewport({scale})}).promise;
  else ctx.drawImage(doc,0,0,ctx.canvas.width,ctx.canvas.height);
- shape={w,h,sheet:s,pdfPage:page};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
+ shape={w,h,sheet:s,pdfPage:page};svg.setAttribute('viewBox','0 0 '+w+' '+h);$('civilMarks').setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
  $('view').scrollTo(0,0);setZoom(1);say(lots.active()?(s.lots?.length?'Tap a lot or select its number to test a home.':s.scale?'Trace a lot boundary to test a home.':'Set sheet scale using a dimension on this page.'):(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.'));paint();report();
 }
 function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape&&$('view').clientWidth){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}

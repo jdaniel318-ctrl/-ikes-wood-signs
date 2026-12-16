@@ -3,17 +3,9 @@
 #planStage.has-plan #lotBackdrop { visibility:visible; }
 #planStage.has-plan #view { background:transparent; }
 #planStage.has-plan #paper canvas { visibility:hidden; }
-#planRefs { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .55rem; }
-#planRefs[hidden], #planRefs button[hidden], #planReference[hidden], #refInk[hidden] { display:none; }
-#planRefs button, #closeRef { border:1px solid #c6ccd9; background:#fff; border-radius:.65rem; min-height:44px; color:#354674; font-size:.88rem; padding:.45rem .8rem; }
-#planRefs [aria-expanded="true"] { background:#e5eafb; border-color:#8292bd; }
-#planReference { margin:0 0 .65rem; border:1px solid #c6ccd9; border-radius:10px; overflow:hidden; background:white; }
-.refHead { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.35rem .65rem; color:#27334c; font-size:.93rem; }
-#refInk { display:block; width:100%; height:clamp(260px,40vh,500px); border-top:1px solid #d4d9e1; }
-
-#planCompare { container-type:inline-size; }
-@container (min-width: 760px) {
- #planCompare:has(#planReference:not([hidden])) > #planStage { width:55%; }
- #planReference:not([hidden]) { float:right; width:calc(45% - .6rem); }
-}
-#planCompare::after { content:""; display:block; clear:both; }
+#planRefs { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; margin:0 0 .55rem; }
+#planRefs[hidden],#planRefs button[hidden] { display:none; }
+#planRefs button { min-height:44px; padding:.45rem .8rem; border:1px solid #c6ccd9; border-radius:.65rem; background:white; color:#354674; font-size:.88rem; }
+#planRefs [aria-pressed="true"] { background:#e4edf3; border-color:#65889c; }
+#civilStatus { font-size:.82rem; color:#394c60; }
+#civilMarks { pointer-events:none; }
