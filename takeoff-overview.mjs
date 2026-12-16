@@ -1,5 +1,6 @@
+import {sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 import {strokes} from './takeoff-plan-reader.mjs?v=planview11';
-import {modelsOf} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
 
 export function communityOverview(host) {
   const linework=new WeakMap();
@@ -37,7 +38,7 @@ export function communityOverview(host) {
   }
   async function screenRows(input){
     const {inferFrontages}=await import('./takeoff-frontage.mjs?v=fitfirst12');
-    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=fitfirst12');
+    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=lotgauge13');
     const grouped=new Map(),project=host.project();
     for(const row of input){
       const s=project.sheets[row.sheetIndex];
@@ -71,12 +72,12 @@ export function communityOverview(host) {
     async function locally() {
       worker?.terminate();worker=null;
       try {
-        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=fitfirst12');
+        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=lotgauge13');
         if(job===key) await overviewResults(data,receive,()=>job===key);
       } catch {receive({phase:'error'});}
     }
     try {
-      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=fitfirst12',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=lotgauge13',import.meta.url),{type:'module'});
       worker.onmessage=e=>receive(e.data);
       worker.onerror=e=>{e.preventDefault();if(job===key)locally();};
       worker.postMessage(data);
@@ -143,17 +144,18 @@ export function communityOverview(host) {
         ...(row.preliminary?{'stroke-dasharray':dash}:{}),'data-overview-envelope':l.name});
     }
     const h=row.house;
-    if(h){
+    if(h&&!detail){
       const color=modelColors.get(h.id)||'#185f93';
       const box=element('polygon',{points:h.points,fill:color,'fill-opacity':.29,stroke:color,'stroke-width':thin,
         'data-overview-house':l.name});
       const title=document.createElementNS('http://www.w3.org/2000/svg','title');
       title.textContent=l.name+' · '+h.label+' · '+h.width+' × '+h.depth+' ft';box.append(title);
+      sizeLabel(box.parentNode,h.home,job.s.scale,unit);
     }
-    if(row.warning||row.preliminary&&row.proposal?.uncertain){
+    if(!detail&&(row.warning||row.preliminary&&row.proposal?.uncertain)){
       const [x,y]=l.points[0];
       element('circle',{cx:x,cy:y,r:2.3*unit,fill:'#a96512',stroke:'white','stroke-width':.6*unit,'data-placement-warning':l.name});
     }
   }
-  return {update,draw,stop,screenRows,row:i=>rows[i]};
+  return {update,draw,stop,screenRows,color:id=>modelColors.get(id)||'#185f93',row:i=>rows[i]};
 }

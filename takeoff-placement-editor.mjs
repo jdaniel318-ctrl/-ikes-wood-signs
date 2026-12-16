@@ -1,0 +1,117 @@
+import {placementEntry,confirmApproval,setApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
+
+const $=id=>document.getElementById(id);
+const clone=h=>({...h,center:[...h.center]});
+const same=(a,b)=>a.angle===b.angle&&a.center.every((v,i)=>v===b.center[i]);
+
+export function placementEditor({svg,context,position,redraw,controls,commit,say,available}){
+  let draft=null,drag=null,history=[],frame=0,suppressClick=false;
+  const panel=$('placementEditor'),toolbar=$('gaugeTools');
+  const entry=()=>placementEntry(draft.yards,draft.scale,draft.home,draft.id,draft.label);
+  function render(){
+    panel.hidden=!draft;$('adjustHouse').hidden=!!draft;svg.classList.toggle('adjusting-house',!!draft);
+    if(!draft)return;
+    $('useAutomatic').hidden=true;
+    const e=entry(),tag=frontClearance(e.frontMargin);
+    $('editDegrees').value=Number(draft.home.angle.toFixed(2));
+    $('undoAdjustment').disabled=!history.length;
+    const btn=$('keepPlacement');btn.disabled=!e.fits||same(draft.home,draft.start);
+    btn.textContent=e.status==='pending'?'Approve and keep…':'Keep placement';
+    let message;
+    if(!e.fits)message=!e.inLot?'Outside the lot boundary. Move the box inside.':'Inside the '+e.role.toLowerCase()+' setback. Move the box inside the buildable area.';
+    else if(e.status==='pending')message=(e.kind==='deeper'?'Deeper placement':'Tight placement')+' requires approval. '+clearanceSummary(e);
+    else message=tag.label+(e.status==='approved'?' · Approved placement':'');
+    const out=$('adjustmentNote');out.textContent=message;out.dataset.warning=String(!e.fits||e.status==='pending'||tag.low);
+  }
+  function clear(){
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    if(drag&&svg.hasPointerCapture?.(drag.pointer))svg.releasePointerCapture(drag.pointer);
+    drag=null;draft=null;history=[];render();
+  }
+  function update(){
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{frame=0;render();redraw();});
+  }
+  function begin(){
+    const c=context();if(!c?.home||!available())return false;
+    draft={...c,start:clone(c.home),home:clone(c.home)};
+    history=[];controls();render();redraw();return true;
+  }
+  function change(transform){
+    if(!draft)return;
+    const next=transform(clone(draft.home));
+    if(same(next,draft.home))return;
+    history.push(clone(draft.home));draft.home=next;render();redraw();
+  }
+  function rotate(value){return ((value+180)%360+360)%360-180;}
+  $('adjustHouse').onclick=begin;
+  $('undoAdjustment').onclick=()=>{if(history.length){draft.home=history.pop();render();redraw();}};
+  $('cancelAdjustment').onclick=()=>{clear();controls();redraw();say('Placement edit canceled.');};
+  $('keepPlacement').onclick=()=>{
+    if(!draft)return;
+    $('useAutomatic').hidden=true;
+    const e=entry();
+    if(!e.fits||same(draft.home,draft.start))return;
+    if(e.status==='pending'){
+      if(!confirmApproval(draft.lot,e))return;
+      setApproval(draft.yards,draft.scale,e,true);
+      draft.lot.frontApprovals=draft.yards.frontApprovals;
+    }
+    const l=draft.lot;l.keptPlacement={modelId:draft.id,home:clone(draft.home)};
+    clear();commit(l);say(l.name+' · Adjusted placement kept.');
+  };
+  $('useAutomatic').onclick=()=>{
+    const c=context();if(!c?.lot.keptPlacement||draft)return;
+    delete c.lot.keptPlacement;commit(c.lot);say(c.lot.name+' · Automatic placement restored.');
+  };
+  $('editDegrees').onchange=()=>{
+    const field=$('editDegrees');
+    if(Number.isFinite(field.valueAsNumber))change(h=>({...h,angle:rotate(field.valueAsNumber)}));
+    render();
+  };
+  for(const b of toolbar.querySelectorAll('[data-turn]'))b.onclick=()=>change(h=>({...h,angle:rotate(h.angle+Number(b.dataset.turn))}));
+  for(const b of toolbar.querySelectorAll('[data-nudge]'))b.onclick=()=>change(h=>{
+    const step=Number($('nudgeFeet').value)/draft.scale,dir=b.dataset.nudge.split(',').map(Number);
+    return {...h,center:h.center.map((v,i)=>v+step*dir[i])};
+  });
+  svg.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary||drag||!event.target.closest('[data-gauge-house]')||(!draft&&!available()))return;
+    const c=draft||context();if(!c)return;
+    drag={pointer:event.pointerId,at:position(event),home:clone(c.home),wasEditing:!!draft,moved:false,
+      client:[event.clientX,event.clientY]};
+    svg.setPointerCapture(event.pointerId);
+  });
+  function move(event){
+    if(drag?.pointer!==event.pointerId)return;
+    if(!drag.moved){
+      if(Math.hypot(event.clientX-drag.client[0],event.clientY-drag.client[1])<3)return;
+      if(!draft&&!begin())return;
+      history.push(clone(drag.home));drag.moved=true;
+    }
+    const p=position(event);
+    draft.home={...drag.home,center:drag.home.center.map((v,i)=>v+p[i]-drag.at[i])};
+    update();
+  }
+  svg.addEventListener('pointermove',move);
+  function finish(event,cancel){
+    if(drag?.pointer!==event.pointerId)return;
+    if(!cancel)move(event);
+    const last=drag;drag=null;
+    if(last.moved&&cancel){
+      if(last.wasEditing){draft.home=last.home;history.pop();}else clear();
+      controls();update();
+    }
+    suppressClick=!cancel;
+    if(svg.hasPointerCapture?.(event.pointerId))svg.releasePointerCapture(event.pointerId);
+    if(!cancel){render();redraw();setTimeout(()=>{suppressClick=false;},0);}
+  }
+  svg.addEventListener('pointerup',e=>finish(e,false));
+  svg.addEventListener('pointercancel',e=>finish(e,true));
+  svg.addEventListener('lostpointercapture',e=>finish(e,true));
+  return {active:()=>!!draft,home:()=>draft?.home,origin:()=>draft?.start,clear,
+    skipClick:()=>suppressClick||!!draft,
+    sync(c){toolbar.hidden=!c&&!draft;$('useAutomatic').hidden=!!draft||!c?.lot?.keptPlacement;
+      $('adjustHouse').disabled=!c?.home;panel.hidden=!draft;}
+  };
+}

@@ -1,9 +1,9 @@
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
-import {lotWorkspace} from './takeoff-lots.mjs?v=fitfirst12';
-import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=fitfirst12';
-import {validLot} from './takeoff-setbacks.mjs?v=fitfirst12';
+import {lotWorkspace} from './takeoff-lots.mjs?v=lotgauge13';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
@@ -451,7 +451,7 @@ $('csv').onclick=()=>{
 };
 async function leave(){
  if(busy)return;
- if((draft||lots.locked())&&!confirm('Leave with an unfinished trace? Its points will be discarded.'))return;
+ if((draft||lots.locked())&&!confirm(lots.editing()?'Leave and discard this placement edit?':'Leave with an unfinished trace? Its points will be discarded.'))return;
  if(!lots.commitCatalog())return;
  if(dirty&&store){try{await flush();}catch(error){say(error.message+' Export a backup or retry the save before leaving.');return;}}
  if(dirty&&!store&&!confirm('Leave this project? Export a backup first to keep your changes.'))return;

@@ -1,5 +1,5 @@
-import {frontClearance} from './takeoff-setbacks.mjs?v=fitfirst12';
-import {modelsOf,size,reviewLot,lotRows,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
+import {modelsOf,size,reviewLot,lotRows,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!=null)node.textContent=content;return node;}
 function button(label,action){const b=el('button',label);b.type='button';b.onclick=action;return b;}
@@ -12,7 +12,7 @@ function calculate(rows,models,allowTurns,progress){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
    }resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=fitfirst12',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=lotgauge13',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}
@@ -163,7 +163,7 @@ export function housePlans(host){
   else top.append(el('small','Largest model that clears all buffers'));
   const selected=choice.drawing;
   if(selected){const line=el('small',clearanceSummary(selected));if(frontClearance(selected.frontMargin).low)line.className='frontNotice';top.append(line);}
-  if(choice.explanation)top.append(el('small',choice.explanation));
+
   function refresh(requested=''){
    manualMode=false;featuredPreview=requested;host.cancelMarking();host.focus();single();host.paint();host.announceSelection();
   }
@@ -212,7 +212,7 @@ export function housePlans(host){
  function manualAlternative(){return largestClear(localReview(host.lot(),host.sheet().scale));}
  function choiceMessage(){
   const choice=currentChoice();if(!choice)return '';
-  return [choice.explanation,shownMessage(choice.drawing)].filter(Boolean).join(' ');
+  return '';
  }
  function refreshAll(){clearPreview();if(open)renderPage();else if(host.lot()){single();host.paint();}}
  function show(){
@@ -238,7 +238,7 @@ export function housePlans(host){
    let reviews;
    if(one){rows=await host.screenRows(rows);reviews=[localReview(rows[0].lot,rows[0].scale)];}
    else{const entry=batch();reviews=await entry.promise;rows=entry.rows;}
-   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=fitfirst12');
+   const {createPacket}=await import('./takeoff-fit-packet.mjs?v=lotgauge13');
    const blob=await createPacket({project:p,models:all,rows,reviews,sourceDoc:host.sourceDoc,
     preferred:one?featuredPreview:(p.featuredHouseId||''),manual:one&&manualMode,progress:(n,total)=>{signal.textContent='Preparing lot page '+n+' of '+total+'…';}});
    const name=(p.name||'Community')+' - '+(one?rows[0].lot.name:'All lots');
@@ -251,5 +251,5 @@ export function housePlans(host){
   finally{$('appContent').inert=false;exporting=false;signal.hidden=true;}
  }
  $('allPDF').onclick=()=>packet(false);$('onePDF').onclick=()=>packet(true);
- return {leave,single,preview,testManual,manualAlternative,choiceMessage,clearPreview,commit,draftChanged,forgetPacket,opened:()=>open};
+ return {leave,single,preview,currentChoice,testManual,manualAlternative,choiceMessage,clearPreview,commit,draftChanged,forgetPacket,opened:()=>open};
 }

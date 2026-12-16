@@ -1,5 +1,5 @@
-import {ready, contours, rect, frontClearance} from './takeoff-setbacks.mjs?v=fitfirst12';
-import {reviewLot, resolveChoice, clearanceSummary} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {ready, contours, rect, frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
+import {reviewLot, resolveChoice, clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {inferFrontages} from './takeoff-frontage.mjs?v=fitfirst12';
 import {simplifyRing} from './takeoff-plan-reader.mjs?v=planview11';
 
@@ -30,12 +30,14 @@ export async function overviewResults({lots,scale,ink,models,turns,skip=[]},emit
   emit({phase:'houses'});
   for (const {lot,result} of processed) {
     if (!current()) return;
-    if (!result.issue && models.length && result.rings.length) {
+    if (!result.issue && (models.length||lot.keptPlacement) && result.rings.length) {
       const review=reviewLot(lot,scale,models,turns);
       const choice=resolveChoice(review),entry=choice.drawing;
       const tag=entry&&frontClearance(entry.frontMargin);
-      const house=entry?{id:entry.id,label:entry.label,width:entry.width,depth:entry.depth,points:polygon(rect(entry.home,scale)),front:tag.label,clearances:clearanceSummary(entry)}:null;
+      const house=entry?{id:entry.id,label:entry.label,width:entry.width,depth:entry.depth,home:entry.home,adjusted:entry===review.keptEntry,points:polygon(rect(entry.home,scale)),front:tag.label,clearances:clearanceSummary(entry)}:null;
       const flags=choice.flagged.map(r=>r.label+' · '+(r.declined?'deeper placement declined':'approval required'));
+      if(review.keptFlag)flags.push(review.keptFlag);
+      if(entry?.status==='approved')flags.push(entry.label+' · approved placement exception');
       if(tag?.low)flags.push(entry.label+' · front at 6 in (warning)');
       if(!entry)flags.push('No tested house clears all buffers');
       emit({phase:'fit',i:result.i,house,flags,warning:!!flags.length,explanation:choice.explanation});

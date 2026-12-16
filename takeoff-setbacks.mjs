@@ -35,7 +35,7 @@ export function ready(lot) {
  }
  return '';
 }
-function frontDirection(lot) {
+export function frontDirection(lot) {
  // Join consecutive front segments, including the run that crosses the closing vertex.
  const p=lot.points,r=lot.roles,n=p.length;
  const starts=r.map((v,i)=>v==='front'&&r[(i+n-1)%n]!=='front'?i:-1).filter(i=>i>=0);
@@ -75,13 +75,31 @@ function segDist(a,b,c,d) {
  if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return 0;
  return Math.sqrt(Math.min(dist2(...a,c,d),dist2(...b,c,d),dist2(...c,a,b),dist2(...d,a,b)));
 }
+// A concave lot can cut through the house even when all four corners are inside.
+function entersHouse(a,b,ring){
+ const origin=ring[0];
+ let start=0,end=1;
+ for(const corner of [ring[1],ring[3]]){
+  const dx=corner[0]-origin[0],dy=corner[1]-origin[1],size=dx*dx+dy*dy;
+  const position=((a[0]-origin[0])*dx+(a[1]-origin[1])*dy)/size;
+  const change=((b[0]-a[0])*dx+(b[1]-a[1])*dy)/size;
+  const lo=1e-10,hi=1-lo;
+  if(Math.abs(change)<1e-12){if(position<=lo||position>=hi)return false;continue;}
+  const t0=(lo-position)/change,t1=(hi-position)/change;
+  start=Math.max(start,Math.min(t0,t1));end=Math.min(end,Math.max(t0,t1));
+  if(end<=start)return false;
+ }
+ return true;
+}
 export function checkHome(lot,home,scale,geom=geometry(lot,scale)){
  const ring=rect(home,scale),{edges,tip}=geom;
  const margins={};
+ let crossedBoundary=false;
  let frontMargin=Infinity,otherMargin=Infinity,otherRole, min=Infinity,role='';
  for(let i=0;i<edges.length;i++){
   const {a,b,d}=edges[i];let gap=Infinity;
   for(let j=0;j<4;j++)gap=Math.min(gap,segDist(a,b,ring[j],ring[(j+1)%4]));
+  if(gap===0&&entersHouse(a,b,ring))crossedBoundary=true;
   const v=(gap-d)*scale;
   const yard=edges[i].primary?'Front':lot.roles[i]==='front'?'Other frontage':edgeNames[lot.roles[i]];
   margins[yard]=Math.min(margins[yard]??Infinity,v);
@@ -90,7 +108,7 @@ export function checkHome(lot,home,scale,geom=geometry(lot,scale)){
   if(v<min){min=v;role=edgeNames[lot.roles[i]];}
  }
  if(tip)for(const p of ring){const v=tipClearance(p,tip)*scale;margins['Rear tip']=Math.min(margins['Rear tip']??Infinity,v);if(v<otherMargin){otherMargin=v;otherRole='Rear tip';}if(v<min){min=v;role='Rear tip';}}
- const inLot=ring.every(p=>inside(p,lot.points));
+ const inLot=!crossedBoundary&&ring.every(p=>inside(p,lot.points));
  return {fits:inLot&&min>=-1e-6,margin:min,role,inLot,frontMargin,otherMargin,otherRole,margins};
 }
 // Contour the signed distance to finite property edges. The green line is sampled;
@@ -139,11 +157,13 @@ export function contours(lot,scale){
 export function validLot(lot){
  const pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
  const h=lot?.home;
+ const validHome=h=>h&&pt(h.center)&&Number.isFinite(h.width)&&h.width>0&&Number.isFinite(h.depth)&&h.depth>0&&Number.isFinite(h.angle);
+ const kept=lot?.keptPlacement;
  return !!lot && typeof lot.name==='string' && Array.isArray(lot.points)&&lot.points.length>=3&&lot.points.length<=2000&&lot.points.every(pt)&&
   Array.isArray(lot.roles)&&lot.roles.length===lot.points.length&&lot.roles.every(r=>r==='unset'||Object.hasOwn(edgeNames,r))&&
   !!lot.rules&&Object.keys(defaultRules).every(k=>Number.isFinite(lot.rules[k])&&lot.rules[k]>=0)&&
   (lot.apex==null||(Number.isInteger(lot.apex)&&lot.apex>=0&&lot.apex<lot.points.length))&&
-  (!h||(pt(h.center)&&Number.isFinite(h.width)&&h.width>0&&Number.isFinite(h.depth)&&h.depth>0&&Number.isFinite(h.angle)));
+  (!h||validHome(h))&&(!kept||((typeof kept.modelId==='string'||kept.modelId===null)&&validHome(kept.home)));
 }
 
 // Rotate the lot once. Each candidate footprint is then an axis-aligned rectangle.

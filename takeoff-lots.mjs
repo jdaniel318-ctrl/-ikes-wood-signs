@@ -1,7 +1,10 @@
-import {communityOverview} from './takeoff-overview.mjs?v=fitfirst12';
-import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=fitfirst12';
-import {housePlans} from './takeoff-house-plans.mjs?v=fitfirst12';
-import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {placementEditor} from './takeoff-placement-editor.mjs?v=lotgauge13';
+import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=lotgauge13';
+import {screenLot} from './takeoff-overview-worker.mjs?v=lotgauge13';
+import {communityOverview} from './takeoff-overview.mjs?v=lotgauge13';
+import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
+import {housePlans} from './takeoff-house-plans.mjs?v=lotgauge13';
+import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};
 const lineGreen='#00883f';
@@ -12,12 +15,40 @@ export function lotWorkspace(host){
  let active=false,index=-1,action='',trace=[],visible=true,cache=new WeakMap(),scaleSeen=null;
  const overall=communityOverview({...host,openLot:i=>select(i,true)});
  const lot=()=>sheet()?.lots?.[index];
- const locked=()=>action==='trace';
+ let editor,selectedLayer=null,selectedContext=null,lastUnit=1,flagsLot=null,flagsKey='';
+ const locked=()=>action==='trace'||!!editor?.active();
  function announceSelection(){host.rememberLot(index);say(lot()?[lot().name+' selected.',catalog.choiceMessage()].filter(Boolean).join(' '):'Select a lot to test a home.');}
  const catalog=housePlans({...host,screenRows:overall.screenRows,lot,locked,focus,announceSelection,restoreMode(){
   $('quantMode').setAttribute('aria-pressed',String(!active));$('lotMode').setAttribute('aria-pressed',String(active));
   $('quantityReport').hidden=active;
  },cancelMarking(){if(!locked()){action='';$('lotDone').hidden=true;}}});
+ function pointOnSheet(event){
+  const r=svg.getBoundingClientRect(),sh=host.shape();
+  return [(event.clientX-r.left)*sh.w/r.width,(event.clientY-r.top)*sh.h/r.height];
+ }
+ editor=placementEditor({svg,context:()=>selectedContext,position:pointOnSheet,redraw:paintSelected,controls:host.controls,
+   commit(l){catalog.clearPreview();changed(l);host.controls();},say,available:()=>!!selectedContext?.home&&!host.busy()&&!action});
+ function resetSelection(){editor.clear();selectedContext=null;selectedLayer=null;editor.sync(null);$('lotReviewFlags').hidden=true;}
+ function paintSelected(){
+  if(!selectedLayer?.isConnected||!selectedContext?.home)return;
+  selectedLayer.replaceChildren();
+  const c=selectedContext,h=editor.home()||c.home;
+  const ink=editor.active()&&!checkHome(c.yards,h,c.scale).fits?'#b43e20':overall.color(c.id);
+  if(editor.active())mark(selectedLayer,'polygon',{points:pointString(rect(editor.origin(),c.scale)),fill:'none',stroke:'#566e6b','stroke-width':lastUnit,'stroke-dasharray':[4*lastUnit,3*lastUnit].join(' '),'pointer-events':'none'});
+  const box=mark(selectedLayer,'polygon',{points:pointString(rect(h,c.scale)),fill:ink,'fill-opacity':.23,stroke:ink,
+    'stroke-width':1.65*lastUnit,'data-gauge-house':c.lot.name,'data-home':c.lot.name});
+  mark(box,'title',{},c.lot.name+' · '+c.label);
+  sizeLabel(selectedLayer,h,c.scale,lastUnit,true);
+  if(!action&&!host.busy())drawMeasures(selectedLayer,c.yards,h,c.scale,lastUnit);
+ }
+ function groupedFlags(l,notes){
+  const panel=$('lotReviewFlags'),items=[...new Set(notes.filter(Boolean))],key=JSON.stringify(items);
+  panel.hidden=!items.length;
+  if(flagsLot!==l){panel.open=false;flagsLot=l;flagsKey='';}
+  if(key===flagsKey)return;
+  flagsKey=key;panel.querySelector('summary').textContent='Review flags ('+items.length+')';
+  panel.querySelector('ul').replaceChildren(...items.map(note=>{const el=document.createElement('li');el.textContent=note;return el;}));
+ }
  const ruleInputs={};const rulesGrid=document.querySelector('.ruleGrid');
  for(const [key,title] of Object.entries(edgeNames)){
   const label=document.createElement('label'),input=document.createElement('input');
@@ -35,7 +66,7 @@ export function lotWorkspace(host){
  }
  function setActive(v){
   if(host.busy()||locked()||!catalog.leave())return;
-  active=v;action='';$('quantMode').setAttribute('aria-pressed',String(!v));$('lotMode').setAttribute('aria-pressed',String(v));
+  resetSelection();active=v;action='';$('quantMode').setAttribute('aria-pressed',String(!v));$('lotMode').setAttribute('aria-pressed',String(v));
   for(const id of ['measureAside','measureActions','quantityReport'])$(id).hidden=v;
   $('lotAside').hidden=!v;
   if(!v && host.zoom()>6)host.setZoom(1);
@@ -49,17 +80,18 @@ export function lotWorkspace(host){
  }
  $('quantMode').onclick=()=>openTask(false);$('lotMode').onclick=()=>openTask(true);
  function openProject(p){
-  catalog.leave(true);
+  resetSelection();catalog.leave(true);
   active=true;action='';
   index=-1;$('editLots').open=false;
   $('quantMode').setAttribute('aria-pressed','false');$('lotMode').setAttribute('aria-pressed','true');
   for(const id of ['measureAside','measureActions','quantityReport'])$(id).hidden=true;
   $('lotAside').hidden=false;refresh();paint();
  }
- function changeSheet(){if(catalog.opened())catalog.leave();action='';trace=[];index=-1;$('editLots').open=false;refresh();}
+ function changeSheet(){resetSelection();if(catalog.opened())catalog.leave();action='';trace=[];index=-1;$('editLots').open=false;refresh();}
  function changed(l){cache.delete(l);touch();refresh();paint();}
  function controls(){
   const busy=host.busy(),l=lot(),cal=!!sheet()?.scale;
+  $('editLots').inert=!!editor?.active();$('singlePlans').inert=!!editor?.active();
   $('plansMode').disabled=busy||locked();$('managePlans').disabled=busy||locked();$('onePDF').disabled=busy||locked()||!l;
   $('quantMode').disabled=busy||locked();$('lotMode').disabled=busy||locked();
   $('lotSelect').disabled=busy||locked()||!(sheet()?.lots?.length);
@@ -74,7 +106,7 @@ export function lotWorkspace(host){
  function refresh(){
   $('lotFitTop').hidden=!active||!lot();
   visible=sheet()?.lotLinesVisible!==false;$('showSetbacks').checked=visible;
-  refreshList();const l=lot(),drawing=locked();
+  refreshList();const l=lot(),drawing=action==='trace';
   $('suggestYards').hidden=true;
   $('verifyOutline').hidden=!l?.needsPlanReview;
   $('interiorFront').hidden=!l?.needsPlanReview||l.points.length!==4;
@@ -97,7 +129,7 @@ export function lotWorkspace(host){
   $('approveManual').hidden=true;
   const o=$('fitResult'),l=lot();o.textContent='';delete o.dataset.frontAlert;o.dataset.fit='pending';if(!l)return;
   const why=ready(l);
-  if(why){o.textContent=why;return;}
+  if(why){if(!l.needsPlanReview)o.textContent=why;return;}
   if(!l.home)return;
   const res=checkHome(l,l.home,sheet().scale);
   o.dataset.fit=res.fits?'yes':'no';
@@ -125,6 +157,7 @@ export function lotWorkspace(host){
  }
  function draw(unit){
   const s=sheet();if(!s)return;
+  lastUnit=unit;selectedLayer=null;selectedContext=null;
   overall.update(s,index);
   if(scaleSeen!==s.scale){cache=new WeakMap();scaleSeen=s.scale;}
   for(const [j,l] of (s.lots||[]).entries()){
@@ -140,7 +173,7 @@ export function lotWorkspace(host){
    if(selected){
     path(l.points,'#355f6b',1.15*unit,{'stroke-dasharray':(4*unit)+' '+(3*unit)});
     const row=overall.row(j),proposal=row?.proposal;
-    const showAssumptions=l.needsPlanReview&&proposal?.uncertain&&!action;
+    const showAssumptions=l.needsPlanReview&&proposal?.uncertain&&$('editLots').open&&!action;
     const displayedRoles=showAssumptions?proposal.roles:l.roles;
     if(showAssumptions||['edge','tip','interiorFront'].includes(action))l.points.forEach((p,i)=>{
      const b=l.points[(i+1)%l.points.length];
@@ -165,24 +198,35 @@ export function lotWorkspace(host){
      const [cx,cy]=l.points[tip];element('circle',{cx,cy,r:4*unit,fill:palette.rear});
      if(showAssumptions)element('text',{x:cx,y:cy-6*unit,'font-size':12*unit,fill:palette.rear,stroke:'white','stroke-width':3*unit,'paint-order':'stroke','text-anchor':'middle'},'Rear tip?');
     }
+    const yards=screenLot(l,proposal),choice=l.needsPlanReview?null:catalog.currentChoice();
+    const h=l.needsPlanReview?row?.house:choice?.drawing;
+    const home=l.needsPlanReview?h?.home:catalog.preview(l.home);
+    if(home&&s.scale&&!ready(yards)){
+     const manual=!h||home!==h.home;
+     selectedContext={lot:l,yards,home,scale:s.scale,id:manual?null:h.id,label:manual?'Saved footprint':h.label};
+    }
     if(l.needsPlanReview){
-     const h=row?.house,top=$('lotFitTop');
      $('suggestYards').hidden=!row?.suggestion;
+     const top=$('lotFitTop');
      if(top.firstElementChild)top.firstElementChild.textContent=l.name+' · '+(h?'Preliminary · '+h.label+' · '+h.width+' × '+h.depth+' ft':row?.complete?'No tested house clears all buffers':'Yard review');
-     if(top.lastElementChild&&top.lastElementChild!==top.firstElementChild){
-      const guidance=row?.suggestion?'Check the dashed green outline. Open Lot boundaries and setbacks to use or adjust the suggested edges.':'Check the boundary and yard edges in Lot boundaries and setbacks.';
-      top.lastElementChild.textContent=[h?.clearances,row?.explanation,row?.proposal?.reason,guidance].filter(Boolean).join(' ');
-     }
-     continue;
+     if(top.lastElementChild!==top.firstElementChild&&top.lastElementChild)
+      top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':'',h.front].filter(Boolean).join(' · '):row?.issue||'';
     }
-    const drawn=catalog.preview(l.home);
-    if(drawn&&s.scale){
-     const fits=!ready(l)&&checkHome(l,drawn,s.scale).fits;
-     const color=fits?'#125a92':'#b43e20';
-     path(rect(drawn,s.scale),color,2*unit,{fill:color,'fill-opacity':.19,'data-home':l.name});
-    }
+    const notes=[];
+    if(row?.issue)notes.push(row.issue);
+    if(l.needsPlanReview&&(!proposal||proposal.uncertain))notes.push('Yards · '+(proposal?.reason||'Review the property edges.'));
+    if(row?.explanation)notes.push(row.explanation);
+    for(const flag of row?.flags||[])if(!flag.includes('approval required')&&!flag.includes('deeper placement declined'))notes.push(flag);
+    groupedFlags(l,notes);
    }
   }
+  if(index<0)$('lotReviewFlags').hidden=true;
+  if(!selectedContext&&lot()?.keptPlacement)selectedContext={lot:lot()};
+  if(selectedContext?.home){
+   selectedLayer=element('g',{'data-selected-overlay':lot().name});
+   paintSelected();
+  }
+  editor.sync(!action&&!host.busy()?selectedContext:null);
   if(locked()&&trace.length){
    element('polyline',{points:pointString(trace),fill:'none',stroke:'#235989','stroke-width':2*unit});
    for(const [cx,cy] of trace)element('circle',{cx,cy,r:3*unit,fill:'#235989'});
@@ -198,10 +242,12 @@ export function lotWorkspace(host){
   view.scrollTo(view.scrollLeft+pr.left-vr.left+(x+w/2)/sh.w*pr.width-view.clientWidth/2,view.scrollTop+pr.top-vr.top+(y+h/2)/sh.h*pr.height-view.clientHeight/2);
  }
  function select(i,zoom=false){
-  catalog.clearPreview();index=i;action='';refresh();if(zoom)focus();paint();announceSelection();
+  if(editor.active())return;
+  resetSelection();catalog.clearPreview();index=i;action='';refresh();if(zoom)focus();paint();announceSelection();
  }
  function showOverview(){
-  catalog.clearPreview();index=-1;action='';$('editLots').open=false;
+  if(editor.active())return;
+  resetSelection();catalog.clearPreview();index=-1;action='';$('editLots').open=false;
   refresh();host.setZoom(1);$('view').scrollTo(0,0);paint();host.rememberLot(-1);
   say('Tap a lot to review its setbacks and house placement.');
  }
@@ -277,7 +323,7 @@ export function lotWorkspace(host){
  };
  $('clearHome').onclick=()=>{catalog.clearPreview();const l=lot();delete l.home;action='';touch();refresh();paint();};
  svg.addEventListener('click',e=>{
-  if(!active||!host.shape()||host.busy())return;
+  if(!active||!host.shape()||host.busy()||editor.skipClick())return;
   const r=svg.getBoundingClientRect(),sh=host.shape(),p=[(e.clientX-r.left)*sh.w/r.width,(e.clientY-r.top)*sh.h/r.height],l=lot();
   if(action==='trace'){
    if(!trace.length||Math.hypot(trace.at(-1)[0]-p[0],trace.at(-1)[1]-p[1])>.001)trace.push(p);
@@ -304,7 +350,8 @@ export function lotWorkspace(host){
    l.home={...spec,center:p};touch();$('clearHome').hidden=false;status();catalog.single();paint();say($('fitResult').textContent);return;
   }
   const i=(sheet()?.lots||[]).findIndex(v=>inside(p,v.points));
-  if(i>=0)select(i,true);
+  if(i>=0&&i!==index)select(i,true);
  });
- return {active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
+ $('editLots').addEventListener('toggle',()=>{if(active&&lot())paint();});
+ return {editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
 }

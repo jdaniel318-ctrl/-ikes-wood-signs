@@ -1,4 +1,4 @@
-import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=fitfirst12';
+import {checkHome,findPlacement,frontAngle,frontClearance,placementKind,betterPlacement,ready} from './takeoff-setbacks.mjs?v=lotgauge13';
 
 export const examples=()=>[
  {id:'test-harbor',name:'Harbor · test',width:40,depth:46},
@@ -77,6 +77,12 @@ export function declineDeeper(lot,scale,entry,decline){
  if(keys.length)lot.deeperDecisions={lot:signature,keys};
  else delete lot.deeperDecisions;
 }
+export function placementEntry(lot,scale,home,id,label){
+ const check=checkHome(lot,home,scale);
+ const entry={id,label,width:home.width,depth:home.depth,home,...check,kind:placementKind(check),fromSaved:true};
+ entry.status=check.fits?classify(lot,scale,entry):'unplaced';
+ return entry;
+}
 export function reviewLot(lot,scale,models,allowTurns=true){
  const reason=scale?ready(lot):'Set the sheet scale.';
  const savedCheck=!reason&&lot.home?checkHome(lot,lot.home,scale):null;
@@ -111,7 +117,12 @@ export function reviewLot(lot,scale,models,allowTurns=true){
  });
  const savedOption=savedEntry(lot,scale,savedCheck);
  const approvedChoice=[...results,savedOption].find(r=>r?.status==='approved'&&placementKey(r)===lot.frontApprovals?.chosen);
- return {results,reason,saved,savedCheck,savedOption,approvedChoice,angle};
+ const kept=lot.keptPlacement,model=kept&&models.find(m=>m.id===kept.modelId);
+ const sameSize=model&&model.width===kept.home.width&&model.depth===kept.home.depth;
+ const keptEntry=kept&&!reason&&(sameSize||kept.modelId===null)
+  ?placementEntry(lot,scale,kept.home,kept.modelId,model?.name||'Saved footprint'):null;
+ const keptFlag=kept&&(!keptEntry||keptEntry.status==='unplaced')?'Saved adjustment needs review after changes to the lot or house type.':'';
+ return {results,reason,saved,savedCheck,savedOption,approvedChoice,angle,keptEntry,keptFlag};
 }
 const bySize=(a,b)=>b.width*b.depth-a.width*a.depth||b.width-a.width;
 export function largestClear(review){
@@ -120,9 +131,13 @@ export function largestClear(review){
 export function resolveChoice(review,preferred='',manual=false){
  const ranked=[...review.results].sort(bySize);
  const explicit=manual?review.savedOption:ranked.find(r=>r.id===preferred);
- const drawing=explicit&&['clear','approved'].includes(explicit.status)?explicit:largestClear(review);
+ const eligible=e=>e&&['clear','approved'].includes(e.status);
+ const selected=eligible(review.keptEntry)?review.keptEntry:null;
+ const drawing=eligible(explicit)?explicit:selected||largestClear(review);
+
  const flagged=ranked.filter(entry=>entry.status==='pending');
  if(explicit?.status==='pending'&&!flagged.includes(explicit))flagged.push(explicit);
+ if(review.keptEntry?.status==='pending'&&!flagged.includes(review.keptEntry))flagged.push(review.keptEntry);
  const explanation=flagged.map(entry=>entry.label+' · '+size(entry)+' '+(entry.declined?'was declined':'needs approval')+' ('+
   (entry.kind==='deeper'?'deeper placement, ':'')+clearanceSummary(entry)+').').join(' ');
  return {drawing,requested:explicit||ranked[0]||null,flagged,explanation};

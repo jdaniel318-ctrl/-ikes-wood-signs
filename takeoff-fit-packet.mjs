@@ -1,6 +1,6 @@
 import PDF from './takeoff-pdf-writer.mjs';
-import {contours,rect,frontClearance} from './takeoff-setbacks.mjs?v=fitfirst12';
-import {resolveChoice,size,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=fitfirst12';
+import {contours,rect,frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
+import {resolveChoice,size,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 const {rgb,PDFDocument,StandardFonts,pushGraphicsState,popGraphicsState,rectangle,clip,endPath,concatTransformationMatrix}=PDF;
 const color=hex=>rgb(...hex.match(/../g).map(n=>parseInt(n,16)/255));
 const ink=color('17352f'),sub=color('445c54'),green=color('00873d'),blue=color('175b91'),amber=color('8a460c'),line=color('c5d2c8'),white=rgb(1,1,1);
@@ -138,7 +138,15 @@ export async function createPacket({project,rows,reviews,models,preferred='',man
   page.drawRectangle({x:mapX,y:mapY,width:mapW,height:mapH,borderWidth:.65,borderColor:line});
   if(lot.needsPlanReview)polygon(page,lot.points,view,{borderColor:blue,borderWidth:1.3});
   if(scale&&!review.reason)for(const ring of contours(lot,scale))polygon(page,ring,view,{borderColor:green,borderWidth:1.6});
-  if(drawing)polygon(page,rect(drawing.home,scale),view,{color:blue,opacity:.17,borderColor:blue,borderWidth:1.5});
+  if(drawing){
+   const home=drawing.home,caption=size(home);
+   polygon(page,rect(home,scale),view,{color:blue,opacity:.17,borderColor:blue,borderWidth:1.5});
+   const fontSize=Math.min(9,.78*Math.min(home.width,home.depth)*view.k/scale/bold.widthOfTextAtSize(caption,1));
+   const cx=view.ox+view.k*home.center[0],cy=view.oy-view.k*home.center[1];
+   const width=bold.widthOfTextAtSize(caption,fontSize);
+   page.drawRectangle({x:cx-width/2-1,y:cy-fontSize*.6,width:width+2,height:fontSize*1.2,color:white,opacity:.84});
+   text(page,caption,cx-width/2,cy-fontSize*.33,fontSize,'bold',ink);
+  }
   let labelY=mapY-18;
   drawLine(31,labelY+3,47,labelY+3,lot.needsPlanReview?blue:green,2);text(page,lot.needsPlanReview?'Outline for review':'Yard setback',52,labelY,9);
   if(drawing){drawLine(143,labelY+3,159,labelY+3,blue,2);text(page,'Shown footprint',164,labelY,9);}
