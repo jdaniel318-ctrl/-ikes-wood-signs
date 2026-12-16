@@ -1,5 +1,4 @@
 import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
-import {sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);
@@ -60,7 +59,8 @@ export function projectHome(host){
  <section id="acDirectory" hidden><button class="ac-crumb" data-route="home">${icon('back')} Project home</button><h1 id="acDirTitle">Projects</h1><div id="acSheetList"></div></section>
  <div id="acNotice" role="status" hidden><span></span><button id="acManageSave" hidden>Project tools</button></div>
  <dialog id="acReviewDialog"><div class="ac-dialoghead"><h2 id="acReviewTitle"></h2><button id="acCloseReview" aria-label="Close review list">Close</button></div><ul id="acReviewList"></ul></dialog>`);
- let page='home',layout=normalized(),editing=false,frame=0,modelKey='',groupKey='',lastProject=null;
+ let pendingPage=null;
+ let page='home',layout=normalized(),editing=false,frame=0,groupKey='',lastProject=null;
  let planRows=[],reviewSets=new Map(),entry=null,activeReview=null,noticeTimer=0;
  let rasterKey='',mapKey='',mapImage=null,mapSheet=null,fitSignature=null,rasterGeneration=0,legendSignature='',listSignature='';
  const snapshot=()=>({p:host.project(),s:host.sheet()});
@@ -89,7 +89,11 @@ export function projectHome(host){
    window.scrollTo(0,0);schedule();
  }
  async function navigate(next){
-   if(!host.editable()||!host.commitCatalog())return;
+   if(!host.editable()){
+     if(host.loading())pendingPage=next;
+     return;
+   }
+   pendingPage=null;if(!host.commitCatalog())return;
    if(editing)finish();
    if(next==='home'){
      showPage('home');await host.overall();schedule();return;
@@ -103,7 +107,7 @@ export function projectHome(host){
  $('acExit').onclick=host.back;
  $('acManageSave').onclick=()=>navigate('projects');
  function reset(){
-   editing=false;lastProject=host.project();modelKey='';layout=normalized(lastProject.homeLayout);
+   editing=false;lastProject=host.project();layout=normalized(lastProject.homeLayout);
    mapKey='';groupKey='';legendSignature='';listSignature='';planRows=[];entry=null;
    showPage('home');applyLayout();
  }
@@ -299,16 +303,11 @@ export function projectHome(host){
    if(selected!=null)svg.querySelector('[data-lot="'+selected+'"]')?.focus({preventScroll:true});
  }
  function render(){
+   if(pendingPage&&host.editable()){
+     const next=pendingPage;pendingPage=null;navigate(next);return;
+   }
    const {p,s}=snapshot();if(lastProject!==p){reset();return;}
    const models=modelsOf(p);$('acSheetCount').textContent=p.sheets.length;$('acModelCount').textContent=models.length;
-   if(page==='sheets'){
-     const key=JSON.stringify(p.sheets.map(sheetLabel));
-     if(modelKey!==key){modelKey=key;$('acSheetList').replaceChildren(...p.sheets.map((sh,i)=>{
-       const b=document.createElement('button');b.innerHTML=icon('sheets');b.append(document.createTextNode(sheetLabel(sh)));
-       b.onclick=async()=>{if(!host.editable())return;await navigate('lot');await host.showSheet(i);};return b;
-     }));
-     if(!p.sheets.length){const b=document.createElement('button');b.textContent='Upload plans';b.onclick=()=>$('add').click();$('acSheetList').append(b);}}
-   }
    if(!showsMap())return;
    const opening=host.opening();
    const title=p.name||opening||'Project home';$('acTitle').textContent=title;

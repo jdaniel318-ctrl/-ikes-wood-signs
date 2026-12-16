@@ -1,6 +1,8 @@
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
-import {projectHome} from './takeoff-home.mjs?v=curbrelief23';
+import {projectHome} from './takeoff-home.mjs?v=fieldbook27';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=fieldbook27';
+import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=fieldbook27';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
@@ -24,6 +26,10 @@ let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
 function recordEdit(){edits++;dirty=true;scheduleSave();controls();}
 function touch(){lots.forgetPacket();recordEdit();}
+const scope=scopes[0];
+const dimension=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let basisReady=false,basisPending=false;
+let directory=null,runMessage='',runningScope=false;
 let home=null,openingName='',initialOpen=!!store;
 const recentLots=new WeakMap(),projectIds=new WeakMap();
 const cacheKey=s=>{
@@ -70,6 +76,8 @@ function layerControls(){
  });$('layers').replaceChildren(frag);
 }
 function controls(){
+ $('fbRun').disabled=busy||!!draft||runningScope;
+ $('fbTools').disabled=busy||!!draft||!project.sheets.length;
  lots.controls();intake.update();home?.schedule();
  $('measureActions').hidden=!draft || (lots.active() && draft.type!=='scale');
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
@@ -106,6 +114,9 @@ async function sourceDoc(src){
 let taskViews={};
 const taskMode=()=>lots.active()?'lot':'quantity';
 function switchTask(mode){
+ // The takeoff summary and sheet viewer have no dependency on the editing
+ // canvas. Render a multi-megapixel working sheet only when tools are opened.
+ if(mode==='quantity'&&document.body.dataset.measureTools!=='open')return;
  const target=taskViews[mode]||preferredSheet(project.sheets,mode);
  if(!target||target===sheet())return;
  return run(async()=>{current=project.sheets.indexOf(target);sheetOptions();await drawSheet();say('Opened '+sheetLabel(target)+' for '+(mode==='lot'?'Lot fit.':'Quantities.'));});
@@ -237,29 +248,87 @@ function line(parent,label,value){
  const text=document.createElement('span'),qty=document.createElement('strong');
  text.textContent=label;qty.textContent=value;row.append(text,qty);parent.append(row);return row;
 }
-function showSiteMetric(id, unit, layerName, records) {
- const target=$(id);
- const layer=project.items.findIndex(item=>item.name.trim().toLowerCase()===layerName);
- const items=records.filter(({m,q,s})=>m.item===layer && Number.isFinite(q[unit]) && (unit==='EA' || s.scale>0));
- const value=items.reduce((sum,{q})=>sum+q[unit],0);
- target.textContent=items.length ? number.format(value)+' ' : '—';
- if(items.length && unit!=='EA'){
-  const suffix=document.createElement('small');
-  suffix.textContent=unit;
-  target.append(suffix);
+function scopeReport(){
+ const summary=scopeTotals(project,scope),{totals,records,sheets}=summary;
+ const {net,combined}=concreteBreakdown(summary);
+ $('fbConcrete').hidden=!records.length;
+ $('fbCombined').textContent=combined==null?'Review area':dimension.format(combined)+' SF';
+ $('fbBaseArea').textContent=totals.walkSF==null?'Unmeasured':dimension.format(totals.walkSF)+' SF';
+ $('fbNetArea').textContent=net==null?'Unmeasured':dimension.format(net)+' SF';
+ $('fbAreaNote').textContent=combined==null?'The combined area needs matching sidewalk traces and a net footprint for each counted ramp.':'Plan estimate across the measured sheets. Ramp area includes only concrete beyond the measured sidewalks.';
+ if(net!=null&&!basisReady&&!basisPending){
+  basisPending=true;loadConcreteBasis().then(()=>{basisReady=true;if(document.body.dataset.acornPage==='quantity')scopeReport();}).catch(()=>{}).finally(()=>{basisPending=false;});
  }
- const sheetCount=new Set(items.map(entry=>entry.i)).size;
- const count=items.length;
- let caption='No saved measurements';
- if(layer>=0 && !project.items[layer].visible)caption='Layer hidden';
- else if(count)caption=(unit==='EA' ? 'Counted' : count+' measurement'+(count===1?'':'s'))+' on '+sheetCount+' sheet'+(sheetCount===1?'':'s');
- target.nextElementSibling.textContent=caption;
+ const has=records.length>0;
+ $('studioTakeoffTitle').textContent=scope.name;
+ $('fbState').textContent=has?'Measured quantities':'No saved takeoff';
+ $('fbState').dataset.filled=String(has);
+ $('fbMetrics').hidden=!has;$('fbEmpty').hidden=has;$('fbSources').hidden=!has;
+ $('fbCSV').hidden=!has;$('fbUpload').hidden=!!project.sheets.length;
+ $('fbTools').disabled=!project.sheets.length||!!draft||busy;
+ $('fbRun').classList.toggle('primary',!has);
+ $('fbRun').hidden=!project.sheets.length;$('fbRun').disabled=busy||!!draft||runningScope;
+ $('fbRun').textContent=runningScope?'Checking sheets…':has?'Update takeoff':'Run site takeoff';
+ $('fbRunStatus').textContent=runMessage;
+ const candidates=project.sheets.filter(s=>sheetDescription(s).group==='Layout');
+ const suggested=candidates.filter(s=>s.pdfIntake?.kind==='layout'||sheetDescription(s).title==='Site layout');
+ const codes=(suggested.length?suggested:candidates).map(s=>sheetDescription(s).code);
+ const measured=new Set(sheets.map(row=>row.s));
+ const missing=suggested.filter(s=>!measured.has(s)).map(s=>sheetDescription(s).code);
+ $('fbCoverage').hidden=!has||!missing.length;
+ $('fbCoverage').textContent=missing.length?'Layout sheets without saved measurements · '+missing.join(', '):'';
+ $('fbSuggested').textContent=codes.length?'Suggested sheets · '+codes.join(', '):project.sheets.length?'The takeoff checks the project’s plan sheets.':'Upload a community plan to begin.';
+ $('fbMetrics').replaceChildren(...scope.metrics.map(([key,unit,label])=>{
+  const n=totals[key+unit],cell=el('article'),value=el('strong',n==null?'—':(unit==='EA'?number:dimension).format(n));
+  if(n!=null)value.append(el('small',' '+unit));
+  cell.append(value,el('span',label+(n==null?' · Unmeasured':'')));return cell;
+ }));
+ $('fbSourcesCount').textContent=sheets.length+' measured sheet'+(sheets.length===1?'':'s');
+ $('fbSourceRows').replaceChildren(...sheets.map(({s,subtotal,entries})=>{
+  const d=sheetDescription(s),row=el('button',null,'fb-source'),name=el('span'),stats=el('span',null,'fb-rowstats');
+  name.append(el('strong',d.title),el('small',d.streets||('Page '+s.page)));
+  const values=[];if(subtotal.walkLF!=null)values.push(dimension.format(subtotal.walkLF)+' LF');
+  if(subtotal.rampEA!=null)values.push(subtotal.rampEA+' ramp'+(subtotal.rampEA===1?'':'s'));
+  if(!values.length&&subtotal.walkSF!=null)values.push(number.format(subtotal.walkSF)+' SF');
+  if(!values.length&&subtotal.extraSF!=null)values.push(number.format(subtotal.extraSF)+' SF of ramp area');
+  stats.textContent=values.join(' · ');row.append(el('b',d.code,'fb-code'),name,stats,el('span','›','fb-chevron'));
+  row.onclick=()=>directory.openDrawing(s,entries);return row;
+ }));
+ directory?.sourceLabels(project,sheets.map(row=>row.s),scopeReport);
 }
+async function toggleMeasurementTools(open){
+ document.body.dataset.measureTools=open?'open':'closed';
+ $('fbTools').setAttribute('aria-expanded',String(open));$('fbTools').textContent=open?'Close measurement tools':'Measurement tools';
+ $('fbLegacy').hidden=!open;if(open){
+  $('studioMeasureTools').open=true;await switchTask('quantity');
+  requestAnimationFrame(()=>{if(document.body.dataset.acornPage==='quantity'&&document.body.dataset.measureTools==='open'){
+   if(shape)setZoom(zoom);$('planGrid').scrollIntoView({block:'start'});
+  }});
+ }
+}
+$('fbTools').onclick=()=>toggleMeasurementTools(document.body.dataset.measureTools!=='open');
+$('fbUpload').onclick=()=>$('add').click();
+$('fbRun').onclick=()=>run(async()=>{
+ runningScope=true;const target=project;
+ try{
+  scopeReport();
+  const scan=await scope.readSheets(target,sourceDoc,()=>pdfLib.OPS,(i,n)=>{$('fbRunStatus').textContent='Checking sheet '+i+' of '+n+'…';});
+  if(target!==project)return;
+  const {added,conflicts}=applyMeasuredSheets(project,scope,scan);
+  if(added){layerControls();touch();paint();}
+  const rows=scopeTotals(project,scope).records.length;
+  runMessage=added?'Takeoff updated from the matching layout drawings.':
+   scan.matches.size?(rows?'Existing measurements retained. No new features added.':'No new measurements added.'):
+   rows?'Your saved measurements are available. No additional verified layouts found.':
+   'No matching measured layout found. Open Measurement tools to trace sidewalks or count ramps on this plan.';
+  if(conflicts)runMessage+=' Review the saved scale or sidewalk traces before adding the remaining measurements.';
+  if(scan.failed)runMessage+=' Could not check '+scan.failed+' sheet'+(scan.failed===1?'':'s')+'. Retry to check again.';
+ }catch(e){runMessage='Takeoff could not finish. '+(e.message||'Please retry.');}
+ finally{runningScope=false;}
+});
 function report(){
  const {totals,records}=summaries();$('records').replaceChildren();$('totals').replaceChildren();
- showSiteMetric('walkLength','LF','concrete sidewalks',records);
- showSiteMetric('walkArea','SF','concrete sidewalks',records);
- showSiteMetric('rampCount','EA','ada ramps',records);
+ if(document.body.dataset.acornPage==='quantity')scopeReport();
  const chosen=Number($('item').value);$('itemTotal').textContent=totals.has(chosen)?project.items[chosen].name+' · '+formatted(totals.get(chosen)):'';
  if(!records.length)$('totals').textContent='No visible measurements yet.';
  project.items.forEach((item,i)=>{if(totals.has(i))line($('totals'),item.name,formatted(totals.get(i)));});
@@ -350,6 +419,7 @@ function planCount(p) {
 }
 function saveMessage(message,warning=false) {
  $('saveStatus').textContent=message;home?.setStatus(message,warning);
+ $('fbSaveIssue').hidden=!(warning&&dirty);$('fbSaveIssue').textContent=warning&&dirty?message:'';
  $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
 }
 function projectList(){
@@ -440,7 +510,7 @@ async function activate(p,row=null){
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
  $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p);
  if(row){communities.set(row.id,row);store.remember(row.id);saveMessage(p.sheets.length ? 'Opened from your account · '+planCount(p)+'.' : 'Community opened. No plan files have been saved yet.');}
- projectList();home?.reset();
+ projectList();runMessage='';toggleMeasurementTools(false);home?.reset();
  say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
   taskViews.lot?'Opened '+sheetLabel(sheet())+' for Lot fit.':
   sheet()?'Choose the layout from Plan sheet or trace a boundary.':'Upload a community plan PDF to begin.');
@@ -494,11 +564,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&store&&dir
 addEventListener('beforeunload',e=>{if(dirty||draft||lots.locked()||lots.hasCatalogDraft()){e.preventDefault();e.returnValue='';}});
 $('csv').onclick=()=>{
  const {totals,records}=summaries();
+ exportQuantities(totals,records,'quantities');
+};
+$('fbCSV').onclick=()=>{
+ const summary=scopeTotals(project,scope),{records}=summary,totals=new Map();
+ for(const {m,q} of records){const t=totals.get(m.item)||{};for(const [u,v] of Object.entries(q))t[u]=(t[u]??0)+v;totals.set(m.item,t);}
+ exportQuantities(totals,records,scope.id,concreteBreakdown(summary));
+};
+function exportQuantities(totals,records,suffix,concrete=null){
  const rows=[['Community','Record','Plan sheet','Item','Label','Method','Width (ft)','Depth (ft)',...units]];
- for(const {s,m,q} of records)rows.push([project.name,'Measured',s.title,project.items[m.item].name,m.tag,methods[m.mode],m.mode==='strip'?m.width:'',m.mode==='volume'?m.depth:'',...units.map(k=>q[k]??'')]);
+ for(const {s,m,q} of records)rows.push([project.name,'Measured',sheetDescription(s).code+' · '+sheetDescription(s).title,project.items[m.item].name,m.tag,methods[m.mode],m.mode==='strip'?m.width:'',m.mode==='volume'?m.depth:'',...units.map(k=>q[k]??'')]);
  for(const [i,q] of totals)rows.push([project.name,'Total','',project.items[i].name,'','','','',...units.map(k=>q[k]??'')]);
+ if(concrete?.combined!=null)rows.push([project.name,'Scope summary','','Walk + ramp concrete','Includes sidewalk area and net ramp area','','','',...units.map(k=>k==='SF'?concrete.combined:'')]);
  const esc=v=>{let s=typeof v==='number'?String(Math.round(v*10000)/10000):String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
- download(filename()+'-quantities.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ download(filename()+'-'+suffix+'.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
 async function leave(){
  if(busy)return;
@@ -511,9 +590,9 @@ async function leave(){
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
 home=projectHome({
- pageChanged(page){if(page!=='lot'){studio.show(null);refs.update(null);}},
+ pageChanged(page){if(page==='quantity')scopeReport();if(page==='sheets')directory?.openIndex();else directory?.hide();if(page!=='lot'){studio.show(null);refs.update(null);}},
  project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
- editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
+ loading:()=>busy&&!draft&&!lots.locked(),editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
  opening:()=>openingName||(initialOpen?'Opening project':''),
  recent:()=>recentLots.get(project)||store?.lastReview(activeId)||store?.view(activeId),
  remember:index=>rememberLot(index),
@@ -530,6 +609,7 @@ home=projectHome({
  openTask:mode=>lots.openTask(mode==='lot'),
  async openLot(i){await goToLot(current,i);},paint,back:leave
 });
+directory=drawings({sourceDoc,project:()=>project});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 run(loadListWithStatus);
