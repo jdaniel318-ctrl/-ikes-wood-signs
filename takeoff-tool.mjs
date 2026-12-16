@@ -1,10 +1,10 @@
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
-import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=curbrelief23';
+import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
 import {projectHome} from './takeoff-home.mjs?v=curbrelief23';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=lottouch25';
+import {lotWorkspace} from './takeoff-lots.mjs?v=steady26';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -33,7 +33,7 @@ const cacheKey=s=>{
 };
 const studio=lotStudio();
 const lots=lotWorkspace({studio,labelsChanged:()=>refs.refreshLabels(),cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
- zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
+ zoom:()=>zoom, syncPlan:()=>planInk.flush(), busy:()=>busy||!!draft, svg, simplePolygon});
 const planInk=planWindow(ctx.canvas);
 const refs=planReferences(sourceDoc,()=>pdfLib,studio.drainage);
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,

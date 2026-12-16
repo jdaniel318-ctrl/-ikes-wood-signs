@@ -1,6 +1,6 @@
 import {yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
 import {notePanel,lotNotes,drawNote} from './takeoff-note-map.mjs?v=yardsense18';
-import {placementEditor} from './takeoff-placement-editor.mjs?v=lottouch25';
+import {placementEditor} from './takeoff-placement-editor.mjs?v=steady26';
 import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {screenLot} from './takeoff-overview-worker.mjs?v=yardsense18';
 import {communityOverview} from './takeoff-overview.mjs?v=perch19';
@@ -29,7 +29,7 @@ export function lotWorkspace(host){
   const r=svg.getBoundingClientRect(),sh=host.shape();
   return [(event.clientX-r.left)*sh.w/r.width,(event.clientY-r.top)*sh.h/r.height];
  }
- editor=placementEditor({svg,context:()=>selectedContext,position:pointOnSheet,redraw:paintSelected,controls:host.controls, getZoom:host.zoom, setZoom:host.setZoom, fitLot:focus,
+ editor=placementEditor({svg,context:()=>selectedContext,position:pointOnSheet,redraw:paintSelected,controls:host.controls, getZoom:host.zoom, setZoom:host.setZoom, fitLot:focus, syncPlan:host.syncPlan,
    commit(l,entry){
     if(entry)overall.stagePlacement(index,{id:entry.id,label:entry.label,width:entry.width,depth:entry.depth,
       home:l.keptPlacement.home,points:pointString(rect(entry.home,sheet().scale)),adjusted:true,

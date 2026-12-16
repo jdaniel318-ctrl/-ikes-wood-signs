@@ -66,7 +66,10 @@ export function planWindow(source){
  function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
  port.addEventListener('scroll',schedule,{passive:true});
  const resize=new ResizeObserver(schedule);resize.observe(port);resize.observe(source);
- return {reset,update(current,active){
+ return {reset,flush(){
+  if(frame)cancelAnimationFrame(frame);
+  draw();
+ },update(current,active){
   if(!active){if(sheet)reset();return;}
   if(sheet!==current){sheet=current;key='';}
   schedule();

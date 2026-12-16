@@ -89,7 +89,7 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
     beginPhase(e.target);
   },{passive:false});
   view.addEventListener('pointermove',e=>{
-    if(!fingers.has(e.pointerId))return;
+    if(!fingers.has(e.pointerId)||phase.kind==='wait')return;
     e.preventDefault();fingers.set(e.pointerId,locationOf(e));
     if(fingers.size===1){draw();return;}
     if(!frame){
@@ -100,7 +100,9 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
   },{passive:false});
   view.addEventListener('pointerup',e=>{
     if(!fingers.has(e.pointerId))return;
-    fingers.set(e.pointerId,locationOf(e));draw();
+    // Only movement samples change the drawing. A lift may report a stale
+    // location, and the other contact may already have left the screen.
+    if(frame)draw();
     if(fingers.size===1){reset(false);return;}
     fingers.delete(e.pointerId);phase={kind:'wait'};
     if(view.hasPointerCapture(e.pointerId))view.releasePointerCapture(e.pointerId);

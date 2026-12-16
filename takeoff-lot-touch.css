@@ -17,7 +17,7 @@
 #focusMap #lotBackdrop {background:#fff;opacity:.64}
 #focusMap #paper canvas {visibility:visible}
 #focusMap #planStage.has-plan #paper canvas {visibility:hidden}
-#focusMap #planStage #view {background:transparent}
+#focusMap #planStage #view {background:transparent;overflow:hidden;scroll-behavior:auto}
 #focusMap #view,#focusMap #marks.adjusting-house,#focusMap #paper,#focusMap #marks * {touch-action:none}
 #focusMap #view {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #lotFocus #placementEditor {

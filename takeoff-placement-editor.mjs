@@ -1,7 +1,7 @@
 import {turnAtFront} from './takeoff-yard-turns.mjs?v=yardsense18';
 export {turnAtFront};
-import {lotFocus} from './takeoff-lot-focus.mjs?v=lottouch25';
-import {lotTouch} from './takeoff-lot-touch.mjs?v=lottouch25';
+import {lotFocus} from './takeoff-lot-focus.mjs?v=steady26';
+import {lotTouch} from './takeoff-lot-touch.mjs?v=steady26';
 import {placementEntry,confirmApproval,setApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
 
@@ -9,10 +9,10 @@ const $=id=>document.getElementById(id);
 const clone=h=>({...h,center:[...h.center]});
 const same=(a,b)=>a.angle===b.angle&&a.center.every((v,i)=>v===b.center[i]);
 
-export function placementEditor({svg,context,position,redraw,controls,commit,say,available,getZoom,setZoom,fitLot}){
+export function placementEditor({svg,context,position,redraw,controls,commit,say,available,getZoom,setZoom,fitLot,syncPlan}){
   let draft=null,drag=null,history=[],frame=0,suppressClick=false;
   const panel=$('placementEditor'),toolbar=$('gaugeTools');
-  const screen=lotFocus({getZoom,setZoom,fitLot,onCancel:cancel});
+  const screen=lotFocus({getZoom,setZoom,fitLot,syncPlan,onCancel:cancel});
   const gestures=lotTouch({
     view:$('view'),active:()=>!!draft&&$('lotFocus').open,home:()=>clone(draft.home),
     geometry:()=>svg.querySelector('[data-gauge-house]'),
@@ -144,7 +144,6 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
   svg.addEventListener('pointermove',move);
   function finish(event,cancel){
     if(drag?.pointer!==event.pointerId)return;
-    if(!cancel)move(event);
     const last=drag;drag=null;
     if(last.moved&&cancel){
       if(last.wasEditing){draft.home=last.home;history.pop();}else clear();
