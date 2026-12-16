@@ -3,7 +3,7 @@ import {notePanel,lotNotes,drawNote} from './takeoff-note-map.mjs?v=yardsense18'
 import {placementEditor} from './takeoff-placement-editor.mjs?v=yardsense18';
 import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=lotgauge13';
 import {screenLot} from './takeoff-overview-worker.mjs?v=yardsense18';
-import {communityOverview} from './takeoff-overview.mjs?v=yardsense18';
+import {communityOverview} from './takeoff-overview.mjs?v=perch19';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {housePlans} from './takeoff-house-plans.mjs?v=yardsense18';
 import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
@@ -81,7 +81,7 @@ export function lotWorkspace(host){
  }
  function openTask(v){
   if(host.busy()||locked())return;
-  if(setActive(v))host.switchTask(v?'lot':'quantity');
+  if(setActive(v))return host.switchTask(v?'lot':'quantity');
  }
  $('quantMode').onclick=()=>openTask(false);$('lotMode').onclick=()=>openTask(true);
  function openProject(p){
@@ -390,5 +390,5 @@ export function lotWorkspace(host){
   if(i>=0&&i!==index)select(i,true);
  });
  $('editLots').addEventListener('toggle',()=>{if(active&&lot())paint();});
- return {resizeView,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
+ return {persistFits:overall.persistCompleted,openTask,overviewSheet:s=>{overall.update(s,-1);return overall.snapshot();},resizeView,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
 }

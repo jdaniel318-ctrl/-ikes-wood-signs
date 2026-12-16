@@ -2,8 +2,10 @@ import {sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 import {strokes} from './takeoff-plan-reader.mjs?v=planview11';
 import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
 
+import {readFits,writeFits} from './takeoff-home-cache.mjs?v=perch19';
+
 export function communityOverview(host) {
-  const linework=new WeakMap();
+  const linework=new WeakMap(), finished=new WeakMap();
   let job=null,worker=null,rows=[],frame=0,phase='';
   const colors=['#185f93','#6d52a1','#17736f','#8c4262','#435480','#386a31'];
   let savedPreview=null;
@@ -80,6 +82,8 @@ export function communityOverview(host) {
       if(m.phase==='done'){
         for(const r of rows)if(r)r.house=r.baseHouse;
         for(const {i,house} of m.turnsByLot||[])rows[i].house=house;
+        finished.set(s,{signature:key.signature,rows});
+        persistCompleted(s);
         host.yardTurnsReady?.();
       }
       phase=m.phase;
@@ -100,6 +104,21 @@ export function communityOverview(host) {
       worker.postMessage(data);
     } catch {await locally();}
   }
+  function persistCompleted(s){
+    const fit=finished.get(s),scope=host.cacheKey(s);
+    if(fit&&scope&&fit.stored!==scope){
+      fit.stored=scope;writeFits(scope,fit.signature,fit.rows);
+    }
+  }
+  async function resume(s,key,models,turns){
+    const scope=host.cacheKey(s),memory=finished.get(s);
+    const cached=memory?.signature===key.signature?memory.rows:scope?await readFits(scope,key.signature):null;
+    if(job!==key)return;
+    if(Array.isArray(cached)&&cached.length===s.lots.length&&Array.from(cached).every((r,i)=>r?.i===i&&Array.isArray(r.rings))){
+      rows=cached;phase='done';finished.set(s,{signature:key.signature,rows,stored:scope});host.yardTurnsReady?.();schedulePaint();return;
+    }
+    await calculate(s,key,models,turns);
+  }
   function update(s,selected) {
     panel.hidden=!s?.lots?.length || !s.scale || selected>=0;
     if (!s?.lots?.length || !s.scale) {stop();return;}
@@ -115,7 +134,7 @@ export function communityOverview(host) {
         if(s.lots[i].needsPlanReview && topology!==job.topology)return null;
         return (phase==='done'||rows[i].complete)?rows[i]:null;
       });
-      stop();rows=retained;phase='start';job={s,signature,keys,topology,skip:retained.map(Boolean)};calculate(s,job,models,turns).catch(()=>{if(job?.s===s&&job.signature===signature){phase='error';schedulePaint();}});
+      stop();rows=retained;phase='start';job={s,signature,keys,topology,skip:retained.map(Boolean)};resume(s,job,models,turns).catch(()=>{if(job?.s===s&&job.signature===signature){phase='error';schedulePaint();}});
     }
     if(panel.hidden)return;
     const envelopes=rows.filter(r=>r?.rings.length);
@@ -173,5 +192,5 @@ export function communityOverview(host) {
       element('circle',{cx:x,cy:y,r:2.3*unit,fill:'#a96512',stroke:'white','stroke-width':.6*unit,'data-placement-warning':l.name});
     }
   }
-  return {update,draw,stop,screenRows,stagePlacement,placementsReady:()=>phase==='done',color:id=>modelColors.get(id)||'#185f93',row:displayRow};
+  return {persistCompleted,snapshot:()=>({rows,phase,signature:job?.signature}),update,draw,stop,screenRows,stagePlacement,placementsReady:()=>phase==='done',color:id=>modelColors.get(id)||'#185f93',row:displayRow};
 }

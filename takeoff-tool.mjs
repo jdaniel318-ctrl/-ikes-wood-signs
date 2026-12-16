@@ -1,12 +1,13 @@
+import {projectHome} from './takeoff-home.mjs?v=perch19';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=plankeep9';
-import {lotWorkspace} from './takeoff-lots.mjs?v=yardsense18';
+import {communityStore} from './takeoff-communities.mjs?v=perch19';
+import {lotWorkspace} from './takeoff-lots.mjs?v=perch19';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
-const ctx=document.querySelector('canvas').getContext('2d');
+const ctx=document.querySelector('#paper canvas').getContext('2d');
 const svg=$('marks'), NS='http://www.w3.org/2000/svg';
 const fresh=()=>({version:1,name:'',sources:[],sheets:[],items:defaults.map(([name,mode])=>({name,mode,visible:true}))});
 let project=fresh(), current=0, draft=null, dirty=false, busy=false, zoom=1, shape=null;
@@ -19,12 +20,24 @@ let store=null;
 try{store=communityStore(window.parent, saveMessage);}catch{}
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
-function touch(){edits++;dirty=true;lots.forgetPacket();scheduleSave();controls();}
-const lots=lotWorkspace({sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
+function recordEdit(){edits++;dirty=true;scheduleSave();controls();}
+function touch(){lots.forgetPacket();recordEdit();}
+let home=null,openingName='',initialOpen=!!store;
+const recentLots=new WeakMap(),projectIds=new WeakMap();
+const cacheKey=s=>{
+ if(!project.sheets.includes(s))return null;
+ const scope=store?.cacheScope(projectIds.get(project)||activeId,project.sources[s.source]);
+ return scope ? JSON.stringify([...scope,s.page]) : null;
+};
+const lots=lotWorkspace({cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
  unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,showOverview:lots.showOverview});
 function rememberLot(index){
+ if(index>=0&&sheet()?.lots?.[index]){
+  const entry={sheet:current,lot:index,name:sheet().lots[index].name};
+  recentLots.set(project,entry);store?.lastReview(activeId,entry);
+ }
  if(revision&&store)store.rememberView(activeId,current,index,taskMode());
 }
 async function goToLot(sheetIndex,lotIndex){
@@ -52,7 +65,7 @@ function layerControls(){
  });$('layers').replaceChildren(frag);
 }
 function controls(){
- lots.controls();intake.update();
+ lots.controls();intake.update();home?.schedule();
  $('measureActions').hidden=lots.active()&&draft?.type!=='scale';
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
  for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
@@ -170,7 +183,7 @@ async function drawSheet(){
  ctx.canvas.width=Math.max(1,Math.round(w*scale));ctx.canvas.height=Math.max(1,Math.round(h*scale));
  if(page)await page.render({canvasContext:ctx,viewport:page.getViewport({scale})}).promise;
  else ctx.drawImage(doc,0,0,ctx.canvas.width,ctx.canvas.height);
- shape={w,h};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
+ shape={w,h,sheet:s};svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');
  $('view').scrollTo(0,0);setZoom(1);say(lots.active()?(s.lots?.length?'Tap a lot or select its number to test a home.':s.scale?'Trace a lot boundary to test a home.':'Set sheet scale using a dimension on this page.'):(s.scale?'Sheet calibrated. Choose an item and start a measurement.':'Set sheet scale using a dimension on this page.'));paint();report();
 }
 function setZoom(value){zoom=Math.min(lots.active()?30:6,Math.max(1,value));if(shape&&$('view').clientWidth){const fit=Math.min($('view').clientWidth,$('view').clientHeight*shape.w/shape.h);$('paper').style.width=fit*zoom+'px';}$('z').textContent=Math.round(zoom*100)+'%';paint();}
@@ -184,6 +197,7 @@ function node(tag,attrs){
  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));svg.append(el);
 }
 function paint(){
+ if(home?.outsideWorkspace()){home.schedule();return;}
  svg.replaceChildren();if(!shape||!lots.active())$('overviewSummary').hidden=true;if(!shape)return;
  const unit=shape.w/Math.max(1,svg.clientWidth);
  const draw=(m,active)=>{
@@ -305,7 +319,7 @@ function planCount(p) {
  return p.sources.length+' plan file'+(p.sources.length===1?'':'s')+' · '+p.sheets.length+' sheet'+(p.sheets.length===1?'':'s');
 }
 function saveMessage(message,warning=false) {
- $('saveStatus').textContent=message;
+ $('saveStatus').textContent=message;home?.setStatus(message,warning);
  $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
 }
 function projectList(){
@@ -344,7 +358,7 @@ async function flush(){
      pendingWrite={id:activeId,revision,token,payload,sources:sourceSnapshot,edit:edits,sourceCount:sources.length};
     }
     const row=await store.save(pendingWrite);
-    revision=row.revision;syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
+    revision=row.revision;if(sheet())lots.persistFits(sheet());syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
     pendingWrite=null;communities.set(row.id,row);store.remember(row.id);projectList();controls();
     if(!dirty){
      $('retrySave').hidden=true;
@@ -375,7 +389,8 @@ async function activate(p,row=null){
   for(const src of p.sources)staged.push(await sourceDoc(src));
   if(p.sheets.some(s=>s.page>(staged[s.source].numPages||1)))throw Error('Invalid plan page.');
  }catch(error){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw error;}
- const previous=project,previousPage=current;
+ const previous=project,previousPage=current,nextId=row?.id||crypto.randomUUID();
+ projectIds.set(p,nextId);
  lots.leaveCatalog(true);modelsOf(p);project=p;
  const oldViews=taskViews;taskViews={};
  const view=row?store.view(row.id):null;
@@ -390,15 +405,20 @@ async function activate(p,row=null){
  }
  catch(error){project=previous;current=previousPage;taskViews=oldViews;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
- activeId=row?.id||crypto.randomUUID();revision=row?.revision||0;
+ activeId=nextId;revision=row?.revision||0;
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
  $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p);
  if(row){communities.set(row.id,row);store.remember(row.id);saveMessage(p.sheets.length ? 'Opened from your account · '+planCount(p)+'.' : 'Community opened. No plan files have been saved yet.');}
- projectList();
+ projectList();home?.reset();
  say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
   taskViews.lot?'Opened '+sheetLabel(sheet())+' for Lot fit.':
   sheet()?'Choose the layout from Plan sheet or trace a boundary.':'Upload a community plan PDF to begin.');
+}
+async function openCommunity(row){
+ openingName=row.name||'Community';home?.schedule();
+ try{const saved=await store.open(row.id);await activate(saved.project,saved.row);}
+ finally{openingName='';home?.schedule();}
 }
 async function loadSaved(){
  if(!store){saveMessage('Open through the signed-in Engine Room to use saved communities.',true);return;}
@@ -406,18 +426,19 @@ async function loadSaved(){
  communities=new Map(rows.map(row=>[row.id,row]));projectList();
  if(rows.length&&!dirty&&!revision){
   const choice=communities.get(store.last())||rows[0];
-  const saved=await store.open(choice.id);await activate(saved.project,saved.row);
+  await openCommunity(choice);
  }else if(!revision&&!dirty)saveMessage('Create a community and upload its plan PDF. Changes save to your account.');
  $('retrySave').hidden=true;
 }
 async function loadListWithStatus(){
  try{await loadSaved();}
  catch(error){saveMessage('Could not open saved communities. '+error.message,true);$('retrySave').hidden=false;}
+ finally{initialOpen=false;home?.schedule();}
 }
 $('communityPicker').onchange=()=>run(async()=>{
  const id=$('communityPicker').value;projectList();
  if(!id||id===activeId||!await beforeSwitch())return;
- const saved=await store.open(id);await activate(saved.project,saved.row);
+ await openCommunity(communities.get(id));
 });
 $('newCommunity').onclick=()=>run(async()=>{
  const name=prompt('Name the new community.');if(!name?.trim()||!await beforeSwitch())return;
@@ -434,7 +455,7 @@ $('restore').onchange=()=>run(async()=>{
 $('retrySave').onclick=()=>run(async()=>{if(dirty)await flush();else await loadListWithStatus();});
 $('copyCommunity').onclick=()=>run(async()=>{
  if(!conflict||!lots.commitCatalog())return;
- activeId=crypto.randomUUID();revision=0;syncedSources=0;pendingWrite=null;conflict=false;
+ activeId=crypto.randomUUID();projectIds.set(project,activeId);revision=0;syncedSources=0;pendingWrite=null;conflict=false;
  project.name=((project.name||'Community').slice(0,112)+' (copy)');$('name').value=project.name;$('copyCommunity').hidden=true;
  touch();await flush();
 });
@@ -459,6 +480,25 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
+home=projectHome({
+ project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
+ editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
+ opening:()=>openingName||(initialOpen?'Opening project':''),
+ recent:()=>recentLots.get(project)||store?.lastReview(activeId)||store?.view(activeId),
+ remember:index=>rememberLot(index),
+ saveLayout(layout){project.homeLayout=layout;recordEdit();if(store)flush().catch(()=>{});},
+ async overall(){
+  const target=preferredSheet(project.sheets,'lot')||project.sheets[0];
+  if(target&&target!==sheet())await run(async()=>{current=project.sheets.indexOf(target);sheetOptions();await drawSheet();});
+ },
+ async showSheet(i){
+  if(!project.sheets[i])return;
+  if(current!==i)await run(async()=>{current=i;sheetOptions();await drawSheet();});
+  taskViews[taskMode()]=sheet();setZoom(1);
+ },
+ openTask:mode=>lots.openTask(mode==='lot'),
+ async openLot(i){await goToLot(current,i);},paint,back:leave
+});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 run(loadListWithStatus);

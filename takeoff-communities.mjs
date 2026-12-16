@@ -1,5 +1,5 @@
 // Use the same account and session as the Engine Room that opened this tool.
-import {planFiles} from './takeoff-plan-files.mjs?v=plankeep9';
+import {planFiles} from './takeoff-plan-files.mjs?v=perch19';
 
 export function communityStore(host, progress) {
   if (!host || host === window) return null;
@@ -95,5 +95,16 @@ export function communityStore(host, progress) {
   function view(id){
     try{return JSON.parse(localStorage.getItem(lastKey+'.'+id));}catch{return null;}
   }
-  return {list,open,save,last,remember,rememberView,view,trackSource:files.track};
+  function cacheScope(id,source){
+    const hash=files.hash(id,source);
+    return isCurrent()&&hash ? [endpoint.origin,owner,id,hash] : null;
+  }
+  function lastReview(id,entry){
+    const key=lastKey+'.review.'+id;
+    try{
+      if(entry)localStorage.setItem(key,JSON.stringify(entry));
+      return JSON.parse(localStorage.getItem(key));
+    }catch{return null;}
+  }
+  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,trackSource:files.track};
 }

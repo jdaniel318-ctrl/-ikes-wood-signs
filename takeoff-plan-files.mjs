@@ -25,7 +25,7 @@ async function partsInPairs(count, action) {
 export function planFiles({base, owner, authHeaders, checkSession, progress}) {
   const root = new URL('/storage/v1/', base);
   const originals = new WeakMap();
-  const linked = new WeakMap();
+  const linked = new WeakMap(), embeddedHashes = new WeakMap();
 
   async function access(path, method, body, decode) {
     // Retry only safe reads, listings and create-only content-addressed parts.
@@ -113,7 +113,12 @@ export function planFiles({base, owner, authHeaders, checkSession, progress}) {
   }
 
   async function open(id, ref) {
-    if (ref && typeof ref.data === 'string') return ref;
+    if (ref && typeof ref.data === 'string'){
+      if(ref.data.startsWith('data:')){
+        try{embeddedHashes.set(ref,{id,hash:await digest(await (await fetch(ref.data)).blob())});}catch{/* Older inline files still open without a local placement cache. */}
+      }
+      return ref;
+    }
     if (!ref || ref.format !== format || typeof ref.name !== 'string' ||
         !Number.isSafeInteger(ref.bytes) || ref.bytes <= 0 ||
         !(ref.type === 'pdf' && ref.mime === 'application/pdf' ||
@@ -144,5 +149,5 @@ export function planFiles({base, owner, authHeaders, checkSession, progress}) {
     linked.set(source, {id, ref});
     return source;
   }
-  return {save, open, track: (source, blob) => originals.set(source, blob)};
+  return {save, open, hash:(id,source)=>{const linkedFile=linked.get(source);const embedded=embeddedHashes.get(source);return linkedFile?.id===id?linkedFile.ref.sha256:embedded?.id===id?embedded.hash:null;}, track: (source, blob) => originals.set(source, blob)};
 }
