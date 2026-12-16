@@ -1,7 +1,7 @@
 import {yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
 import {notePanel,lotNotes,drawNote} from './takeoff-note-map.mjs?v=yardsense18';
 import {placementEditor} from './takeoff-placement-editor.mjs?v=yardsense18';
-import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=lotgauge13';
+import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=planglass20';
 import {screenLot} from './takeoff-overview-worker.mjs?v=yardsense18';
 import {communityOverview} from './takeoff-overview.mjs?v=perch19';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
@@ -225,7 +225,7 @@ export function lotWorkspace(host){
      const top=$('lotFitTop');
      if(top.firstElementChild)top.firstElementChild.textContent=l.name+' · '+(h?'Preliminary · '+h.label+' · '+h.width+' × '+h.depth+' ft':row?.complete?'No tested house clears all buffers':'Yard review');
      if(top.lastElementChild!==top.firstElementChild&&top.lastElementChild)
-      top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':h.yardTurn?yardTurnLabel(h.yardTurn):'',h.front].filter(Boolean).join(' · '):row?.issue||'';
+      top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':h.yardTurn?yardTurnLabel(h.yardTurn):'',h.front?.replace(/^Front /,'Front setback clearance ')].filter(Boolean).join(' · '):row?.issue||'';
     }
     selectedYards=yards;
     notes.update(l,lotNotes(l,row));
@@ -390,5 +390,5 @@ export function lotWorkspace(host){
   if(i>=0&&i!==index)select(i,true);
  });
  $('editLots').addEventListener('toggle',()=>{if(active&&lot())paint();});
- return {persistFits:overall.persistCompleted,openTask,overviewSheet:s=>{overall.update(s,-1);return overall.snapshot();},resizeView,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
+ return {selected:lot,persistFits:overall.persistCompleted,openTask,overviewSheet:s=>{overall.update(s,-1);return overall.snapshot();},resizeView,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
 }

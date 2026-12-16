@@ -76,7 +76,7 @@ export function drawMeasures(parent,lot,home,scale,unit){
     line(a,b);const v=subtract(b,a),len=length(v),tick=len?[-v[1]*3.4*unit/len,v[0]*3.4*unit/len]:[2*unit,2*unit];
     for(const p of [a,b])line(along(p,tick,-1),along(p,tick,1));
     const mid=midpoint(a,b),out=subtract(mid,center),s=length(out)||1,dx=out[0]/s,dy=out[1]/s;
-    const name=role==='Other frontage'?'2nd frontage':role==='Side street'?'Street side':role;
+    const name=role==='Front'?'Front lot line':role==='Other frontage'?'2nd frontage':role==='Side street'?'Street side':role;
     const text=name+'  '+feet.toFixed(2)+' ft',w=(text.length*6.35+9)*unit,h=16*unit;
     const outward=[dx,dy],perp=[-dy,dx];
     let p;
