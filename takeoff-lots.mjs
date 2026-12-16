@@ -238,19 +238,44 @@ export function lotWorkspace(host){
    for(const [cx,cy] of trace)element('circle',{cx,cy,r:3*unit,fill:'#235989'});
   }
  }
+ let fittedPreview=null;
+
  function focus(){
-  const l=lot(),sh=host.shape();if(!l||!sh)return;
-  const xs=l.points.map(p=>p[0]),ys=l.points.map(p=>p[1]);
-  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
-  const view=$('view'),base=Math.min(view.clientWidth,view.clientHeight*sh.w/sh.h);
-  const fraction=$('lotFocus').open ? .83 : .72;
-  host.setZoom(Math.max(1,Math.min(view.clientWidth*sh.w/((w||1)*base),view.clientHeight*sh.w/((h||1)*base))*fraction));
-  const paper=$('paper'),vr=view.getBoundingClientRect(),pr=paper.getBoundingClientRect();
-  view.scrollTo(view.scrollLeft+pr.left-vr.left+(x+w/2)/sh.w*pr.width-view.clientWidth/2,view.scrollTop+pr.top-vr.top+(y+h/2)/sh.h*pr.height-view.clientHeight/2);
+  const current=lot(),shape=host.shape(),view=$('view');
+  if(!current?.points.length||!shape||!view.clientWidth||!view.clientHeight)return;
+  const xs=current.points.map(point=>point[0]),ys=current.points.map(point=>point[1]);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const sheetFit=Math.min(view.clientWidth/shape.w,view.clientHeight/shape.h);
+  const lotFit=Math.min(view.clientWidth/Math.max(1,right-left),view.clientHeight/Math.max(1,bottom-top));
+  const editing=$('lotFocus').open;
+  // Leave a band of adjacent lots around the boundary in the inline preview.
+  host.setZoom(lotFit*(editing ? .83 : .60)/sheetFit);
+  const paper=$('paper');
+  const centerX=paper.offsetLeft+(left+right)/2*svg.clientWidth/shape.w;
+  const centerY=paper.offsetTop+(top+bottom)/2*svg.clientHeight/shape.h;
+  view.scrollTo(centerX-view.clientWidth/2,centerY-view.clientHeight/2);
+  if(!editing)fittedPreview={lot:current,width:view.clientWidth,height:view.clientHeight,zoom:host.zoom()};
+ }
+ function revealPreview(){
+  const view=$('view'),bounds=view.getBoundingClientRect();
+  // Only move the app page, leaving the map's internal scroll and the outer site alone.
+  const viewport=window.visualViewport;
+  const top=viewport?.offsetTop||0,height=viewport?.height||document.documentElement.clientHeight;
+  const gap=Math.min(12,Math.max(0,(height-bounds.height)/2));
+  if(bounds.top<top+gap)window.scrollBy(0,bounds.top-top-gap);
+  else if(bounds.bottom>top+height-gap)window.scrollBy(0,bounds.bottom-top-height+gap);
+ }
+ function resizeView(){
+  if(editor.resized())return true;
+  const view=$('view');
+  if(!active||catalog.opened()||!fittedPreview||fittedPreview.lot!==lot()||fittedPreview.zoom!==host.zoom()||!view.clientWidth)return false;
+  if(fittedPreview.width!==view.clientWidth||fittedPreview.height!==view.clientHeight)focus();
+  return true;
  }
  function select(i,zoom=false){
   if(editor.active())return;
-  resetSelection();catalog.clearPreview();index=i;action='';refresh();if(zoom)focus();paint();announceSelection();
+  resetSelection();catalog.clearPreview();index=i;action='';refresh();paint();announceSelection();
+  if(zoom){focus();revealPreview();}
  }
  function showOverview(){
   if(editor.active())return;
@@ -259,7 +284,7 @@ export function lotWorkspace(host){
   say('Tap a lot to review its setbacks and house placement.');
  }
  $('lotSelect').onchange=()=>{const i=Number($('lotSelect').value);if(i<0)showOverview();else select(i,true);};
- $('focusLot').onclick=focus;$('overview').onclick=showOverview;
+ $('focusLot').onclick=()=>{focus();revealPreview();};$('overview').onclick=showOverview;
  $('showSetbacks').onchange=()=>{visible=$('showSetbacks').checked;if(sheet()){sheet().lotLinesVisible=visible;touch();}paint();};
  $('newLot').onclick=()=>{
   if(!sheet()?.scale||host.busy())return;
@@ -360,5 +385,5 @@ export function lotWorkspace(host){
   if(i>=0&&i!==index)select(i,true);
  });
  $('editLots').addEventListener('toggle',()=>{if(active&&lot())paint();});
- return {resizeFocus:editor.resized,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
+ return {resizeView,editing:editor.active,active:()=>active,showOverview,locked,controls,forgetPacket:catalog.forgetPacket,hasCatalogDraft:catalog.draftChanged,commitCatalog:catalog.commit,leaveCatalog:catalog.leave,showLot(i){setActive(true);select(i,true);},openProject,changeSheet,changeScale(){cache=new WeakMap();refresh();},paint:draw};
 }
