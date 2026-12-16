@@ -1,10 +1,10 @@
-import {lotStudio} from './takeoff-lot-studio.mjs?v=lotstudio22';
-import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=lotstudio22';
-import {projectHome} from './takeoff-home.mjs?v=lotstudio22';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
+import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=curbrelief23';
+import {projectHome} from './takeoff-home.mjs?v=curbrelief23';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=lotstudio22';
+import {lotWorkspace} from './takeoff-lots.mjs?v=curbrelief23';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -32,7 +32,7 @@ const cacheKey=s=>{
  return scope ? JSON.stringify([...scope,s.page]) : null;
 };
 const studio=lotStudio();
-const lots=lotWorkspace({studio,cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
+const lots=lotWorkspace({studio,labelsChanged:()=>refs.refreshLabels(),cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, busy:()=>busy||!!draft, svg, simplePolygon});
 const planInk=planWindow(ctx.canvas);
 const refs=planReferences(sourceDoc,()=>pdfLib,studio.drainage);
@@ -205,7 +205,7 @@ function paint(){
  if(home?.outsideWorkspace()){home.schedule();return;}
  const selected=lots.active()&&shape?.sheet===sheet()?lots.selected():null;
  studio.show(selected,project.name,sheet());
- refs.update(selected,shape?.sheet,project.sources[sheet()?.source],project.sheets);
+ if(!selected)refs.update(null);
  if(shape)planInk.update(shape,lots.active());
  svg.replaceChildren();if(!shape||!lots.active())$('overviewSummary').hidden=true;if(!shape)return;
  const unit=shape.w/Math.max(1,svg.clientWidth);
@@ -218,7 +218,7 @@ function paint(){
   }
   for(const [cx,cy] of p)node('circle',{cx,cy,r:(m.mode==='count'?6:4)*unit,fill:color,stroke:'white','stroke-width':1.3*unit});
  };
- if(lots.active()){intake.draw(unit);lots.paint(unit);if(draft?.type==='scale')draw(draft,true);return;}
+ if(lots.active()){intake.draw(unit);lots.paint(unit);if(selected)refs.update(selected,shape.sheet,project.sources[sheet()?.source],project.sheets,lots.yards());if(draft?.type==='scale')draw(draft,true);return;}
  const s=sheet();for(const m of s.marks)if(project.items[m.item].visible)draw(m,false);
  if(draft)draw(draft,true);
 }

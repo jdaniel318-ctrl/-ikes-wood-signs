@@ -1,5 +1,5 @@
-import {icon} from './takeoff-home.mjs?v=lotstudio22';
-import {propertyMeasures} from './takeoff-property-measures.mjs?v=planglass20';
+import {icon} from './takeoff-home.mjs?v=curbrelief23';
+import {propertyMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {checkHome} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 
@@ -30,13 +30,13 @@ export function lotStudio(){
    </section>
    <div class="ls-inspector">
     <section class="ac-surface ls-card">${cardTitle('quantities','Property lines')}<p id="lsDistanceLabel">House box to lot line</p><dl id="lsDistances"></dl></section>
-    <section class="ac-surface ls-card ls-inlet">${cardTitle('drain','Curb inlet')}<div class="ls-inlet-head"><strong id="lsInletName"></strong><span id="lsInletSheet" class="ls-badge" hidden></span></div><p id="lsInletMessage" role="status"></p><div class="ls-rule" id="lsInletSpec" hidden><span></span><b></b></div></section>
+    <section class="ac-surface ls-card ls-inlet"><div class="ls-inlet-heading">${cardTitle('drain','Curb inlets')}<span id="lsInletSheet" class="ls-badge" hidden></span></div><p id="lsInletMessage" role="status"></p><div id="lsInletList"></div></section>
     <section class="ac-surface ls-card">${cardTitle('spin','Placement')}<strong class="ls-reason" id="lsReason"></strong><p id="lsExplanation"></p><div class="ls-rule" id="lsMargin" hidden><span>Front setback clearance</span><b></b></div><div id="lsNotes"></div></section>
    </div>
   </div>
   <div id="lsMessage"></div><button type="button" class="ls-tools" id="lsTools" aria-controls="planGrid" aria-expanded="false">${icon('adjust')} Plan &amp; lot tools</button>
  </section>`);
- let selected=null,metricsKey='',feature=null;
+ let selected=null,metricsKey='';
  const slots=[];
  for(const [id,to,parent] of [['lotSelect','lsSelector'],['gaugeTools','lsActions'],['planStage','lsViewport'],['streetLayer','lsCivil'],['civilStatus','lsLayerStatus'],['showSetbacks','lsSetbacks',true],['lotReviewFlags','lsNotes'],['status','lsMessage']]){
   const node=parent?$(id).parentElement:$(id);
@@ -64,7 +64,7 @@ export function lotStudio(){
   if(selected===lot)return;
   const entering=!selected&&!!lot;
   const leaving=!!selected&&!lot;
-  selected=lot;metricsKey='';feature=null;more(false);setInlets(true);
+  selected=lot;metricsKey='';delete $('civilMarks').dataset.locatedId;more(false);setInlets(true);
   $('lotStudio').hidden=!lot;document.body.toggleAttribute('data-lot-studio',!!lot);
   if(entering){
    for(const s of slots)s.to.prepend(s.node);
@@ -85,18 +85,42 @@ export function lotStudio(){
  }
  function drainage(lot,plan,message){
   if(!lot||lot!==selected)return;
-  feature=plan?.inlets?.[0];
-  toggle.hidden=!feature;
-  const badge=$('lsInletSheet'),info=$('lsInletSpec');
-  $('lsInletMessage').hidden=!!feature;put('lsInletMessage',feature?'':message);
-  $('lsInletName').hidden=!feature;badge.hidden=!plan;info.hidden=!feature;
-  badge.textContent=plan?.item.code||'';
-  if(!feature){put('lsInletName','');return;}
-  put('lsInletName','Inlet '+feature.id);
-  const parts=feature.description.match(/^(.*?),\s*L\s*=\s*([\d.]+)'$/i);
-  info.firstElementChild.textContent=parts?parts[1]:feature.description;
-  info.lastElementChild.textContent=parts?parts[2]+' ft long':'';
+  const all=plan?.inlets||[],matched=all.filter(f=>f.curb);
+  const list=$('lsInletList'),badge=$('lsInletSheet');
+  toggle.hidden=!all.length;
+  list.replaceChildren();
+  const sources=[...new Set(matched.map(f=>f.sheet))];
+  badge.hidden=sources.length!==1;badge.textContent=sources.length===1?sources[0]:'';
+  const located=$('civilMarks').dataset.locatedId;
+  if(!matched.some(f=>f.id===located))delete $('civilMarks').dataset.locatedId;
+  $('lsInletMessage').hidden=!!matched.length;
+  put('lsInletMessage',matched.length?'':message);
+  for(const f of matched){
+   const row=document.createElement('button');
+   row.type='button';row.className='ls-curb-row';row.dataset.curbId=f.id;
+   row.setAttribute('aria-pressed',String(f.id===located));
+   const heading=document.createElement('strong'),where=document.createElement('span'),spec=document.createElement('small');
+   heading.textContent='Inlet '+f.id;where.textContent=f.curb;
+   spec.textContent=f.description.replace(/,\s*L\s*=\s*([\d.]+)'/i,' · $1 ft long')+(sources.length>1?' · '+f.sheet:'');
+   row.setAttribute('aria-label','Locate Inlet '+f.id+' · '+f.curb+' · '+spec.textContent);
+   row.append(heading,where,spec);list.append(row);
+  }
  }
+ $('lsInletList').onclick=event=>{
+  const row=event.target.closest('[data-curb-id]');
+  if(!row)return;
+  const layer=$('civilMarks'),id=row.dataset.curbId;
+  const marker=[...layer.querySelectorAll('[data-inlet]')].find(g=>g.dataset.inlet===id&&g.dataset.curb);
+  if(!marker)return;
+  setInlets(true);layer.dataset.locatedId=id;
+  for(const g of layer.querySelectorAll('[data-inlet]'))g.classList.toggle('ls-located',g===marker);
+  for(const b of $('lsInletList').children)b.setAttribute('aria-pressed',String(b===row));
+  const port=$('view'),vp=port.getBoundingClientRect(),rect=marker.getBoundingClientRect();
+  if(rect.left<vp.left||rect.top<vp.top||rect.right>vp.right||rect.bottom>vp.bottom){
+   port.scrollBy((rect.left+rect.right-vp.left-vp.right)/2,(rect.top+rect.bottom-vp.top-vp.bottom)/2);
+  }
+  port.scrollIntoView({block:'nearest',inline:'nearest'});
+ };
  function placement(lot,context,house,row){
   if(selected!==lot)return;
   const h=context?.home;

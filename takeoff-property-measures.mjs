@@ -1,3 +1,4 @@
+import {mapWindow,placeLabel} from './takeoff-map-labels.mjs?v=curbrelief23';
 import {edgeNames,frontDirection,rect} from './takeoff-setbacks.mjs?v=lotgauge13';
 
 const subtract=(a,b)=>[a[0]-b[0],a[1]-b[1]];
@@ -67,28 +68,50 @@ export function sizeLabel(parent,home,scale,unit,detail=false){
     ...(tilt?{transform:'rotate('+tilt+' '+center.join(' ')+')'}:{})},text);
 }
 export function drawMeasures(parent,lot,home,scale,unit){
-  const layer=mark(parent,'g',{'pointer-events':'none','aria-label':'House to property lines'}),occupied=[];
-  const corner=rect(home,scale),xs=corner.map(p=>p[0]),ys=corner.map(p=>p[1]);
-  const center=home.center;
-  occupied.push({x:center[0],y:center[1],w:Math.min(74*unit,Math.max(...xs)-Math.min(...xs)),h:Math.min(20*unit,Math.max(...ys)-Math.min(...ys))});
-  const line=(a,b,width=.95)=>mark(layer,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#48665d','stroke-width':width*unit});
-  for(const {role,a,b,feet} of propertyMeasures(lot,home,scale)){
-    line(a,b);const v=subtract(b,a),len=length(v),tick=len?[-v[1]*3.4*unit/len,v[0]*3.4*unit/len]:[2*unit,2*unit];
-    for(const p of [a,b])line(along(p,tick,-1),along(p,tick,1));
-    const mid=midpoint(a,b),out=subtract(mid,center),s=length(out)||1,dx=out[0]/s,dy=out[1]/s;
-    const name=role==='Front'?'Front lot line':role==='Other frontage'?'2nd frontage':role==='Side street'?'Street side':role;
-    const text=name+'  '+feet.toFixed(2)+' ft',w=(text.length*6.35+9)*unit,h=16*unit;
-    const outward=[dx,dy],perp=[-dy,dx];
-    let p;
-    for(const shift of [0,1,-1,2,-2,3,-3]){
-      p=along(along(mid,outward,8*unit+Math.abs(dx)*w*.46),perp,shift*h);
-      if(!occupied.some(r=>Math.abs(r.x-p[0])<(r.w+w)/2&&Math.abs(r.y-p[1])<(r.h+h)/2))break;
+  const layer=mark(parent,'g',{'pointer-events':'none','aria-label':'House to property lines'});
+  const window=mapWindow(parent.ownerSVGElement), center=home.center;
+  const box=rect(home,scale);
+  const occupied=[[Math.min(...box.map(p=>p[0])),Math.min(...box.map(p=>p[1])),
+    Math.max(...box.map(p=>p[0])),Math.max(...box.map(p=>p[1]))]];
+  // Keep the words clear of the selected boundary as well as the house.
+  // Short boxes follow diagonal and curved property lines without blocking their interiors.
+  for(let i=0;i<lot.points.length;i++){
+    const a=lot.points[i],b=lot.points[(i+1)%lot.points.length],v=subtract(b,a);
+    const pieces=Math.min(80,Math.max(1,Math.ceil(length(v)/(13*unit))));
+    let from=a;
+    for(let j=1;j<=pieces;j++){
+      const to=along(a,v,j/pieces);
+      occupied.push([Math.min(from[0],to[0]),Math.min(from[1],to[1]),
+        Math.max(from[0],to[0]),Math.max(from[1],to[1])]);
+      from=to;
     }
-    occupied.push({x:p[0],y:p[1],w,h});
-    const end=[Math.max(p[0]-w/2,Math.min(mid[0],p[0]+w/2)),Math.max(p[1]-h/2,Math.min(mid[1],p[1]+h/2))];
-    if(length(subtract(end,mid))>4*unit)line(mid,end,.65);
-    const g=mark(layer,'g',{'data-yard-measure':role,'data-feet':feet.toFixed(6)});
-    mark(g,'rect',{x:p[0]-w/2,y:p[1]-h/2,width:w,height:h,rx:2*unit,fill:'#fcfdf8','fill-opacity':.91});
-    mark(g,'text',{x:p[0],y:p[1],dy:'.34em','text-anchor':'middle',fill:'#304d46','font-size':11.5*unit},text);
+  }
+  function line(p,q,width,color) {
+    mark(layer,'line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:color,'stroke-width':width*unit});
+  }
+  for(const {role,a,b,feet} of propertyMeasures(lot,home,scale)){
+    const mid=midpoint(a,b),v=subtract(b,a),len=length(v);
+    const tick=len?[-v[1]*3.6*unit/len,v[0]*3.6*unit/len]:[2*unit,2*unit];
+    line(a,b,2.8,'white');line(a,b,1.25,'#405371');
+    for(const p of [a,b])line(along(p,tick,-1),along(p,tick,1),1.65,'#394d69');
+    const name=({'Other frontage':'2nd frontage','Side street':'Street side'})[role]||role;
+    const value=feet.toFixed(2)+' ft', width=Math.max(name.length*7.8,value.length*10.3)*unit,height=35*unit;
+    const out=subtract(mid,center),dist=length(out)||1,dx=out[0]/dist,dy=out[1]/dist;
+    const normal=[dx,dy],tangent=[-dy,dx];
+    const start=along(mid,normal,11*unit+Math.abs(dx)*width/2+Math.abs(dy)*height/2);
+    const candidates=[];
+    for(const depth of [0,19,38]){
+      for(const shift of [0,1,-1,2,-2])
+        candidates.push(along(along(start,normal,depth*unit),tangent,shift*(height+3*unit)));
+    }
+    const bounds=placeLabel(mid,candidates,width,height,occupied,window,unit);
+    const [l,t,r,bottom]=bounds, x=(l+r)/2;
+    const end=[Math.max(l,Math.min(mid[0],r)),Math.max(t,Math.min(mid[1],bottom))];
+    if(length(subtract(mid,end))>3*unit)line(mid,end,.9,'#62758a');
+    const group=mark(layer,'g',{'data-yard-measure':role,'data-feet':feet.toFixed(6),'data-label-bounds':bounds.join(' '),
+      'aria-label':name+' '+value,'font-family':'system-ui,sans-serif','text-anchor':'middle',
+      'paint-order':'stroke','stroke-linejoin':'round',stroke:'white','stroke-width':3.3*unit});
+    mark(group,'text',{x,y:t+13*unit,'font-size':12.5*unit,'font-weight':630,fill:'#40536c'},name);
+    mark(group,'text',{x,y:t+31*unit,'font-size':17.5*unit,'font-weight':730,fill:'#21334c'},value);
   }
 }

@@ -1,4 +1,4 @@
-:root{--ac-ink:#222936;--ac-muted:#596779;--ac-blue:#4359af;--ac-line:#d9dfea;--ac-rail:clamp(166px,14.2vw,204px);--ac-soft:inset 1px 2px 1px #ffffffc9,inset -1px -1px 1px #24385110,0 4px 13px #3542590c,0 1px 2px #3542590c}
+:root{--ac-ink:#222936;--ac-muted:#596779;--ac-blue:#4359af;--ac-line:#d9dfea;--ac-rail:clamp(166px,14.2vw,204px);--ac-soft:inset 0 1.5px 0 #ffffffed,inset -1px -1px 1px #34476120,0 1.5px 1px #34476124,0 4px 9px #35456519}
 body{background:linear-gradient(150deg,#f8f9fd,#eef1f7 80%) fixed;color:var(--ac-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #appContent{max-width:none;margin:0 0 0 calc(var(--ac-rail) + 22px);padding:clamp(14px,1.65vw,28px);min-height:100vh}
 #acRail{position:fixed;z-index:4;left:10px;top:12px;bottom:12px;width:var(--ac-rail);display:flex;flex-direction:column;gap:clamp(20px,4vh,46px);padding:20px 8px 10px;background:linear-gradient(155deg,#eef1f9,#e7ecf4);border:1px solid #dfe4ed;border-radius:20px;box-shadow:var(--ac-soft);overflow:auto}
@@ -21,7 +21,7 @@ body:not([data-acorn-page=projects]) #appContent>.project{display:none}
 .ac-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 19px;background:linear-gradient(#fff,#f8faff);border-radius:28px;color:var(--ac-blue);font-weight:660}
 .ac-pill[aria-pressed=true]{background:linear-gradient(140deg,#5266c0,#4355aa);color:white}
 #acBoard{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);gap:clamp(10px,1.4vw,20px);align-items:stretch}
-.ac-surface{border-radius:clamp(15px,1.55vw,23px);background:#fcfcfe}
+.ac-surface{border-radius:clamp(15px,1.55vw,23px);background:linear-gradient(158deg,#fff,#fafbfe 86%);border-color:#d5dce7 #cbd3de #b7c1d3}
 #acPlan{position:relative;min-height:clamp(430px,62vh,790px);isolation:isolate;overflow:hidden;background:#d7e3d6;border-color:#cad8ce;box-shadow:var(--ac-soft)}
 #acMap,#acBasemap,#acParcels{position:absolute;inset:0;width:100%;height:100%;display:block}
 #acBasemap{border-radius:inherit}
