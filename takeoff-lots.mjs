@@ -1,9 +1,11 @@
-import {placementEditor} from './takeoff-placement-editor.mjs?v=lotlens15';
+import {yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
+import {notePanel,lotNotes,drawNote} from './takeoff-note-map.mjs?v=yardsense18';
+import {placementEditor} from './takeoff-placement-editor.mjs?v=yardsense18';
 import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=lotgauge13';
-import {screenLot} from './takeoff-overview-worker.mjs?v=lotlens15';
-import {communityOverview} from './takeoff-overview.mjs?v=lotlens15';
+import {screenLot} from './takeoff-overview-worker.mjs?v=yardsense18';
+import {communityOverview} from './takeoff-overview.mjs?v=yardsense18';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
-import {housePlans} from './takeoff-house-plans.mjs?v=lotgauge13';
+import {housePlans} from './takeoff-house-plans.mjs?v=yardsense18';
 import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};
@@ -13,12 +15,13 @@ const units=n=>Number(n.toFixed(1)).toLocaleString('en-US');
 export function lotWorkspace(host){
  const {sheet,svg,say,touch,paint}=host;
  let active=false,index=-1,action='',trace=[],visible=true,cache=new WeakMap(),scaleSeen=null;
- const overall=communityOverview({...host,openLot:i=>select(i,true)});
+ const overall=communityOverview({...host,yardTurnsReady:()=>{if(lot()&&!lot().needsPlanReview&&!editor.active())catalog.single();},openLot:i=>{select(i,true);if(!$('lotReviewFlags').hidden)$('lotReviewFlags').open=true;}});
  const lot=()=>sheet()?.lots?.[index];
- let editor,selectedLayer=null,selectedContext=null,lastUnit=1,flagsLot=null,flagsKey='';
+ let editor,selectedLayer=null,selectedContext=null,lastUnit=1,selectedYards=null;
+ const notes=notePanel($('lotReviewFlags'),paintSelected);
  const locked=()=>action==='trace'||!!editor?.active();
  function announceSelection(){host.rememberLot(index);say(lot()?[lot().name+' selected.',catalog.choiceMessage()].filter(Boolean).join(' '):'Select a lot to test a home.');}
- const catalog=housePlans({...host,screenRows:overall.screenRows,lot,locked,focus,announceSelection,restoreMode(){
+ const catalog=housePlans({...host,automaticTurn:()=>overall.row(index)?.house?.yardTurn,placementsReady:overall.placementsReady,screenRows:overall.screenRows,lot,locked,focus,announceSelection,restoreMode(){
   $('quantMode').setAttribute('aria-pressed',String(!active));$('lotMode').setAttribute('aria-pressed',String(active));
   $('quantityReport').hidden=active;
  },cancelMarking(){if(!locked()){action='';$('lotDone').hidden=true;}}});
@@ -35,8 +38,13 @@ export function lotWorkspace(host){
    },say,available:()=>!!selectedContext?.home&&!host.busy()&&!action});
  function resetSelection(){editor.clear();selectedContext=null;selectedLayer=null;editor.sync(null);$('lotReviewFlags').hidden=true;}
  function paintSelected(){
-  if(!selectedLayer?.isConnected||!selectedContext?.home)return;
+  if(!selectedLayer?.isConnected)return;
   selectedLayer.replaceChildren();
+  const note=!action&&!host.busy()&&!editor.active()&&notes.active();
+  if(selectedContext?.home)drawSelectedHouse(!note);
+  if(note&&selectedYards)drawNote(selectedLayer,selectedYards,note,sheet().scale,lastUnit);
+ }
+ function drawSelectedHouse(measure){
   const c=selectedContext,h=editor.home()||c.home;
   const ink=editor.active()&&!checkHome(c.yards,h,c.scale).fits?'#b43e20':overall.color(c.id);
   if(editor.active())mark(selectedLayer,'polygon',{points:pointString(rect(editor.origin(),c.scale)),fill:'none',stroke:'#566e6b','stroke-width':lastUnit,'stroke-dasharray':[4*lastUnit,3*lastUnit].join(' '),'pointer-events':'none'});
@@ -44,15 +52,7 @@ export function lotWorkspace(host){
     'stroke-width':1.65*lastUnit,'data-gauge-house':c.lot.name,'data-home':c.lot.name});
   if(!$('lotFocus').open)mark(box,'title',{},c.lot.name+' · '+c.label);
   sizeLabel(selectedLayer,h,c.scale,lastUnit,true);
-  if(!action&&!host.busy())drawMeasures(selectedLayer,c.yards,h,c.scale,lastUnit);
- }
- function groupedFlags(l,notes){
-  const panel=$('lotReviewFlags'),items=[...new Set(notes.filter(Boolean))],key=JSON.stringify(items);
-  panel.hidden=!items.length;
-  if(flagsLot!==l){panel.open=false;flagsLot=l;flagsKey='';}
-  if(key===flagsKey)return;
-  flagsKey=key;panel.querySelector('summary').textContent='Yard and placement notes ('+items.length+')';
-  panel.querySelector('ul').replaceChildren(...items.map(note=>{const el=document.createElement('li');el.textContent=note;return el;}));
+  if(measure&&!action&&!host.busy())drawMeasures(selectedLayer,c.yards,h,c.scale,lastUnit);
  }
  const ruleInputs={};const rulesGrid=document.querySelector('.ruleGrid');
  for(const [key,title] of Object.entries(edgeNames)){
@@ -162,12 +162,21 @@ export function lotWorkspace(host){
  }
  function draw(unit){
   const s=sheet();if(!s)return;
-  lastUnit=unit;selectedLayer=null;selectedContext=null;
+  lastUnit=unit;selectedLayer=null;selectedContext=null;selectedYards=null;
   overall.update(s,index);
   if(scaleSeen!==s.scale){cache=new WeakMap();scaleSeen=s.scale;}
+  // Keep nearby footprints in view when comparing the back yards of adjacent lots.
+  let nearby=null;
+  if($('lotFocus').open&&lot()){
+   const shape=lot().points,pad=8/s.scale;
+   nearby={x0:Math.min(...shape.map(p=>p[0]))-pad,x1:Math.max(...shape.map(p=>p[0]))+pad,
+    y0:Math.min(...shape.map(p=>p[1]))-pad,y1:Math.max(...shape.map(p=>p[1]))+pad};
+  }
   for(const [j,l] of (s.lots||[]).entries()){
    const selected=j===index;
-   if(!selected&&$('lotFocus').open)continue;
+   if(!selected&&nearby&&(
+    l.points.every(p=>p[0]<nearby.x0)||l.points.every(p=>p[0]>nearby.x1)||
+    l.points.every(p=>p[1]<nearby.y0)||l.points.every(p=>p[1]>nearby.y1)))continue;
    overall.draw(l,j,unit,visible,selected,path,element);
    if(visible&&s.scale&&selected&&!l.needsPlanReview){
     if(!cache.has(l))cache.set(l,contours(l,s.scale).map(pointString));
@@ -179,7 +188,7 @@ export function lotWorkspace(host){
    if(selected){
     path(l.points,'#355f6b',1.15*unit,{'stroke-dasharray':(4*unit)+' '+(3*unit)});
     const row=overall.row(j),proposal=row?.proposal;
-    const showAssumptions=l.needsPlanReview&&proposal?.uncertain&&$('editLots').open&&!action;
+    const showAssumptions=l.needsPlanReview&&!!proposal&&$('editLots').open&&!action;
     const displayedRoles=showAssumptions?proposal.roles:l.roles;
     if(showAssumptions||['edge','tip','interiorFront'].includes(action))l.points.forEach((p,i)=>{
      const b=l.points[(i+1)%l.points.length];
@@ -216,19 +225,15 @@ export function lotWorkspace(host){
      const top=$('lotFitTop');
      if(top.firstElementChild)top.firstElementChild.textContent=l.name+' · '+(h?'Preliminary · '+h.label+' · '+h.width+' × '+h.depth+' ft':row?.complete?'No tested house clears all buffers':'Yard review');
      if(top.lastElementChild!==top.firstElementChild&&top.lastElementChild)
-      top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':'',h.front].filter(Boolean).join(' · '):row?.issue||'';
+      top.lastElementChild.textContent=h?[h.adjusted?'Saved adjustment':h.yardTurn?yardTurnLabel(h.yardTurn):'',h.front].filter(Boolean).join(' · '):row?.issue||'';
     }
-    const notes=(row?.priority||[]).filter(note=>!row?.explanation||note.endsWith('warning only.'));
-    if(row?.issue)notes.push(row.issue);
-    if(l.needsPlanReview&&(!proposal||proposal.uncertain))notes.push('Yards · '+(proposal?.reason||'Review the property edges.'));
-    if(row?.explanation)notes.push(row.explanation);
-    for(const flag of row?.flags||[])if(!flag.includes('approval required')&&!flag.includes('deeper placement declined'))notes.push(flag);
-    groupedFlags(l,notes);
+    selectedYards=yards;
+    notes.update(l,lotNotes(l,row));
    }
   }
   if(index<0)$('lotReviewFlags').hidden=true;
   if(!selectedContext&&lot()?.keptPlacement)selectedContext={lot:lot()};
-  if(selectedContext?.home){
+  if(selectedYards){
    selectedLayer=element('g',{'data-selected-overlay':lot().name});
    paintSelected();
   }

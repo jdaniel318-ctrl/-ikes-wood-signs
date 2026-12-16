@@ -9,7 +9,7 @@ export function communityOverview(host) {
   let savedPreview=null;
   function stagePlacement(i,house){
     const row=rows[i],s=host.sheet();
-    if(row && s) savedPreview={i,s,signature:JSON.stringify([s.scale,s.lots,modelsOf(host.project()),host.project().allowSmallTurns!==false]),row:{...row,house}};
+    if(row && s) savedPreview={i,s,signature:JSON.stringify([s.scale,s.lots,modelsOf(host.project()),host.project().allowSmallTurns!==false]),row:{...row,house,notes:[],complete:false}};
   }
   function displayRow(i){
     if(savedPreview?.i===i && savedPreview.s===job?.s && savedPreview.signature===job.signature && !rows[i]?.complete)
@@ -47,8 +47,8 @@ export function communityOverview(host) {
     return linework.get(s);
   }
   async function screenRows(input){
-    const {inferFrontages}=await import('./takeoff-frontage.mjs?v=fitfirst12');
-    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=lotlens15');
+    const {inferFrontages}=await import('./takeoff-frontage.mjs?v=yardsense18');
+    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=yardsense18');
     const grouped=new Map(),project=host.project();
     for(const row of input){
       const s=project.sheets[row.sheetIndex];
@@ -70,12 +70,18 @@ export function communityOverview(host) {
     const needsInk=s.lots.some((l,i)=>!key.skip[i]&&l.needsPlanReview&&l.roles.includes('unset'));
     const ink=needsInk?await inkFor(s):[];
     if (job!==key) return;
-    const data={lots:s.lots,scale:s.scale,models,turns,ink,skip:key.skip};
+    const retained=rows.flatMap((r,i)=>key.skip[i]?[{i,proposal:r.proposal,house:r.baseHouse}]:[]);
+    const data={lots:s.lots,scale:s.scale,models,turns,ink,skip:key.skip,retained};
     const receive=m=>{
       if (job!==key) return;
       if (m.phase==='yards') rows[m.result.i]=m.result;
-      if (m.phase==='fit') Object.assign(rows[m.i],{house:m.house,flags:m.flags,warning:m.warning,priority:m.priority,explanation:m.explanation,complete:true});
+      if (m.phase==='fit') Object.assign(rows[m.i],{house:m.house,baseHouse:m.house,flags:m.flags,warning:m.warning,priority:m.priority,explanation:m.explanation,notes:m.notes,complete:true});
       if(m.phase==='fit'&&savedPreview?.i===m.i)savedPreview=null;
+      if(m.phase==='done'){
+        for(const r of rows)if(r)r.house=r.baseHouse;
+        for(const {i,house} of m.turnsByLot||[])rows[i].house=house;
+        host.yardTurnsReady?.();
+      }
       phase=m.phase;
       if (phase==='done'||phase==='error') {worker?.terminate();worker=null;}
       schedulePaint();
@@ -83,12 +89,12 @@ export function communityOverview(host) {
     async function locally() {
       worker?.terminate();worker=null;
       try {
-        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=lotlens15');
+        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=yardsense18');
         if(job===key) await overviewResults(data,receive,()=>job===key);
       } catch {receive({phase:'error'});}
     }
     try {
-      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=lotlens15',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=yardsense18',import.meta.url),{type:'module'});
       worker.onmessage=e=>receive(e.data);
       worker.onerror=e=>{e.preventDefault();if(job===key)locally();};
       worker.postMessage(data);
@@ -167,5 +173,5 @@ export function communityOverview(host) {
       element('circle',{cx:x,cy:y,r:2.3*unit,fill:'#a96512',stroke:'white','stroke-width':.6*unit,'data-placement-warning':l.name});
     }
   }
-  return {update,draw,stop,screenRows,stagePlacement,color:id=>modelColors.get(id)||'#185f93',row:displayRow};
+  return {update,draw,stop,screenRows,stagePlacement,placementsReady:()=>phase==='done',color:id=>modelColors.get(id)||'#185f93',row:displayRow};
 }

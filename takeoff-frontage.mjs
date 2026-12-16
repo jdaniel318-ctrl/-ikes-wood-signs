@@ -124,7 +124,16 @@ export function inferFrontages(lots, scale, drawings) {
     const roles=lot.roles.map((v,k)=>v==='unset'?inferred.roles[k]:v);
     const through=lot.through??inferred.through??false;
     const apex=lot.apex??(roles.includes('rear')||through?null:inferred.apex??null);
-    return {...inferred,roles,through,apex,uncertain:inferred.uncertain!==false || lot.rules?.a!==lot.rules?.b};
+    const conflict=lot.roles.some((r,k)=>r!=='unset'&&r!==inferred.roles[k]);
+    const unequal=lot.rules?.a!==lot.rules?.b;
+    const uncertain=inferred.uncertain!==false || unequal || conflict || through!==!!inferred.through || apex!==(inferred.apex??null);
+    const reviewRoles=new Set(inferred.reviewRoles||['front','rear']);
+    if(unequal){reviewRoles.add('a');reviewRoles.add('b');}
+    if(conflict)lot.roles.forEach((r,i)=>{if(r!=='unset'&&r!==inferred.roles[i])reviewRoles.add(r);});
+    let reason=inferred.reason;
+    if(unequal)reason+=' The two interior side setbacks differ. Check which side uses each.';
+    if(conflict)reason+=' Check where the saved yard assignments meet the inferred edges.';
+    return {...inferred,roles,through,apex,uncertain,reason,reviewRoles:[...reviewRoles]};
   });
 }
 function irregularYards(edges,lot,scale,linked){
@@ -198,5 +207,27 @@ function irregularYards(edges,lot,scale,linked){
     apex=edges.reduce((best,e,i)=>depth(e.a)>depth(edges[best].a)?i:best,0);
   }
   const reason=(opposite?'Possible double frontage. Check both street-facing runs.':roles.includes('street')?'Check the primary frontage and the side-street split.':'Check the assumed front and opposite rear against the plan.')+(apex!=null?' Verify the pointed rear.':'');
-  return {roles,through:opposite,apex,reason};
+  // Adjust the review prompt only after the yard roles have been chosen.
+  // Routine frontage prompts use a 55% evidence threshold. Competing street
+  // legs, missing corroboration and ambiguous rear geometry still need review.
+  const coverageNeeded=.55;
+  const runsFor=role=>withRoad.filter(e=>roles[e.i]===role);
+  function coverage(run,key){
+    const length=run.reduce((sum,e)=>sum+e.length,0);
+    return length?run.reduce((sum,e)=>sum+e.length*e[key],0)/length:0;
+  }
+  const fronts=runsFor('front'),street=runsFor('street'),rear=runsFor('rear');
+  const flanks=withRoad.filter(e=>['a','b'].includes(roles[e.i]));
+  const frontLink=Math.max(0,...fronts.map(e=>e.link));
+  const competingLink=Math.max(0,...street.map(e=>e.link));
+  // A single, well-marked street and two clearly shared interior sides can also
+  // identify the front where the neighboring lots lack a verified front anchor.
+  const interiorStreet=!street.length && coverage(fronts,'curb')>=.90 &&
+    coverage(runsFor('a'),'shared')>=.90 && coverage(runsFor('b'),'shared')>=.90 &&
+    coverage(rear,'curb')<=.10;
+  const supported=paired && frontRuns===1 && !opposite && apex==null && rear.length>0 &&
+    coverage(fronts,'curb')>=coverageNeeded && (interiorStreet || (frontLink>=coverageNeeded && frontLink-competingLink>=.25)) && (!street.length||coverage(street,'curb')>=coverageNeeded) &&
+    coverage(flanks,'shared')>=coverageNeeded && coverage(rear,'curb')<=.35;
+  const reviewRoles=opposite?['front']:street.length?['front','street']:['front','rear'];
+  return {roles,through:opposite,apex,reason,reviewRoles,uncertain:!supported};
 }

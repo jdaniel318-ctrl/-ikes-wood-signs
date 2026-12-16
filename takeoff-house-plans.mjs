@@ -1,3 +1,5 @@
+import {applyYardTurn,yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
+import {softenReviews} from './takeoff-sheet-fits.mjs?v=yardsense18';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {modelsOf,size,reviewLot,lotRows,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 const $=id=>document.getElementById(id);
@@ -10,9 +12,9 @@ function calculate(rows,models,allowTurns,progress){
   async function local(){
    try{const result=[];for(const [i,row] of rows.entries()){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
-   }resolve(result);}catch(e){reject(e);}
+   }if(allowTurns)softenReviews(rows,result);resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=lotgauge13',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=yardsense18',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}
@@ -138,9 +140,15 @@ export function housePlans(host){
  $('modelFilter').onchange=()=>{if(bulk?.results)renderMatrix(bulk.rows,bulk.results);};
  $('allowTurns').onchange=()=>{project().allowSmallTurns=$('allowTurns').checked;host.touch();refreshAll();};
  $('preferredPlan').onchange=()=>{project().featuredHouseId=$('preferredPlan').value;host.touch();};
- function localReview(lot,scale){
-  const all=models(),allowTurns=project().allowSmallTurns!==false,key=JSON.stringify([lot,scale,all,allowTurns]);
-  if(key!==singleCache?.key)singleCache={key,result:reviewLot(lot,scale,all,allowTurns)};
+ function localReview(lot,scale,automaticTurn){
+  const all=models(),allowTurns=project().allowSmallTurns!==false;
+  const turn=allowTurns?(automaticTurn??(lot===host.lot()?host.automaticTurn():null)):null;
+  const key=JSON.stringify([lot,scale,all,allowTurns,turn]);
+  if(key!==singleCache?.key){
+   const result=reviewLot(lot,scale,all,allowTurns);
+   if(turn)result.results=result.results.map(e=>applyYardTurn(lot,scale,e,turn));
+   singleCache={key,result};
+  }
   return singleCache.result;
  }
  function shownMessage(drawing){return drawing?drawing.label+' · '+size(drawing)+'. '+clearanceSummary(drawing)+'.':'';}
@@ -162,6 +170,7 @@ export function housePlans(host){
   if(!choice.drawing||choice.drawing.id!==largestClear(review)?.id||choice.drawing.status!=='clear')top.append(el('small',largestLabel(review)));
   else top.append(el('small','Largest model that clears all buffers'));
   const selected=choice.drawing;
+  if(selected?.yardTurn)top.append(el('small',yardTurnLabel(selected.yardTurn)));
   if(selected){const line=el('small',clearanceSummary(selected));if(frontClearance(selected.frontMargin).low)line.className='frontNotice';top.append(line);}
 
   function refresh(requested=''){
@@ -236,7 +245,15 @@ export function housePlans(host){
   try{
    signal.textContent='Preparing lot fit PDF…';await tick();
    let reviews;
-   if(one){rows=await host.screenRows(rows);reviews=[localReview(rows[0].lot,rows[0].scale)];}
+   if(one&&host.placementsReady()){
+    rows=await host.screenRows(rows);
+    reviews=[localReview(rows[0].lot,rows[0].scale,host.automaticTurn())];
+   }else if(one){
+    const selection=rows[0],entry=batch(),allReviews=await entry.promise;
+    const at=entry.rows.findIndex(r=>r.sheetIndex===selection.sheetIndex&&r.lotIndex===selection.lotIndex);
+    if(at<0)throw Error('The selected lot changed. Select it again.');
+    rows=[entry.rows[at]];reviews=[allReviews[at]];
+   }
    else{const entry=batch();reviews=await entry.promise;rows=entry.rows;}
    const {createPacket}=await import('./takeoff-fit-packet.mjs?v=lotgauge13');
    const blob=await createPacket({project:p,models:all,rows,reviews,sourceDoc:host.sourceDoc,

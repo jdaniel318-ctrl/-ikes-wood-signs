@@ -1,3 +1,5 @@
+import {turnAtFront} from './takeoff-yard-turns.mjs?v=yardsense18';
+export {turnAtFront};
 import {lotFocus} from './takeoff-lot-focus.mjs?v=lotlens15';
 import {placementEntry,confirmApproval,setApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
@@ -46,6 +48,7 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
   function begin(){
     const c=context();if(!c?.home||!available())return false;
     draft={...c,start:clone(c.home),home:clone(c.home)};
+    $('holdFrontOnTurn').checked=false;
     history=[];controls();render();redraw();return true;
   }
   function change(transform){
@@ -76,12 +79,20 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     const c=context();if(!c?.lot.keptPlacement||draft)return;
     delete c.lot.keptPlacement;commit(c.lot);say(c.lot.name+' · Automatic placement restored.');
   };
+  function turn(value){
+    if(!draft)return;
+    const angle=rotate(value);
+    if(!$('holdFrontOnTurn').checked){change(h=>({...h,angle}));return;}
+    const held=turnAtFront(draft.yards,draft.scale,draft.home,angle);
+    if(held){change(()=>held);return;}
+    render();$('adjustmentNote').textContent='This turn could not hold the front clearance. Try a smaller angle or turn off Hold front clearance.';
+  }
   $('editDegrees').onchange=()=>{
     const field=$('editDegrees');
-    if(Number.isFinite(field.valueAsNumber))change(h=>({...h,angle:rotate(field.valueAsNumber)}));
-    render();
+    if(Number.isFinite(field.valueAsNumber))turn(field.valueAsNumber);
+    if(draft)field.value=Number(draft.home.angle.toFixed(2));
   };
-  for(const b of panel.querySelectorAll('[data-turn]'))b.onclick=()=>change(h=>({...h,angle:rotate(h.angle+Number(b.dataset.turn))}));
+  for(const b of panel.querySelectorAll('[data-turn]'))b.onclick=()=>{if(draft)turn(draft.home.angle+Number(b.dataset.turn));};
   for(const b of panel.querySelectorAll('[data-nudge]'))b.onclick=()=>change(h=>{
     const stepChoice=$('nudgeFeet').value;
     const step=(stepChoice==='inch'?1/12:Number(stepChoice))/draft.scale,dir=b.dataset.nudge.split(',').map(Number);
