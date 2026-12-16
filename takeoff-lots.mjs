@@ -1,6 +1,6 @@
 import {yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
 import {notePanel,lotNotes,drawNote} from './takeoff-note-map.mjs?v=yardsense18';
-import {placementEditor} from './takeoff-placement-editor.mjs?v=yardsense18';
+import {placementEditor} from './takeoff-placement-editor.mjs?v=lottouch25';
 import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {screenLot} from './takeoff-overview-worker.mjs?v=yardsense18';
 import {communityOverview} from './takeoff-overview.mjs?v=perch19';
@@ -59,6 +59,21 @@ export function lotWorkspace(host){
   if(!$('lotFocus').open)mark(box,'title',{},c.lot.name+' · '+c.label);
   sizeLabel(selectedLayer,h,c.scale,lastUnit,true);
   if(measure&&!action&&!host.busy())drawMeasures(selectedLayer,c.yards,h,c.scale,lastUnit);
+  if(editor.active()&&$('lotFocus').open)drawTurnHandle(h,c.scale);
+ }
+ function drawTurnHandle(home,scale){
+  const corner=rect(home,scale)[1];
+  const dx=corner[0]-home.center[0],dy=corner[1]-home.center[1],length=Math.hypot(dx,dy);
+  if(!length)return;
+  const x=corner[0]+dx/length*18*lastUnit,y=corner[1]+dy/length*18*lastUnit;
+  mark(selectedLayer,'line',{x1:corner[0],y1:corner[1],x2:x,y2:y,stroke:'#566ba7','stroke-width':2*lastUnit,'pointer-events':'none'});
+  const handle=mark(selectedLayer,'g',{'data-turn-handle':'',transform:'translate('+x+' '+y+') scale('+lastUnit+')',
+    'aria-label':'Drag to rotate house',cursor:'grab'});
+  mark(handle,'title',{},'Drag to rotate house');
+  mark(handle,'circle',{r:24,fill:'transparent','pointer-events':'all'});
+  mark(handle,'circle',{r:15,cy:1.5,fill:'#273557',opacity:'.32'});
+  mark(handle,'circle',{r:15,fill:'#5065aa',stroke:'white','stroke-width':2});
+  mark(handle,'path',{d:'M 6 -2 A 6.5 6.5 0 1 0 5 5 M 6 -7 L 6 -2 L 1 -2',fill:'none',stroke:'white','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});
  }
  const ruleInputs={};const rulesGrid=document.querySelector('.ruleGrid');
  for(const [key,title] of Object.entries(edgeNames)){

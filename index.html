@@ -676,6 +676,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
 #clearDeckLaunchpad #launchWonderwakeFromEngine { width:fit-content; max-width:100%; }
 </style>
 
+<link rel="stylesheet" href="acorn-platform.css?v=studio24" integrity="sha384-iU3K3GGL8g8L13OFzENJc1BIiFYPUeYfjdnLpMg5xhJ6Gy2GYTJU9jo0z9l0fl70">
 </head>
 <body class="boot-locked">
   <div id="darkSkyFirstPaintShield" aria-hidden="true"><div class="ds-first-light"><div class="ds-first-light-eyebrow">AUTHORITY CHECK</div><div class="ds-first-light-mark">⚑</div><strong>DARK SKY</strong><span>SECURING ROUTE</span></div></div>
@@ -683,11 +684,12 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
   <div id="fleetActionStatus" class="fleet-action-status hidden" role="status" aria-live="polite"></div>
 
   <div id="blackFlagEntryGate" class="black-flag-entry-gate">
-    <div class="bf-entry-shell">
+    <div class="bf-entry-shell studio-entry">
+      <div class="studio-engine-art" aria-hidden="true"><img src="engine-brasswork.webp" alt="" fetchpriority="high"></div>
       <header class="watchkey-head">
-        <img class="hatch-art" src="engine-brasswork.webp" alt="" fetchpriority="high">
         <div class="hatch-brand"><img src="black_flag_platform_icon.png" alt=""><span>Black Flag</span></div>
-        <h1>Engine Room</h1>
+        <h1><span>Engine</span> <span>Room</span></h1>
+        <p>Sign in to your workspace.</p>
       </header>
       <div class="bf-entry-panel">
         <fieldset id="blackFlagEntryPin" class="engine-code-pad" tabindex="-1" aria-describedby="engineEntryHint">
@@ -1593,7 +1595,7 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
             <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">BUSINESS SUPPORT</small><strong>Quotes &amp; invoices</strong><p>Catalogs, quantities and saved documents for HouseHull and each business.</p><small id="qmEntryStatus" role="status" aria-live="polite"></small></div><button id="quartermasterEngineOpen" type="button">OPEN QUOTES &amp; INVOICES →</button></article>
             <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">BUSINESS SUPPORT</small><strong>Fleet payments</strong><p>Customer invoice links, agreed Admiral rates and payment ledgers.</p></div><a class="btn" href="./fleet-payments.html" target="_blank" rel="noopener noreferrer">OPEN PAYMENTS ↗</a></article>
             <article class="qm-engine-entry carvewright-engine-entry waypoint-workspace"><div><img class="engine-service-logo" src="catalog-carvewright.webp" alt="" width="44" height="44"><small class="waypoint-type">DESIGN &amp; MACHINING</small><strong>Carvewright</strong><p>Sign layout, board setup and CNC handoff in its independent workspace.</p><small>Registration pending</small><small id="carvewrightEntryStatus" role="status" aria-live="polite"></small></div><button id="carvewrightEngineOpen" type="button">OPEN CARVEWRIGHT →</button></article>
-            <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">ESTIMATING</small><strong>Community takeoffs</strong><p>Measure site plans by trade and export quantities.</p></div><button id="openCommunityTakeoff" type="button">OPEN COMMUNITY TAKEOFFS</button></article>
+            <article class="qm-engine-entry waypoint-workspace"><div><small class="waypoint-type">ESTIMATING</small><strong>AcornDoor</strong><p>Review lot placements and estimate quantities across a community.</p></div><button id="openCommunityTakeoff" type="button">Open AcornDoor</button></article>
             <!-- HEADWAY_PLAN_LINK_END -->
             <article class="waypoint-workspace waypoint-program" aria-labelledby="streetwiseFleetTitle">
               <div><small class="waypoint-type">ADMIRAL TOOL · FIELD SERVICE</small><h4 id="streetwiseFleetTitle">Streetwise</h4><p>Look up a service address or bring address suggestions to another ship.</p></div>
@@ -3140,6 +3142,6 @@ html:has(#lantern-harbor[open]) { overflow:hidden; }
 <script defer src="fg-room.js?v=c336d406516a" integrity="sha384-7XhFlbvVroqyJOMa+5ScNM+ziX03yJKwTx5w1GxXW3GT5qzRppZ/nDwki7ZfNuon"></script>
 
 <script defer src="lantern-sail-loader.js" integrity="sha384-cSUChQzOggrpt9sN/v8Qq6oAhiPnaAztMWTKddjYHxHaKv9IJD4gvpKnxE7E6J2Z" crossorigin="anonymous"></script>
-<script defer src="takeoff-launcher.js" integrity="sha384-cni5OZH7gmlgQj/8ua2UrtJIPLPvMuatU3p/2tq0RtUDsr3qVgI9Q7IvUgPDlvlo"></script>
+<script defer src="takeoff-launcher.js?v=lottouch25" integrity="sha384-YOFW8IIORZFGZzyhX4tKTlDu6LQq85ZOyy9kCnB2XZwqaoVHaEA1iBHENJ1VdfNa"></script>
 </body>
 </html>

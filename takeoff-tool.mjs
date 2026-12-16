@@ -4,7 +4,7 @@ import {projectHome} from './takeoff-home.mjs?v=curbrelief23';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=curbrelief23';
+import {lotWorkspace} from './takeoff-lots.mjs?v=lottouch25';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -71,7 +71,7 @@ function layerControls(){
 }
 function controls(){
  lots.controls();intake.update();home?.schedule();
- $('measureActions').hidden=lots.active()&&draft?.type!=='scale';
+ $('measureActions').hidden=!draft || (lots.active() && draft.type!=='scale');
  for(const id of ['sheet','add','sample','open','item','method','width','depth','tag','name','create','custom'])$(id).disabled=busy||!!draft;
  for(const id of ['start','scale'])$(id).disabled=busy||!!draft||!shape;
  for(const id of ['plus','minus'])$(id).disabled=busy||!shape;
@@ -237,8 +237,29 @@ function line(parent,label,value){
  const text=document.createElement('span'),qty=document.createElement('strong');
  text.textContent=label;qty.textContent=value;row.append(text,qty);parent.append(row);return row;
 }
+function showSiteMetric(id, unit, layerName, records) {
+ const target=$(id);
+ const layer=project.items.findIndex(item=>item.name.trim().toLowerCase()===layerName);
+ const items=records.filter(({m,q,s})=>m.item===layer && Number.isFinite(q[unit]) && (unit==='EA' || s.scale>0));
+ const value=items.reduce((sum,{q})=>sum+q[unit],0);
+ target.textContent=items.length ? number.format(value)+' ' : '—';
+ if(items.length && unit!=='EA'){
+  const suffix=document.createElement('small');
+  suffix.textContent=unit;
+  target.append(suffix);
+ }
+ const sheetCount=new Set(items.map(entry=>entry.i)).size;
+ const count=items.length;
+ let caption='No saved measurements';
+ if(layer>=0 && !project.items[layer].visible)caption='Layer hidden';
+ else if(count)caption=(unit==='EA' ? 'Counted' : count+' measurement'+(count===1?'':'s'))+' on '+sheetCount+' sheet'+(sheetCount===1?'':'s');
+ target.nextElementSibling.textContent=caption;
+}
 function report(){
  const {totals,records}=summaries();$('records').replaceChildren();$('totals').replaceChildren();
+ showSiteMetric('walkLength','LF','concrete sidewalks',records);
+ showSiteMetric('walkArea','SF','concrete sidewalks',records);
+ showSiteMetric('rampCount','EA','ada ramps',records);
  const chosen=Number($('item').value);$('itemTotal').textContent=totals.has(chosen)?project.items[chosen].name+' · '+formatted(totals.get(chosen)):'';
  if(!records.length)$('totals').textContent='No visible measurements yet.';
  project.items.forEach((item,i)=>{if(totals.has(i))line($('totals'),item.name,formatted(totals.get(i)));});

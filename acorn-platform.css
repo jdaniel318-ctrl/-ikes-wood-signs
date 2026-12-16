@@ -1,0 +1,208 @@
+/* Shared workspace surfaces, controls and type. Plan and trade colours stay local to their drawings. */
+:root {
+  --studio-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --studio-ink: #202734;
+  --studio-subtle: #526074;
+  --studio-accent: #4356a2;
+  --studio-border: #d2d9e4;
+  --studio-card: linear-gradient(148deg,#fff 18%,#fafbff);
+  --studio-raised: inset 0 1.5px 1px #fff, inset 0 -1.5px 1px #6f81972b, 0 1px 2px #34435e22, 0 5px 14px #364a6710;
+  --studio-dark-raised: inset 0 1px 0 #efffff25, inset 0 -1px 0 #0006, 0 5px 16px #05121a29;
+}
+body[data-acorn-page] {
+  --ac-ink: var(--studio-ink);
+  --ac-muted: var(--studio-subtle);
+  --ac-blue: var(--studio-accent);
+  --ac-line: var(--studio-border);
+  --ac-soft: var(--studio-raised);
+  font-family: var(--studio-font);
+}
+body #blackFlagEntryGate .bf-entry-shell.studio-entry {
+  --gutter: clamp(24px,4.1vw,72px);
+  position: relative;
+  width: min(92vw,86rem)!important;
+  max-width: none!important;
+  min-height: min(74vh,48rem)!important;
+  grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr);
+  grid-template-rows: 1fr auto;
+  align-content: center;
+  overflow: hidden;
+  border-radius: clamp(20px,2.2vw,35px)!important;
+  background: #153034!important;
+  box-shadow: var(--studio-dark-raised), 0 24px 65px #0004!important;
+}
+#blackFlagEntryGate .studio-entry .studio-engine-art {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: stretch;
+  overflow: hidden;
+  min-width: 0;
+}
+#blackFlagEntryGate .studio-engine-art img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 52%;
+}
+#blackFlagEntryGate .studio-engine-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#153034 0%,#15303480 12%,transparent 44%);
+}
+#blackFlagEntryGate .studio-entry .watchkey-head {
+  grid-area: 1 / 1 / 2 / 2;
+  align-self: end;
+  min-height: 0;
+  background: transparent;
+  padding: var(--gutter) var(--gutter) 0;
+  gap: clamp(16px,3vh,36px);
+  text-align: left;
+}
+#blackFlagEntryGate .studio-entry .watchkey-head::after { display: none }
+#blackFlagEntryGate .studio-entry .watchkey-head h1 {
+  font: 400 clamp(3.35rem,6.6vw,6.55rem)/.99 Georgia,serif;
+  letter-spacing: -.045em;
+  color: #fff5df;
+}
+#blackFlagEntryGate .studio-entry h1 span { display: block }
+#blackFlagEntryGate .studio-entry .hatch-brand { color: #ebcd92 }
+#blackFlagEntryGate .studio-entry .hatch-brand img { width: 26px; height: 26px }
+#blackFlagEntryGate .studio-entry .watchkey-head p {
+  color: #c9d8d7; margin: 0; font: 450 clamp(1rem,1.4vw,1.24rem)/1.45 var(--studio-font);
+}
+#blackFlagEntryGate .bf-entry-shell.studio-entry .bf-entry-panel {
+  grid-area: 2 / 1 / 3 / 2;
+  align-self: start;
+  width: 100%!important;
+  padding: clamp(15px,2.6vh,28px) var(--gutter) clamp(32px,9vh,104px)!important;
+}
+#blackFlagEntryGate .studio-entry #blackFlagEntryUnlock {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin: 0!important; padding: 12px 18px!important; min-height: 52px!important;
+  border-radius: 13px!important; background: linear-gradient(#f6dda4,#eac682)!important;
+  box-shadow: var(--studio-dark-raised)!important;
+}
+#blackFlagEntryGate .studio-entry #blackFlagEntryUnlock::after {content: "→"; font-size: 1.15em}
+#blackFlagEntryGate .studio-entry .bf-entry-error:empty { display: none }
+#blackFlagEntryGate .studio-entry #blackFlagEntryPin:not([hidden]) {margin: 0 0 12px}
+#blackFlagEntryGate .studio-entry:has(#blackFlagEntryPin:not([hidden])) .bf-entry-panel {padding-bottom: 24px!important}
+body #enginePanel #clearDeckLaunchpad {font-family:var(--studio-font)}
+body #enginePanel #clearDeckLaunchpad :is(.waypoint-workspace,.clear-deck-action,#engineServicesCatalog,.berth-launch) {
+  border-radius: 18px; box-shadow: var(--studio-dark-raised);
+}
+body #enginePanel #clearDeckLaunchpad :is(h3,h4) { letter-spacing:-.035em }
+body #enginePanel #clearDeckLaunchpad :is(button,a,summary):focus-visible,
+body #fleetCatalog .catalog-row:focus-visible {outline:3px solid #e8c990;outline-offset:3px}
+body #fleetCatalog .catalog-row {min-height:48px;border-radius:12px}
+body[data-acorn-page] #appContent :is(#catalogPage,#quantityReport,#measureAside,#lotAside,.project) :is(h2,h3,legend) {
+  color:var(--studio-ink);font-family:var(--studio-font);font-weight:660;letter-spacing:-.035em;
+}
+body[data-acorn-page] #appContent :is(#catalogPage,#measureAside,#lotAside,#quantityReport,.project,#sheetIntake,.bar) :is(button,select,input:not([type=checkbox]),summary) {
+  min-height:44px; border-radius:10px;
+}
+body[data-acorn-page] #appContent :is(#catalogPage,#measureAside,#quantityReport,.project,.bar) :is(button,select,input:not([type=checkbox])) {
+  color:var(--studio-ink);background:linear-gradient(#fff,#f9faff);border-color:#bcc6d5;
+}
+body[data-acorn-page] #appContent :is(#catalogPage,#measureAside,#quantityReport,.bar) button:is(.primary,#finish,#csv) {
+  color:white;background:linear-gradient(#6374bf,#485aa6);border-color:#45589d;box-shadow:inset 0 1px #ffffff45,0 2px 3px #38498325;
+}
+body[data-acorn-page] #appContent :is(button,select,input,summary,a):focus-visible {
+  outline:3px solid #687ccd;outline-offset:2px;
+}
+body[data-acorn-page] :is(#quantityReport,#catalogPage #modelCards article,#catalogPage #modelForm,#catalogPage .packetBar,#catalogPage .matrixScroll,#measureAside,#lotAside,#acSheetList button) {
+  background:var(--studio-card);border:1px solid var(--studio-border);
+  border-radius:18px;box-shadow:var(--studio-raised);
+}
+body[data-acorn-page] #catalogPage {padding:0 0 30px}
+#catalogPage .catalogHeading h2 {font-size:clamp(21px,2vw,27px)}
+#catalogPage .catalogHeading p,#catalogPage .methodNote,#catalogPage .packetBar p {color:var(--studio-subtle)}
+#catalogPage #fitMatrix thead {background:#eef1f8}
+body[data-acorn-page=projects] #appContent>.project {
+  border:1px solid var(--studio-border);border-radius:18px;background:var(--studio-card);
+  padding:clamp(16px,2vw,28px);box-shadow:var(--studio-raised);
+}
+body[data-acorn-page] #quantityReport {
+  padding:clamp(16px,2vw,26px);margin:0 0 20px;
+}
+body:not([data-acorn-page=quantity]) #quantityReport {display:none!important}
+#quantityReport .bar h2 {font-size:clamp(22px,2.1vw,32px);line-height:1.15}
+#quantityReport .bar p {color:var(--studio-subtle);margin:4px 0;font-size:14px}
+.studio-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.studio-metrics article {min-width:0;border:1px solid #d8e3e5;border-radius:15px;padding:clamp(13px,1.5vw,23px);background:linear-gradient(140deg,#f4f9f9,#edf4f4);box-shadow:inset 0 1px 0 #fff}
+.studio-metrics article:nth-child(2){background:linear-gradient(140deg,#f4f7fd,#edf1fb);border-color:#dce2ef}
+.studio-metrics article:nth-child(3){background:linear-gradient(140deg,#faf8f4,#f6f1e8);border-color:#e7dfd1}
+#quantityReport .studio-metrics h3 {margin:0;font-size:clamp(.91rem,1.25vw,1.12rem);letter-spacing:-.015em}
+.studio-metrics output {display:block;white-space:nowrap;font:670 clamp(1.55rem,2.4vw,2.55rem)/1.25 var(--studio-font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--studio-ink);margin:8px 0 4px}
+.studio-metrics output small {color:var(--studio-subtle);font-size:.46em;letter-spacing:0}
+.studio-metrics article>small {color:var(--studio-subtle);font-size:13px}
+#quantityReport details {padding:0;border-top:1px solid var(--studio-border)}
+#quantityReport summary,#measureAside summary {line-height:28px;padding-block:8px;color:var(--studio-accent)}
+body[data-acorn-page=quantity] #planGrid,body[data-acorn-page=lot]:not([data-lot-studio]) #planGrid {padding:0;align-items:start}
+body[data-acorn-page=quantity] #planGrid>section {
+  padding:clamp(12px,1.4vw,21px);border:1px solid var(--studio-border);border-radius:18px;background:var(--studio-card);box-shadow:var(--studio-raised);
+}
+#measureAside #studioMeasureTools[open] > div {display:grid;gap:10px;padding:8px 0}
+#measureAside #layers {max-height:36vh}
+#measureAside #layers label {min-height:44px}
+@media(max-width:940px) {
+  body[data-acorn-page=quantity] #planGrid {grid-template-columns:minmax(0,1fr)}
+  #measureAside {grid-template-columns:minmax(0,1fr)}
+  .studio-metrics {gap:8px}
+}
+@media(max-width:680px) {
+  body #blackFlagEntryGate .bf-entry-shell.studio-entry {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+    min-height:0!important;width:min(94vw,31rem)!important;
+  }
+  #blackFlagEntryGate .studio-entry .studio-engine-art {grid-area:1/1/2/2;height:clamp(80px,24vh,220px)}
+  #blackFlagEntryGate .studio-engine-art img {object-position:50% 39%}
+  #blackFlagEntryGate .studio-engine-art::after {background:linear-gradient(0deg,#153034,transparent 44%)}
+  #blackFlagEntryGate .studio-entry .watchkey-head {grid-area:2/1/3/2;padding:12px var(--gutter) 0;gap:12px}
+  #blackFlagEntryGate .studio-entry h1 span {display:inline}
+  #blackFlagEntryGate .studio-entry .watchkey-head h1 {font-size:clamp(2.8rem,11vw,3.45rem)}
+  #blackFlagEntryGate .bf-entry-shell.studio-entry .bf-entry-panel {grid-area:3/1/4/2;padding:14px var(--gutter) 26px!important}
+}
+@media(max-width:570px) {
+  .studio-metrics {grid-template-columns:minmax(0,1fr);gap:7px;margin:14px 0}
+  .studio-metrics article {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 9px;padding:11px 13px}
+  .studio-metrics output {grid-area:1/2/3/3;margin:0;font-size:1.5rem}
+}
+body #admiralGateOverlay[data-entrance] .admiral-gate-card,
+body #admiralDeck .admiral-session-strip,
+body #admiralDeck .admiral-command-rail,
+body #admiralDeck .admiral-deck-tools > details {
+  font-family:var(--studio-font);
+  border-radius:18px;
+  box-shadow:var(--studio-dark-raised);
+}
+body #admiralGateOverlay[data-entrance] .admiral-entrance-form :is(button,input),
+body #admiralDeck .admiral-session-actions button {
+  border-radius:11px;
+  min-height:44px;
+}
+body #admiralGateOverlay[data-entrance] :is(input,button,summary):focus-visible {outline:3px solid #d9bd83;outline-offset:2px}
+body[data-acorn-page] #lotFocus {background:#eef1f7;color:var(--studio-ink)}
+body[data-acorn-page] #lotFocus::backdrop {background:#273248}
+#lotFocus .focusHead {
+  background:var(--studio-card);color:var(--studio-ink);
+  border-bottom:1px solid var(--studio-border);box-shadow:0 2px 7px #36435b17;
+}
+#lotFocus .focusHead h2 {font-family:var(--studio-font);font-weight:680;letter-spacing:-.035em}
+#lotFocus .focusHead p {color:var(--studio-subtle)}
+#lotFocus .focusActions .primary {
+  color:white;background:linear-gradient(#6273bd,#465aa4);border-color:#475aa3;
+  border-radius:12px;box-shadow:inset 0 1px #fff5,0 2px 3px #34457135;
+}
+#lotFocus .focusActions #cancelAdjustment,#lotFocus #placementEditor :is(button,input,select) {
+  color:var(--studio-ink);background:linear-gradient(#fff,#f6f8fc);
+  border-color:#bac5d5;border-radius:10px;
+}
+#lotFocus #placementEditor {background:var(--studio-card);border-color:var(--studio-border)}
+#lotFocus .focusZoom {border-color:#bbc6d6;border-radius:12px;box-shadow:var(--studio-raised)}
+#lotFocus .focusZoom button {color:var(--studio-ink)}
+#appContent :is(#cal,#yardReview,#acReviewDialog) {border:1px solid var(--studio-border);background:var(--studio-card);color:var(--studio-ink);border-radius:18px;box-shadow:var(--studio-raised)}
+#appContent :is(#cal,#yardReview,#acReviewDialog) h2 {font:680 1.45rem/1.25 var(--studio-font);letter-spacing:-.035em}

@@ -1,6 +1,7 @@
 import {turnAtFront} from './takeoff-yard-turns.mjs?v=yardsense18';
 export {turnAtFront};
-import {lotFocus} from './takeoff-lot-focus.mjs?v=lotlens15';
+import {lotFocus} from './takeoff-lot-focus.mjs?v=lottouch25';
+import {lotTouch} from './takeoff-lot-touch.mjs?v=lottouch25';
 import {placementEntry,confirmApproval,setApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
 
@@ -12,6 +13,21 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
   let draft=null,drag=null,history=[],frame=0,suppressClick=false;
   const panel=$('placementEditor'),toolbar=$('gaugeTools');
   const screen=lotFocus({getZoom,setZoom,fitLot,onCancel:cancel});
+  const gestures=lotTouch({
+    view:$('view'),active:()=>!!draft&&$('lotFocus').open,home:()=>clone(draft.home),
+    geometry:()=>svg.querySelector('[data-gauge-house]'),
+    toSheet:p=>position({clientX:p.x,clientY:p.y}),screen,getZoom,rotated,
+    preview(next){
+      if(!next){holdWarning();return;}
+      if(!same(next,draft.home)){draft.home=next;render();redraw();}
+    },
+    finish(original,canceled){
+      if(!draft)return;
+      if(canceled)draft.home=original;
+      else if(!same(original,draft.home))history.push(original);
+      render();redraw();
+    }
+  });
   const saveNote=$('placementSaveStatus'),accountStatus=$('saveStatus');
   let savedLot=null;
   function updateSaveNote(){
@@ -34,9 +50,13 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     if(!e.fits)message=!e.inLot?'Outside the lot boundary. Move the box inside.':'Inside the '+e.role.toLowerCase()+' setback. Move the box inside the buildable area.';
     else if(e.status==='pending')message=(e.kind==='deeper'?'Deeper placement':'Tight placement')+' requires approval. '+clearanceSummary(e);
     else message=tag.label+(e.status==='approved'?' · Approved placement':'');
-    const out=$('adjustmentNote');out.textContent=message;out.dataset.warning=String(!e.fits||e.status==='pending'||tag.low);
+    const feedback=$('fitLabel');
+    feedback.textContent=e.fits?(e.status==='pending'?'Approval needed':'Inside buildable area'):'Outside buildable area';
+    feedback.parentElement.dataset.state=e.fits?(e.status==='pending'?'tight':'inside'):'outside';
+    const out=$('adjustmentNote');if(out.textContent!==message)out.textContent=message;out.dataset.warning=String(!e.fits||e.status==='pending'||tag.low);
   }
   function clear(){
+    gestures.cancel();
     if(frame){cancelAnimationFrame(frame);frame=0;}
     if(drag&&svg.hasPointerCapture?.(drag.pointer))svg.releasePointerCapture(drag.pointer);
     drag=null;draft=null;history=[];render();screen.close();
@@ -49,21 +69,22 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     const c=context();if(!c?.home||!available())return false;
     draft={...c,start:clone(c.home),home:clone(c.home)};
     $('holdFrontOnTurn').checked=false;
+    $('touchGuide').open=window.matchMedia('(min-width:821px) and (orientation:landscape)').matches;
     history=[];controls();render();redraw();return true;
   }
   function change(transform){
-    if(!draft)return;
+    if(!draft||gestures.busy())return;
     const next=transform(clone(draft.home));
     if(same(next,draft.home))return;
     history.push(clone(draft.home));draft.home=next;render();redraw();
   }
   function rotate(value){return ((value+180)%360+360)%360-180;}
   $('adjustHouse').onclick=()=>{if(begin())screen.open(draft);};
-  $('undoAdjustment').onclick=()=>{if(history.length){draft.home=history.pop();render();redraw();}};
+  $('undoAdjustment').onclick=()=>{if(history.length&&!gestures.busy()){draft.home=history.pop();render();redraw();}};
   function cancel(){clear();controls();redraw();say('Placement edit canceled.');}
   $('cancelAdjustment').onclick=cancel;
   $('keepPlacement').onclick=()=>{
-    if(!draft)return;
+    if(!draft||gestures.busy())return;
     $('useAutomatic').hidden=true;
     const e=entry();
     if(!e.fits||same(draft.home,draft.start))return;
@@ -79,13 +100,17 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     const c=context();if(!c?.lot.keptPlacement||draft)return;
     delete c.lot.keptPlacement;commit(c.lot);say(c.lot.name+' · Automatic placement restored.');
   };
-  function turn(value){
-    if(!draft)return;
+  function rotated(base,value){
     const angle=rotate(value);
-    if(!$('holdFrontOnTurn').checked){change(h=>({...h,angle}));return;}
-    const held=turnAtFront(draft.yards,draft.scale,draft.home,angle);
-    if(held){change(()=>held);return;}
-    render();$('adjustmentNote').textContent='This turn could not hold the front clearance. Try a smaller angle or turn off Hold front clearance.';
+    return $('holdFrontOnTurn').checked?turnAtFront(draft.yards,draft.scale,base,angle):{...base,angle};
+  }
+  function holdWarning(){
+    $('adjustmentNote').textContent='This turn could not hold the front clearance. Try a smaller turn or release Hold front clearance.';
+  }
+  function turn(value){
+    if(!draft||gestures.busy())return;
+    const next=rotated(draft.home,value);
+    if(next)change(()=>next);else holdWarning();
   }
   $('editDegrees').onchange=()=>{
     const field=$('editDegrees');
@@ -99,7 +124,7 @@ export function placementEditor({svg,context,position,redraw,controls,commit,say
     return {...h,center:h.center.map((v,i)=>v+step*dir[i])};
   });
   svg.addEventListener('pointerdown',event=>{
-    if(event.button!==0||!event.isPrimary||drag||!event.target.closest('[data-gauge-house]')||(!draft&&!available()))return;
+    if($('lotFocus').open||event.button!==0||!event.isPrimary||drag||!event.target.closest('[data-gauge-house]')||(!draft&&!available()))return;
     const c=draft||context();if(!c)return;
     drag={pointer:event.pointerId,at:position(event),home:clone(c.home),wasEditing:!!draft,moved:false,
       client:[event.clientX,event.clientY]};
