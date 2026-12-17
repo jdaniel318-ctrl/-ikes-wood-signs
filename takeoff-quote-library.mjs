@@ -1,5 +1,5 @@
 // Contractors' rate sheets transfer installed unit prices without project geometry or item IDs.
-import {rateBook} from './takeoff-rate-book.mjs?v=rate30';
+import {rateBook} from './takeoff-rate-book.mjs?v=r38';
 
 const format='AcornDoor contractor rates', version=1, maxRows=600, maxBytes=320*1024;
 const scopes={site:'Earthwork & site',other:'Other work',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control'};

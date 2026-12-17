@@ -1,8 +1,8 @@
 import {sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
-import {loadConcreteBasis} from './takeoff-scope.mjs?v=ledger29';
+import {loadConcreteBasis} from './takeoff-scope.mjs?v=r38';
 let register;
 export function loadRegister(){
- register??=fetch(new URL('./takeoff-atlas-register.json?v=r35',import.meta.url)).then(r=>{
+ register??=fetch(new URL('./takeoff-atlas-register.json?v=r38',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('The quantities register could not be loaded.');return r.json();
  }).catch(e=>{register=null;throw e;});
  return register;
@@ -48,7 +48,7 @@ export async function atlasBasis(project){
  }
  for(const num of blocked){if(sources.has(num))sources.delete(num);else blocked.delete(num);}
  for(const [s,num] of pages)if(blocked.has(num))pages.delete(s);
- return {data,templates,pages,sources,blocked};
+ return {data,templates,pages,sources,blocked,gradeHash:matches[sources.get(9)?.source]?.sha256};
 }
 const previews=new WeakMap();
 export async function sheetImage(p,s,getDoc,crop){

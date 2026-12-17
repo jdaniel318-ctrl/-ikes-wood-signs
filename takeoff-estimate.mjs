@@ -1,14 +1,14 @@
-import {pavingSplit} from './takeoff-boundaries.mjs?v=r35';
-import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r35';
-import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r35';
-import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r35';
-import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r35';
-import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r35';
-import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r35';
-import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=estimate30';
-import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=rate30';
-import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r35';
-import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r35';
+import {pavingSplit} from './takeoff-boundaries.mjs?v=r38';
+import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r38';
+import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r38';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r38';
+import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r38';
+import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r38';
+import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r38';
+import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=r38';
+import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=r38';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r38';
+import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r38';
 
 const job = 'Job-wide';
 const pendingStreet = 'Street to verify';
@@ -285,16 +285,19 @@ function itemHTML(item,ctx){
   const status=included?'Included elsewhere':override?(isQuote(item)?'Contractor quote':'Project rate'):item.benchmark?'Public reference':'Awaiting rate';
   const flags=[...new Set(item.parts.filter(p=>p.flag).map(p=>p.flag))];
   const runs=item.parts.filter(p=>p.flag&&p.run!=null);
+  const haulIn=item.key==='site:importLoose',haulOut=item.key==='site:exportLoose';
+  const itemUnit=haulIn||haulOut?'loose CY':item.key==='site:fill'?'compacted CY':item.key==='site:cut'?'bank CY':item.unit;
+  const rateTitle=haulIn?'Delivered rate':haulOut?'Haul &amp; disposal':item.key==='site:fill'?'Placement rate':item.key==='site:cut'?'Excavation rate':'Installed rate';
   const reviewHint=runs.length?'<small class="ed-review-hint">'+glyph('layers')+(runs.length===1?'Review plan drawings':'Review '+runs.length+' runs')+'</small>':'';
   const right=included?'Included':item.quantity==null?'Quantity pending':item.cents==null?'Unpriced':money(item.cents);
   return '<details class="est-item" data-missing="'+needsPrice(item)+'" data-flags="'+hasFlag(item)+'" data-est-item="'+esc(item.key)+'"><summary>'+
-    '<span><b>'+esc(item.label)+'</b><small>'+esc(qty(item.quantity))+(item.quantity==null?'':' '+esc(item.unit))+' · '+status+'</small>'+reviewHint+'</span>'+
-    '<span class="est-amount"><span class="ed-item-total">'+right+'</span><span class="ed-flagged">'+(item.cents==null?right:money(item.provisionalCents))+'</span><small>'+(item.rate==null?'':money(c(item.rate))+' / '+esc(item.unit))+'</small></span></summary>'+
+    '<span><b>'+esc(item.label)+'</b><small>'+esc(qty(item.quantity))+(item.quantity==null?'':' '+esc(itemUnit))+' · '+status+'</small>'+reviewHint+'</span>'+
+    '<span class="est-amount"><span class="ed-item-total">'+right+'</span><span class="ed-flagged">'+(item.cents==null?right:money(item.provisionalCents))+'</span><small>'+(item.rate==null?'':money(c(item.rate))+' / '+esc(itemUnit))+'</small></span></summary>'+
     `<div class="est-editor ed-editor" data-edit-key="${esc(item.key)}">
-      <div class="ed-editor-title"><span>${esc(groups[item.scope])} · ${esc(qty(item.quantity))}${item.quantity==null?'':' '+esc(item.unit)}</span>
+      <div class="ed-editor-title"><span>${esc(groups[item.scope])} · ${esc(qty(item.quantity))}${item.quantity==null?'':' '+esc(itemUnit)}</span>
       <h4>${esc(item.label)}</h4><button type="button" data-close-editor aria-label="Close rate editor">${glyph('close')}</button></div>
       ${reviewHTML(item,ctx)}`+(flags.length&&item.cents!=null&&item.cents!==item.provisionalCents?'<p class="ed-portion">'+money(item.provisionalCents)+' of '+money(item.cents)+' flagged. The rate applies to the full quantity.</p>':'')+'<p>'+esc(item.note)+'</p>'+rateSource(item)+
-    '<form data-rate-key="'+esc(item.key)+'"><label>Installed rate ($/'+esc(item.unit)+')<input name="rate" type="number" inputmode="decimal" min="0" max="100000000" step=".01" value="'+esc(rate)+'" placeholder="Enter rate" '+(included?'disabled':'required')+'></label>'+
+    '<form data-rate-key="'+esc(item.key)+'"><label>' + rateTitle + ' ($/'+esc(itemUnit)+')<input name="rate" type="number" inputmode="decimal" min="0" max="100000000" step=".01" value="'+esc(rate)+'" placeholder="Enter rate" '+(included?'disabled':'required')+'></label>'+
     '<label>Quote or cost source<input name="source" type="text" maxlength="180" value="'+esc(source)+'" placeholder="Vendor or estimate basis" '+(included?'required':'')+'></label>'+
     '<label>Quote date (optional)<input name="date" type="date" value="'+esc(date)+'"></label>'+
     '<label class="ed-rate-kind">Rate type<select name="origin"><option value="manual">Manual estimate</option><option value="contractor" '+(isQuote(item)?'selected':'')+'>Contractor quote</option></select></label>'+

@@ -1,7 +1,13 @@
 // Only estimator-entered inputs live on a project. The line items are derived
 // on every read, with stable keys so repricing and revisions use the same basis.
+import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r38';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const loads=n=>fmt(n)+(n===1?' load':' loads');
+// Legacy projects have none of the four fields. An incomplete new set fails
+// validation so a damaged save cannot be priced at the old or default basis.
+const usesLoose=d=>haulKeys.some(k=>Object.hasOwn(d,k));
+const legacyLine=i=>i.key==='site:import'||i.key==='site:export';
 const round=n=>Math.round((n+Number.EPSILON)*100)/100;
 const groups=[
   ['Clearing & concrete',[['clear','Clearing and grubbing','AC'],['drive','Driveways and aprons','SF']]],
@@ -86,19 +92,32 @@ function basisNote(state,key,n){
 function compute(state){
   const balance=siteBalance(state);
   const lines=[];
-  function add(key,label,unit,n,note){
+  function add(key,label,unit,n,note,haul){
     numeric(n,label);
     if(n<1e-7)return;
     if(round(n)===0)throw Error(label+' is below 0.01 '+unit+'. Combine small quantities.');
-    lines.push({key:'site:'+key,scope:'site',label,unit,quantity:round(n),note});
+    lines.push({key:'site:'+key,scope:'site',label,unit,quantity:round(n),note,...haul});
   }
   const {cut,fill,importCY,exportCY}=balance;
   const source=state.method==='grade'?balance.zones.length+' grade area(s)':'Entered cut and fill';
   const factors=source+' · '+state.usable+'% usable · '+state.yield+'% compacted yield. ';
   add('cut','Excavation · bank volume','CY',cut,factors+'Excavation only. Exclude off-site haul and fill placement.');
-  add('fill','Fill placement · compacted','CY',fill,factors+'Place and compact all fill. Exclude material purchase and delivery.');
-  add('import','Imported fill · delivered, compacted equivalent','CY',importCY,factors+'Material and delivery only. Confirm the price per compacted CY.');
-  add('export','Export haul & disposal · bank volume','CY',exportCY,factors+'Surplus and unusable cut only. Confirm disposal and haul per bank CY.');
+  add('fill','Fill placement · compacted','CY',fill,factors+'Place and compact reused soil and imported fill after delivery. Exclude material purchase and delivery.');
+  if(usesLoose(state)){
+    const {inLCY,outLCY,inLoads,outLoads}=haulVolumes(balance,state);
+    const check=(exampleHaul(state)?'Example factors and capacities. ':'')+'Confirm with the supplier and hauler.';
+    // The v1 quote format uses CY. Keep the basis in the specification and
+    // use distinct keys so old bank or compacted prices are never carried over.
+    add('importLoose','Imported fill · delivered per loose CY (LCY)','CY',inLCY,
+      factors+fmt(importCY)+' compacted CY × '+state.looseIn+' LCY/compacted CY. '+loads(inLoads)+' at up to '+state.loadIn+' LCY each. Material and delivery only. Exclude placement. '+check,
+      {haulLoads:inLoads,haulCapacity:state.loadIn});
+    add('exportLoose','Export haul & disposal · per loose CY (LCY)','CY',outLCY,
+      factors+fmt(exportCY)+' bank CY × '+state.looseOut+' LCY/bank CY. '+loads(outLoads)+' at up to '+state.loadOut+' LCY each. Exclude excavation. '+check,
+      {haulLoads:outLoads,haulCapacity:state.loadOut});
+  }else{
+    add('import','Legacy import · delivered per compacted CY','CY',importCY,factors+'Legacy basis. Material and delivery only, priced per compacted CY.');
+    add('export','Legacy export · haul & disposal per bank CY','CY',exportCY,factors+'Legacy basis. Surplus and unusable cut only, priced per bank CY.');
+  }
   const x=state.extra||{};
   for(const [key,label,unit] of extras){
     const n=x[key];
@@ -147,14 +166,16 @@ const gradeRow=(r={},i=1)=>'<div class="sw-grade">'+
 const hint=s=>'<p class="qa-note">'+s+'</p>';
 function initial(ctx){
   const d=ctx.project.estimatePricing?.siteWork||{};
-  return {version:1,usable:100,yield:100,method:'grade',...d,cells:Array.isArray(d.cells)?d.cells.filter(Boolean).slice(0,500):[]};
+  return {version:1,usable:100,yield:100,method:'grade',...usesLoose(d)?{}:haulDefaults(),...d,cells:Array.isArray(d.cells)?d.cells.filter(Boolean).slice(0,500):[]};
 }
-function inputs(ctx){
+function inputs(ctx,saved){
   const d=initial(ctx);
   const values=d.extra||{};
+  const legacy=saved.filter(legacyLine);
   return `<div class="sw-body">
     <input type="text" hidden name="edits" value="">
     <input type="hidden" name="preset" value="${esc(typeof d.preset==='string'?d.preset:'')}">
+    <button type="button" data-open-grade>Compare existing &amp; proposed grades →</button>
     ${planChoices(ctx)}
     <div class="sw-head"><h4>Cut &amp; fill</h4>
     <label><select name="method" aria-label="Earthwork input method">
@@ -171,11 +192,21 @@ function inputs(ctx){
     </div>
     <div class="sw-fields">${number('usable','Usable cut · %',d.usable,0,100)}${number('yield','Compacted yield · %',d.yield,.01,200)}</div>
     ${hint('100% assumes no loss. At 90% yield, 100 bank CY of usable cut produces 90 compacted CY. Check project soil data.')}
+    <h4>Loose haul assumptions</h4>
+    ${legacy.length?'<div class="sw-change"><b>Review the change to loose CY</b><p>'+legacy.map(i=>esc(i.label)+' · '+fmt(i.quantity)+' CY').join('<br>')+'</p>The saved estimate still uses these quantities and rates. The preview below uses loose yards. Saving replaces the legacy lines and clears their rates after confirmation. Enter new prices per loose CY.</div>':''}
+    ${hint('LCY means loose cubic yards on the truck. Starting values are examples. Confirm conversion factors and usable truck capacities with the supplier and hauler.')}
+    <div class="sw-fields">
+      ${number('looseIn','Import · LCY per compacted CY',d.looseIn,.01,10)}
+      ${number('loadIn','Inbound · LCY per truck',d.loadIn,.01,500)}
+      ${number('looseOut','Export · LCY per bank CY',d.looseOut,.01,10)}
+      ${number('loadOut','Outbound · LCY per truck',d.loadOut,.01,500)}
+    </div>
     <div class="sw-balance" data-sw-balance aria-live="polite"></div>
     <details class="sw-help"><summary>How the balance works</summary>
     ${hint('Area in SF × elevation change in ft ÷ 27 gives CY. Lower grades create cut. Higher grades need fill. The selected method alone feeds this estimate.')}
     ${hint('Reuse equals usable bank cut × yield, capped at required fill. Import covers the remaining compacted volume. Export assumes all unusable and surplus bank cut leaves the site. A job may need both.')}
-    ${hint('Price excavation, placement, delivered import and export haul separately. No truck swell, stripping, rock, stockpile or trench adjustment is automatic. Use the same volume basis as the quote.')}
+    ${hint('Multiply the compacted deficit by the import factor and the bank surplus by the export factor. Divide each loose volume by truck capacity and round up to whole loads. Price the loose volume, including any partial last load.')}
+    ${hint('Price excavation per bank CY and placement per compacted CY. Imported material and delivery are separate from placement after delivery. Exclude excavation from haul and disposal. Check stripping, rock, stockpiles and trench work separately.')}
     </details>
     <details class="sw-additional" ${Object.values(values).some(v=>v>0)?'open':''}><summary>Additional site work</summary>
       ${hint('Enter only work outside existing quotes, manual quantities and job allowances. Leave unused lines blank. Use 1 for a lump sum.')}
@@ -183,7 +214,7 @@ function inputs(ctx){
     </details>
     <div class="sw-footer">
       <label>Source sheets or quantity basis<input name="source" type="text" maxlength="180" placeholder="Drawing, report or field measurement" value="${esc(d.source)}" required></label>
-      <label class="sw-verify"><input name="reviewed" type="checkbox" ${d.reviewed===true?'checked':''}> I checked quantities and excluded overlapping work.</label>
+      <label class="sw-verify"><input name="reviewed" type="checkbox" ${d.reviewed===true&&!legacy.length?'checked':''}> I checked quantities, haul assumptions and exclusions for overlapping work.</label>
       <div class="sw-lines" data-sw-lines></div>
       <div class="sw-actions">
        <button type="submit" data-sw-save>Save site quantities</button>
@@ -197,7 +228,7 @@ export function renderSite(ctx,m){
   const failed=m.items.some(i=>i.key==='site:check');
   return '<details class="qa-card sw-panel" data-est-section="site"><summary>Earthwork &amp; site</summary>'+
     (failed?'<p role="alert">Stored quantities need review. Recheck all entries before saving.</p>':'')+
-    '<form data-site-edits novalidate>'+inputs(ctx)+'</form></details>';
+    '<form data-site-edits novalidate>'+inputs(ctx,m.items)+'</form></details>';
 }
 export function bindSite(root,ctx,m){
   const form=root.querySelector('[data-site-edits]');
@@ -206,11 +237,13 @@ export function bindSite(root,ctx,m){
   const field=name=>form.elements.namedItem(name);
   const rows=()=>[...form.querySelectorAll('.sw-grade')];
   const value=input=>input.validity.badInput?NaN:input.value===''?null:input.valueAsNumber;
+  form.gradeComparison=ctx.project?.estimatePricing?.siteWork?.gradeComparison;
   const saved=m.items.filter(i=>i.scope==='site');
   const data=()=>{
     const grade=field('method').value==='grade';
     return {version:1,method:grade?'grade':'direct',source:clean(field('source').value),
       preset:field('preset').value,reviewed:field('reviewed').checked,usable:value(field('usable')),yield:value(field('yield')),
+      ...Object.fromEntries(haulKeys.map(k=>[k,value(field(k))])),
       cut:grade?null:value(field('cut')),fill:grade?null:value(field('fill')),
       cells:grade?rows().map(row=>({name:clean(row.querySelector('[name=zone]').value),
         ...Object.fromEntries(['area','old','next'].map(k=>[k,value(row.querySelector('[name='+k+']'))]))})) : [],
@@ -234,12 +267,15 @@ export function bindSite(root,ctx,m){
       const diff=r.next-r.old;
       span.textContent=diff?(diff<0?'Cut ':'Fill ')+fmt(Math.abs(diff)*r.area/27)+' CY':'No grade change';
     });
-    const cell=(name,n,unit)=>'<div><span>'+name+'</span><strong>'+fmt(n)+'</strong><small>'+unit+' CY</small></div>';
+    const cell=(name,n,unit)=>'<div><span>'+name+'</span><strong>'+fmt(n)+'</strong><small>'+unit+'</small></div>';
     try{
-      const {cut,fill,importCY,exportCY,reused}=siteBalance(d);
-      result.innerHTML=cut||fill?cell('Cut',cut,'Bank')+cell('Fill',fill,'Compacted')+
-        cell('Import',importCY,'Compacted')+cell('Export',exportCY,'Bank')+
-        '<small>Reused on site · '+fmt(reused)+' compacted CY</small>':'<small>Enter grades or known volumes to see imports and exports.</small>';
+      const balance=siteBalance(d);
+      const {cut,fill,importCY,exportCY,reused}=balance;
+      const {inLCY,outLCY,inLoads,outLoads}=haulVolumes(balance,d);
+      result.innerHTML=cut||fill?cell('Cut',cut,'Bank CY')+cell('Fill',fill,'Compacted CY')+
+        cell('Import',inLCY,'Loose CY · '+loads(inLoads))+cell('Export',outLCY,'Loose CY · '+loads(outLoads))+
+        '<small>Reused on site · '+fmt(reused)+' compacted CY. Remaining fill · '+fmt(importCY)+' compacted CY. Outgoing cut · '+fmt(exportCY)+' bank CY.</small>'+
+        '<small>'+(exampleHaul(d)?'Example haul assumptions. ':'')+'Price material and delivery per loose CY. Place and compact fill separately after delivery.</small>':'<small>Enter grades or known volumes to see imports and exports.</small>';
     }catch(e){result.innerHTML='<small>'+esc(e.message)+'</small>';}
     try{
       const {lines}=compute(d);
@@ -302,7 +338,8 @@ export function bindSite(root,ctx,m){
     }
   });
   form.addEventListener('reset',()=>{
-    q('.sw-body').outerHTML=inputs(ctx);
+    form.gradeComparison=ctx.project?.estimatePricing?.siteWork?.gradeComparison;
+    q('.sw-body').outerHTML=inputs(ctx,saved);
     preview();
   });
   form.onsubmit=e=>{
@@ -314,10 +351,13 @@ export function bindSite(root,ctx,m){
       if(!lines.length&&!saved.length)throw Error('Add a grading area, volume or site quantity first.');
       const removing=saved.filter(s=>!lines.some(l=>l.key===s.key));
       if(!d.source&&lines.length){field('source').focus();throw Error('Enter the source sheets or quantity basis.');}
-      if(removing.length&&!window.confirm('Remove '+removing.length+' site item(s) and their saved rates from this estimate?'))return;
+      const conversion=removing.some(legacyLine)?' Legacy import and export rates cannot carry over. Price any new haul lines per loose CY.':'';
+      if(removing.length&&!window.confirm('Remove '+removing.length+' site item(s) and their saved rates from this estimate?'+conversion))return;
       const settings=ctx.project.estimatePricing||{},rates={...settings.rates};
       for(const row of removing)delete rates[row.key];
       d.cells=d.cells.filter(r=>!emptyRow(r));
+      const basis=form.gradeComparison;
+      if(d.method==='direct'&&basis&&basis.cut===d.cut&&basis.fill===d.fill)d.gradeComparison=basis;
       const next={...settings,rates};
       if(lines.length)next.siteWork=d;else delete next.siteWork;
       ctx.onChange(next);

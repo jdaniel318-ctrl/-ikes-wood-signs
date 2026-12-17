@@ -1,0 +1,27 @@
+#qaGrade .gb-profile .rp-details{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--pale);border-radius:12px;padding:12px 15px;color:var(--soft);font-size:13px}
+#qaGrade .gb-profile .rp-details b{display:block;font-size:18px;letter-spacing:-.02em;margin-top:4px;color:var(--ink)}
+#qaGrade .gb-profile .rp-details b.gb-plus{color:var(--teal)}
+#qaGrade .gb-profile .rp-details b.gb-minus{color:var(--clay)}
+#qaGrade .gb-profile .rp-details i{display:inline-block;width:21px;border-top:2px dashed #536671;margin:0 6px 3px 0}
+#qaGrade .gb-profile .rp-details div:nth-child(3) i{border-top:3px solid #475da3}
+#qaGrade .gb-profile .rp-plot{height:164px;position:relative;margin:12px 24px 20px 43px;isolation:isolate;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#qaGrade .gb-profile .rp-plot svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;pointer-events:none;stroke-linejoin:round}
+#qaGrade .gb-profile .rp-y,#qaGrade .gb-profile .rp-x{position:absolute;color:var(--soft);font-size:12px;white-space:nowrap;line-height:1;pointer-events:none}
+#qaGrade .gb-profile .rp-y{width:100%;border-top:1px solid #dce3ee}
+#qaGrade .gb-profile .rp-y span{position:absolute;right:calc(100% + 12px);top:-7px}
+#qaGrade .gb-profile .rp-x{top:calc(100% + 10px);transform:translateX(-50%)}
+#qaGrade .gb-profile .rp-marker{position:absolute;top:0;bottom:0;border-left:1.5px solid #2c406f;pointer-events:none}
+#qaGrade .gb-profile .rp-marker i{position:absolute;left:0;width:13px;height:13px;box-shadow:0 0 0 1px #33476851;border:2px solid white;background:#536671;border-radius:50%;transform:translate(-55%,-50%)}
+#qaGrade .gb-profile .rp-marker i+i{background:#475da3}
+#qaGrade .gb-profile .rp-slide{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+#appContent #qaAtlas #qaGrade .gb-profile .rp-slide input[type=range]{margin:0;min-width:0;min-height:42px;padding:0;box-shadow:none;background:transparent;border:0;accent-color:#475da3;touch-action:pan-y;-webkit-appearance:auto;appearance:auto}
+#appContent #qaAtlas #qaGrade .gb-profile .rp-slide button{padding:0;font-size:20px}
+#qaGrade .gb-profile .rp-slide button:disabled{opacity:.42}
+#qaGrade .gb-profile .rp-note{padding:10px 14px;background:#f1f5fa;border-radius:10px;color:#30476d}
+@media(max-width:680px){
+ #qaGrade .gb-profile .rp-details{grid-template-columns:1fr 1fr;padding:10px 12px;font-size:12px}
+ #qaGrade .gb-profile .rp-details b{font-size:16px}
+ #qaGrade .gb-profile .rp-plot{height:135px;margin-inline:32px 19px}
+ #qaGrade .gb-profile .rp-y,#qaGrade .gb-profile .rp-x{font-size:11px}
+ #qaGrade .gb-profile .rp-y span{right:calc(100% + 8px)}
+}

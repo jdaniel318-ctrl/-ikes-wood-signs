@@ -1,15 +1,16 @@
-import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r35';
-import {planExplorer} from './takeoff-map.mjs?v=r35';
-import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r35';
+import {gradeView} from './takeoff-grade.mjs?v=r38';
+import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r38';
+import {planExplorer} from './takeoff-map.mjs?v=r38';
+import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r38';
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
-import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r35';
-import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r35';
+import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r38';
+import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=r38';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r38';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const tabs={home:'Overview',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',utility:'Utilities',estimate:'Estimate'};
+const tabs={home:'Overview',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',utility:'Utilities',grade:'Earthwork',estimate:'Estimate'};
 const systems={water:'Water',sanitary:'Sanitary',storm:'Storm'};
 const systemPages={water:6,sanitary:7,storm:8};
 const courses=[['surface','SM-9.5A surface'],['base','BM-25.0 asphalt base'],['stone','21B aggregate base']];
@@ -36,6 +37,21 @@ const unit=(v,u)=>v==null?'Pending':(u==='EA'?v:fmt(v))+' '+u;
 const pointsAttr=points=>points.map(p=>p.join(',')).join(' ');
 export function quantitiesAtlas(host){
  const root=$('qaAtlas'),rail=$('qaRail'),more=$('qaMore'),map=$('qaMap'),streets=$('qaStreets');
+ const grade=$('qaGrade');
+ const grades=gradeView(grade,host,(o,m)=>{
+  if(!measuredInput()||project!==host.project()||tab!=='grade'||loading)return;
+  navigate('estimate');
+  estimate.querySelector('[data-ed-tool="site"]').click();
+  const form=estimate.querySelector('[data-site-edits]');
+  const values={cut:m.cut.toFixed(4),fill:m.fill.toFixed(4),method:'direct',usable:o.usable,yield:o.yield,
+   looseIn:o.looseIn,looseOut:o.looseOut,loadIn:o.loadIn,loadOut:o.loadOut,
+   source:'Berkley R38 · '+(o.subgrade?'Road + walk subgrade':'Finish grade')+' · '+(m.area/43560).toFixed(2)+' ac · '+o.strip+' in net strip · C-8–10, 13–14, 17, 21–23 · Planning only'};
+  form.gradeComparison={plan:basis.gradeHash,cut:Number(values.cut),fill:Number(values.fill),strip:o.strip,subgrade:o.subgrade,dense:o.dense};
+  for(const [k,v] of Object.entries(values))form.elements.namedItem(k).value=v;
+  form.elements.namedItem('edits').dispatchEvent(new Event('input',{bubbles:true}));
+  form.querySelector('[data-sw-status]').textContent='Comparison loaded for review. Save site quantities to replace the prior earthwork basis. Other site inputs are retained.';
+  form.querySelector('.sw-head').scrollIntoView({block:'start'});
+ });
  const estimate=$('qaEstimate'),scopeResults=$('qaScopeResults');
  // iPad Safari can leave focus on the document when a button is tapped.
  let editAnchor=null,refreshAfterEntry=false,displayedEstimate=null,estimateReturn=null;
@@ -423,7 +439,15 @@ export function quantitiesAtlas(host){
   $('qaMessage').textContent=loading?'Checking plan sources…':error||(basis?.blocked.size?'Review competing sheet revisions for '+[...basis.blocked].map(n=>'C-'+n).join(', ')+'.':'');
   $('qaRetry').hidden=!error;
   const pricing=tab==='estimate';
-  estimate.hidden=!pricing;scopeResults.hidden=pricing;
+  const grading=tab==='grade';
+  grade.hidden=!grading;
+  estimate.hidden=!pricing;scopeResults.hidden=pricing||grading;
+  if(grading){
+   $('qaFilter').hidden=true;
+   grades.open(project,basis,loading,ticket);
+   return;
+  }
+  grades.leave(project,ticket);
   backEstimate.hidden=pricing||!estimateReturn;
   if(!pricing&&!estimateReturn)displayedEstimate=null;
   if(pricing){
@@ -554,7 +578,7 @@ export function quantitiesAtlas(host){
  function navigate(next,sub,origin=null){
   if(next==='estimate'&&estimateReturn)return returnToEstimate();
   estimateReturn=origin;
-  const keep=tab!=='estimate'&&next!=='estimate'&&!origin;
+  const keep=tab!=='estimate'&&next!=='estimate'&&tab!=='grade'&&next!=='grade'&&!origin;
   const page=mapPage;
   resetView();localSheet=null;
   if(!keep)selected=origin?.button?.dataset.estimateStreet||'';
@@ -582,6 +606,7 @@ export function quantitiesAtlas(host){
    }
    $('qaToolbar').scrollIntoView({block:'start'});
   }
+  else if(b.hasAttribute('data-open-grade')){navigate('grade');$('qaToolbar').scrollIntoView({block:'start'});}
   else if(b.id==='qaBackEstimate')returnToEstimate();
   else if(b.dataset.scope&&Object.hasOwn(tabs,b.dataset.scope))navigate(b.dataset.scope);
   else if(b.dataset.system)navigate('utility',b.dataset.system);

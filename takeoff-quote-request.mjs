@@ -1,11 +1,15 @@
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
-import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r35';
+import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r38';
 
 const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',site:'Earthwork & site',other:'Other work'};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
-const unitHint = u => u==='TON'?'US ton':u;
+// The rate-sheet schema stores CY. Show the specific basis beside every
+// quantity and price field and retain it in the returned specification.
+const siteUnits={'site:cut':'bank CY','site:fill':'compacted CY','site:import':'compacted CY','site:export':'bank CY',
+  'site:importLoose':'loose CY','site:exportLoose':'loose CY'};
+const unitHint = row => row.basis||(row.unit==='TON'?'US ton':row.unit);
 const badge = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 6l8 7 8-7"/></svg>';
 const validate = rows => validateQuoteSheet({
   format:'AcornDoor contractor rates',version:1,contractor:'X'.repeat(90),
@@ -15,8 +19,20 @@ const validate = rows => validateQuoteSheet({
 // Intentional allowlist. Never forward estimator notes or plan flag text.
 function publicNotes(item, flags) {
   const notes=[];
-  const siteNotes={'site:cut':'Excavation per bank CY. Exclude off-site haul.','site:fill':'Place and compact only. Exclude material and delivery.','site:import':'Delivered material per compacted CY. Exclude placement.','site:export':'Haul and disposal per bank CY. Exclude excavation.','site:trench':'Excavation only. Confirm exclusions in installed utility rates.','site:bedding':'Confirm installed pipe quote excludes this work.'};
+  const siteNotes={
+    'site:cut':'Excavation per bank CY. Exclude off-site haul and placement.',
+    'site:fill':'Place and compact reused soil and imported fill after delivery. Price per compacted CY. Exclude material purchase and delivery.',
+    'site:import':'Legacy basis. Delivered material per compacted CY. Exclude placement.',
+    'site:export':'Legacy basis. Haul and disposal per bank CY. Exclude excavation.',
+    'site:importLoose':'Material and delivery per loose CY (LCY). Exclude placement and compaction.',
+    'site:exportLoose':'Haul and disposal per loose CY (LCY). Exclude excavation.',
+    'site:trench':'Excavation only. Confirm exclusions in installed utility rates.',
+    'site:bed':'Confirm installed pipe quote excludes this work.'};
   if(Object.hasOwn(siteNotes,item.key))notes.push(siteNotes[item.key]);
+  if((item.key==='site:importLoose'||item.key==='site:exportLoose')&&
+    Number.isSafeInteger(item.haulLoads)&&item.haulLoads>0&&Number.isFinite(item.haulCapacity)&&item.haulCapacity>0){
+    notes.push('Estimate assumes '+amount(item.haulLoads)+(item.haulLoads===1?' load':' loads')+' at up to '+item.haulCapacity+' LCY each. Confirm the conversion and truck capacity. Price by loose volume.');
+  }
   if(item.key==='ramp') notes.push('Additional work beyond the sidewalk footprint, including forming and detectable warnings.');
   if(item.key==='sidewalk') notes.push('Sidewalk footprint only. State preparation and stone inclusions separately.');
   if(item.key==='asphalt') notes.push('Complete installed section including stone. Confirm street sections and turnaround.');
@@ -49,7 +65,7 @@ function requestRows(items) {
     const result={scope,id,label:item.label,priced:item.rate!=null,reason};
     if(reason) return result;
     const flags=[...new Set((item.parts||[]).map(p=>p.flag).filter(Boolean))];
-    const row={scope,unit,spec,quantity,notes:publicNotes(item,flags)};
+    const row={scope,unit,spec,quantity,notes:publicNotes(item,flags),basis:Object.hasOwn(siteUnits,item.key)?siteUnits[item.key]:null};
     try { validate([row]); }
     catch { return {...result,reason:'Check description, unit and scope'}; }
     if(quoteMatch(row,candidates[id])!=='same') return {...result,reason:'Specification needs review'};
@@ -108,7 +124,7 @@ export function bindQuoteRequest(root,ctx,model){
       active.map(({id,row,flags,priced})=>`<div class="qr-row">
         <label><input type="checkbox" data-qr-id="${id}" ${excluded.has(id)?'':'checked'}>
           <span><small>${esc(scopes[row.scope])}${priced?' · Requote':''}</small><b>${esc(row.spec)}</b></span>
-          <strong>${amount(row.quantity)} ${esc(unitHint(row.unit))}</strong></label>
+          <strong>${amount(row.quantity)} ${esc(unitHint(row))}</strong></label>
         ${row.notes?'<p>'+esc(row.notes)+'</p>':''}
         ${flags.length?'<details><summary>Plan flags · private ('+flags.length+')</summary><p>'+flags.map(esc).join('<br>')+'</p></details>':''}
       </div>`).join('')+
@@ -157,8 +173,8 @@ function worksheet(rows,ref){
     if(/^[\s\ufeff]*[=+\-@＝＋－＠]/.test(t))t="'"+t;
     return '"'+t.replaceAll('"','""')+'"';
   };
-  const data=[['Reference','Scope','Specification','Quantity','Unit','Work notes','Installed unit rate USD','Contractor','Quote date YYYY-MM-DD'],
-    ...rows.map(r=>[ref,scopes[r.scope],r.spec,r.quantity,unitHint(r.unit),r.notes,'','',''])];
+  const data=[['Reference','Scope','Specification','Quantity','Unit','Work notes',rows.some(r=>r.basis)?'Unit rate USD':'Installed unit rate USD','Contractor','Quote date YYYY-MM-DD'],
+    ...rows.map(r=>[ref,scopes[r.scope],r.spec,r.quantity,unitHint(r),r.notes,'','',''])];
   return '\ufeff'+data.map(r=>r.map(field).join(',')).join('\r\n');
 }
 
@@ -222,11 +238,13 @@ function contractorForm(){
 
 function quoteForm(rows,ref){
   const count=rows.length+' item'+(rows.length===1?'':'s');
+  const earthwork=rows.some(r=>r.basis);
+  const title=earthwork?'Unit rates':'Installed unit rates';
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>AcornDoor · Installed rates${ref?' · '+esc(ref):''}</title>
+<title>AcornDoor · ${title}${ref?' · '+esc(ref):''}</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5fa;color:#222d43;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -270,18 +288,18 @@ header,section,footer{margin:0;padding:10px;border:0}
 article{padding:12px 0}.actions,#status,.return{display:none}footer{break-inside:avoid}
 }
 </style></head><body><main>
-<header><b>${count}</b><span>AcornDoor</span><h1>Installed unit rates</h1>
+<header><b>${count}</b><span>AcornDoor</span><h1>${title}</h1>
 ${ref?'<p>'+esc(ref)+'</p>':''}</header>
 <noscript>Open this file in a browser with JavaScript enabled to calculate and download rates.</noscript>
 <form novalidate autocomplete="off">
 <section><div class="fields"><label>Contractor<input name="contractor" maxlength="90" required placeholder="Company or name"></label>
 <label>Quote date<input name="quoteDate" type="date" required></label></div>
-<p>Enter installed prices in US dollars per unit, including labor, materials and equipment. Leave a line blank for no bid. Enter 0 only for free work. Send exclusions and clarifications separately.</p>
+<p>${earthwork?'Quote each line in US dollars per unit shown. Follow the earthwork exclusions and use installed prices for other work.':'Enter installed prices in US dollars per unit, including labor, materials and equipment.'} Leave a line blank for no bid. Enter 0 only for free work. Send exclusions and clarifications separately.</p>
 <p class="return">This file works offline. Download the rates before closing. Entries are temporary.</p></section>
 <section>${rows.map((r,n)=>`<article data-scope="${r.scope}" data-unit="${r.unit}" data-qty="${Math.round((r.quantity+Number.EPSILON)*100)}">
-<div><small>${esc(scopes[r.scope])} · ${amount(r.quantity)} ${esc(unitHint(r.unit))}</small>
+<div><small>${esc(scopes[r.scope])} · ${amount(r.quantity)} ${esc(unitHint(r))}</small>
 <h2 id="item${n}">${esc(r.spec)}</h2>${r.notes?'<p>'+esc(r.notes)+'</p>':''}</div>
-<label><span id="label${n}">USD / ${esc(unitHint(r.unit))}</span><input type="text" inputmode="decimal" aria-labelledby="item${n} label${n}" maxlength="20"></label>
+<label><span id="label${n}">USD / ${esc(unitHint(r))}</span><input type="text" inputmode="decimal" aria-labelledby="item${n} label${n}" maxlength="20"></label>
 <output aria-label="Line amount">No bid</output></article>`).join('')}</section>
 <footer><div class="bar"><div><b>Quoted subtotal</b><br><small id="coverage"></small></div><strong id="subtotal">—</strong></div>
 <div class="actions"><button type="submit" id="save" disabled>Download rates (.json)</button><button type="button" id="print">Print copy</button></div>
