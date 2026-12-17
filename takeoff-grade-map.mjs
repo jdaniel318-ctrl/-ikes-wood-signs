@@ -1,4 +1,4 @@
-import {included,delta} from './takeoff-grade-model.mjs?v=r38';
+import {included,delta} from './takeoff-grade-model.mjs?v=r39';
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const colours=[[171,70,24],[248,178,96],[245,245,231],[111,203,195],[6,100,118]];
@@ -17,13 +17,20 @@ export function gradeMap(root,g){
  const outlines=[path(g.outer),path(g.hole)],roads=g.roads.map(path);
  const marks=[[88,55],[106,166],[142,109],[257,127],[379,74]];
  let x=g.w/2,y=g.h/2,zoom=1,scale=1,dx=0,dy=0,mode='diff',opt,point=null,zone=null,drag=null;
+ let full=false,fitRegion=null,tick=0;
+ const street=$('[data-g-street]'),pointers=new Map();
+ const fit=(w,h)=>Math.min((w-22)/g.w,(h-25)/g.h);
+ const bounds=g.labels.map(()=>[Infinity,Infinity,0,0]);
+ for(const [a,b,,,,,i] of g.cells){
+  const r=bounds[i];r[0]=Math.min(r[0],a);r[1]=Math.min(r[1],b);r[2]=Math.max(r[2],a+1);r[3]=Math.max(r[3],b+1);
+ }
  function legend(){
   $('.gb-key').innerHTML=mode==='diff'?'<span>Cut 5+ ft</span><i></i><span>Fill 5+ ft</span><span class="gb-grey">Excluded</span>':
   '<span>138 ft</span><i class="gb-height"></i><span>158 ft</span><span class="gb-grey">Excluded</span>';
  }
  function read(){
   const r=point;
-  $('.gb-read').innerHTML=!r?'<span>Tap the map to compare grades. Zoom in to drag.</span>':
+  $('.gb-read').innerHTML=!r?(full?'<span>Tap to compare grades. Pinch to zoom and drag to pan.</span>':'<span>Tap the map to compare grades. Zoom in to drag.</span>'):
   '<b>'+g.labels[r[6]]+'</b>'+(r[7]===2?' · Outside comparison coverage':
   '<span>Existing <b>'+feet(r[2]/100)+'</b></span><span>Proposed <b>'+feet(r[3]/100)+'</b></span>'+
   (included(r,opt)?'<span class="'+(delta(r,opt)<0?'gb-minus':'gb-plus')+'"><b>'+(delta(r,opt)<0?'Cut ':'Fill ')+feet(Math.abs(delta(r,opt)))+'</b></span>':'<span>Excluded</span>')+
@@ -32,10 +39,17 @@ export function gradeMap(root,g){
  }
  function paint(){
   const rect=cv.getBoundingClientRect(),w=rect.width,h=rect.height;
-  if(!w||!h)return;
-  const dpr=Math.min(3,devicePixelRatio||1);
-  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);c.scale(dpr,dpr);
-  scale=Math.min((w-22)/g.w,(h-25)/g.h)*zoom;
+  if(w<=22||h<=25)return;
+  const dpr=Math.min(3,devicePixelRatio||1,Math.sqrt(7500000/(w*h)));
+  const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w+1,h+1);
+  if(fitRegion){
+   const [l,t,r,b]=fitRegion;
+   x=(l+r)/2;y=(t+b)/2;
+   zoom=clamp(.91*Math.min(w/(r-l),h/(b-t))/fit(w,h),1,12);
+  }
+  scale=fit(w,h)*zoom;
   const bound=(a,ext,size)=>size/scale>=ext?ext/2:clamp(a,size/(2*scale)-10,ext-size/(2*scale)+10);
   x=bound(x,g.w,w);y=bound(y,g.h,h);dx=w/2-x*scale;dy=h/2-y*scale;
   c.save();c.translate(dx,dy);c.scale(scale,scale);c.imageSmoothingEnabled=zoom<2;
@@ -68,10 +82,10 @@ export function gradeMap(root,g){
   const length=[500,200,100,50,20,10,5].find(n=>n*scale/5<.18*w)||5;
   const end=16+length*scale/5;
   c.font='600 11px Arial, sans-serif';c.fillStyle='#2d415d';c.fillRect(16,h-13,end-16,2);c.fillRect(16,h-17,1,5);c.fillRect(end,h-17,1,5);c.fillText(length+' ft',(16+end)/2,h-24);
-  cv.style.touchAction=zoom>1?'none':'pan-y';
+  cv.style.touchAction=full||zoom>1?'none':'pan-y';
  }
  function refresh(settings){
-  opt=settings;
+  street.value=String(zone??-1);opt=settings;
   for(const r of g.cells){
    const offset=(r[1]*g.w+r[0])*4;
    let rgb=mode==='diff'?palette(2+2*Math.sign(delta(r,opt))*Math.sqrt(Math.abs(delta(r,opt))/5),colours):
@@ -87,35 +101,74 @@ export function gradeMap(root,g){
   point=(a>=0&&a<g.w&&b>=0&&b<g.h)?cells.get(b*g.w+a):null;
   read();paint();
  }
+ // Track the map coordinate under the starting midpoint through the entire
+ // gesture, including the transition from two fingers back to one.
+ function metric(){
+  const [a,b]=pointers.values();
+  return b?{u:(a.u+b.u)/2,v:(a.v+b.v)/2,d:Math.max(1,Math.hypot(a.u-b.u,a.v-b.v))}:{...a,d:0};
+ }
+ function start(moved){
+  const {u,v,d}=metric(),r=cv.getBoundingClientRect();
+  drag={u,v,d,r,zoom,scale,moved,gx:x+(u-r.left-r.width/2)/scale,gy:y+(v-r.top-r.height/2)/scale};
+ }
+ function drawSoon(){
+  if(!tick)tick=requestAnimationFrame(()=>{tick=0;paint();});
+ }
+ function clearGesture(){
+  pointers.clear();drag=null;
+  if(tick)cancelAnimationFrame(tick);tick=0;
+ }
  cv.onpointerdown=e=>{
-  if(!e.isPrimary)return;
-  drag={u:e.clientX,v:e.clientY,x,y,moved:false};
-  cv.setPointerCapture(e.pointerId);
+  if(pointers.size>=2||e.button!==0)return;
+  if(pointers.size)paint();
+  pointers.set(e.pointerId,{u:e.clientX,v:e.clientY});
+  start(pointers.size>1);
+  if(e.isTrusted)cv.setPointerCapture(e.pointerId);
  };
  cv.onpointermove=e=>{
-  if(!drag||!e.isPrimary)return;
-  if(Math.hypot(drag.u-e.clientX,drag.v-e.clientY)>5)drag.moved=true;
-  if(!drag.moved||zoom<=1)return;
-  x=drag.x+(drag.u-e.clientX)/scale;y=drag.y+(drag.v-e.clientY)/scale;paint();
+  if(!drag||!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{u:e.clientX,v:e.clientY});
+  const {u,v,d}=metric();
+  if(!drag.moved&&Math.hypot(drag.u-u,drag.v-v)<=5)return;
+  drag.moved=true;
+  if(!d&&zoom<=1)return;
+  fitRegion=null;
+  const r=drag.r;
+  zoom=clamp(d?drag.zoom*d/drag.d:drag.zoom,1,12);
+  const k=drag.scale*zoom/drag.zoom;
+  x=drag.gx-(u-r.left-r.width/2)/k;
+  y=drag.gy-(v-r.top-r.height/2)/k;
+  drawSoon();
  };
- cv.onpointerup=e=>{if(e.isPrimary){if(drag&&!drag.moved)select(e);drag=null;}};
- cv.onpointercancel=()=>drag=null;
- const ro=new ResizeObserver(paint);ro.observe(cv);
- return {refresh,close:()=>ro.disconnect(),
+ cv.onpointerup=e=>{
+  if(!pointers.delete(e.pointerId))return;
+  if(pointers.size){paint();start(true);return;}
+  if(drag&&!drag.moved)select(e);drag=null;
+ };
+ cv.onpointercancel=cv.onlostpointercapture=e=>{if(pointers.has(e.pointerId))clearGesture();};
+ cv.addEventListener('wheel',e=>{
+  if(!full||pointers.size||!e.deltaY)return;
+  e.preventDefault();
+  const r=cv.getBoundingClientRect(),u=e.clientX-r.left-r.width/2,v=e.clientY-r.top-r.height/2;
+  const z=clamp(zoom*Math.exp(-e.deltaY*(e.deltaMode===0?.003:.06)),1,12);
+  const adjustment=(1/zoom-1/z)/fit(r.width,r.height);
+  fitRegion=null;x+=u*adjustment;y+=v*adjustment;zoom=z;drawSoon();
+ },{passive:false});
+ const ro=new ResizeObserver(()=>{clearGesture();paint();});ro.observe(cv);
+ return {refresh,close(){clearGesture();ro.disconnect();},
+  screen(on){full=on;clearGesture();read();paint();},
   layer(k){mode=k;for(const b of root.querySelectorAll('[data-g-layer]'))b.setAttribute('aria-pressed',b.dataset.gLayer===mode);refresh(opt);},
   scale(s){
+   clearGesture();fitRegion=null;
    if(s==='all'){zone=null;point=null;zoom=1;x=g.w/2;y=g.h/2;}
-   else{if(point&&s==='+'){x=point[0]+.5;y=point[1]+.5;}zoom=clamp(zoom*(s==='+'?1.65:1/1.65),1,8);if(zoom===1)zone=null;}
+   else{
+    if(point&&s==='+'){x=point[0]+.5;y=point[1]+.5;}
+    zoom=clamp(zoom*(s==='+'?1.65:1/1.65),1,12);
+   }
    refresh(opt);
   },
   zone(i){
-   zone=i;point=null;
-   const sub=g.cells.filter(r=>r[6]===i),xs=sub.map(r=>r[0]),ys=sub.map(r=>r[1]);
-   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-   x=(left+right)/2;y=(top+bottom)/2;
-   const {width:w,height:h}=cv.getBoundingClientRect();
-   zoom=clamp(.91*Math.min(w/(right-left+1),h/(bottom-top+1))/(scale/zoom),1,6);
-   refresh(opt);
+   clearGesture();zone=i;point=null;fitRegion=bounds[i];refresh(opt);
   }
  };
 }

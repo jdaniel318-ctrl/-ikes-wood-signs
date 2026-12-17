@@ -120,3 +120,51 @@ body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab
 #qaGrade .gb-stat{min-width:0;overflow-wrap:anywhere}
 @media(max-width:960px){#qaGrade .gh-lines{grid-template-columns:minmax(0,1fr);gap:8px}}
 @media(max-width:730px){#qaGrade .gb-stat small{font-size:12px}#qaGrade .gh-one{padding:10px}}
+
+/* Put the live map in the top layer so it can use the full iPad workspace. */
+#qaGrade .gb-plan .gb-head h3{margin:0 auto 0 0}
+#appContent #qaAtlas #qaGrade [data-g-full]{
+ white-space:nowrap;min-height:44px;border-color:#3d5593;
+ padding:8px 13px;color:#fff;background:linear-gradient(165deg,#586fb2,#39528e);
+ box-shadow:inset 0 1px 0 #fff4,0 2px 4px #20345421
+}
+#qaGrade .gb-wide[open]{
+ position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;
+ display:block;margin:0;border:0;border-radius:0;overflow:hidden;overscroll-behavior:none;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:#fff;color:var(--ink)
+}
+#qaGrade .gb-wide::backdrop{background:#f4f7fc}
+#appContent #qaAtlas #qaGrade .gb-wide .gb-plan{
+ width:100%;height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto;
+ margin:0;padding:0;box-shadow:none;border:none;border-radius:0
+}
+#qaGrade .gb-wide .gb-frame{min-height:0}
+#qaGrade .gb-wide .gb-head{padding:10px 16px}
+#qaGrade .gb-wide .gb-key{padding:8px 12px}
+#qaGrade .gb-wide .gb-read{justify-content:center;max-height:22vh;overflow:auto;overscroll-behavior:contain}
+#appContent #qaAtlas #qaGrade .gb-wide [data-g-street]{width:auto;max-width:230px;min-height:44px;margin:0;padding:9px}
+#appContent #qaAtlas #qaGrade .gb-wide .gb-zoom button{min-width:46px;min-height:46px}
+#appContent #qaAtlas #qaGrade .gb-wide .gb-switch button{min-height:44px}
+#qaGrade .gb-wide .gb-zoom{bottom:16px;right:16px;gap:6px}
+#qaGrade .gb-wide .gb-zoom button{touch-action:manipulation}
+#qaGrade .gb-wide .gb-frame canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(max-width:920px){
+ #qaGrade .gb-wide .gb-head h3{display:none}
+}
+@media(max-width:810px),(min-width:1081px) and (max-width:1180px){
+ #qaGrade .gb-layout .gb-switch{order:1;flex:1 0 100%}
+ #qaGrade .gb-layout .gb-switch button{flex:1}
+}
+@media(max-width:620px){
+ #qaGrade .gb-wide .gb-head{padding:6px 10px}
+ #qaGrade .gb-wide .gb-switch{order:1;flex:1 0 100%}
+ #qaGrade .gb-wide .gb-switch button{flex:1}
+ #qaGrade .gb-wide .gb-read{font-size:12px;gap:4px 12px;padding:8px}
+ #qaGrade .gb-wide .gb-zoom{bottom:10px;right:10px}
+}
+@media(max-height:460px){
+ #qaGrade .gb-wide .gb-head{padding-block:4px}
+ #qaGrade .gb-wide .gb-key{padding-block:3px}
+ #qaGrade .gb-wide .gb-read{padding-block:5px;min-height:36px}
+}

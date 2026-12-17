@@ -1,6 +1,6 @@
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
-import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r38';
+import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r39';
 
 const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',site:'Earthwork & site',other:'Other work'};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

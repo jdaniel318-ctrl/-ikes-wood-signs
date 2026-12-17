@@ -1,8 +1,8 @@
-import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r38';
-import {checkLand} from './takeoff-lot-balance.mjs?v=r38';
-import {bindLots} from './takeoff-lot-view.mjs?v=r38';
-import {planId,verifyGrid,gradeMatch,defaults,compare,gradeCSV} from './takeoff-grade-model.mjs?v=r38';
-import {gradeMap} from './takeoff-grade-map.mjs?v=r38';
+import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r39';
+import {checkLand} from './takeoff-lot-balance.mjs?v=r39';
+import {bindLots} from './takeoff-lot-view.mjs?v=r39';
+import {planId,verifyGrid,gradeMatch,defaults,compare,gradeCSV} from './takeoff-grade-model.mjs?v=r39';
+import {gradeMap} from './takeoff-grade-map.mjs?v=r39';
 const n=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
 const cy=x=>n(x)+' CY';
 const acres=x=>n(x/43560,2)+' ac';
@@ -37,14 +37,16 @@ return `
  <div class="gb-layout">
   <section class="qa-card gb-plan">
    <div class="gb-head"><h3>Grade comparison</h3>
-    <div class="gb-switch" aria-label="Map layer">
+    <select data-g-street aria-label="Zoom to street area" hidden></select>
+    <div class="gb-switch" role="group" aria-label="Map layer">
      <button type="button" data-g-layer="diff" aria-pressed="true">Cut &amp; fill</button>
      <button type="button" data-g-layer="existing" aria-pressed="false">Existing</button>
      <button type="button" data-g-layer="proposed" aria-pressed="false">Proposed</button>
     </div>
+    <button type="button" data-g-full aria-haspopup="dialog">Full screen</button>
    </div>
    <div class="gb-frame">
-    <canvas aria-label="Berkley grade map. Tap a location or use the street rows below for a closer view."></canvas>
+    <canvas aria-label="Berkley grade map. Tap to inspect existing and proposed grades."></canvas>
     <div class="gb-zoom"><button type="button" aria-label="Zoom in" data-g-scale="+">+</button><button type="button" aria-label="Zoom out" data-g-scale="-">−</button><button type="button" data-g-scale="all">Fit</button></div>
    </div>
    <div class="gb-key"></div><div class="gb-read" aria-live="polite"></div>
@@ -68,6 +70,7 @@ return `
    <small>Only saved quantities affect pricing.</small>
   </section>
  </div>
+ <dialog class="gb-wide" aria-label="Berkley grade comparison"></dialog>
  <section class="qa-card lb-panel"></section>
  <section class="qa-card gb-profile"></section>
  <section class="qa-card gb-breakdown"><div class="gb-head"><h3>Earthwork by nearest street</h3><button type="button" data-g-scale="all">Show all</button></div>
@@ -92,6 +95,54 @@ function show(root,g,state,apply,download){
  const map=gradeMap(root,g);
  const lots=bindLots($('.lb-panel'),$('.gb-profile'),g,download);
  let last=null;
+ const pane=$('.gb-plan'),screen=$('.gb-wide'),toggle=$('[data-g-full]'),street=$('[data-g-street]');
+ const anchor=document.createElement('div');
+ anchor.setAttribute('aria-hidden','true');
+ street.replaceChildren(new Option('All streets','-1'),...g.labels.map((label,i)=>new Option(label,i)));
+ street.oninput=e=>e.stopPropagation();
+ street.onchange=e=>{
+  e.stopPropagation();
+  if(!last)return;
+  const zone=Number(street.value);
+  if(zone<0)map.scale('all');else map.zone(zone);
+  lots.zone(zone);
+ };
+ // Keep the live canvas, probe and layer. The spacer holds the user's scroll
+ // position while the system dialog puts the plan above the navigation rail.
+ function endScreen(restore=true){
+  if(pane.parentElement!==screen)return;
+  window.removeEventListener('message',onBack,true);
+  window.removeEventListener('keydown',onEscape,true);
+  if(screen.open)screen.close();
+  anchor.replaceWith(pane);street.hidden=true;
+  toggle.textContent='Full screen';toggle.setAttribute('aria-haspopup','dialog');
+  if(restore){
+   map.screen(false);
+   toggle.focus({preventScroll:true});
+  }
+ }
+ function onBack(e){
+  if(e.origin!==location.origin||e.source!==window.parent||e.data!=='request-takeoff-close')return;
+  e.stopImmediatePropagation();endScreen();
+ }
+ function onEscape(e){
+  if(e.key!=='Escape'||e.defaultPrevented)return;
+  e.preventDefault();e.stopImmediatePropagation();endScreen();
+ }
+ screen.oncancel=e=>{e.preventDefault();endScreen();};
+ screen.onclose=()=>{if(!screen.open)endScreen();};
+ toggle.onclick=()=>{
+  if(screen.open){endScreen();return;}
+  if(!last||root.hidden||!pane.isConnected)return;
+  anchor.style.height=pane.getBoundingClientRect().height+'px';
+  pane.before(anchor);
+  screen.append(pane);street.hidden=false;
+  toggle.textContent='Done';toggle.removeAttribute('aria-haspopup');
+  screen.showModal();
+  map.screen(true);toggle.focus({preventScroll:true});
+  window.addEventListener('keydown',onEscape,true);
+  window.addEventListener('message',onBack,true);
+ };
  const ctrl=k=>$('[name="'+k+'"]');
  const read=()=>({...Object.fromEntries(haulKeys.map(k=>[k,ctrl(k).valueAsNumber])),subgrade:ctrl('surface').value==='sub',strip:ctrl('strip').valueAsNumber,
     dense:ctrl('dense').checked,usable:ctrl('usable').valueAsNumber,yield:ctrl('yield').valueAsNumber});
@@ -145,17 +196,17 @@ function show(root,g,state,apply,download){
   const b=e.target.closest('button');if(!b||root.hidden)return;
   if(b.hasAttribute('data-g-reset')){Object.assign(state,defaults());populate();paint();}
   if(b.hasAttribute('data-g-apply')&&last)apply({...state},last);
-  if(b.hasAttribute('data-g-export')&&last)download('Berkley-LooseHaul-R38.csv',new Blob([gradeCSV(g,state,last)],{type:'text/csv;charset=utf-8'}));
+  if(b.hasAttribute('data-g-export')&&last)download('Berkley-LooseHaul-R39.csv',new Blob([gradeCSV(g,state,last)],{type:'text/csv;charset=utf-8'}));
   if(!last)return;
   if(b.dataset.gLayer)map.layer(b.dataset.gLayer);
   if(b.dataset.gScale){map.scale(b.dataset.gScale);if(b.closest('.gb-breakdown'))lots.zone(-1);}
   if(b.dataset.gZone!=null){lots.zone(+b.dataset.gZone);map.zone(+b.dataset.gZone);$('.gb-plan').scrollIntoView({block:'nearest'});}
  };
- return {close(){map.close();lots.close();}};
+ return {close(){endScreen(false);map.close();lots.close();}};
 }
 let grid;
 async function load(){
- return grid??=fetch(new URL('./takeoff-berkley-grades.json?v=r38',import.meta.url)).then(r=>{
+ return grid??=fetch(new URL('./takeoff-berkley-grades.json?v=r39',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('Grid unavailable');return r.json();
  }).then(verifyGrid).then(checkLand).catch(e=>{grid=null;throw e;});
 }
@@ -193,7 +244,7 @@ export function gradeView(root,host,apply){
    if(id!==token||host.project()!==project||root.hidden)return;
    map=show(root,g,state,apply,host.download);
   }catch(e){
-   if(id===token)root.innerHTML='<section class="qa-card gb-basis"><h3>Grade comparison could not load</h3><p>Check that the complete R38 update is available.</p>'+btn('id="gbRetry"','Retry')+'</section>';
+   if(id===token)root.innerHTML='<section class="qa-card gb-basis"><h3>Grade comparison could not load</h3><p>Check that the complete R39 update is available.</p>'+btn('id="gbRetry"','Retry')+'</section>';
    root.querySelector('#gbRetry')?.addEventListener('click',()=>open(project,basis,false,ticket));
   }
  }

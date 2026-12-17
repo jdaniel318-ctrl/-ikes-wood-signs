@@ -1,9 +1,9 @@
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r38';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r39';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
-import {projectHome} from './takeoff-home.mjs?v=fieldbook27';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=fieldbook27';
-import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r38';
+import {projectHome} from './takeoff-home.mjs?v=r39';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r39';
+import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r39';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
@@ -91,6 +91,8 @@ function layerControls(){
  });$('layers').replaceChildren(frag);
 }
 function controls(){
+ if($('fpHome')){$('fpHome').hidden=!project.sheets.length;$('fpHome').disabled=busy||!sheet();}
+ if($('fpManual'))$('fpManual').disabled=busy||!shape||draft?.type==='scale'||lots.locked();
  $('fbRun').disabled=busy||!!draft||runningScope;
  $('fbTools').disabled=busy||!!draft||!project.sheets.length;
  lots.controls();intake.update();home?.schedule();
@@ -634,7 +636,41 @@ home=projectHome({
  openTask:mode=>lots.openTask(mode==='lot'),
  async openLot(i){await goToLot(current,i);},paint,back:leave
 });
-directory=drawings({sourceDoc,project:()=>project});
+// A check is private to this sheet until Add to takeoff. An existing trace
+// remains the same draft on either side of the full-screen view.
+function canAddCheck(s,trace){
+ return project.sheets.includes(s)&&!busy&&!runningScope&&!lots.locked()&&!conflict&&
+  (!draft||draft===trace&&sheet()===s&&draft.type==='measure')&&
+  !(document.body.dataset.acornPage==='quantity'&&document.querySelector('#qaEstimate .ed-dashboard[data-draft]'));
+}
+directory=drawings({
+ sourceDoc,project:()=>project,canAdd:canAddCheck,
+ previews:s=>home.lotPreviews(s),
+ reviewLot:(s,i)=>{if(s===sheet())home.openLot(i);},
+ lotFor:s=>s===sheet()&&lots.active()?lots.selected():null,
+ draftFor:s=>s===sheet()&&draft?.type==='measure'?draft:null,
+ repaint(){controls();paint();},
+ add(s,m,scale,trace){
+  if(!canAddCheck(s,trace)||!project.items[m.item]?.visible)return false;
+  if(trace){$('finish').click();return !draft;}
+  if(m.mode!=='count'&&!s.scale){
+   if(!positive(scale))return false;
+   s.scale=scale;if(s===sheet())lots.changeScale();
+  }
+  s.marks.push(m);touch();paint();report();return true;
+ }
+});
+for(const [id,target,label] of [['fpHome','#acPlan .ac-maphead','Full screen'],['fpManual','#planGrid .bar','Full screen'],['fpLot','#lotStudio .ls-maphead','Full plan']]){
+ const node=document.querySelector(target);if(!node)continue;
+ const b=document.createElement('button');b.id=id;b.type='button';b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup','dialog');
+ b.innerHTML='<svg class="fp-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6 M15 3h6v6 M3 15v6h6 M15 21h6v-6"/></svg><span>'+label+'</span>';
+ b.onclick=()=>{
+  if(busy||lots.locked()||!sheet())return;
+  const context=id==='fpHome'?'community':id==='fpLot'?'lot':lots.active()?'sheet':'measure';
+  directory.openDrawing(sheet(),null,context);
+ };
+ node.append(b);
+}
 atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.openDrawing(s),edit:recordEdit,refresh:scopeReport,download});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);

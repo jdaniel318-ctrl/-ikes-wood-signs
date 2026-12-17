@@ -1,9 +1,9 @@
-import {haulVolumes,haulRows} from './takeoff-haul.mjs?v=r38';
+import {haulVolumes,haulRows} from './takeoff-haul.mjs?v=r39';
 // Rows in the linked plan register partition a clipped cell by actual surface.
 // -1 pavement, -2 walk, 0 other, 1–82 numbered lots. Mixed cells use pairs
 // of [surface id, hundredths SF]. No area or section volume is counted twice.
-import {included,delta} from './takeoff-grade-model.mjs?v=r38';
-import {siteBalance} from './takeoff-site.mjs?v=r38';
+import {included,delta} from './takeoff-grade-model.mjs?v=r39';
+import {siteBalance} from './takeoff-site.mjs?v=r39';
 export function checkLand(g){
  const valid=id=>Number.isInteger(id)&&id>=-2&&id<=82;
  if(g.land?.length!==g.cells.length||Object.keys(g.lotShapes||{}).length!==82)throw Error('Lot coverage missing.');
@@ -79,7 +79,7 @@ export function exportBalance(g,o,m){
  const out=[];
  const row=(...args)=>out.push(args.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','));
  const f=v=>v.toFixed(3);
- row('Berkley · R38','Modeled grades only','C-3 to C-5, C-8 to C-10, C-13/14, C-17, C-21 to C-24');
+ row('Berkley · R39','Modeled grades only','C-3 to C-5, C-8 to C-10, C-13/14, C-17, C-21 to C-24');
  row('Plan SHA-256',g.plan);
  row('Surface',o.subgrade?'Subgrade':'Finish grade','Strip in',o.strip,'Sparse included',!o.dense,'Usable %',o.usable,'Yield %',o.yield);
  haulRows(o,m).forEach(r=>row(...r));

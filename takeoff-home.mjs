@@ -343,5 +343,7 @@ export function projectHome(host){
    }
  });
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
- reset();return {reset,schedule,outsideWorkspace:()=>['home','sheets','projects'].includes(page),setStatus};
+ reset();return {reset,schedule,openLot,lotPreviews(s){
+   return showsMap()&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
+ },outsideWorkspace:()=>['home','sheets','projects'].includes(page),setStatus};
 }

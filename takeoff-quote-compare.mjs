@@ -1,4 +1,4 @@
-import {quoteMatch, validateQuoteSheet} from './takeoff-quote-library.mjs?v=r38';
+import {quoteMatch, validateQuoteSheet} from './takeoff-quote-library.mjs?v=r39';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scopes={walk:'Sidewalks & ramps',water:'Water',storm:'Storm',sanitary:'Sanitary',pave:'Asphalt',curb:'Curb & gutter',site:'Earthwork & site',other:'Other work',erosion:'Erosion control'};

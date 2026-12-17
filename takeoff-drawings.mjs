@@ -1,3 +1,4 @@
+import {fullPlan} from './takeoff-full-plan.mjs?v=r39';
 import {sheetText} from './takeoff-plan-reader.mjs?v=planview11';
 import {sheetKind} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 export const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -86,11 +87,9 @@ export function drawings(host){
  root.innerHTML=`<p id="fbProjectMeta"></p><div class="fb-filter"><input type="search" id="fbSearch" aria-label="Search plan sheets" placeholder="Search sheet number, title or street"><select id="fbGroup" aria-label="Sheet group"></select></div>
  <div class="fb-library"><section class="fb-card fb-index"><h2 id="fbCount">Plan sheets</h2><div id="fbRows"></div></section>
  <section class="fb-card fb-preview"><div class="fb-rowtitle"><b class="fb-code" id="fbCode"></b><h2 id="fbTitle"></h2></div>
- <div id="fbPaper"></div><p id="fbStreet"></p><div class="fb-sheetactions"><button class="primary" id="fbOpen">Open drawing</button><details><summary>File details</summary><p id="fbFile"></p></details></div></section></div>`;
- const dialog=el('dialog');dialog.id='fbDrawing';dialog.setAttribute('aria-labelledby','fbDrawTitle');
- dialog.innerHTML=`<div class="fb-drawbar"><div><small id="fbFrom"></small><h2 id="fbDrawTitle"></h2></div><div><button id="fbMinus" aria-label="Zoom drawing out">−</button><button id="fbFit">Fit sheet</button><button id="fbPlus" aria-label="Zoom drawing in">+</button><button id="fbDone">Done</button></div></div><p id="fbKey" hidden>Teal · sidewalk runs    Amber · ramps and net ramp area</p><div id="fbScroll"><div id="fbDrawingPaper"></div></div><div role="status" id="fbDrawStatus"></div>`;
- document.body.append(dialog);
- let project=null, selected=null, query='',filter='All sheets',active=false,session=0,renderID=0,viewerID=0,zoom=1,size=[1,1],origin=null,indexJobs=new WeakMap();
+ <div id="fbPaper"></div><p id="fbStreet"></p><div class="fb-sheetactions"><button class="primary" id="fbOpen">Full screen</button><details><summary>File details</summary><p id="fbFile"></p></details></div></section></div>`;
+ const {open:openDrawing}=fullPlan(host,sheetDescription);
+ let project=null, selected=null, query='',filter='All sheets',active=false,session=0,renderID=0,indexJobs=new WeakMap();
  const visible=()=>active&&project===host.project();
  const thumbObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){
   const img=entry.target;thumbObserver.unobserve(img);const s=img.sheet;const p=project;
@@ -162,32 +161,6 @@ export function drawings(host){
   if(visible()&&token===session)listing();
  }
  $('fbSearch').oninput=e=>{query=e.target.value;listing();};$('fbGroup').onchange=e=>{filter=e.target.value;listing();};
- function fit(){
-  const sc=$('fbScroll'),paper=$('fbDrawingPaper');if(!dialog.open)return;
-  paper.style.width=Math.max(1,Math.min(sc.clientWidth-18,(sc.clientHeight-18)*size[0]/size[1])*zoom)+'px';
-  $('fbMinus').disabled=zoom<=1;$('fbPlus').disabled=zoom>=6;
- }
- new ResizeObserver(fit).observe($('fbScroll'));
- $('fbFit').onclick=()=>{zoom=1;fit();$('fbScroll').scrollTo(0,0);};$('fbMinus').onclick=()=>{zoom=Math.max(1,zoom/1.5);fit();};$('fbPlus').onclick=()=>{zoom=Math.min(6,zoom*1.5);fit();};
- $('fbDone').onclick=()=>dialog.close();dialog.onclose=()=>{viewerID++;$('fbDrawingPaper').replaceChildren();origin?.focus({preventScroll:true});};
- async function openDrawing(s,records=null){
-  if(!s||dialog.open)return;origin=document.activeElement;const p=host.project(),d=sheetDescription(s),token=++viewerID;
-  $('fbFrom').textContent=p.name+' / '+(records?'Quantities':'Plan sheets');$('fbDrawTitle').textContent=d.code+' · '+d.title;
-  $('fbKey').hidden=!records;$('fbDrawStatus').textContent='Opening drawing…';$('fbDrawingPaper').replaceChildren();zoom=1;dialog.showModal();
-  const c=el('canvas');
-  try{
-   const dims=await drawSource(host,p,s,c,2600);if(token!==viewerID)return;size=dims;
-   if(records){const ctx=c.getContext('2d');ctx.save();ctx.scale(c.width/dims[0],c.height/dims[1]);ctx.lineJoin='round';ctx.lineCap='round';
-    for(const {m,category} of [...records].sort((a,b)=>Number(a.m.mode==='count')-Number(b.m.mode==='count'))){
-     ctx.beginPath();if(m.mode==='count'){for(const [x,y] of m.points){ctx.moveTo(x+8,y);ctx.arc(x,y,8,0,Math.PI*2);}ctx.fillStyle='#E9AC44';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#64451b';ctx.stroke();}
-     else{m.points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(['area','volume'].includes(m.mode))ctx.closePath();
-      if(category==='extra'){ctx.fillStyle='#e6ae3b77';ctx.fill();}
-      ctx.strokeStyle=category==='walk'?'#167C6C':'#AB7324';ctx.lineWidth=4;ctx.stroke();}
-    }ctx.restore();
-   }
-   $('fbDrawingPaper').replaceChildren(c);fit();$('fbScroll').scrollTo(0,0);$('fbDrawStatus').textContent='';
-  }catch{if(token===viewerID)$('fbDrawStatus').textContent='Could not read this drawing. Close it and try again.';}
- }
  $('fbOpen').onclick=()=>openDrawing(selected);$('fbPaper').onclick=()=>openDrawing(selected);
  return {openIndex,openDrawing,async sourceLabels(p,sheets,refresh){
   const pending=sheets.filter(s=>!indexJobs.has(s));

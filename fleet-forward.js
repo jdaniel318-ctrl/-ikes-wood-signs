@@ -1,4 +1,4 @@
-/* R38 • Engine Room shortcuts. Workspace access still belongs to each launcher. */
+/* R39 • Engine Room shortcuts. Workspace access still belongs to each launcher. */
 (() => {
   'use strict';
   function install() {
@@ -21,7 +21,7 @@
       return `<article class="ff-tile ff-${key}">
         <div class="ff-top">
           <span class="ff-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg></span>
-          <h4 class="ff-title">${title}</h4><span class="ff-version" title="Workspace release R38">R38</span>
+          <h4 class="ff-title">${title}</h4><span class="ff-version" title="Workspace release R39">R39</span>
         </div>
         <div class="ff-data" aria-live="polite" aria-atomic="true">
           <div class="ff-value"></div><div class="ff-detail"></div>
@@ -61,7 +61,7 @@
     const dialog=document.createElement('dialog');
     dialog.id='ff-file-report';
     dialog.setAttribute('aria-labelledby','ff-report-title');
-    dialog.innerHTML=`<header><div><small>BLACK FLAG · R38</small><h3 id="ff-report-title">Check update</h3></div><button type="button" data-ff-close>Close</button></header>
+    dialog.innerHTML=`<header><div><small>BLACK FLAG · R39</small><h3 id="ff-report-title">Check update</h3></div><button type="button" data-ff-close>Close</button></header>
       <p class="ff-status" role="status" aria-live="polite"></p>
       <progress aria-label="Files checked"></progress><p class="ff-explain"></p>
       <ul aria-label="Files to check"></ul>
@@ -70,7 +70,7 @@
     const repeat=dialog.querySelector('[data-ff-repeat]');
     const status=dialog.querySelector('.ff-status'), progress=dialog.querySelector('progress');
     const message=dialog.querySelector('.ff-explain'), issues=dialog.querySelector('ul');
-    const expectedFiles=/* UPDATE_LIST */["ADMIRAL_ENTITLEMENT_STATE_MODEL.json", "FLEET_COMMAND_MODEL.json", "FLEET_DOCTRINE_REGISTRY.json", "GOLDEN_VOYAGES.json", "RELEASE_INVENTORY.json", "RELEASE_SEAL.json", "captain.js", "countercraft.html", "countercraft_core.js", "countercraft_customer.js", "countercraft_owner.js", "fleet-forward.css", "fleet-forward.js", "fleet_supabase.js", "ike-r33-customer.css", "ike-r33-owner.css", "ike_shop.css", "ike_shop.js", "index.html", "manifest.webmanifest", "owner.html", "sw.js", "takeoff-atlas-math.mjs", "takeoff-atlas-register.json", "takeoff-atlas-source.mjs", "takeoff-atlas.css", "takeoff-atlas.mjs", "takeoff-berkley-grades.json", "takeoff-bid-allowances.mjs", "takeoff-bid-review.css", "takeoff-bid-review.mjs", "takeoff-bid-revisions.mjs", "takeoff-boundaries.mjs", "takeoff-estimate-extras.mjs", "takeoff-estimate-items.mjs", "takeoff-estimate.css", "takeoff-estimate.mjs", "takeoff-grade-map.mjs", "takeoff-grade-model.mjs", "takeoff-grade.css", "takeoff-grade.mjs", "takeoff-haul.mjs", "takeoff-launcher.js", "takeoff-ledger.mjs", "takeoff-lot-balance.mjs", "takeoff-lot-view.css", "takeoff-lot-view.mjs", "takeoff-map.mjs", "takeoff-profile.css", "takeoff-profile.mjs", "takeoff-quote-compare.css", "takeoff-quote-compare.mjs", "takeoff-quote-library.mjs", "takeoff-quote-request.css", "takeoff-quote-request.mjs", "takeoff-rate-book.mjs", "takeoff-reconcile.css", "takeoff-reconcile.mjs", "takeoff-scenarios.css", "takeoff-scenarios.mjs", "takeoff-scope.mjs", "takeoff-site.css", "takeoff-site.mjs", "takeoff-tool.html", "takeoff-tool.mjs"]/* END_LIST */;
+    const expectedFiles=/* UPDATE_LIST */["ADMIRAL_ENTITLEMENT_STATE_MODEL.json", "FLEET_COMMAND_MODEL.json", "FLEET_DOCTRINE_REGISTRY.json", "GOLDEN_VOYAGES.json", "RELEASE_INVENTORY.json", "RELEASE_SEAL.json", "captain.js", "countercraft.html", "countercraft_core.js", "countercraft_customer.js", "countercraft_owner.js", "fleet-forward.css", "fleet-forward.js", "fleet_supabase.js", "ike-r33-customer.css", "ike-r33-owner.css", "ike_shop.css", "ike_shop.js", "index.html", "manifest.webmanifest", "owner.html", "sw.js", "takeoff-atlas-math.mjs", "takeoff-atlas-register.json", "takeoff-atlas-source.mjs", "takeoff-atlas.css", "takeoff-atlas.mjs", "takeoff-berkley-grades.json", "takeoff-bid-allowances.mjs", "takeoff-bid-review.css", "takeoff-bid-review.mjs", "takeoff-bid-revisions.mjs", "takeoff-boundaries.mjs", "takeoff-drawings.mjs", "takeoff-estimate-extras.mjs", "takeoff-estimate-items.mjs", "takeoff-estimate.css", "takeoff-estimate.mjs", "takeoff-full-plan.css", "takeoff-full-plan.mjs", "takeoff-grade-map.mjs", "takeoff-grade-model.mjs", "takeoff-grade.css", "takeoff-grade.mjs", "takeoff-haul.mjs", "takeoff-home.mjs", "takeoff-launcher.js", "takeoff-ledger.mjs", "takeoff-lot-balance.mjs", "takeoff-lot-view.css", "takeoff-lot-view.mjs", "takeoff-map.mjs", "takeoff-profile.css", "takeoff-profile.mjs", "takeoff-quote-compare.css", "takeoff-quote-compare.mjs", "takeoff-quote-library.mjs", "takeoff-quote-request.css", "takeoff-quote-request.mjs", "takeoff-rate-book.mjs", "takeoff-reconcile.css", "takeoff-reconcile.mjs", "takeoff-scenarios.css", "takeoff-scenarios.mjs", "takeoff-scope.mjs", "takeoff-sheet-window.mjs", "takeoff-site.css", "takeoff-site.mjs", "takeoff-tool.html", "takeoff-tool.mjs"]/* END_LIST */;
     let activeCheck=null;
     function cancelCheck(){
       activeCheck?.abort();activeCheck=null;
@@ -102,16 +102,16 @@
       progress.max=expectedFiles.length;
       progress.value=0;
       progress.hidden=false;
-      report('Reading the R38 manifest…','Checks the update files served by this site. No account or job data is sent.','busy');
+      report('Reading the R39 manifest…','Checks the update files served by this site. No account or job data is sent.','busy');
       try {
-        if(!release||release.build!=='8.8.20.232'||release.seal!=='loosehaul-8820232'||!window.crypto?.subtle){
+        if(!release||release.build!=='8.8.20.233'||release.seal!=='fullplan-8820233'||!window.crypto?.subtle){
           throw Error('Reopen the Engine Room over HTTPS and check the release number.');
         }
         const response=await get('DEPLOYMENT_MANIFEST.json');
         if(!response.ok)throw Error('The site did not return the deployment manifest.');
         const manifest=await response.json();
         if(!live())return;
-        const files=manifest?.r38_update?.files;
+        const files=manifest?.r39_update?.files;
         if(manifest.build!==release.build||manifest.release_seal!==release.seal||!files||
            expectedFiles.length!==Object.keys(files).length||!expectedFiles.length||
            !expectedFiles.every(path=>/^[a-f0-9]{64}$/.test(files[path])&&
@@ -147,8 +147,8 @@
           b.textContent=reason;li.append(path+' ',b);issues.append(li);
         }
         if(failures.length)report(failures.length+(failures.length===1?' file needs attention':' files need attention'),
-          'Wait for the update to finish and check again. If a file still differs, replace it with the copy from AcornDoor-LooseHaul-R38.','warn');
-        else report('All '+done+' files match the R38 manifest','Loose Haul · '+release.build+' · Update files only. Sign-in and live data require separate tests.','ok');
+          'Wait for the update to finish and check again. If a file still differs, replace it with the copy from AcornDoor-FullPlan-R39.','warn');
+        else report('All '+done+' files match the R39 manifest','Full Plan · '+release.build+' · Update files only. Sign-in and live data require separate tests.','ok');
       } catch(error){
         if(live())report('Check incomplete',controller.signal.aborted?'The check timed out. Try again.':
           error instanceof SyntaxError||error instanceof TypeError?'Could not read the release. Try again once the site is available.':error.message,'warn');

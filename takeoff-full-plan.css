@@ -1,0 +1,91 @@
+html:has(#fbDrawing[open]){overflow:hidden;overscroll-behavior:none}
+#fbDrawing{--fp-blue:#38528e;--fp-line:#c6d1e1;--fp-ink:#202f45;--fp-float:0 3px 14px #1f36521a,0 1px 2px #1f365215;--fp-fill:#f5f8fc;position:fixed;inset:0;box-sizing:border-box;margin:0;border:0;border-radius:0;padding:0;width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;overflow:hidden;color:var(--fp-ink);background:#f7f9fc;font:500 15px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#fbDrawing[open]{display:flex;flex-direction:column}
+#fbDrawing *{box-sizing:border-box}
+#fbDrawing [hidden],#fpHome[hidden],#fpManual[hidden],#fpLot[hidden]{display:none!important}
+#fbDrawing::backdrop{background:#233454}
+#fbDrawing .fp-head,#fbDrawing .fp-pages,#fbDrawing .fp-tools,#fbDrawing .fp-actions,#fbDrawing .fp-line,#fbDrawing #fpModes,#fbDrawing .fp-dock{display:flex;align-items:center;gap:8px;min-width:0}
+#fbDrawing .fp-head,#fbDrawing .fp-dock{position:relative;background:#fff;z-index:2;flex:none;justify-content:space-between;padding:9px max(12px,env(safe-area-inset-right)) 9px max(12px,env(safe-area-inset-left))}
+#fbDrawing .fp-head{padding-top:max(9px,env(safe-area-inset-top));border-bottom:1px solid var(--fp-line);box-shadow:0 2px 12px #17365c0d}
+#fbDrawing .fp-pages{flex:1;max-width:570px;gap:6px}
+#fbDrawing .fp-tools,#fbDrawing .fp-actions{flex-shrink:0}
+#fbDrawing button,#appContent #fpHome,#appContent #fpLot,#appContent #fpManual{box-sizing:border-box;appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0;width:auto;min-width:44px;min-height:44px;padding:8px 12px;color:#314e83;background:linear-gradient(#fff,#f5f8fd);border:1px solid #c9d4e4;border-bottom-color:#bbc8df;border-radius:11px;box-shadow:0 1px 3px #35456812;font:630 14px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#fbDrawing button:disabled,#appContent #fpManual:disabled{opacity:.42;cursor:default}
+#fbDrawing button.fp-main{background:linear-gradient(155deg,#536bb2,#39518c);color:white;border-color:#354d8c;box-shadow:inset 0 1px #ffffff50,0 2px 5px #192f651f;padding-inline:17px}
+#fbDrawing button:is(:active,[aria-pressed=true]){color:#244689;background:#e5edff;border-color:#93a9da;box-shadow:inset 0 1px 4px #3b588922}
+#fbDrawing button:focus-visible,#fbDrawing label:has(select:focus-visible){outline:3px solid #90acf0;outline-offset:1px}
+#fbDrawing .fp-icon,#appContent .fp-icon{position:static;inset:auto;pointer-events:none;touch-action:inherit;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#fbDrawing .fp-sheetChoice{min-width:0;flex:1;display:grid;gap:2px;position:relative;align-content:center;min-height:46px;background:#eff3fa;border:1px solid #dee5f0;border-radius:10px;padding:4px 27px 4px 12px;margin:0}
+#fbDrawing .fp-sheetChoice:after{content:'';position:absolute;top:37%;right:13px;transform:rotate(45deg);width:7px;height:7px;border-bottom:2px solid #4f6793;border-right:2px solid #4f6793;pointer-events:none}
+#fbDrawing .fp-sheetChoice :is(small,b){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;font-weight:670;color:var(--fp-ink);line-height:1.2}
+#fbDrawing .fp-sheetChoice small{font-size:12px;color:#576c8e;font-weight:570}
+#fbDrawing .fp-sheetChoice select{position:absolute;inset:0;border:0;border-radius:10px;width:100%;height:100%;min-height:0;opacity:0;margin:0;cursor:pointer}
+#fbDrawing .fp-scene{flex:1;position:relative;min-height:0;overflow:hidden;isolation:isolate;background-color:#e4eaf1;background-image:linear-gradient(#c8d4e545 1px,transparent 1px),linear-gradient(90deg,#c8d4e545 1px,transparent 1px);background-size:24px 24px}
+#fbDrawing #fbScroll{position:absolute;inset:0;padding:0;overflow:hidden;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;outline:none;background:transparent}
+#fbDrawing #fbScroll:active{cursor:grabbing}
+#fbDrawing:has(#fpMeasure[aria-pressed=true]) #fbScroll{cursor:crosshair}
+#fbDrawing #fbScroll :is(canvas,svg){display:block;position:absolute;inset:0;border-radius:0;border:0;pointer-events:none;max-width:none;max-height:none;margin:0;transform-origin:0 0;background:transparent}
+#fbDrawing #fbScroll canvas.fp-sheet{width:auto;height:auto;inset:0 auto auto 0;will-change:transform;background:white}
+#fbDrawing #fbScroll :is(canvas.fp-sharp,svg){width:100%;height:100%}
+#fbDrawing .fp-zoom,#fbDrawing #fpScaleBox,#fbDrawing #fbDrawStatus,#fbDrawing .fp-pop,#fbDrawing #fpLabel{position:absolute;box-shadow:var(--fp-float);border-radius:14px;background:#fffffff7;border:1px solid var(--fp-line)}
+#fbDrawing .fp-zoom{display:flex;gap:1px;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));padding:3px}
+#fbDrawing .fp-zoom button{border:0;box-shadow:none;min-width:45px;padding:7px;background:none}
+#fbDrawing #fbFit{font-size:13px;font-variant-numeric:tabular-nums}
+#fbDrawing #fpScaleBox{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));padding:6px 10px 9px;text-align:center;font-size:12px;pointer-events:none;color:#2c426b;border-radius:10px}
+#fbDrawing #fpScaleBox i{display:block;height:6px;margin:2px auto 0;border:2px solid #2c426b;border-top:0}
+#fbDrawing #fpLabel{background:#9d3d13;border-color:#fff9ed;color:#fff;border-radius:8px;font-size:14px;font-weight:660;padding:7px 11px;pointer-events:none;white-space:nowrap}
+#fbDrawing #fbDrawStatus{inset:14px auto auto 50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 15px;pointer-events:none;text-align:center;background:#223960ed;color:white}
+#fbDrawing .fp-dock{padding-bottom:max(9px,env(safe-area-inset-bottom));border-top:1px solid var(--fp-line)}
+#fbDrawing #fpModes{gap:2px;flex-shrink:0;background:#edf1f8;border-radius:12px;padding:3px}
+#fbDrawing #fpModes button{background:none;box-shadow:none;border-color:transparent;padding-inline:12px}
+#fbDrawing #fpModes button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #41598526;border-color:#c9d5eb}
+#fbDrawing #fpRead{flex:1;text-align:center;font-size:14px;font-weight:615;color:#465877;font-variant-numeric:tabular-nums}
+#fbDrawing .fp-pop{right:max(12px,env(safe-area-inset-right));top:12px;width:min(365px,calc(100% - 24px));padding:12px 16px 18px;display:grid;gap:11px;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;background:#fff;z-index:2}
+#fbDrawing .fp-line{justify-content:space-between;font-size:17px}
+#fbDrawing .fp-pop p{margin:0;color:#536584;font-size:13px;line-height:1.4}
+#fbDrawing .fp-pop :is(b,p):empty{display:none}
+#fbDrawing .fp-pop label{font-size:14px;display:grid;font-weight:600;color:#384c70;gap:6px;margin:0}
+#fbDrawing .fp-pop :is(input,select){margin:0;color:var(--fp-ink);min-height:44px;border:1px solid #c3cfe2;border-radius:9px;width:100%;min-width:0;font-size:16px;background:white;padding:8px}
+#fbDrawing #fpLayerPanel label{grid-template-columns:28px 1fr;align-items:center;border-top:1px solid #e0e6f0;min-height:44px;padding-top:6px}
+#fbDrawing .fp-pop input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--fp-blue)}
+#appContent #fpHome{pointer-events:auto;min-height:44px;box-shadow:var(--fp-float);background:#fffffff5}
+#appContent #fpLot{margin-left:auto}
+#appContent #acPlan .ac-maphead #acCode{margin-left:auto}
+#appContent #acPlan .ac-maphead:has(#acSizes:not([hidden])) #fpHome{display:none!important}
+@media(max-width:950px){
+ #fbDrawing .fp-head,#fbDrawing .fp-tools,#fbDrawing .fp-pages,#fbDrawing .fp-actions{gap:5px}
+ #fbDrawing .fp-tools button:not(.fp-main),#fbDrawing #fpModes button,#fbDrawing .fp-actions button{padding-inline:9px}
+ #fbDrawing #fpRead{font-size:13px}
+}
+@media(max-width:790px){
+ #fbDrawing .fp-tools button:not(.fp-main) span,#fbDrawing #fpUndo span{display:none}
+ #fbDrawing .fp-dock{flex-wrap:wrap;gap:5px}
+ #fbDrawing #fpRead{order:-1;flex:0 0 100%}
+}
+@media(max-width:600px){
+ #fbDrawing .fp-head{display:grid;grid-template-columns:minmax(0,1fr);padding:5px 8px;gap:4px}
+ #fbDrawing .fp-pages{max-width:none}
+ #fbDrawing .fp-tools{justify-content:flex-end}
+ #fbDrawing .fp-tools button:not(.fp-main) span{display:inline}
+ #fbDrawing .fp-head button,#fbDrawing #fpModes button,#fbDrawing .fp-actions button{font-size:13px;padding-inline:7px;min-width:42px}
+ #fbDrawing #fpModes,#fbDrawing .fp-actions{width:100%;justify-content:center}
+ #fbDrawing #fpModes button{flex:1}
+ #fbDrawing .fp-dock{padding:6px 8px max(6px,env(safe-area-inset-bottom))}
+ #fbDrawing #fpRead{order:0}
+ #appContent #acPlan .ac-maphead>.ac-glass:first-child{font-size:12px}
+ #appContent #acPlan .ac-maphead #acCode{display:none}
+ #appContent #fpLot span{display:none}
+}
+@media(max-height:510px){#fbDrawing .fp-head,#fbDrawing .fp-dock{padding-block:4px}#fbDrawing .fp-dock{flex-wrap:nowrap}#fbDrawing .fp-dock #fpRead{order:0;flex:1}#fbDrawing #fpModes button{padding-inline:6px}#fbDrawing #fpUndo span{display:none}}
+#fbDrawing #fbFrom,#fbDrawing #fbDrawTitle{display:block;margin:0;padding:0;line-height:1.25;min-width:0}
+#fbDrawing .fp-sheetChoice{grid-template-columns:minmax(0,1fr);gap:1px}
+#fbDrawing #fbDrawStatus:not(:empty){color:white;background:#223960ed}
+#fbDrawing .fp-zoom button{min-height:44px}
+#fbDrawing .fp-pop label{grid-template-columns:minmax(0,1fr)}
+#fbDrawing .fp-pop #fpItem{max-width:100%}
+
+#fbDrawing .fp-pop :is(input,select){font:500 16px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:5px 10px;height:46px}
+#fbDrawing .fp-pop input[type=checkbox]{width:22px;height:22px;min-height:0}
+#fbDrawing .fp-sheetChoice :is(small,b){line-height:1.3}
+#appContent .ls-maphead:has(#fpLot){flex-wrap:wrap;gap:8px}
+#fbDrawing button#fpReview{position:absolute;left:50%;transform:translateX(-50%);top:12px;max-width:94%;white-space:normal;box-shadow:var(--fp-float);background:#253c6e;color:white;border:1px solid #eff4ff;border-radius:12px;padding:11px 15px}

@@ -1,6 +1,6 @@
-import {outline} from './takeoff-boundaries.mjs?v=r38';
+import {outline} from './takeoff-boundaries.mjs?v=r39';
 import {quantities} from './takeoff-model.mjs';
-import {streetLedger, savedScopes, siteScale, systemReport} from './takeoff-atlas-math.mjs?v=r38';
+import {streetLedger, savedScopes, siteScale, systemReport} from './takeoff-atlas-math.mjs?v=r39';
 
 export const labels={walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm'};
 export const units={walk:'LF',pave:'SF',curb:'LF',water:'LF',sanitary:'LF',storm:'LF'};
