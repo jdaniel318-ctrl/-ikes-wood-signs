@@ -1,8 +1,8 @@
 import {sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
-import {loadConcreteBasis} from './takeoff-scope.mjs?v=atlas28';
+import {loadConcreteBasis} from './takeoff-scope.mjs?v=ledger29';
 let register;
 export function loadRegister(){
- register??=fetch(new URL('./takeoff-atlas-register.json?v=atlas28',import.meta.url)).then(r=>{
+ register??=fetch(new URL('./takeoff-atlas-register.json?v=ledger29',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('The quantities register could not be loaded.');return r.json();
  }).catch(e=>{register=null;throw e;});
  return register;
@@ -67,6 +67,6 @@ export async function sheetImage(p,s,getDoc,crop){
    else ctx.drawImage(source,x,y,w,h,0,0,canvas.width,canvas.height);
    return {src:canvas.toDataURL('image/jpeg',.88),view:[x,y,w,h]};
   }finally{canvas.width=canvas.height=1;}
- })();cache.set(key,task);
+ })();cache.set(key,task);if(cache.size>12)cache.delete(cache.keys().next().value);
  try{return await task;}catch(e){cache.delete(key);throw e;}
 }

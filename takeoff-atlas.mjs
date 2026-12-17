@@ -1,6 +1,7 @@
+import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=ledger29';
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
-import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=atlas28';
-import {sampleFor,courseAmount,systemReport,streetLedger,savedScopes,scheduledFootprints} from './takeoff-atlas-math.mjs?v=atlas28';
+import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
+import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -25,7 +26,7 @@ function table(head,rows){
 const note=s=>'<p class="qa-note">'+esc(s)+'</p>';
 function card(key,title,metric,caption,badge,clickable=true){
  const tag=clickable?'button':'section',attr=clickable?' type="button" data-scope="'+key+'"':'';
- return '<'+tag+attr+' class="qa-card qa-metric qa-'+key+'"><span class="qa-cardhead"><i aria-hidden="true">'+icons[key]+'</i><b>'+esc(title)+'</b>'+
+ return '<'+tag+attr+' class="qa-card qa-metric qa-'+key+'"><span class="qa-cardhead"><i aria-hidden="true">'+(icons[key]||icons.utility)+'</i><b>'+esc(title)+'</b>'+
  (clickable?'<span aria-hidden="true" class="qa-chevron">›</span>':'')+'</span><strong class="qa-number">'+esc(metric)+'</strong><span class="qa-foot"><span>'+esc(caption)+'</span><em>'+esc(badge)+'</em></span></'+tag+'>';
 }
 const unit=(v,u)=>v==null?'Pending':(u==='EA'?v:fmt(v))+' '+u;
@@ -36,16 +37,15 @@ export function quantitiesAtlas(host){
   const b=el('button',title);b.type='button';b.dataset.scope=key;return b;
  }));
  let project=null,summary=null,concrete=null,basis=null,tab='home',system='water',selected='',focusMark=null,loading=false,error='',ticket=0;
- let sourceSnapshot=[],sheetSnapshot=[],ledger={rows:[],features:[]},manual={},sample=null,activeSheet=null,mapToken=0;
+ let sourceSnapshot=[],sheetSnapshot=[],books=null,runId='',mapPage=null,localSheet=null,evidenceKey=0,activeSheet=null,mapToken=0;
  let renderedSheet=null,renderedCrop='',lastImage=null;
  const sheetFor=n=>basis?.sources.get(n);
- const systemOf=key=>basis&&sheetFor(systemPages[key])?systemReport(basis.data,key):null;
  function measuredInput(){
   return project.sources.length===sourceSnapshot.length&&project.sources.every((s,i)=>sourceSnapshot[i][0]===s&&sourceSnapshot[i][1]===s.data)
    &&project.sheets.length===sheetSnapshot.length&&project.sheets.every((s,i)=>sheetSnapshot[i][0]===s&&sheetSnapshot[i][1]===s.page&&sheetSnapshot[i][2]===s.source);
  }
  function resolveSources(){
-  const p=project,rev=++ticket;basis=null;error='';loading=true;renderedSheet=null;lastImage=null;
+  const p=project,rev=++ticket;basis=null;books=null;error='';loading=true;renderedSheet=null;lastImage=null;
   sourceSnapshot=p.sources.map(s=>[s,s.data]);sheetSnapshot=p.sheets.map(s=>[s,s.page,s.source]);
   atlasBasis(p).then(result=>{
    if(rev!==ticket||p!==host.project())return;
@@ -55,312 +55,324 @@ export function quantitiesAtlas(host){
  function update(p,report,checkedConcrete){
   const changed=p!==project;
   if(changed){project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
-  summary=report;concrete=checkedConcrete;
+  books=null;if(changed){localSheet=null;resetView();}summary=report;concrete=checkedConcrete;
   if(changed||!measuredInput())resolveSources();
   render();
  }
- const warning=()=>error|| (loading?'Checking source drawings…':basis?.blocked.size?'Multiple drawing versions need review.':'A matching source drawing is required.');
- function geomState(){
-  return sheetFor(4)&&!sample?'Calibration differs from the C-4 printed scale. Review the sheet scale.':warning();
+ const active=()=>tab==='utility'?system:tab;
+ const book=()=>books[active()];
+ const measuredName=m=>String(m.street||m.tag||'').trim().toLowerCase();
+ function manualFor(k){
+  const group=books[k]?.manual;
+  if(!group||!selected)return group;
+  const features=group.features.filter(f=>selected===pendingStreet?!books[k].rows.has(f.m.tag):measuredName(f.m)===selected.toLowerCase());
+  return features.length?{...group,features,value:features.reduce((v,f)=>v+f.value,0)}:null;
  }
- function rowForStreet(){return ledger.rows.find(r=>r.name===selected);}
- function markStreet(mark){
-  const label=String(mark.tag||'').trim(),known=ledger.rows.find(r=>r.name.toLowerCase()===label.toLowerCase())?.name||
-   (sheetFor(3)&&basis.data.sections.find(r=>r.street.toLowerCase()===label.toLowerCase())?.street);
-  if(known)return known;
-  return /^(?:[\p{L}\p{N}.'’-]+ )+(?:street|drive|lane|court|terrace|road|way|avenue|boulevard|circle|place)$/iu.test(label)?label:'';
+ function rowValue(b,field='qty'){return selected?b.rows.get(selected)?.[field]:field==='qty'?b.total:field==='ea'?b.ramps:b.area;}
+ function resetView(){focusMark=null;runId='';mapPage=null;localSheet=null;evidenceKey++;$('qaEvidence').hidden=true;streets.open=false;}
+ function sourceButton(n,label){return sheetFor(n)?'<button type="button" class="qa-link" data-source="'+n+'">'+esc(label||'Open C-'+n)+'</button>':'';}
+ const localFmt=(n,u)=>n==null?'Pending':unit(n,u);
+ function estimateCard(k,title,clickable){
+  const b=books[k];return card(k,title,localFmt(rowValue(b),b.unit),selected||'Whole job',b.basis,clickable);
  }
- function streetMarks(k,name=selected){
-  const group=manual[k];if(!group||!name)return group;
-  const features=group.features.filter(f=>markStreet(f.m)===name);
-  return features.length?{unit:group.unit,features,value:features.reduce((n,f)=>n+f.value,0)}:null;
+ function makeOverview(){
+  const w=books.walk;
+  let html=card('walk',tabs.walk,localFmt(rowValue(w),'LF'),rowValue(w,'ea')==null?'Sidewalk takeoff pending':rowValue(w,'ea')+' accessible ramps',w.basis);
+  html+=estimateCard('pave','Asphalt',true)+estimateCard('curb','Curb & gutter',true);
+  html+='<button type="button" class="qa-card qa-utility" data-scope="utility"><span class="qa-cardhead"><i>⌘</i><b>Utilities</b><span class="qa-chevron">›</span></span><span class="qa-systems">'+
+   Object.entries(systems).map(([k,name])=>'<span>'+name+'<b>'+localFmt(rowValue(books[k]),'LF')+'</b></span>').join('')+'</span><span class="qa-foot">'+(selected?esc(selected):'Community pipe totals')+'</span></button>';
+  return html;
  }
- function selectStreet(name){focusMark=null;selected=name;streets.open=false;render();$('qaToolbar').scrollIntoView({block:'nearest'});}
- function cardValues(){
-  const t=summary.totals,r=rowForStreet(),applies=!selected||selected==='Catalpa Terrace';
-  const covered=sample&&applies;
-  const count=t.rampEA,lf=t.walkLF;
-  const walk=selected&&r?unit(r.lf,'LF'):selected?'Pending':unit(lf,'LF');
-  const wcaption=selected?(r?r.ramps+' ramps at shared corners':'Street measurement pending'):count!=null?count+' accessible ramps':'Run the site takeoff to measure walks';
-  const scopeCard=(key,title,id,u)=>{
-   const meas=streetMarks(key);if(meas)return card(key,title,unit(meas.value,u),selected||'Saved measurements · all sheets','Measured');
-   return card(key,title,unit(covered?sample[id]:null,u),covered?'Catalpa Terrace · straight run':selected||'Community takeoff',covered?'Sample':'Pending');
-  };
-  let metrics=card('walk',tabs.walk,walk,wcaption,selected?'Street split':summary.records.length?'Measured':'Pending')+
-   scopeCard('pave','Asphalt','area','SF')+scopeCard('curb','Curb & gutter','curb','LF');
-  metrics+='<button class="qa-card qa-utility" type="button" data-scope="utility"><span class="qa-cardhead"><i aria-hidden="true">⌘</i><b>Utilities</b><span class="qa-chevron">›</span></span><span class="qa-systems">';
-  for(const [k,title] of Object.entries(systems)){
-   const listed=systemOf(k),traced=streetMarks(k);
-   const v=selected?traced?.value:listed?.total??traced?.value;
-   metrics+='<span>'+title+(traced&&(selected||!listed)?' · saved':'')+'<b>'+esc(unit(v,'LF'))+'</b></span>';
+ function makeStreets(){
+  const keys=tab==='home'?Object.keys(books):[active()];
+  const names=[...new Set(keys.flatMap(k=>[...books[k].rows.keys()]))].sort((a,b)=>(a===pendingStreet)-(b===pendingStreet)||a.localeCompare(b));
+  const box=$('qaStreetRows');
+  $('qaStreetTitle').textContent=tab==='home'?'Job quantities by street':(labels[active()]+' by street');
+  if(!names.length){box.replaceChildren(el('p','Street quantities will appear with the first measured or scheduled item.','qa-note'));$('qaStreetNote').textContent='';return;}
+  const multi=tab==='home';
+  if(multi){
+   box.innerHTML='<div class="qa-table-scroll"><table class="qa-ledger"><thead><tr><th>Street</th>'+keys.map(k=>'<th>'+esc(k==='walk'?'Sidewalk':labels[k])+'<small>'+books[k].unit+'</small></th>').join('')+'<th>Ramps<small>EA</small></th></tr></thead><tbody>'+
+    names.map(n=>'<tr><th><button type="button" class="qa-link" data-street="'+esc(n)+'">'+esc(n)+'</button></th>'+keys.map(k=>'<td>'+ (books[k].rows.has(n)?fmt(books[k].rows.get(n).qty):'—')+'</td>').join('')+'<td>'+(books.walk.ramps==null?'—':books.walk.rows.get(n)?.ea??'—')+'</td></tr>').join('')+
+    '<tr class="qa-total"><th>Job total</th>'+keys.map(k=>'<td>'+fmt(books[k].total)+'</td>').join('')+'<td>'+(books.walk.ramps??'—')+'</td></tr></tbody></table></div>';
+  }else{
+   const b=book();
+   box.replaceChildren(...[...b.rows.values()].map(r=>{
+    const btn=el('button',null,'qa-streetrow');btn.type='button';btn.dataset.street=r.name;
+    const terms=[unit(r.qty,b.unit)];
+    if(active()==='walk'){if(b.area!=null)terms.push(unit(r.sf,'SF'));if(b.ramps!=null)terms.push(r.ea+' ramps');}
+    if(b.pipes.length)terms.push(b.pipes.filter(p=>p.street===r.name).length+' runs');
+    btn.append(el('strong',r.name),el('span',terms.join(' · ')),el('b','›'));return btn;
+   }));
+   const total=el('div',null,'qa-kv qa-total');total.append(el('strong','Job total'),el('b',localFmt(b.total,b.unit)+(active()==='walk'&&b.ramps!=null?' · '+b.ramps+' ramps':'')));box.append(total);
   }
-  return metrics+'</span><span class="qa-foot">'+(selected?'Saved street lengths where assigned':'Community plan schedules')+'</span></button>';
- }
- function optionsTable(){
-  if(!sheetFor(3))return '';
-  return detail('Pavement sections by street · C-3',table(['Road as scheduled','SM-9.5A','BM-25.0','21B'],basis.data.sections.map(r=>[r.street,...r.depths.map(d=>d+' in')]))+
-   note('C-3 lists Hackberry Court. The layout labels Hackberry Drive. Confirm the match before using this section there.')+'<button type="button" data-source="3">Open C-3 schedule</button>');
- }
- function savedPavement(){
-  const sections=sheetFor(3)?basis.data.sections:[],coverage=scheduledFootprints(streetMarks('pave'),sections);
-  if(!coverage.footprints.length)return '';
-  if(!sections.length)return panel('Saved paving material',note('A verified pavement section is needed to calculate material for the measured area.'));
-  const items=coverage.footprints.map(({s,m,value,section})=>{
-   const i=manual.pave.features.findIndex(f=>f.m===m);
-   const opts='<option value="">Section to review</option>'+sections.map(r=>'<option'+(r===section?' selected':'')+'>'+esc(r.street)+'</option>').join('');
-   return '<label>'+esc(sheetDescription(s).code+' · '+(m.tag||'Paving footprint')+' · '+unit(value,'SF'))+'<select data-section-index="'+i+'">'+opts+'</select></label>';
-  }).join('');
-  const rows=coverage.courses?courses.map(([key,name],i)=>{
-   const cy=coverage.courses[i],d=project.takeoffMixDensities?.[key];
-   return [name,unit(cy,'CY'),Number.isFinite(d)&&d>0?unit(cy*27*d/2000,'US tons'):'Density needed'];
-  }):[];
-  return panel('Material for saved paving',textRow('Area with a section',unit(coverage.area,'SF'))+textRow('Area to assign',unit(coverage.pending,'SF'))+
-   (rows.length?table(['Course','Compacted volume','Material weight'],rows):'')+
-   '<details><summary>Assign pavement sections</summary><div class="qa-assign">'+items+'</div></details>');
+  $('qaStreetNote').textContent=active()==='walk'?'Shared ramps count once under the first street in their saved intersection label.':multi?'Each column totals its own unit. A dash means no quantity is assigned.':'Street subtotals include any footage or area still awaiting a street assignment.';
  }
  function densityControls(){
-  const fields=courses.map(([key,name])=>'<label>'+esc(name)+'<input inputmode="decimal" type="number" min="0.01" step="any" name="'+key+'" placeholder="lb/ft³" value="'+(Number.isFinite(project.takeoffMixDensities?.[key])?project.takeoffMixDensities[key]:'')+'"></label>').join('');
-  return detail('Compacted material densities',note('Enter the supplier’s compacted density in lb/ft³ for each course you want to convert to US short tons.')+'<form class="qa-density">'+fields+'<button type="submit">Save densities</button></form>');
+  return detail('Compacted material densities',note('Use the supplier’s compacted density to estimate US short tons.')+'<form class="qa-density">'+courses.map(([k,name])=>'<label>'+name+'<input inputmode="decimal" type="number" min="0.01" step="any" name="'+k+'" value="'+(Number.isFinite(project.takeoffMixDensities?.[k])?project.takeoffMixDensities[k]:'')+'" placeholder="lb/ft³"></label>').join('')+'<button type="submit">Save densities</button></form>');
  }
- function materials(){
-  const depths=basis.data.sections.find(r=>r.street==='Catalpa Terrace').depths;
-  const rows=courses.map(([key,name],i)=>{
-   const density=project.takeoffMixDensities?.[key],q=courseAmount(sample.area,depths[i],density);
-   return [name,depths[i]+' in',unit(q.cy,'CY'),q.tons==null?'Density needed':unit(q.tons,'US tons')];
-  });
-  return panel('Material for the sample footprint',table(['Course','Thickness','Compacted volume','Material weight'],rows)+
-   note('Before waste. Volume = SF × inches ÷ 324. US tons = SF × inches ÷ 12 × density ÷ 2,000.'))+optionsTable();
+ function roadCourses(all=false){
+  const b=books.pave,sections=sheetFor(3)?basis.data.sections:[];
+  if(!sections.length||!b.rows.size)return null;
+  const totals=[0,0,0],rows=[];let pending=0,provisional=0;
+  if(b.basis==='Saved measurements'){
+   const covered=scheduledFootprints(all?b.manual:manualFor('pave'),sections);
+   if(!covered.footprints.length)return null;
+   for(const {m,value,section} of covered.footprints){
+    rows.push([m.tag||'Saved footprint',value,section,section?'Assigned':'Section needed']);
+   }
+  }else for(const r of b.rows.values()){
+   if(!all&&selected&&selected!==r.name)continue;
+   const alias=r.name==='Hackberry Drive',name=alias?'Hackberry Court':r.name;
+   const section=sections.find(v=>v.street===name);if(alias)provisional+=r.qty;
+   rows.push([r.name,r.qty,section,alias?'Provisional':section?'Scheduled':'Section needed']);
+  }
+  let coveredArea=0;
+  for(const [,v,s] of rows){if(!s){pending+=v;continue;}coveredArea+=v;s.depths.forEach((d,i)=>{totals[i]+=v*d/324;});}
+  return {totals,rows,pending,provisional,coveredArea};
+ }
+ function roadDetails(){
+  const b=book(),q=active()==='pave'?roadCourses():null;
+  let html=panel('Measurement basis',note(b.coverage||'A calibrated layout or a saved measurement is needed.'));
+  if(q){
+   html=panel('Paving materials',table(['Course','Compacted volume','Estimated weight'],courses.map(([k,name],i)=>{
+    const density=project.takeoffMixDensities?.[k],cy=q.coveredArea?q.totals[i]:null;
+    return [name,localFmt(cy,'CY'),density&&cy!=null?unit(cy*27*density/2000,'US tons'):'Density needed'];
+   }))+note('Thickness from C-3. Volumes are before waste.'+(q.pending?' Section needed for '+unit(q.pending,'SF')+'.':'')+(q.provisional?' Includes '+unit(q.provisional,'SF')+' under the provisional Hackberry section.':'')))+
+    detail('Pavement sections by street',table(['Street','Area','Surface / base / stone','Basis'],q.rows.map(([street,v,s,state])=>[street,unit(v,'SF'),s?s.depths.join(' / ')+' in':'Pending',state]))+sourceButton(3))+
+    densityControls()+html;
+  }
+  if(active()==='curb'&&sheetFor(24))html+=detail('Rollface detail · C-24',textRow('Section width','36 in')+textRow('#57 stone bedding','4 in minimum')+sourceButton(24)+note('Check openings, transitions and the temporary turnaround for bid deductions.'));
+  if(!q&&active()==='pave'&&b.rows.size)html+=note('A matching pavement section is needed for course volumes.');
+  return html;
+ }
+ function savedChecks(k){
+  const group=manualFor(k);if(!group)return '';
+  const btns=group.features.map(f=>{
+   const i=books[k].manual.features.indexOf(f);return '<button type="button" class="qa-system" data-mark="'+i+'"><span>'+esc(f.m.tag||sheetDescription(f.s).code)+'</span><b>'+unit(f.value,group.unit)+'</b></button>';
+  }).join('');
+  let assignment='';
+  if(k==='pave'&&sheetFor(3))assignment=detail('Assign saved pavement sections','<div class="qa-assign">'+scheduledFootprints(group,basis.data.sections).footprints.map(({m,s,value,section})=>{
+   const i=books[k].manual.features.findIndex(f=>f.m===m);return '<label>'+esc(sheetDescription(s).code+' · '+(m.tag||'Footprint')+' · '+unit(value,'SF'))+'<select data-section-index="'+i+'"><option value="">Section to review</option>'+basis.data.sections.map(v=>'<option'+(v===section?' selected':'')+'>'+esc(v.street)+'</option>').join('')+'</select></label>';
+  }).join('')+'</div>');
+  return detail('Saved project measurements · '+unit(group.value,group.unit),btns+assignment);
+ }
+ const byStreet=a=>selected?a.filter(v=>v.street===selected):a;
+ function checkSummary(b){
+  const issues=selected?b.checks.filter(i=>!i.street||selected===i.street):b.checks;
+  if(!issues.length)return '';
+  return '<details class="qa-card qa-checks"><summary>Plan flags <b>'+issues.length+'</b></summary>'+
+   issues.map(i=>'<div class="qa-issue"><strong>'+esc(i.title)+'</strong><p>'+esc(i.body)+'</p>'+
+    (i.id?'<button type="button" class="qa-link" data-run="'+esc(i.id)+'">Compare drawings</button>':i.sheets.map(n=>sourceButton(n)).join(' '))+'</div>').join('')+'</details>';
+ }
+ function utilities(b){
+  const records=byStreet(b.pipes),report=b.report;
+  if(!report)return panel('Measurement basis',note(b.coverage||'A matching utility schedule or saved pipe trace is needed.'));
+  let rows=report.rows.map(r=>[r.label,unit(r.lf,'LF')]);
+  if(selected&&b.pipes.length){
+   const groups=new Map();for(const r of records){const label=r.material.includes('HERCP')?r.material:r.size+'″ '+r.material;groups.set(label,(groups.get(label)||0)+Math.round(r.lf*100));}
+   rows=[...groups].map(([label,v])=>[label,unit(v/100,'LF')]);
+  }
+  if(selected&&system==='water'){
+   const features=b.features.filter(f=>f.street===selected),sizes=new Map();
+   for(const f of features)sizes.set(f.size,(sizes.get(f.size)||0)+f.allocated);
+   rows=[...sizes].map(([size,lf])=>[size+'″ PVC',unit(lf,'LF')]);
+   if(!rows.length&&selected===pendingStreet)rows=[['Unassigned water main',unit(b.rows.get(selected)?.qty,'LF')]];
+  }
+  let html=panel('Pipe by size and material',table(['Description',selected?'Street length':'Plan length'],rows)+sourceButton(utilityPages[system],'Open C-'+utilityPages[system]+' schedule'));
+  if(b.pipes.length)html+=detail('Pipe schedule · '+records.length+' runs','<div class="qa-table-scroll"><table><thead><tr>'+['Run','Street','Size','Schedule material','Length','Profile check'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+records.map(r=>
+   '<tr><th><button type="button" class="qa-link" data-run="'+esc(r.id)+'">'+esc(r.id)+'</button></th><td>'+esc(r.street)+'<small>'+esc(r.streetBasis)+'</small></td><td>'+esc(r.size)+' in</td><td>'+esc(r.material)+'</td><td>'+unit(r.lf,'LF')+'</td><td>'+esc(r.status)+'</td></tr>').join('')+'</tbody></table></div>');
+  if(!selected&&system==='water')html+=detail('Fittings, hydrants and services',table(['Item','Plan count'],report.extras.map(([a,n])=>[a,n+' EA'])));
+  if(!selected&&system==='storm')html+=detail('Drainage structures · C-8',table(['Structure','Plan description'],basis.data.structures));
+  return html;
  }
  function showScope(){
-  const applies=!selected||selected==='Catalpa Terrace';
-  const t=summary.totals,r=rowForStreet(),data=basis?.data;
-  const saved=(k)=>{
-   const saved=streetMarks(k);if(!saved)return '';
-   const marks=saved.features.map(f=>'<button type="button" class="qa-system" data-mark="'+manual[k].features.indexOf(f)+'" aria-pressed="'+(f.m===focusMark)+'"><span>'+esc(f.m.tag||sheetDescription(f.s).code)+'</span><b>'+esc(unit(f.value,saved.unit))+'</b></button>').join('');
-   return panel('Saved project measurements',textRow(selected||'Measured across saved sheets',unit(saved.value,saved.unit))+
-    '<details><summary>Locate measurements on plan</summary>'+marks+'</details>');
-  };
   if(tab==='home'){
-   rail.innerHTML=cardValues();more.innerHTML=optionsTable();return;
+   rail.innerHTML=makeOverview();more.innerHTML=Object.entries(books).filter(([,b])=>b.checks.length).map(([k,b])=>'<button type="button" class="qa-review-row" data-jump="'+k+'"><strong>'+labels[k]+'</strong><span>'+b.checks.length+' plan flags ›</span></button>').join('');return;
   }
-  if(tab==='walk'){
-   const totals=selected?{lf:r?.lf,sf:r?.sf,n:r?.ramps}:{lf:t.walkLF,sf:t.walkSF,n:t.rampEA};
-   rail.innerHTML=card('walk','Sidewalk length',unit(totals.lf,'LF'),selected||'Across saved sheets',selected?'Street split':t.walkLF!=null?'Saved':'Pending',false)+
-    panel('Sidewalk and ramps',textRow('Walk area',unit(totals.sf,'SF'))+textRow(selected?'Ramps at this street':'Accessible ramps',unit(totals.n,'EA'))+
-     (!selected?textRow('Walk + net ramp concrete',unit(concrete.combined,'SF')):''));
-   more.innerHTML='';return;
-  }
-  if(tab==='pave'||tab==='curb'){
-   const paving=tab==='pave',u=paving?'SF':'LF',v=sample&&applies?(paving?sample.area:sample.curb):null;
-   rail.innerHTML=card(tab,paving?'Asphalt footprint':'Rollface curb & gutter',unit(v,u),sample?'Catalpa Terrace · straight run':selected||'Reference footprint',v!=null?'Sample':'Pending',false)+
-    saved(tab);
-   if(!sample||!applies)rail.innerHTML+=panel('Coverage',note(!applies?'This street has no verified sample.':geomState()));
-   else if(paving){
-    rail.innerHTML+=panel('Pavement section',sheetFor(3)?basis.data.sections.find(r=>r.street==='Catalpa Terrace').depths.map((d,i)=>textRow(courses[i][1],d+' in')).join(''):note('C-3 is needed for layer thicknesses.'));
-   }else rail.innerHTML+=panel('Measured curb runs',textRow('Lot 38 side',unit(sample.sides[0],'LF'))+textRow('Lot 61 side',unit(sample.sides[1],'LF')));
-   more.innerHTML=paving?savedPavement()+(sample&&applies&&sheetFor(3)?materials():optionsTable())+(sheetFor(3)&&(sample&&applies||manual.pave)?densityControls():''):
-    sheetFor(24)?panel('Rollface detail · C-24',textRow('Section width','36 in')+textRow('#57 stone bedding','4 in minimum')+textRow('Stone behind curb','1 ft')+
-     '<button type="button" data-source="24">Open C-24 detail</button>'+note('Measure each curb separately, including curves and returns. Record openings and transitions for bid-specific deductions.')):'';
-   return;
-  }
-  const rec=systemOf(system);
-  rail.innerHTML=panel('Utility systems',Object.entries(systems).map(([k,title])=>'<button type="button" class="qa-system" aria-pressed="'+(system===k)+'" data-system="'+k+'"><span>'+title+'</span><b>'+esc(unit(systemOf(k)?.total,'LF'))+'</b></button>').join(''))+
-   card('utility',systems[system]+' pipe',unit(rec?.total,'LF'),'Community schedule · C-'+systemPages[system],rec?'Plan-listed':'Pending',false)+saved(system);
-  if(selected)rail.innerHTML+=note('The plan schedule covers the community. '+(streetMarks(system)?'Saved street measurements are listed separately.':'Measured pipe on '+selected+' is pending.'));
-  if(!rec){more.innerHTML=panel('Utility schedule',note(warning()));return;}
-  more.innerHTML=panel('Pipe by size and material',table(['Description','Plan length'],rec.rows.map(r=>[r.label,unit(r.lf,'LF')])));
-  if(system==='water')more.innerHTML+=detail('Fittings, hydrants and services',table(['Item','Plan count'],rec.extras.map(([a,b])=>[a,b+' EA'])));
-  else more.innerHTML+=detail('Pipe schedule · '+rec.pipes.length+' runs',table(['Run','Size¹','Material','Length'],rec.pipes.map(p=>[p.id,p.size+' in',p.material,unit(p.lf,'LF')]))+note('¹ Sizes follow the schedule. Elliptical dimensions appear in the material description.'));
-  if(system==='storm')more.innerHTML+=detail('Drainage structures · C-8',table(['Structure','Plan description'],data.structures));
+  const k=active(),b=book(),r=b.rows.get(selected);
+  if(tab==='utility')rail.innerHTML=panel('Utility systems',Object.entries(systems).map(([s,name])=>'<button type="button" class="qa-system" data-system="'+s+'" aria-pressed="'+(s===system)+'"><span>'+name+'</span><b>'+localFmt(books[s].total,'LF')+'</b></button>').join(''));
+  else rail.innerHTML='';
+  rail.innerHTML+=estimateCard(tab==='utility'?system:k,tab==='utility'?systems[system]+' pipe':k==='walk'?'Sidewalk length':k==='pave'?'Asphalt footprint':'Curb & gutter',false);
+  if(selected)rail.innerHTML+=textRow('Job total',localFmt(b.total,b.unit));
+  if(k==='walk')rail.innerHTML+=panel('Concrete quantities',textRow('Sidewalk area',localFmt(rowValue(b,'sf'),'SF'))+textRow('Accessible ramps',localFmt(rowValue(b,'ea'),'EA'))+textRow('Walk + net ramp concrete',localFmt(selected?(concrete.combined!=null&&r?r.sf+r.extra:null):concrete.combined,'SF')));
+  if(b.coverage&&tab==='utility')rail.innerHTML+=panel('Schedule check',note(b.coverage));
+  const flags=b.checks.filter(i=>!selected||!i.street||i.street===selected);
+  if(flags.length)rail.innerHTML+='<button type="button" class="qa-review-row" data-show-checks><strong>Review '+flags.length+' plan '+(flags.length===1?'flag':'flags')+'</strong><span>View ›</span></button>';
+  more.innerHTML=checkSummary(b)+(tab==='utility'?utilities(b):k==='walk'?'':roadDetails())+savedChecks(k);
  }
- function mapSpec(){
-  const p=project;let n=3,region=crops[3];
-  if(focusMark){
-   const entry=manual[tab==='utility'?system:tab]?.features.find(f=>f.m===focusMark);
-   if(entry){
-    const {s,m}=entry;
-    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
-    for(const [x,y] of m.points){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
-    const pad=Math.max(25,.18*Math.max(right-left,bottom-top));
-    return {s,n:basis?.pages.get(s),region:[left-pad,top-pad,right-left+2*pad,bottom-top+2*pad]};
-   }
-   focusMark=null;
-  }
-  const isSample=['pave','curb'].includes(tab)&&sample&&(!selected||selected==='Catalpa Terrace');
-  if(isSample){n=4;region=crops[4];}
-  else if(['pave','curb'].includes(tab)&&streetMarks(tab)){const s=streetMarks(tab).features[0].s;return {s,n:basis?.pages.get(s),region:null};}
-  if(tab==='utility'){n=systemPages[system];region=crops[n];}
-  let s=sheetFor(n);
-  if(!s&&n===3)s=(selected&&rowForStreet()?.sheets.values().next().value)||sheetFor(4);
-  if(!s){
-   const key=tab==='utility'?system:tab;
-   s=manual[key]?.features[0]?.s||((tab==='home'||tab==='walk')&&summary.sheets[0]?.s)||p.sheets.find(sh=>sh.pdfIntake?.kind==='overall')||p.sheets[0];region=null;
-  }
-  if(s!==sheetFor(n))region=null;
-  return {s,n:basis?.pages.get(s),region};
+ const colors={walk:'#147969',ramp:'#c18228',pave:'#826699',curb:'#a36824',water:'#246aa4',sanitary:'#92583a',storm:'#237f80'};
+ const mapLabels={walk:'Sidewalk',ramp:'Accessible ramp',pave:'Asphalt estimate',curb:'Curb trace',water:'Water main',sanitary:'Sanitary run',storm:'Storm run callout'};
+ function projectPage(n){
+  if(n===3)return [[1,0,0],[0,1,0]];
+  if(n===4||n===5){const [x,y]=basis.data.origins[n-4];return [[.5,0,x],[0,.5,y]];}
+  return basis?.data.transforms?.[n];
  }
- function overlay(svg,view,s,n){
-  svg.setAttribute('viewBox',view.join(' '));svg.replaceChildren();
-  const makePath=(points,color,fill='none',width=2,close=false)=>{
-   svg.append(svgNode(close?'polygon':'polyline',{points:pointsAttr(points),stroke:color,fill,'fill-opacity':.37,'stroke-width':width,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'}));
-  };
-  const transform=(pt,page)=>n===3&&[4,5].includes(page)?pt.map((v,i)=>v*.5+basis.data.origins[page-4][i]):pt;
-  if(['home','walk'].includes(tab)||selected&&n===3){
-   const span=Math.max(view[2]/Math.max(map.clientWidth,1),view[3]/Math.max(map.clientHeight,1));
-   for(const f of ledger.features){
-    if(f.s!==s&&!(n===3&&[4,5].includes(f.page)))continue;
-    const active=!selected||f.street===selected||f.streets?.includes(selected),pts=f.points.map(pt=>transform(pt,f.page));
-    if(f.category==='walk')makePath(pts,active?'#147969':'#9fb6ac','none',active?2.2:1);
-    else for(const [x,y] of pts){
-     const r=(active?3.9:2)*span;
-     svg.append(svgNode('polygon',{points:pointsAttr([[x,y-r],[x+r,y],[x,y+r],[x-r,y]]),fill:active?'#e6a84f':'#c1c8c2',stroke:active?'#7c5328':'#a6b0a9','stroke-width':.8,'vector-effect':'non-scaling-stroke'}));
-    }
-   }
+ function mapPoints(f,s,n){
+  if(!f.world&&f.s===s)return f.points;
+  if(!basis||!n)return null;
+  const dest=projectPage(n),src=f.world?null:projectPage(f.page);
+  if(!dest||(!f.world&&!src))return null;
+  if(n!==3&&f.pages?.length&&!f.pages.includes(n))return null;
+  if(n!==3&&[4,5].includes(n)&&f.page&&f.page!==n)return null;
+  if(n!==3&&f.scope==='water'&&f.page!==n)return null;
+  return f.points.map(([u,v])=>{
+   const x=(src?src[0][0]*u+src[0][1]*v+src[0][2]:u)-dest[0][2];
+   const y=(src?src[1][0]*u+src[1][1]*v+src[1][2]:v)-dest[1][2];
+   const det=dest[0][0]*dest[1][1]-dest[0][1]*dest[1][0];
+   return [(dest[1][1]*x-dest[0][1]*y)/det,(dest[0][0]*y-dest[1][0]*x)/det];
+  });
+ }
+ function fitBox(entries,clampPage){
+  let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
+  for(const f of entries)for(const [u,v] of f.points){
+   if(clampPage&&(u<55||u>2340||v<60||v>1650))continue;
+   x=Math.min(x,u);X=Math.max(X,u);y=Math.min(y,v);Y=Math.max(Y,v);
   }
-  if(!focusMark&&sample&&(!selected||selected==='Catalpa Terrace')&&(n===3||n===4)){
-   if(['home','pave'].includes(tab))makePath(basis.data.pavement.map(pt=>transform(pt,4)),'#705881','#887099',2,true);
-   if(tab==='curb')for(const edge of basis.data.curbs)makePath(edge.map(pt=>transform(pt,4)),'#a25e24','none',3.3);
-  }
-  {
-   const key=tab==='utility'?system:tab;
-   for(const f of streetMarks(key)?.features||[])if(f.s===s&&(!focusMark||focusMark===f.m)){
-    const closed=['area','volume'].includes(f.m.mode);makePath(f.m.points,'#3e6ba8',closed?'#7094c4':'none',2,closed);
-   }
-  }
+  if(!Number.isFinite(x))return null;
+  const pad=Math.max(32,.065*Math.max(X-x,Y-y));
+  let w=Math.max(180,X-x+2*pad),h=Math.max(110,Y-y+2*pad);w=Math.max(w,h*1.35);h=Math.max(h,w/2.4);
+  if(clampPage){w=Math.min(w,2280);h=Math.min(h,1580);}
+  const left=(x+X-w)/2,top=(y+Y-h)/2;
+  return [clampPage?Math.min(2340-w,Math.max(56,left)):left,clampPage?Math.min(1650-h,Math.max(58,top)):top,w,h].map(Math.round);
  }
  function renderMap(){
-  const {s,n,region}=mapSpec();activeSheet=s;const seq=++mapToken,srcBtn=$('qaSource');
-  srcBtn.hidden=!s;srcBtn.textContent=s?'Open '+sheetDescription(s).code:'';
-  $('qaMapTitle').textContent=focusMark?(focusMark.tag||'Saved measurement'):tab==='utility'?(n===systemPages[system]?systems[system]+' layout':'Project drawing'):selected||(['pave','curb'].includes(tab)&&n===4?'Catalpa Terrace':'Community plan');
-  const svg=$('qaOverlay'),img=$('qaSheet'),msg=$('qaMapStatus');
+  const k=active(),all=tab==='home'?Object.values(books).flatMap(b=>b.features):book().features;
+  const candidates=tab==='home'?[3,4,5]:k==='storm'?[3,8,9,10]:k==='water'||k==='sanitary'?[3,6,7]:[3,4,5];
+  const pagesAvailable=candidates.filter(sheetFor);
+  const show=all.filter(f=>(!selected||f.street===selected)&&(!runId||f.id===runId));
+  const custom=focusMark&&book()?.manual?.features.find(f=>f.m===focusMark);
+  const native=show.find(f=>f.s&&!basis?.pages.has(f.s));
+  let n=mapPage??(runId?show[0]?.page:0);
+  if(!n||!sheetFor(n))n=pagesAvailable[0];
+  const local=localSheet!=null?project.sheets[localSheet]:null;
+  let s=custom?.s||(local&&show.some(f=>f.s===local)?local:null)||((!mapPage&&native&&show.every(f=>!f.world&&!basis?.pages.has(f.s)))?native.s:sheetFor(n))||show.find(f=>f.s)?.s||null;
+  if(!s&&tab==='home')s=project.sheets.find(sh=>sh.pdfIntake?.kind==='overall')||project.sheets[0];
+  if(s)n=basis?.pages.get(s);
+  const sourceBtn=$('qaSource');activeSheet=s;sourceBtn.hidden=!s;sourceBtn.textContent=s?'Open '+sheetDescription(s).code:'Open sheet';
   const entries=[];
-  if(tab==='home'||tab==='walk'||selected&&n===3){
-   const visible=ledger.features.filter(f=>f.s===s||n===3&&[4,5].includes(f.page));
-   if(visible.some(f=>f.category==='walk'))entries.push(['Sidewalk','#147969']);
-   if(visible.some(f=>f.category==='ramp'))entries.push(['Accessible ramp','#cc923d',true]);
+  if(s)for(const f of custom?[{scope:k,kind:k==='pave'?'area':'line',s,points:custom.m.points}]:show){
+   const points=mapPoints(f,s,n);if(points?.length)entries.push({...f,points});
   }
-  if(!focusMark&&sample&&(!selected||selected==='Catalpa Terrace')&&[3,4].includes(n)){
-   if(['pave','home'].includes(tab))entries.push(['Asphalt sample','#887099']);
-   if(tab==='curb')entries.push(['Measured curb','#a25e24']);
-  }
-  if(streetMarks(tab==='utility'?system:tab)?.features.some(f=>f.s===s))entries.push(['Saved marks','#3e6ba8']);
-  $('qaKey').replaceChildren(...entries.map(([label,color,point])=>{
-   const entry=el('span'),mark=el('i');mark.style.backgroundColor=color;if(point)mark.dataset.point='';
-   entry.append(mark,document.createTextNode(label));return entry;
-  }));
-  if(!entries.length)$('qaKey').textContent=s?sheetDescription(s).title:'Community plan';
-  const cropKey=(region||[]).join(',');
+  const keys=new Set(entries.map(f=>f.category==='ramp'?'ramp':f.scope));
+  $('qaMapTitle').textContent=custom?(custom.m.tag||'Saved measurement'):runId?'Run '+runId:selected||({home:'Community quantities',walk:'Sidewalks & ramps',pave:'Pavement footprint',curb:'Curb runs',utility:systems[system]+' layout'})[tab];
+  const region=(entries.length?fitBox(entries,!!n):null)||(n===3?crops[3]:null);
+  const map=$('qaMap'),svg=$('qaOverlay'),img=$('qaSheet'),msg=$('qaMapStatus'),seq=++mapToken;
+  const opts=$('qaMapPages');opts.replaceChildren();
+  for(const pg of pagesAvailable){const b=el('button',pg===3?'Community':'C-'+pg);b.type='button';b.dataset.mapPage=pg;b.setAttribute('aria-pressed',String(n===pg));opts.append(b);}
+  const sources=[...new Set(show.filter(f=>f.s&&!basis?.pages.has(f.s)).map(f=>f.s))];
+  for(const sh of sources){const b=el('button',sheetDescription(sh).code||'Sheet '+sh.page);b.type='button';b.dataset.localSheet=project.sheets.indexOf(sh);b.setAttribute('aria-pressed',String(s===sh));opts.append(b);}
+  opts.hidden=opts.children.length<2;
+  const key=$('qaKey');key.replaceChildren();
+  for(const name of keys){const span=el('span'),dot=el('i');dot.style.backgroundColor=colors[name];if(name==='ramp'||name==='storm')dot.dataset.point='';span.append(dot,document.createTextNode(mapLabels[name]));key.append(span);}
+  if(!keys.size)key.textContent=s?'Source drawing · no located quantities in this selection':'No matching plan sheet';
   function paint(image){
-   if(seq!==mapToken||s!==activeSheet)return;msg.hidden=true;
-   if(img.getAttribute('src')!==image.src)img.src=image.src;
-   map.style.aspectRatio=image.view[2]+' / '+image.view[3];overlay(svg,image.view,s,n);
-   img.hidden=false;svg.removeAttribute('hidden');
+   if(seq!==mapToken||s!==activeSheet)return;
+   img.src=image.src;img.hidden=false;msg.hidden=true;svg.removeAttribute('hidden');
+   map.style.aspectRatio=image.view[2]+' / '+image.view[3];svg.setAttribute('viewBox',image.view.join(' '));svg.replaceChildren();
+   const span=Math.max(.3,image.view[2]/Math.max(map.clientWidth||700,1));
+   for(const f of entries){
+    const c=f.category==='ramp'?'ramp':f.scope,color=colors[c],point=f.kind==='point'||f.points.length===1;
+    const node=point?svgNode('circle',{cx:f.points[0][0],cy:f.points[0][1],r:(c==='storm'?4:3)*span,fill:color,stroke:'white','stroke-width':1}):
+     svgNode(f.kind==='area'?'polygon':'polyline',{points:pointsAttr(f.points),stroke:color,fill:f.kind==='area'?color:'none','fill-opacity':.32,'stroke-width':f.kind==='area'?1:2,'stroke-linejoin':'round','stroke-linecap':'round'});
+    node.setAttribute('vector-effect','non-scaling-stroke');node.dataset.quantity=c;svg.append(node);
+   }
   }
-  if(s&&s===renderedSheet&&cropKey===renderedCrop&&lastImage){paint(lastImage);return;}
-  img.hidden=true;svg.replaceChildren();svg.setAttribute('hidden','');msg.hidden=false;msg.textContent=s?'Opening drawing…':'Upload a plan to see it here.';
-  renderedSheet=s;renderedCrop=cropKey;lastImage=null;if(!s)return;
-  sheetImage(project,s,host.sourceDoc,region).then(image=>{if(seq===mapToken){lastImage=image;paint(image);}})
-   .catch(()=>{if(seq===mapToken)msg.textContent='Drawing unavailable. Use Open sheet to retry.';});
+  const requested=region;
+  const cacheKey=(requested||[]).join(',');
+  if(s&&s===renderedSheet&&cacheKey===renderedCrop&&lastImage){paint(lastImage);return;}
+  img.hidden=true;svg.replaceChildren();svg.setAttribute('hidden','');msg.hidden=false;msg.textContent=s?'Opening drawing…':'No plan drawing available for this scope.';
+  renderedSheet=s;renderedCrop=cacheKey;lastImage=null;if(!s)return;
+  sheetImage(project,s,host.sourceDoc,requested).then(image=>{if(seq===mapToken){lastImage=image;paint(image);}}).catch(()=>{if(seq===mapToken)msg.textContent='Drawing unavailable. Open the sheet to retry.';});
+ }
+ function runEvidence(id){
+  const b=book(),r=b?.pipes.find(x=>x.id===id);if(!r)return;
+  resetView();runId=id;const epoch=evidenceKey;
+  render();
+  const box=$('qaEvidence'),p=r.profile,pg=utilityPages[system],x=r.at[0],y=r.at[1];
+  box.hidden=false;
+  const checks=p?table(['Field','C-'+pg+' schedule','C-'+p.p+' profile'],[
+   ['Length',unit(r.lf,'LF'),unit(p.lf,'LF')],['Slope',r.slope+'%',p.slope==null?'Unavailable':p.slope+'%'],
+   ['Pipe',r.size+' in · '+r.material,p.material],...(r.inverts&&p.inverts?[['End elevations',r.inverts.join(' → ')+' ft',p.inverts.join(' → ')+' ft']]:[]) ]):note('A comparable profile has not been identified for this run.');
+  box.innerHTML='<div class="qa-ehead"><h3>Run '+esc(id)+' · '+esc(r.status)+'</h3><button type="button" id="qaCloseEvidence">Close</button></div>'+checks+
+   (r.issues.length?note(r.issues.join(' · ')+'. The estimate carries the C-'+pg+' schedule quantity.'):'')+'<div class="qa-excerpts"></div>';
+  const clips=[[pg,[x-16,y-3,system==='storm'?413:352,16],'Schedule row'],...(p?[[p.p,[p.at[0]-5,p.at[1]-5,r.id==='SAN_21_20'||r.id==='SAN_22_21'?180:103,40],'Profile callout']]:[])];
+  for(const [page,clip,title] of clips){
+   const item=el('div'),label=el('strong',title+' · C-'+page),img=el('img');img.alt=title+' for run '+id;item.append(label,img);box.querySelector('.qa-excerpts').append(item);
+   sheetImage(project,sheetFor(page),host.sourceDoc,clip).then(image=>{if(epoch===evidenceKey)img.src=image.src;}).catch(()=>{img.replaceWith(el('span','Open sheet to view this excerpt.'));});
+  }
+  box.scrollIntoView({block:'nearest'});
  }
  function render(){
   if(!summary||project!==host.project())return;
-  ledger=streetLedger(summary,basis?.pages||new Map(),basis?.data,basis?.templates);manual=savedScopes(project,basis?.pages);
-  sample=basis?sampleFor(sheetFor(4),basis.data):null;
-  const names=new Set(ledger.rows.map(r=>r.name));if(sample)names.add('Catalpa Terrace');
-  for(const group of Object.values(manual))for(const f of group.features){const name=markStreet(f.m);if(name)names.add(name);}
-  if(selected&&!names.has(selected))selected='';
-  $('qaExport').disabled=loading||!(summary.records.length||sample||Object.keys(manual).length||Object.keys(systems).some(k=>systemOf(k)));
-  root.dataset.tab=tab;$('qaWalkTools').hidden=!['home','walk'].includes(tab);
-  $('qaWalkHistory').hidden=tab!=='walk';
+  if(!books)books=makeBooks(project,summary,basis,concrete);
+  const keys=tab==='home'?Object.keys(books):[active()];
+  if(selected&&!keys.some(k=>books[k].rows.has(selected)))selected='';
+  $('qaExport').disabled=loading||!Object.values(books).some(b=>b.total!=null||b.ramps!=null||b.area!=null);
+  root.dataset.tab=tab;$('qaWalkTools').hidden=!['home','walk'].includes(tab);$('qaWalkHistory').hidden=tab!=='walk';
   for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.scope===tab));
   $('qaFilter').hidden=!selected;$('qaFilter').textContent=selected+'  ×';
   $('qaMessage').textContent=loading?'Checking plan sources…':error||(basis?.blocked.size?'Review competing sheet revisions for '+[...basis.blocked].map(n=>'C-'+n).join(', ')+'.':'');
-  $('qaRetry').hidden=!error;
-  showScope();renderMap();
-  const list=$('qaStreetRows');
-  list.replaceChildren(...[...names].map(name=>{
-   const r=ledger.rows.find(v=>v.name===name),b=el('button',null,'qa-streetrow');b.type='button';b.dataset.street=name;
-   b.append(el('strong',name),el('span',r?fmt(r.lf)+' LF walk · '+r.ramps+' corner ramps':name==='Catalpa Terrace'&&sample?'Asphalt and curb sample':'Saved street measurements'),el('b','›'));return b;
-  }));
-  $('qaStreetNote').textContent=names.size?'Sidewalk runs split at corner ramps. Each shared ramp counts once in the project.':'Street assignments appear when measured runs are available.';
+  $('qaRetry').hidden=!error;showScope();makeStreets();renderMap();
  }
  function exportSummary(){
-  const rows=[['Scope','Item','Coverage','Basis','Quantity','Unit','Source']];
-  const add=(scope,item,coverage,basis,value,unit,source)=>{
-   if(value!=null)rows.push([scope,item,coverage,basis,typeof value==='number'?Number(value.toFixed(4)):value,unit,source]);
-  };
-  const t=summary.totals,walkSource=summary.sheets.map(r=>sheetDescription(r.s).code).join(', ');
-  for(const [name,v,u] of [['Sidewalk length',t.walkLF,'LF'],['Sidewalk area',t.walkSF,'SF'],['Accessible ramps',t.rampEA,'EA'],['Net ramp area',concrete.net,'SF'],['Walk + net ramps',concrete.combined,'SF']])
-   add(tabs.walk,name,'Measured sheets',name==='Net ramp area'&&concrete.combined==null?'Saved polygons · review overlap':'Saved geometry',v,u,walkSource);
-  for(const r of ledger.rows){
-   const src=[...r.sheets].map(s=>sheetDescription(s).code).join(', ');
-   add(tabs.walk,'Sidewalk length',r.name,'Street split',r.lf,'LF',src);
-   add(tabs.walk,'Sidewalk area',r.name,'Street split',r.sf,'SF',src);
-   add(tabs.walk,'Corner ramps',r.name,'Shared across streets',r.ramps,'EA',src);
-  }
-  if(sheetFor(3)){
-   const checked=scheduledFootprints(manual.pave,basis.data.sections);
-   if(checked.courses)courses.forEach(([key,name],i)=>{
-    const cy=checked.courses[i],d=project.takeoffMixDensities?.[key];
-    add('Asphalt',name,'Assigned saved footprints','Compacted volume',cy,'CY','Saved geometry and C-3');
-    if(Number.isFinite(d)&&d>0)add('Asphalt',name,'Assigned saved footprints','Estimated US short tons at '+d+' lb/ft³',cy*27*d/2000,'US tons','Saved geometry and C-3');
-   });
-   if(checked.pending)add('Asphalt','Area awaiting pavement section','Saved footprints','Unassigned',checked.pending,'SF','Saved geometry');
-  }
-  const coverage='Catalpa Terrace · one straight run';
-  if(sample){
-   add('Asphalt','Paved footprint',coverage,'Geometry',sample.area,'SF','C-4');
-   add('Curb & gutter','Both sides',coverage,'Geometry',sample.curb,'LF','C-4');
-   const section=sheetFor(3)&&basis.data.sections.find(r=>r.street==='Catalpa Terrace');
-   if(section)courses.forEach(([key,name],i)=>{
-    const depth=section.depths[i],density=project.takeoffMixDensities?.[key],result=courseAmount(sample.area,depth,density);
-    add('Asphalt',name,coverage,'Compacted thickness',depth,'in','C-3');
-    add('Asphalt',name,coverage,'Compacted volume before waste',result.cy,'CY','C-3, C-4');
-    if(result.tons!=null){
-     add('Asphalt',name,coverage,'Entered compacted density',density,'lb/ft³','Project input');
-     add('Asphalt',name,coverage,'Estimated US short tons before waste',result.tons,'US tons','C-3, C-4');
-    }
-   });
-  }
-  for(const k of Object.keys(systems)){
-   const r=systemOf(k);if(!r)continue;
-   const source='C-'+systemPages[k];
-   for(const o of r.rows)add(systems[k],o.label,'Community','Schedule item',o.lf,'LF',source);
-   for(const [a,b] of r.extras||[])add(systems[k],a,'Community','Schedule item',b,'EA',source);
-   add(systems[k],'Pipe total','Community','Schedule subtotal',r.total,'LF',source);
-  }
-  for(const [k,r] of Object.entries(manual))add(tabs[k]||systems[k],'Saved marks','Measured sheets','Separate measurement',r.value,r.unit,[...new Set(r.features.map(f=>sheetDescription(f.s).code))].join(', '));
-  for(const [k,group] of Object.entries(manual)){
-   const names=new Set(group.features.map(f=>markStreet(f.m)).filter(Boolean));
-   for(const name of names){
-    const r=streetMarks(k,name);
-    add(tabs[k]||systems[k],'Saved street subtotal',name,'Measured geometry',r.value,r.unit,[...new Set(r.features.map(f=>sheetDescription(f.s).code))].join(', '));
+  const rows=[['Scope','Item','Coverage','Basis','Quantity','Unit','Source or check']];
+  const put=(...r)=>rows.push(r);
+  for(const [k,b] of Object.entries(books)){
+   if(b.total==null&&!b.rows.size)continue;
+   const source=k==='walk'||k==='curb'||k==='pave'?'Layout drawings':'C-'+utilityPages[k];
+   if(b.total!=null)put(labels[k],'Job total','Job',b.basis,b.total,b.unit,source);
+   for(const r of b.rows.values()){
+    put(labels[k],'Street subtotal',r.name,b.basis,r.qty,b.unit,source);
+    if(k==='walk'){if(b.area!=null)put(labels[k],'Sidewalk area',r.name,b.basis,r.sf,'SF',source);if(b.ramps!=null)put(labels[k],'Accessible ramps',r.name,'Counted once',r.ea,'EA',source);}
    }
+   if(k==='walk'){
+    if(b.area!=null)put(labels[k],'Sidewalk area','Job',b.basis,Number(b.area.toFixed(2)),'SF',source);
+    if(b.ramps!=null)put(labels[k],'Accessible ramps','Job','Counted once',b.ramps,'EA',source);
+    if(concrete.combined!=null)put(labels[k],'Walk + net ramp concrete','Job',b.basis,Number(concrete.combined.toFixed(2)),'SF',source);
+   }
+   for(const r of b.report?.rows||[])put(labels[k],r.label,'Job','Schedule',r.lf,'LF',source);
+   for(const [a,n] of b.report?.extras||[])put(labels[k],a,'Job','Schedule',n,'EA',source);
+   for(const r of b.pipes)put(labels[k],'Run '+r.id,r.street,r.streetBasis,r.lf,'LF',source+' · '+r.material+' · '+r.status+(r.profile?' · C-'+r.profile.p:''));
+   for(const i of b.checks)put(labels[k],i.title,i.street||'Job',i.kind,'','',i.body);
+   for(const f of b.manual?.features||[])put(labels[k],'Saved check',f.m.tag||pendingStreet,'Saved measurement',Number(f.value.toFixed(2)),b.unit,sheetDescription(f.s).code);
   }
-  const csv=rows.map(row=>row.map(value=>{
-   let str=String(value);if(/^[=+@\t\r-]/.test(str))str="'"+str;
-   return '"'+str.replaceAll('"','""')+'"';
-  }).join(',')).join('\r\n');
+  const q=roadCourses(true);
+  if(q){
+   if(q.coveredArea)courses.forEach(([key,label],i)=>{
+    const cy=q.totals[i],d=project.takeoffMixDensities?.[key];put('Asphalt',label,'Job','Assigned sections',Number(cy.toFixed(4)),'CY','C-3 · includes provisional sections');
+    if(d>0)put('Asphalt',label,'Job','Assigned sections',Number((cy*27*d/2000).toFixed(4)),'US tons','Density '+d+' lb/ft³');
+   });
+   for(const [street,v,s,state] of q.rows){if(s)courses.forEach(([key,label],i)=>{
+    const cy=v*s.depths[i]/324,d=project.takeoffMixDensities?.[key];put('Asphalt',label,street,state,Number(cy.toFixed(4)),'CY','C-3 · '+s.depths[i]+' in');
+    if(d>0)put('Asphalt',label,street,state,Number((cy*27*d/2000).toFixed(4)),'US tons','Density '+d+' lb/ft³');
+   });}
+  }
+  const csv=rows.map(r=>r.map(v=>{const s=String(v??'');return '"'+(/^[=+@\t\r-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';}).join(',')).join('\r\n');
   host.download((project.name||'Community').replace(/[^a-z0-9 -]/gi,'_')+'-quantities.csv',new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ }
+ function navigate(next,sub){
+  resetView();localSheet=null;selected='';tab=next;if(sub)system=sub;render();
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.scope){focusMark=null;tab=b.dataset.scope;render();}
-  else if(b.dataset.system){focusMark=null;system=b.dataset.system;render();}
-  else if(b.hasAttribute('data-mark')){
-   const f=manual[tab==='utility'?system:tab]?.features[Number(b.dataset.mark)];
-   if(f){focusMark=focusMark===f.m?null:f.m;render();$('qaMapTitle').scrollIntoView({block:'nearest'});}
-  }
-  else if(b.hasAttribute('data-street'))selectStreet(b.dataset.street);
-  else if(b.dataset.source){const s=sheetFor(Number(b.dataset.source));if(s)host.openDrawing(s);}
-  else if(b.id==='qaFilter')selectStreet('');
+  if(b.dataset.scope)navigate(b.dataset.scope);
+  else if(b.dataset.system)navigate('utility',b.dataset.system);
+  else if(b.dataset.jump){const k=b.dataset.jump;navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null);const check=more.querySelector('.qa-checks');if(check){check.open=true;check.scrollIntoView({block:'nearest'});}}
+  else if(b.hasAttribute('data-show-checks')){const c=more.querySelector('.qa-checks');if(c){c.open=true;c.scrollIntoView({block:'nearest'});}}
+  else if(b.dataset.run)runEvidence(b.dataset.run);
+  else if(b.id==='qaCloseEvidence'){resetView();render();}
+  else if(b.hasAttribute('data-local-sheet')){localSheet=Number(b.dataset.localSheet);focusMark=null;mapPage=null;renderMap();}
+  else if(b.dataset.mapPage){localSheet=null;mapPage=+b.dataset.mapPage;focusMark=null;renderMap();}
+  else if(b.hasAttribute('data-mark')){resetView();localSheet=null;focusMark=book()?.manual.features[Number(b.dataset.mark)]?.m;render();$('qaMapTitle').scrollIntoView({block:'nearest'});}
+  else if(b.hasAttribute('data-street')||b.id==='qaFilter'){resetView();localSheet=null;selected=b.dataset.street||'';render();$('qaToolbar').scrollIntoView({block:'nearest'});}
+  else if(b.dataset.source){const s=sheetFor(+b.dataset.source);if(s)host.openDrawing(s);}
   else if(b.id==='qaSource'&&activeSheet)host.openDrawing(activeSheet);
   else if(b.id==='qaExport')exportSummary();
   else if(b.id==='qaRetry'){resolveSources();render();}
  });
  root.addEventListener('change',e=>{
   if(!e.target.matches('[data-section-index]')||!sheetFor(3))return;
-  const f=manual.pave?.features[Number(e.target.dataset.sectionIndex)],value=e.target.value;
+  const f=books.pave.manual?.features[Number(e.target.dataset.sectionIndex)],value=e.target.value;
   if(!f||value&&!basis.data.sections.some(r=>r.street===value))return;
   f.m.takeoffSection=value;host.edit();render();
  });

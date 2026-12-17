@@ -39,6 +39,12 @@ function splitStation(points,cumulative,target){
  }
  return station;
 }
+function declaredStreet(m){
+ const direct=String(m.street||'').trim();
+ if(direct)return direct;
+ const tag=String(m.tag||'').trim();
+ return /^(?:[\p{L}\p{N}.’'-]+ )+(?:street|drive|lane|court|terrace|way|road|boulevard|avenue|place|circle)$/iu.test(tag)?tag:'Street to review';
+}
 function portion(points,cum,from,to){
  const section=[];
  for(let i=1;i<points.length;i++){
@@ -75,7 +81,7 @@ export function streetLedger(summary,pages,data,templates){
   if(category==='walk'){
    const pieces=index?.walks.get(geometry(m));
    if(!pieces||!['strip','line'].includes(m.mode)){
-    const r=get('Street to review');r.lf+=q.LF||0;r.sf+=q.SF||0;r.sheets.add(s);
+    const r=get(declaredStreet(m));r.lf+=q.LF||0;r.sf+=q.SF||0;r.sheets.add(s);
     features.push({s,page,category,points:m.points,street:r.name,mode:m.mode});continue;
    }
    for(const {street,points} of pieces){
@@ -84,7 +90,7 @@ export function streetLedger(summary,pages,data,templates){
     features.push({s,page,category,points,street,mode:m.mode});
    }
   }else if(category==='ramp'&&m.mode==='count'){
-   const streets=index?.ramps.get(geometry(m))||['Street to review'];
+   const streets=index?.ramps.get(geometry(m))||[declaredStreet(m)];
    for(const name of streets){const r=get(name);r.ramps+=q.EA;r.sheets.add(s);}
    features.push({s,page,category,points:m.points,streets});
   }
