@@ -1,10 +1,10 @@
-import {quotePanel,bindQuotePanel} from './takeoff-quote-compare.mjs?v=r34';
+import {quotePanel,bindQuotePanel} from './takeoff-quote-compare.mjs?v=r35';
 
 const escapeText=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money=cents=>cents==null?'—':usd.format(cents/100);
 const num=value=>value==null?'Pending':Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
-const scopes={walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion & sediment control',other:'Other work',allowances:'Job allowances'};
+const scopes={walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion & sediment control',site:'Earthwork & site',other:'Other work',allowances:'Job allowances'};
 export function renderEstimateExtras(ctx,m){return quotePanel(ctx,m)}
 
 export function estimateReport(ctx,m,lotCount=0){
@@ -20,7 +20,7 @@ export function estimateReport(ctx,m,lotCount=0){
   }
   function line(item){
     const source=item.override||item.benchmark;
-    const basis=item.included?'Included elsewhere':item.scope==='allowances'?'Job allowance':item.override?'Project rate':item.benchmark?'Public reference':'Awaiting rate';
+    const basis=item.included?'Included elsewhere':item.scope==='allowances'?'Job allowance':item.override?(['contractor-quote','contractor-sheet'].includes(item.override.origin)?'Contractor quote':'Project rate'):item.benchmark?'Public reference':'Awaiting rate';
     const note=[basis,source?.source||source?.title,source?.date,item.override?.quoteSpec,item.note].filter(Boolean).map(escapeText).join(' · ');
     const status=item.included?'Included':item.quantity==null?'Pending':item.cents==null?'Unpriced':money(item.cents);
     const flag=flags.findIndex(entry=>entry.item===item);

@@ -1,3 +1,4 @@
+import {outline} from './takeoff-boundaries.mjs?v=r35';
 import {quantities} from './takeoff-model.mjs';
 import {streetLedger, savedScopes, siteScale, systemReport} from './takeoff-atlas-math.mjs?v=ledger29';
 
@@ -84,14 +85,20 @@ export function makeBooks(project,summary,basis,concrete){
   const b=books[k],valid=[4,5].filter(n=>verifiedScale(get(n)));
   for(const n of [4,5])if(get(n)&&!valid.includes(n))check(b,'coverage','Check C-'+n+' scale','The saved scale differs from the printed layout scale. Its reference geometry is excluded from the estimate.',[n]);
   for(const f of data?.roadFeatures||[])if(f.scope===k&&valid.includes(f.page)){
-   add(b,f.street,f.value,{...f,world:true,kind:k==='pave'?'area':'line',s:get(f.page)});
+   add(b,f.street,f.value,{...f,...outline(f),world:true,kind:k==='pave'?'area':'line',s:get(f.page)});
   }
   if(b.rows.size){
    b.basis=valid.length===2?'Plan estimate':'Partial estimate';
    const method=k==='pave'?'Area inside the pavement edges':'Length along the plotted backs of curb';
    b.coverage=method+' on '+valid.map(n=>'C-'+n).join(' and ')+'. Drawing overlap is counted once. Intersections are apportioned at the street entrances. An independent job '+b.unit+' schedule total is unavailable for comparison.';
    if(valid.length<2)check(b,'coverage','Layout coverage is partial','A matching C-4 and C-5 at their printed scales are needed for the job estimate.',valid);
-   if(valid.includes(4))check(b,'review','Temporary turnaround','The Zelkova turnaround is included in the gross layout estimate. Confirm its surfacing and curb treatment before pricing.',[4],'Zelkova Drive');
+   if(valid.includes(4)){
+    const part=b.features.find(f=>f.turnaroundSF);
+    const note=k==='curb'?'The measured curb follows the approach. Confirm where the curb ends and whether the temporary turnaround needs additional curb.':
+      part?'Includes approximately '+part.turnaroundSF.toLocaleString('en-US',{minimumFractionDigits:2})+' SF inside the turnaround paving outline. The estimate flags only this area. Confirm the surface and limits on C-4.':
+      'The gross layout includes the Zelkova turnaround. Confirm its surfacing. The street remains flagged until the limits are known.';
+    check(b,'review','Temporary turnaround',note,[4],'Zelkova Drive');
+   }
    if(k==='pave'&&get(3)){
     check(b,'review','Hackberry pavement section','C-3 names Hackberry Court. C-4 labels Hackberry Drive. The material estimate uses the Court section provisionally.',[3,4],'Hackberry Drive');
    }
@@ -102,17 +109,26 @@ export function makeBooks(project,summary,basis,concrete){
   const report=systemReport(data,k);b.total=report.total;b.basis='Plan schedule';b.report=report;
   if(k==='water'){
    for(const entry of report.rows){
-    const size=parseInt(entry.label,10),traces=data.waterTraces.filter(f=>f.size===size&&get(f.p));
-    const traced=sum(traces,f=>distance(f.points)*100/72);
-    if(!traced||(!get(7)&&size===8)){
-     add(b,pendingStreet,entry.lf);check(b,'coverage',size+' in main · street allocation pending','The layout coverage for this pipe size is incomplete.',[6]);continue;
+    const size=parseInt(entry.label,10),traces=(data.waterTraces||[]).filter(f=>f.size===size);
+    const sheets=[...new Set([page,...traces.map(f=>f.p)])],missing=sheets.filter(n=>!get(n));
+    // Registered trace vertices are already transformed into C-3 coordinates.
+    // If one source is unavailable, do not distribute the whole schedule over a partial trace.
+    const lengths=traces.map(f=>f.points?.length>=2?distance(f.points)*100/72:0);
+    const traced=sum(lengths,n=>n);
+    if(!traced||missing.length||!lengths.every(n=>Number.isFinite(n)&&n>0)){
+     entry.traceLF=null;
+     add(b,pendingStreet,entry.lf);
+     check(b,'coverage',size+' in main · street allocation pending','The layout coverage for this pipe size is incomplete.'+(missing.length?' Check '+missing.map(n=>'C-'+n).join(' and ')+'.':''),sheets.filter(get));continue;
     }
-    for(const f of traces){
-     const v=distance(f.points)*100/72;add(b,f.street,entry.lf*v/traced,{...f,kind:'line',world:true,page:f.p,s:get(f.p),allocated:entry.lf*v/traced});
-    }
-    check(b,'review',size+' in water main · trace differs','Layout trace '+traced.toFixed(2)+' LF · C-6 schedule '+entry.lf.toFixed(2)+' LF · difference '+(traced-entry.lf).toFixed(2)+' LF. Street estimates divide the scheduled footage in proportion to the traced lengths.',[6,7].filter(get));
+    entry.traceLF=copper(traced)/100;
+    traces.forEach((f,i)=>{
+     const allocated=entry.lf*lengths[i]/traced;
+     add(b,f.street,allocated,{...f,kind:'line',world:true,page:f.p,s:get(f.p),allocated,traceLF:lengths[i]});
+    });
+    const delta=(copper(traced)-copper(entry.lf))/100;
+    if(delta)check(b,'review',size+' in water main · trace differs','Layout trace '+traced.toFixed(2)+' LF · C-6 schedule '+entry.lf.toFixed(2)+' LF · difference '+(delta>0?'+':'')+delta.toFixed(2)+' LF. Street estimates divide the scheduled footage in proportion to the traced lengths.',sheets);
    }
-   b.coverage='C-6 sets the job total. The 6-inch and 8-inch mains are allocated separately to streets using their mapped lengths.';
+   b.coverage='C-6 sets the job total. Street shares use the mapped length of each pipe size.'+(b.rows.has(pendingStreet)?' Some street allocations are pending.':'');
   }else{
    for(const r of report.pipes){
     const prof=data.profiles[k]?.[r.id],p=prof&&get(prof.p)?prof:null;

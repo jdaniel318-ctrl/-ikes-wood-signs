@@ -1,0 +1,36 @@
+#qaAtlas .qr-audit{font-size:14px;font-variant-numeric:tabular-nums;container:reconcile / inline-size}
+#qaAtlas .qr-audit :where(.qr-top,.qr-next,.qr-top>div+div){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#qaAtlas .qr-audit .qr-top h3{margin:3px 0 0}
+#qaAtlas .qr-audit small{display:block;color:var(--soft);font-size:12px;font-weight:520}
+#qaAtlas .qr-audit .qr-warn{color:#895015}
+#qaAtlas .qr-audit .qr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0 10px}
+#qaAtlas .qr-audit .qr-stats>div{display:grid;align-content:space-between;gap:5px;padding:12px;background:#edf3fa;border-radius:12px}
+#qaAtlas .qr-audit .qr-stats strong{font-size:clamp(16px,1.5vw,21px);letter-spacing:-.025em}
+#qaAtlas .qr-audit .qr-next,#qaAtlas .qr-audit .qr-stats>.qr-warn{background:#fcf3e5}
+#qaAtlas .qr-audit .qr-next{margin-top:12px;border-radius:12px;color:#81511e;padding:8px 12px}
+#appContent #qaAtlas .qr-audit button{min-height:44px;border-radius:11px;border:1px solid #c8d4e2;background:linear-gradient(#fff,#f2f6fd);color:#385690;box-shadow:0 1px 2px #111f4214;font-size:13px;font-weight:620;padding:7px 13px;text-align:center}
+#appContent #qaAtlas .qr-audit .qr-next button{background:linear-gradient(#6278bc,#485f9e);border-color:#415999;color:#fff}
+#qaAtlas .qr-audit .qr-row{display:grid;grid-template-columns:minmax(0,1.75fr) repeat(3,minmax(0,1fr));align-items:center;gap:9px;padding:12px 10px;overflow-wrap:anywhere}
+#qaAtlas .qr-audit .qr-row>:nth-child(n+2){text-align:right}
+#qaAtlas .qr-audit .qr-label{background:#f0f4f8;color:#51637b;margin-top:11px;font-size:12px;border-radius:8px}
+#qaAtlas .qr-audit .qr-segment{border:0;border-bottom:1px solid var(--line);margin:0;padding:0;box-shadow:none;background:transparent}
+#qaAtlas .qr-audit .qr-segment>summary{padding:0;list-style:none;position:relative;color:var(--ink);font-weight:520}
+#qaAtlas .qr-audit .qr-segment>summary::-webkit-details-marker{display:none}
+#qaAtlas .qr-audit .qr-segment>summary:before{content:"›";position:absolute;top:50%;left:6px;transform:translateY(-50%);color:var(--indigo);font-size:20px}
+#qaAtlas .qr-audit .qr-segment[open]>summary:before{transform:translateY(-50%) rotate(90deg)}
+#qaAtlas .qr-audit .qr-segment>summary strong{padding-left:14px}
+#qaAtlas .qr-audit .qr-segment[open]>summary{background:#edf2fc;border-radius:8px}
+#qaAtlas .qr-audit .qr-segments{background:#f8fafc;padding:1px 0 10px}
+#qaAtlas .qr-audit .qr-segments>.qr-row+.qr-row{border-top:1px solid var(--line)}
+#qaAtlas .qr-audit .qr-segments p{padding:0 10px}
+#qaAtlas .qr-audit .qr-run>small{grid-column:1/-1;text-align:left}
+#qaAtlas .qr-audit .qr-run div small{margin-top:4px}
+@container reconcile (max-width:640px){
+ #qaAtlas .qr-audit .qr-row{font-size:12px;padding:9px 2px;gap:5px;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr))}
+ #qaAtlas .qr-audit .qr-segment>summary:before{left:1px}
+ #qaAtlas .qr-audit .qr-stats{grid-template-columns:1fr}
+ #qaAtlas .qr-audit .qr-stats>div{display:flex;align-items:center;justify-content:space-between;padding:8px}
+ #qaAtlas .qr-audit .qr-next{padding:12px}
+ #qaAtlas .qr-audit .qr-next button{width:100%}
+ #appContent #qaAtlas .qr-audit .qr-run button{padding:6px;font-size:12px}
+}

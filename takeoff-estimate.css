@@ -427,3 +427,54 @@ body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab
 #qaEstimate .est-item>summary .ed-review-hint{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:600;color:#855216;margin-top:4px}
 #qaEstimate .ed-review-hint .ed-icon{width:14px;height:14px}
 #qaEstimate .est-item[open]>summary .ed-review-hint{display:none}
+
+/* AcornDoor R35 • task groups, cost attribution and review amounts */
+#qaEstimate .ed-site{--ed-bar:#627c56}
+#qaEstimate .ed-tile.ed-site{background:#edf4e6;color:#507048}
+#qaEstimate .ed-share{flex-direction:column;align-items:stretch;gap:4px}
+#qaEstimate .ed-share-row{display:flex;align-items:center;gap:9px}
+#qaEstimate .ed-scope-flag{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#86551c;flex-wrap:wrap}
+#qaEstimate .ed-scope-flag svg{width:14px;height:14px}
+#qaEstimate .ed-tools .ed-rowhead{min-height:54px}
+#appContent #qaAtlas #qaEstimate .ed-tools{padding-bottom:15px}
+#appContent #qaAtlas #qaEstimate .ed-toolset{margin:0;padding:0;background:none;border:0;box-shadow:none}
+#appContent #qaAtlas #qaEstimate .ed-toolset h4{margin:0;font-size:11px;color:#667490;letter-spacing:.075em;text-transform:uppercase;font-weight:700;padding:9px 0 6px}
+#appContent #qaAtlas #qaEstimate .ed-toolset:first-of-type h4{padding-top:0}
+#qaEstimate .ed-toolset>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#appContent #qaAtlas #qaEstimate .ed-tools .ed-toolset button{
+ background:linear-gradient(130deg,#fafbff,#f5f8fd);border-radius:11px;
+ padding:6px 9px;min-height:48px;height:auto;gap:8px;border:1px solid #e2e7f1;
+ font-size:clamp(13px,.98vw,15px);color:#2e3b57;line-height:1.22;letter-spacing:-.015em;
+ box-shadow:0 1px 2px #2539600a,inset 0 1.5px #fff;
+}
+#qaEstimate .ed-tools .ed-toolset button>.ed-icon{width:18px;height:18px}
+#qaEstimate .ed-tools .ed-toolset button>span{flex:1;overflow-wrap:anywhere}
+#qaEstimate .ed-tools .ed-toolset button .br-count{padding:1px 5px;margin-left:4px;font-size:11px}
+#appContent #qaAtlas #qaEstimate .ed-tools .ed-toolset button:is([aria-pressed=true],:active){background:#e6edff;border-color:#a8b8e6;color:#334d99}
+#appContent #qaAtlas #qaEstimate .ed-tools .ed-toolset button[aria-pressed=true]::before{content:none}
+#qaEstimate .ed-tools .ed-toolset button:disabled{opacity:.52}
+@media (hover:hover){
+ #appContent #qaAtlas #qaEstimate .ed-tools .ed-toolset button:enabled:hover{background:#eef3ff;border-color:#c6d0e9}
+}
+#appContent #qaAtlas #qaEstimate .ed-editor .ed-rate-kind{grid-column:1/-1}
+#appContent #qaAtlas #qaEstimate .ed-rate-kind select{width:100%;min-width:0;background-color:white;font-size:16px;min-height:44px;padding:6px 9px;border-radius:10px}
+#qaEstimate .ed-coverage{margin:0 0 18px}
+#qaEstimate .ed-coverage h4{margin:0;font-size:17px}
+#qaEstimate .ed-coverage p{margin:8px 0;color:#51627b;font-size:14px;line-height:1.45}
+#qaEstimate .ed-colorbar{display:flex;overflow:hidden;height:10px;border-radius:7px;margin:14px 0 8px}
+#appContent #qaAtlas #qaEstimate .ed-mix-row{border-bottom:1px solid var(--ed-line);margin:0}
+#appContent #qaAtlas #qaEstimate .ed-mix-row :is(summary,div){display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px;line-height:1.25;padding:12px 0;font-variant-numeric:tabular-nums}
+#appContent #qaAtlas #qaEstimate .ed-mix-row>div{padding:10px;background:#f4f7fb;font-size:14px}
+#qaEstimate .ed-mix-row small{display:block;margin-top:3px;color:#52627b;font-size:13px;font-weight:450}
+#qaEstimate .ed-mix-row span{min-width:90px;flex:1;overflow-wrap:anywhere}
+#qaEstimate .ed-mix-row i{width:10px;height:10px;border-radius:50%}
+@media(max-width:1170px){
+ #appContent #qaAtlas #qaEstimate .ed-tools .ed-toolset button{padding:6px;gap:6px;font-size:13px}
+ #qaEstimate .ed-scope-flag{font-size:11px}
+}
+@media(max-width:980px) and (min-width:700px){
+ #qaEstimate .ed-toolset>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:365px){
+ #qaEstimate .ed-toolset>div{grid-template-columns:minmax(0,1fr)}
+}

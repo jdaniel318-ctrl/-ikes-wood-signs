@@ -37,7 +37,7 @@
     room.append(frame);document.body.append(room);room.showModal();
     const resume=button.hasAttribute('data-acorn-resume')&&window.FleetAcornSummary();
     if(resume)frame.dataset.resumeProject=resume.id;
-    frame.src='takeoff-tool.html?v=r34'+(resume?'#resume-estimate':'');
+    frame.src='takeoff-tool.html?v=r35'+(resume?'#resume-estimate':'');
     const watch=setInterval(()=>{
       const now=window.DarkSkyAdmiralSession?.status?.();
       if(!now?.reusable || now.startedAt!==session.startedAt || !button.getClientRects().length) room.close();

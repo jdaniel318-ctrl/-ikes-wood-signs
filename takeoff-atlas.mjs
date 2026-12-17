@@ -1,8 +1,10 @@
-import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r34';
+import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r35';
+import {planExplorer} from './takeoff-map.mjs?v=r35';
+import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r35';
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
-import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
+import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r35';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r34';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r35';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -63,6 +65,20 @@ export function quantitiesAtlas(host){
  let sourceSnapshot=[],sheetSnapshot=[],books=null,runId='',mapPage=null,localSheet=null,evidenceKey=0,activeSheet=null,mapToken=0;
  let renderedSheet=null,renderedCrop='',lastImage=null;
  const sheetFor=n=>basis?.sources.get(n);
+ const viewer=planExplorer(map,{
+  street(name){resetView();selected=name;render()},
+  scope(k){navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null)},
+  compare(k,id){
+   if(!utilityPages[k])return;
+   tab='utility';system=k;runEvidence(id,!!estimateReturn);
+  },
+  flags(k,name){
+   resetView();tab=utilityPages[k]?'utility':k;if(utilityPages[k])system=k;
+   selected=name||'';render();
+   const c=more.querySelector('.qa-checks');
+   if(c){c.open=true;c.scrollIntoView({block:'start'})}
+  }
+ });
  function measuredInput(){
   return project.sources.length===sourceSnapshot.length&&project.sources.every((s,i)=>sourceSnapshot[i][0]===s&&sourceSnapshot[i][1]===s.data)
    &&project.sheets.length===sheetSnapshot.length&&project.sheets.every((s,i)=>sheetSnapshot[i][0]===s&&sheetSnapshot[i][1]===s.page&&sheetSnapshot[i][2]===s.source);
@@ -77,7 +93,7 @@ export function quantitiesAtlas(host){
  }
  function update(p,report,checkedConcrete){
   const changed=p!==project;
-  if(changed){estimateReturn=null;displayedEstimate=null;project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
+  if(changed){viewer.reset();estimateReturn=null;displayedEstimate=null;project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
   books=null;if(changed){localSheet=null;resetView();}summary=report;concrete=checkedConcrete;
   if(changed||!measuredInput())resolveSources();
   // Sheet verification may finish while a rate or a source is being typed.
@@ -194,18 +210,7 @@ export function quantitiesAtlas(host){
  function utilities(b){
   const records=byStreet(b.pipes),report=b.report;
   if(!report)return panel('Measurement basis',note(b.coverage||'A matching utility schedule or saved pipe trace is needed.'));
-  let rows=report.rows.map(r=>[r.label,unit(r.lf,'LF')]);
-  if(selected&&b.pipes.length){
-   const groups=new Map();for(const r of records){const label=r.material.includes('HERCP')?r.material:r.size+'″ '+r.material;groups.set(label,(groups.get(label)||0)+Math.round(r.lf*100));}
-   rows=[...groups].map(([label,v])=>[label,unit(v/100,'LF')]);
-  }
-  if(selected&&system==='water'){
-   const features=b.features.filter(f=>f.street===selected),sizes=new Map();
-   for(const f of features)sizes.set(f.size,(sizes.get(f.size)||0)+f.allocated);
-   rows=[...sizes].map(([size,lf])=>[size+'″ PVC',unit(lf,'LF')]);
-   if(!rows.length&&selected===pendingStreet)rows=[['Unassigned water main',unit(b.rows.get(selected)?.qty,'LF')]];
-  }
-  let html=panel('Pipe by size and material',table(['Description',selected?'Street length':'Plan length'],rows)+sourceButton(utilityPages[system],'Open C-'+utilityPages[system]+' schedule'));
+  let html=renderReconciliation(b,selected,sourceButton);
   if(b.pipes.length)html+=detail('Pipe schedule · '+records.length+' runs','<div class="qa-table-scroll"><table><thead><tr>'+['Run','Street','Size','Schedule material','Length','Profile check'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+records.map(r=>
    '<tr><th><button type="button" class="qa-link" data-run="'+esc(r.id)+'">'+esc(r.id)+'</button></th><td>'+esc(r.street)+'<small>'+esc(r.streetBasis)+'</small></td><td>'+esc(r.size)+' in</td><td>'+esc(r.material)+'</td><td>'+unit(r.lf,'LF')+'</td><td>'+esc(r.status)+'</td></tr>').join('')+'</tbody></table></div>');
   if(!selected&&system==='water')html+=detail('Fittings, hydrants and services',table(['Item','Plan count'],report.extras.map(([a,n])=>[a,n+' EA'])));
@@ -277,12 +282,20 @@ export function quantitiesAtlas(host){
   if(s)n=basis?.pages.get(s);
   const sourceBtn=$('qaSource');activeSheet=s;sourceBtn.hidden=!s;sourceBtn.textContent=s?'Open '+sheetDescription(s).code:'Open sheet';
   const entries=[];
-  if(s)for(const f of custom?[{scope:k,kind:k==='pave'?'area':'line',s,points:custom.m.points}]:show){
-   const points=mapPoints(f,s,n);if(points?.length)entries.push({...f,points});
+  if(s)for(const f of custom?[{scope:k,kind:k==='pave'?'area':'line',s,points:custom.m.points,value:custom.value}]:show){
+   const points=mapPoints(f,s,n);if(!points?.length)continue;
+   const turnaround=f.turnaroundPoints?.length?mapPoints({...f,points:f.turnaroundPoints},s,n):null;
+   const walkLF=f.category==='walk'&&['line','strip'].includes(f.mode)&&f.s?.scale>0?
+    f.points.slice(1).reduce((t,[x,y],i)=>t+Math.hypot(x-f.points[i][0],y-f.points[i][1]),0)*f.s.scale:null;
+   entries.push({...f,points,turnaround,walkLF});
   }
   const keys=new Set(entries.map(f=>f.category==='ramp'?'ramp':f.scope));
   $('qaMapTitle').textContent=custom?(custom.m.tag||'Saved measurement'):runId?'Run '+runId:selected||({home:'Community quantities',walk:'Sidewalks & ramps',pave:'Pavement footprint',curb:'Curb runs',utility:systems[system]+' layout'})[tab];
-  const region=(entries.length?fitBox(entries,!!n):null)||(n===3?crops[3]:null);
+  // Use one frame per location on C-3 so changing trades leaves the
+  // same plan coordinates in view, including a zoomed street.
+  const shared=n===3&&!custom&&!runId&&entries.length?Object.values(books).flatMap(b=>b.features)
+   .filter(f=>!selected||f.street===selected).map(f=>({points:mapPoints(f,s,n)})).filter(f=>f.points?.length):null;
+  const region=(entries.length?fitBox(shared||entries,!!n):null)||(n===3?crops[3]:null);
   const map=$('qaMap'),svg=$('qaOverlay'),img=$('qaSheet'),msg=$('qaMapStatus'),seq=++mapToken;
   const opts=$('qaMapPages');opts.replaceChildren();
   for(const pg of pagesAvailable){const b=el('button',pg===3?'Community':'C-'+pg);b.type='button';b.dataset.mapPage=pg;b.setAttribute('aria-pressed',String(n===pg));opts.append(b);}
@@ -290,19 +303,32 @@ export function quantitiesAtlas(host){
   for(const sh of sources){const b=el('button',sheetDescription(sh).code||'Sheet '+sh.page);b.type='button';b.dataset.localSheet=project.sheets.indexOf(sh);b.setAttribute('aria-pressed',String(s===sh));opts.append(b);}
   opts.hidden=opts.children.length<2;
   const key=$('qaKey');key.replaceChildren();
-  for(const name of keys){const span=el('span'),dot=el('i');dot.style.backgroundColor=colors[name];if(name==='ramp'||name==='storm')dot.dataset.point='';span.append(dot,document.createTextNode(mapLabels[name]));key.append(span);}
+  const allBooks=tab==='home'?Object.values(books):[book()];
+  const names=[...new Set(allBooks.flatMap(b=>[...b.rows.keys()]))].sort((a,b)=>a.localeCompare(b));
+  const coursesNow=roadCourses(true);
+  let costModel;
+  viewer.begin({entries,books,colors,labels:mapLabels,selected,scope:k,streets:names,sections:coursesNow?.rows,
+   scopes:{home:'Overview',...labels},session:JSON.stringify([project.sheets.indexOf(s),selected,runId,region]),
+   sheet:s?sheetDescription(s).code:'',unitName:sh=>sheetDescription(sh).code,
+   tile:s&&project.sources[s.source]?.type==='pdf'?crop=>sheetImage(project,s,host.sourceDoc,crop):null,
+   pricing:()=>costModel??=estimateModel({books,project,basis,concrete,roadCourses:coursesNow})});
   if(!keys.size)key.textContent=s?'Source drawing · no located quantities in this selection':'No matching plan sheet';
   function paint(image){
    if(seq!==mapToken||s!==activeSheet)return;
    img.src=image.src;img.hidden=false;msg.hidden=true;svg.removeAttribute('hidden');
    map.style.aspectRatio=image.view[2]+' / '+image.view[3];svg.setAttribute('viewBox',image.view.join(' '));svg.replaceChildren();
    const span=Math.max(.3,image.view[2]/Math.max(map.clientWidth||700,1));
-   for(const f of entries){
+   for(const [i,f] of entries.entries()){
     const c=f.category==='ramp'?'ramp':f.scope,color=colors[c],point=f.kind==='point'||f.points.length===1;
     const node=point?svgNode('circle',{cx:f.points[0][0],cy:f.points[0][1],r:(c==='storm'?4:3)*span,fill:color,stroke:'white','stroke-width':1}):
      svgNode(f.kind==='area'?'polygon':'polyline',{points:pointsAttr(f.points),stroke:color,fill:f.kind==='area'?color:'none','fill-opacity':.32,'stroke-width':f.kind==='area'?1:2,'stroke-linejoin':'round','stroke-linecap':'round'});
-    node.setAttribute('vector-effect','non-scaling-stroke');node.dataset.quantity=c;svg.append(node);
+    node.setAttribute('vector-effect','non-scaling-stroke');node.dataset.quantity=c;node.dataset.pick=i;svg.append(node);
+    if(f.turnaround?.length){
+     const bulb=svgNode('polygon',{points:pointsAttr(f.turnaround),stroke:'#a76104','stroke-dasharray':'5 3',fill:'#f2c561','fill-opacity':.52,'vector-effect':'non-scaling-stroke'});
+     bulb.dataset.quantity=c;bulb.dataset.pick=i;svg.append(bulb);
+    }
    }
+   viewer.paint(image.view);
   }
   const requested=region;
   const cacheKey=(requested||[]).join(',');
@@ -476,6 +502,7 @@ export function quantitiesAtlas(host){
     if(b.ramps!=null)put(labels[k],'Accessible ramps','Job','Counted once',b.ramps,'EA',source);
     if(concrete.combined!=null)put(labels[k],'Walk + net ramp concrete','Job',b.basis,Number(concrete.combined.toFixed(2)),'SF',source);
    }
+   if(utilityPages[k])for(const row of reconciliationCSV(b))put(...row);
    for(const r of b.report?.rows||[])put(labels[k],r.label,'Job','Schedule',r.lf,'LF',source);
    for(const [a,n] of b.report?.extras||[])put(labels[k],a,'Job','Schedule',n,'EA',source);
    for(const r of b.pipes)put(labels[k],'Run '+r.id,r.street,r.streetBasis,r.lf,'LF',source+' · '+r.material+' · '+r.status+(r.profile?' · C-'+r.profile.p:''));
@@ -527,7 +554,13 @@ export function quantitiesAtlas(host){
  function navigate(next,sub,origin=null){
   if(next==='estimate'&&estimateReturn)return returnToEstimate();
   estimateReturn=origin;
-  resetView();localSheet=null;selected='';tab=next;if(sub)system=sub;render();
+  const keep=tab!=='estimate'&&next!=='estimate'&&!origin;
+  const page=mapPage;
+  resetView();localSheet=null;
+  if(!keep)selected=origin?.button?.dataset.estimateStreet||'';
+  tab=next;if(sub)system=sub;
+  if(keep&&(page===3||(['home','pave','curb','walk'].includes(next)?[4,5]:system==='storm'?[8,9,10]:[6,7]).includes(page)))mapPage=page;
+  render();
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -543,12 +576,16 @@ export function quantitiesAtlas(host){
    const key=b.dataset.estimateScope;if(!Object.hasOwn(labels,key))return;
    const prior=rememberEstimate(b);
    if(utilityPages[key])navigate('utility',key,prior);else navigate(key,null,prior);
+   if(b.hasAttribute('data-estimate-checks')){
+    const checks=more.querySelector('.qa-checks');
+    if(checks)checks.open=true;
+   }
    $('qaToolbar').scrollIntoView({block:'start'});
   }
   else if(b.id==='qaBackEstimate')returnToEstimate();
   else if(b.dataset.scope&&Object.hasOwn(tabs,b.dataset.scope))navigate(b.dataset.scope);
   else if(b.dataset.system)navigate('utility',b.dataset.system);
-  else if(b.dataset.jump){const k=b.dataset.jump;navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null);const check=more.querySelector('.qa-checks');if(check){check.open=true;check.scrollIntoView({block:'nearest'});}}
+  else if(b.dataset.jump){selected='';const k=b.dataset.jump;navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null);const check=more.querySelector('.qa-checks');if(check){check.open=true;check.scrollIntoView({block:'nearest'});}}
   else if(b.hasAttribute('data-show-checks')){const c=more.querySelector('.qa-checks');if(c){c.open=true;c.scrollIntoView({block:'nearest'});}}
   else if(b.dataset.run)runEvidence(b.dataset.run,!!estimateReturn);
   else if(b.id==='qaCloseEvidence'){if(estimateReturn)returnToEstimate();else{resetView();render();}}
@@ -557,7 +594,7 @@ export function quantitiesAtlas(host){
   else if(b.hasAttribute('data-mark')){resetView();localSheet=null;focusMark=book()?.manual.features[Number(b.dataset.mark)]?.m;render();$('qaMapTitle').scrollIntoView({block:'nearest'});}
   else if(b.hasAttribute('data-street')||b.id==='qaFilter'){resetView();localSheet=null;selected=b.dataset.street||'';render();$('qaToolbar').scrollIntoView({block:'nearest'});}
   else if(b.dataset.source){const s=sheetFor(+b.dataset.source);if(s)host.openDrawing(s);}
-  else if(b.id==='qaSource'&&activeSheet)host.openDrawing(activeSheet);
+  else if(b.id==='qaSource'&&activeSheet){viewer.exit();host.openDrawing(activeSheet);}
   else if(b.id==='qaExport')exportSummary();
   else if(b.id==='qaRetry'){resolveSources();render();}
  });

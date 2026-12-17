@@ -17,11 +17,12 @@ export function reviewRows(ctx,model,groups) {
     const pages=new Set();
     for(const check of book?.checks||[]) {
       if(check.title && String(p.flag).includes(check.title) &&
-        (check.id==null || String(check.id)===String(p.run)) &&
+        (!check.id || String(check.id)===String(p.run)) &&
         (!check.street || check.street===p.street)){
         for(const n of check.sheets||[])if(Number.isInteger(n))pages.add(n);
       }
     }
+    if(item.scope==='water'&&book?.report)pages.add(6);
     if(pipe){
       if(item.scope==='storm')pages.add(8);
       if(item.scope==='sanitary')pages.add(7);
@@ -90,7 +91,7 @@ export function bindBidReview(root,ctx,model,groups,dashboard) {
           <b>${price}</b></div>
         <div class="br-location">${esc(p.street)} · ${quantity(p.quantity)} ${p.quantity==null?'':esc(item.unit)}</div>
         <p>${esc(p.flag)}</p>
-        <div class="br-actions">${action?`<button type="button" data-estimate-scope="${esc(item.scope)}" ${pipe?'data-estimate-run="'+esc(p.run)+'"':''}>${esc(action)} <span aria-hidden="true">→</span></button>`:''}
+        <div class="br-actions">${action?`<button type="button" data-estimate-scope="${esc(item.scope)}" data-estimate-checks ${!pipe&&ctx.books[item.scope].rows?.has(p.street)?'data-estimate-street="'+esc(p.street)+'"':''} ${pipe?'data-estimate-run="'+esc(p.run)+'"':''}>${esc(action)} <span aria-hidden="true">→</span></button>`:''}
           <button type="button" data-br-edit="${i}">${item.rate==null&&!item.included?'Price item':'Review rate'}</button></div>
       </article>`;
     }).join('');

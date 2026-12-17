@@ -148,3 +148,80 @@
 }
 #appContent #qaAtlas #qaBackEstimate{min-height:44px;padding:7px 14px;background:#eef2ff;color:#394f93;border-radius:12px;border:1px solid #c9d6ed;font-weight:610}
 #qaAtlas:has(#qaEvidence:not([hidden])) #qaBackEstimate{display:none}
+
+/* Street inspection and drawing controls */
+#qaAtlas .qa-maphead h2{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+#appContent #qaAtlas .qa-mapcard :is(.qm-expand,#qaSource){flex:0 0 auto;min-height:42px;font:600 13px/1.25 var(--studio-font,system-ui);border-radius:11px;padding:7px 13px}
+#appContent #qaAtlas .qa-mapcard :is(.qm-expand,.qm-primary){color:white;border:1px solid #3f538a;background:linear-gradient(#647bb9,#465b9b);box-shadow:inset 0 1px #ffffff4a,0 2px 4px #20345421}
+#qaAtlas .qm-controls,#qaAtlas .qm-choose,#qaAtlas .qm-zoom,#qaAtlas .qm-actions,#qaAtlas .qm-facts{display:flex;align-items:center;gap:8px;min-width:0}
+#qaAtlas .qm-controls{padding:0 14px 12px;justify-content:space-between}
+#qaAtlas .qm-choose{flex:1}
+#appContent #qaAtlas .qm-controls select,#appContent #qaAtlas .qm-actions button,#appContent #qaAtlas .qm-zoom button{
+ min-width:0;min-height:42px;line-height:1.2;letter-spacing:normal;border-radius:10px;border:1px solid #cad4e2;
+ padding:6px 10px;font:600 13px/1.2 var(--studio-font,system-ui);color:#3d5387;
+ box-shadow:inset 0 1px white,0 1px 2px #3046650b;background-color:#fcfdff;
+}
+#appContent #qaAtlas .qm-controls select{display:block;max-width:240px;flex:1 1 0;width:0;text-overflow:ellipsis;padding-right:23px;appearance:auto;cursor:pointer;background-image:none}
+#appContent #qaAtlas .qa-grid>.qa-mapcard .qm-controls .qm-choose select:first-child{display:none}
+#qaAtlas .qm-zoom{gap:1px;flex-shrink:0}
+#appContent #qaAtlas .qm-zoom button{min-width:42px;padding:6px 4px;border-radius:7px}
+#appContent #qaAtlas .qm-zoom button.qm-fit{width:55px;font-variant-numeric:tabular-nums}
+#appContent #qaAtlas .qm-zoom button.qm-step{font-size:21px;font-weight:500}
+#appContent #qaAtlas .qm-zoom button:disabled{opacity:.5}
+#qaMap .qm-surface{position:absolute;inset:0;pointer-events:none;transform-origin:center;contain:layout}
+#qaAtlas #qaMap{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair;overscroll-behavior:contain}
+#qaAtlas #qaMap:focus-visible{outline:3px solid #6b81be;outline-offset:-3px}
+#qaAtlas .qm-screen #qaMap,#qaAtlas #qaMap.qm-pannable{touch-action:none}
+#qaAtlas #qaMap.qm-pannable{cursor:grab}
+#qaAtlas #qaMap.qm-pannable:active{cursor:grabbing}
+#appContent #qaAtlas #qaKey{gap:4px 8px;padding:8px 14px;min-height:0}
+#appContent #qaAtlas #qaKey .qm-layer{
+ display:inline-flex;align-items:center;gap:7px;min-height:36px;border-radius:9px;border:1px solid #dde3ed;padding:5px 9px;
+ background:#f4f7fb;color:#3d536a;box-shadow:none;font-size:12px;font-weight:570
+}
+#appContent #qaAtlas #qaKey .qm-layer[aria-pressed=false]{text-decoration:line-through;background:transparent;color:#667284}
+#qaAtlas .qm-layer[aria-pressed=false] i{opacity:.25}
+#qaAtlas #qaKey .qm-bulb{color:#835411;font-size:12px}
+#qaAtlas .qm-facts{padding:11px 14px;background:#f3f6fd;border-bottom:1px solid #d6deed;flex-wrap:wrap;justify-content:space-between;gap:8px 18px}
+#qaAtlas .qm-facts[hidden]{display:none}
+#qaAtlas .qm-copy{display:grid;gap:3px;min-width:0;flex:1 1 240px;font-size:13px;color:#495973;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#qaAtlas .qm-copy strong{font-size:15px;letter-spacing:-.02em;color:#1d304e}
+#qaAtlas .qm-copy .qm-price{color:#225b56;font-weight:600}
+#qaAtlas .qm-actions{flex-wrap:wrap}
+#appContent #qaAtlas .qm-actions button.qm-primary{color:white}
+#appContent #qaAtlas .qm-actions button.qm-flag{background:#fff4df;color:#794612;border-color:#f1d6a9}
+#appContent #qaAtlas .qm-actions button.qm-dismiss{min-width:42px;font-size:20px;background:transparent;border:0;box-shadow:none}
+html:has(.qm-screen[open]){overflow:hidden}
+#qaAtlas dialog.qm-screen[open]{
+ position:fixed;inset:0;display:block;height:100vh;height:100dvh;width:100%;max-height:none;max-width:none;overflow:auto;
+ margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:#fff;border:none;border-radius:0
+}
+#qaAtlas .qm-screen::backdrop{background:#1c2437cc}
+#qaAtlas .qm-screen .qa-mapcard{width:100%;height:100%;min-height:510px;margin:0;border-radius:0;border:0;box-shadow:none}
+#qaAtlas .qm-screen .qa-mapcard #qaMap{flex:1 1 0;min-height:130px;aspect-ratio:auto!important;width:100%}
+#qaAtlas .qm-screen .qa-mapcard .qm-facts{max-height:32vh;overflow:auto;flex-shrink:0}
+@media(max-width:1040px){
+ #appContent #qaAtlas .qa-grid>.qa-mapcard .qm-controls{flex-wrap:wrap}
+ #appContent #qaAtlas .qa-grid>.qa-mapcard .qm-choose{flex-basis:100%}
+ #appContent #qaAtlas .qa-grid>.qa-mapcard .qm-controls select{max-width:none}
+}
+@media(max-width:650px){
+ #appContent #qaAtlas .qa-mapcard .qm-controls{flex-wrap:wrap;gap:6px}
+ #appContent #qaAtlas .qa-mapcard .qm-choose{flex-basis:100%}
+ #appContent #qaAtlas .qa-mapcard .qm-controls select{padding-inline:6px;max-width:none}
+ #appContent #qaAtlas .qa-mapcard .qa-maphead{padding:9px 12px;flex-wrap:wrap}
+ #appContent #qaAtlas .qa-mapcard .qa-maphead h2{flex-basis:100%;font-size:17px}
+ #appContent #qaAtlas .qa-mapcard :is(.qm-expand,#qaSource){flex-grow:1}
+ #qaAtlas .qm-screen .qa-mapcard{min-height:650px}
+}
+#qaAtlas #qaMap .qm-tile{position:absolute;isolation:isolate;background:#e3ece5}
+#qaAtlas #qaMap .qm-tile[hidden]{display:none}
+/* Image filters rasterize the zoom crop at its pre-transform size in WebKit. */
+#qaAtlas #qaMap .qm-tile img{object-fit:fill;filter:none}
+#appContent #quantityReport #qaAtlas .qa-mapcard button:is(.qm-expand,.qm-primary){
+ color:#fff;border:1px solid #3f538a;background:linear-gradient(#647bb9,#465b9b);box-shadow:inset 0 1px #ffffff4a,0 2px 4px #20345421
+}
+@media(min-width:900px){
+ #appContent #qaAtlas dialog.qm-screen .qm-choose select:last-child{max-width:520px;flex-grow:1.8}
+}

@@ -2,7 +2,7 @@ import {sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
 import {loadConcreteBasis} from './takeoff-scope.mjs?v=ledger29';
 let register;
 export function loadRegister(){
- register??=fetch(new URL('./takeoff-atlas-register.json?v=ledger29',import.meta.url)).then(r=>{
+ register??=fetch(new URL('./takeoff-atlas-register.json?v=r35',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('The quantities register could not be loaded.');return r.json();
  }).catch(e=>{register=null;throw e;});
  return register;

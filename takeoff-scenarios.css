@@ -1,0 +1,48 @@
+#qaEstimate .sc-panel{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;container-type:inline-size}
+#qaEstimate .sc-panel [data-sc-form]{display:grid;gap:11px}
+#qaEstimate .sc-panel .sc-note{font-size:13px;line-height:1.45;color:#53637a;margin:0}
+#qaEstimate .sc-panel [data-sc-status]:empty{display:none}
+#qaEstimate .sc-row,#qaEstimate .sc-save,#qaEstimate .sc-cards{display:grid;gap:10px;align-items:end}
+#qaEstimate .sc-row{grid-template-columns:minmax(0,1.4fr) minmax(180px,1fr)}
+#qaEstimate .sc-save{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;border-top:1px solid #dce3ef;padding-top:13px}
+#qaEstimate .sc-panel label,#qaEstimate .sc-panel .sc-trial{display:grid;gap:5px;min-width:0;color:#414f69;font-weight:600;font-size:13px}
+#qaEstimate .sc-input{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px}
+#appContent #qaAtlas #qaEstimate .sc-panel :is(input,select,button){
+ min-height:45px;border:1px solid #bcc9dc;border-radius:10px;margin:0;min-width:0;
+ font:inherit;font-size:16px;box-sizing:border-box;color:#233551;background-color:white;padding:8px 10px
+}
+#appContent #qaAtlas #qaEstimate .sc-panel :is(input,select){width:100%;font-weight:500}
+#appContent #qaAtlas #qaEstimate .sc-panel input[type=number]{text-align:center;appearance:textfield;-moz-appearance:textfield}
+#qaEstimate .sc-panel input::-webkit-inner-spin-button{appearance:none}
+#appContent #qaAtlas #qaEstimate .sc-panel button[type=button]{font-weight:600;background:#f2f5fd;color:#354e91;border-color:#ced9ef;box-shadow:none}
+#appContent #qaAtlas #qaEstimate .sc-panel button[data-sc-step]{font-size:19px}
+#qaEstimate .sc-panel button:disabled{opacity:.47}
+#qaEstimate .sc-figures{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:linear-gradient(124deg,#ebf0fd,#f2f7fa);border-radius:13px;border:1px solid #dce4f1;padding:14px;margin-bottom:6px}
+#qaEstimate .sc-figures>div{display:grid;gap:5px}
+#qaEstimate .sc-figures>div+div{border-left:1px solid #cfd9ed;padding-left:16px}
+#qaEstimate .sc-figures small,#qaEstimate .sc-card>small{font-weight:650;color:#405a97;font-size:13px}
+#qaEstimate .sc-figures strong{display:block;font-size:clamp(19px,4.2cqi,28px);letter-spacing:-.045em;color:#213456}
+#qaEstimate .sc-panel .sc-delta{font-size:13px;font-weight:600;color:#4e6076}
+#qaEstimate .sc-panel .sc-delta[data-sign="1"]{color:#904f12}
+#qaEstimate .sc-panel .sc-delta[data-sign="-1"]{color:#106955}
+#qaEstimate .sc-panel .sc-alert{padding:5px 8px;background:#fff2dd;color:#7c4b11;font-size:13px;line-height:1.4;border-radius:7px;margin:6px 0}
+#qaEstimate .sc-changes{display:flex;gap:5px;flex-wrap:wrap}
+#appContent #qaAtlas #qaEstimate .sc-panel .sc-changes button{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:8px;white-space:normal;color:#405787;font-size:13px;margin-top:5px;background:#f8faff}
+#qaEstimate .sc-changes b{font-size:18px}
+#qaEstimate .sc-saved{border-top:1px solid #dae3ef;padding-top:14px}
+#qaEstimate .sc-saved h4{font-size:16px;margin:0 0 10px;letter-spacing:-.02em}
+#qaEstimate .sc-cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#qaEstimate .sc-card{display:grid;gap:5px;align-content:start;padding:12px;border:1px solid #dce5f1;border-radius:12px;background:#fbfcff;font-size:12px;color:#566479}
+#qaEstimate .sc-card strong{font-size:clamp(15px,3cqi,21px);letter-spacing:-.04em;color:#1b2e49}
+#qaEstimate .sc-card b{color:#364669}
+#qaEstimate .sc-empty{border-style:dashed;align-content:center;text-align:center}
+#qaEstimate .sc-saved :is(th,td){font-size:13px;min-width:120px;white-space:normal}
+#qaEstimate .sc-saved :is(th,td):not(:first-child){text-align:right}
+#qaEstimate .sc-saved td small{display:block;font-size:12px;color:#51637c;margin-top:4px}
+@container (max-width:510px){
+ #qaEstimate .sc-row,#qaEstimate .sc-save,#qaEstimate .sc-cards{grid-template-columns:minmax(0,1fr)}
+ #qaEstimate .sc-empty{display:none}
+ #qaEstimate .sc-panel .sc-figures{grid-auto-flow:row}
+ #qaEstimate .sc-panel .sc-figures>div+div{border:0;padding-left:0}
+}
+#qaEstimate .sc-row>label{overflow:hidden;grid-template-columns:minmax(0,1fr)}

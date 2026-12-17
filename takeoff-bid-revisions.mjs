@@ -33,7 +33,7 @@ function projectLine(item){
   return {key:string(item.key),label:string(item.label),scope:string(item.scope),unit:string(item.unit),
     quantity:number(item.quantity),rate:number(item.rate),cents:number(item.cents),
     included:Boolean(item.included),partial:Boolean(item.partial),provisionalCents:number(item.provisionalCents)??0,
-    note:string(item.note),basis:item.included?'Included elsewhere':o?'Project rate':ref?'Public reference':'',
+    note:string(item.note),basis:item.included?'Included elsewhere':o?(['contractor-quote','contractor-sheet'].includes(o.origin)?'Contractor quote':'Project rate'):ref?'Public reference':'',
     source:sourceField(o,ref,'source','title'),date:sourceField(o,ref,'date'),
     spec:string(o?.quoteSpec),rateNote:o?'':string(ref?.note),url:sourceField(o,ref,'url'),flags:[...flags].sort(codepointSort),
     allocations:[...places.values()].sort((a,b)=>codepointSort(a.street,b.street))};

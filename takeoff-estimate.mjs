@@ -1,15 +1,18 @@
-import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r34';
-import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r34';
-import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r34';
-import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r34';
+import {pavingSplit} from './takeoff-boundaries.mjs?v=r35';
+import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r35';
+import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r35';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r35';
+import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r35';
+import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r35';
+import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r35';
 import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=estimate30';
 import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=rate30';
-import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r34';
-import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=bid31';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r35';
+import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r35';
 
 const job = 'Job-wide';
 const pendingStreet = 'Street to verify';
-const groups = {walk:'Sidewalks & ramps', pave:'Asphalt', curb:'Curb & gutter', water:'Water', sanitary:'Sanitary', storm:'Storm', erosion:'Erosion & sediment control', other:'Other work'};
+const groups = {walk:'Sidewalks & ramps', pave:'Asphalt', curb:'Curb & gutter', water:'Water', sanitary:'Sanitary', storm:'Storm', erosion:'Erosion & sediment control', site:'Earthwork & site',other:'Other work'};
 const courses = [
   ['asphaltSurface','surface','SM-9.5A surface'],
   ['asphaltBase','base','BM-25.0 asphalt base'],
@@ -49,8 +52,12 @@ function materialsByCourse(ctx){
       if(!valid(density)||density===0) continue;
       const streetName=ctx.books.pave.basis==='Saved measurements'?pendingStreet:street;
       const flag=[state==='Provisional'?'Pavement section provisional':'',flagsFor(ctx.books.pave,streetName)].filter(Boolean).join(' · ');
-      const value=area*section.depths[i]/12*density/2000;
-      const p=areas.get(streetName)||part(streetName,0,flag);p.quantity+=value;areas.set(streetName,p);
+      for(const piece of pavingSplit(ctx.books.pave,streetName,area,flag)){
+        const value=piece.quantity*section.depths[i]/12*density/2000;
+        const id=JSON.stringify([streetName,piece.flag,piece.segment]);
+        const p=areas.get(id)||{...piece,quantity:0};
+        p.quantity+=value;areas.set(id,p);
+      }
     }
     parts.push(...areas.values());
     const quantity=parts.length?parts.reduce((t,p)=>t+p.quantity,0):null;
@@ -71,7 +78,9 @@ function waterItems(b){
   for (const {label,lf} of b.report.rows){
     const size=parseInt(label,10),byStreet=new Map();
     for(const f of b.features||[])if(f.size===size&&f.allocated>0)byStreet.set(f.street,(byStreet.get(f.street)||0)+f.allocated);
-    const parts=[...byStreet].map(([street,allocated])=>part(street,allocated,'Street allocation estimated from the plan trace'));
+    const review=b.checks?.find(x=>x.title.startsWith(size+' in ')&&x.kind==='review');
+    const flag=review?review.title+' · '+review.body:'Street allocation estimated from the plan trace';
+    const parts=[...byStreet].map(([street,allocated])=>part(street,allocated,flag));
     if(!parts.length)parts.push(part(pendingStreet,lf,'Street allocation pending'));
     items.push(bidItem('water','water'+size,label,'LF',lf,parts,'C-6 main schedule.'));
   }
@@ -156,7 +165,7 @@ function lineItems(ctx){
     (valid(ctx.concrete?.net)?' Additional concrete footprint '+qty(ctx.concrete.net)+' SF.':'')));
   if(valid(p.total)) {
     if(project.estimatePricing?.pavingMethod==='courses') result.push(...materialsByCourse(ctx));
-    else result.push(bidItem('pave','asphalt','Complete pavement section','SF',p.total,streetParts(p,'qty'),'Installed quote for all courses including stone. Review street sections and the temporary turnaround.'));
+    else result.push(bidItem('pave','asphalt','Complete pavement section','SF',p.total,streetParts(p,'qty').flatMap(a=>pavingSplit(p,a.street,a.quantity,a.flag)),'Installed quote for all courses including stone. Review street sections and the temporary turnaround.'));
   }
   if(valid(g.total)) result.push(bidItem('curb','curb','Curb & gutter','LF',g.total,streetParts(g,'qty'),'Confirm curb section, bedding and openings in the installed quote.'));
   if(b.water.report) result.push(...waterItems(b.water));
@@ -170,7 +179,7 @@ function lineItems(ctx){
     for(const [label,row] of types)result.push(bidItem('storm','structure:'+label,label,'EA',row.count,[part(job,row.count)],
       'C-8 structure '+row.ids.join(', ')+'.'));
   }
-  return result.concat(manualBidItems(project));
+  return result.concat(manualBidItems(project),siteBidItems(project));
 }
 export function estimateModel(ctx){
   const {project,basis}=ctx, settings=project.estimatePricing||{};
@@ -231,7 +240,7 @@ export function estimateModel(ctx){
     streets.set(job,s);
     totalCents+=allowances.cents; priced+=allowances.priced; unpriced+=allowances.pending;
   }
-  return {allowances,items,totalCents,provisionalCents,unpriced,priced,pending,included,streets:[...streets.values()].sort((a,b)=>a.name.localeCompare(b.name))};
+  return {lots:estimateLotCount(project),allowances,items,totalCents,provisionalCents,unpriced,priced,pending,included,streets:[...streets.values()].sort((a,b)=>a.name.localeCompare(b.name))};
 }
 function sourceLink(url,text){
   const href=safeURL(url);
@@ -257,7 +266,12 @@ function reviewHTML(item,ctx){
   for(const p of item.parts){
     if(!p.flag)continue;
     const pipe=p.run!=null&&ctx.books[item.scope]?.pipes?.find(r=>String(r.id)===String(p.run));
-    if(!pipe){flags.set(p.flag,'');continue;}
+    if(!pipe){
+      const sheets=ctx.books[item.scope]?.checks?.filter(c=>p.flag.includes(c.title)).flatMap(c=>c.sheets||[])||[];
+      const target=ctx.books[item.scope]?.rows?.has(p.street)&&item.scope!=='water'?p.street:'';
+      flags.set(p.flag,sheets.length?'<button type="button" data-estimate-scope="'+esc(item.scope)+'" data-estimate-street="'+esc(target)+'" data-estimate-checks>'+glyph('layers')+' Review '+[...new Set(sheets)].map(n=>'C-'+esc(n)).join(' · ')+chevron+'</button>':'');
+      continue;
+    }
     const label=pipe.profile||item.key==='storm8'?'Compare Run '+p.run+' drawings':'Review Run '+p.run+' schedule';
     flags.set(p.flag,`<button type="button" data-estimate-scope="${esc(item.scope)}" data-estimate-run="${esc(p.run)}">${glyph('layers')}${esc(label)}${chevron}</button>`);
   }
@@ -268,7 +282,7 @@ function reviewHTML(item,ctx){
 function itemHTML(item,ctx){
   const override=item.override, included=item.included, source=override?.source || '', date=override?.date||'';
   const rate=item.rate==null?'':String(item.rate);
-  const status=included?'Included elsewhere':override?'Project rate':item.benchmark?'Public reference':'Awaiting rate';
+  const status=included?'Included elsewhere':override?(isQuote(item)?'Contractor quote':'Project rate'):item.benchmark?'Public reference':'Awaiting rate';
   const flags=[...new Set(item.parts.filter(p=>p.flag).map(p=>p.flag))];
   const runs=item.parts.filter(p=>p.flag&&p.run!=null);
   const reviewHint=runs.length?'<small class="ed-review-hint">'+glyph('layers')+(runs.length===1?'Review plan drawings':'Review '+runs.length+' runs')+'</small>':'';
@@ -283,6 +297,7 @@ function itemHTML(item,ctx){
     '<form data-rate-key="'+esc(item.key)+'"><label>Installed rate ($/'+esc(item.unit)+')<input name="rate" type="number" inputmode="decimal" min="0" max="100000000" step=".01" value="'+esc(rate)+'" placeholder="Enter rate" '+(included?'disabled':'required')+'></label>'+
     '<label>Quote or cost source<input name="source" type="text" maxlength="180" value="'+esc(source)+'" placeholder="Vendor or estimate basis" '+(included?'required':'')+'></label>'+
     '<label>Quote date (optional)<input name="date" type="date" value="'+esc(date)+'"></label>'+
+    '<label class="ed-rate-kind">Rate type<select name="origin"><option value="manual">Manual estimate</option><option value="contractor" '+(isQuote(item)?'selected':'')+'>Contractor quote</option></select></label>'+
     (item.requireSpec||override?.quoteSpec?`<label class="ed-spec">Quoted specification<input name="quoteSpec" type="text" maxlength="160" minlength="3" placeholder="e.g. 6-inch PVC" value="${esc(override?.quoteSpec)}" ${item.requireSpec?'required':''}></label>`:'')+
     '<label class="est-check"><input name="included" type="checkbox" '+(included?'checked':'')+'> Included in another item</label>'+
     '<div class="est-actions"><button type="submit">Save rate</button><button type="submit" data-next-price>Save &amp; next unpriced</button>'+
@@ -304,6 +319,8 @@ const drawings={
   water:'M12 2c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8.5 14.5a3.5 3.5 0 0 0 3 3',
   sanitary:'M2 6h7a9 9 0 0 1 9 9v5h-7v-5a2 2 0 0 0-2-2H2zM4.5 4v11M9 18h11M10 6l-1 7M11 15l7-1',
   storm:'M6 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 15M9.5 14l-1 3m5-3-2 6m5-3-1 3M6 19l-.5 1.5',
+  site:'M2 17l7-10 4 6 3-5 6 9H2zM2 21h20M18 2v4m-2-2h4',
+  scenarios:'M3 20V9h4v11H3zM10 20V4h4v16h-4zM17 20V12h4v8h-4z',
   erosion:'M2 17l6-10 5 6 3-4 6 8M2 20h20',
   other:'M3 5h18v14H3zM7 10h10M7 14h5',
   missing:'M3 5a2 2 0 0 1 2-2h7l10 10-9 9L3 12zM7.5 8a.6.6 0 1 0-.1 0Z',
@@ -349,10 +366,11 @@ function groupHTML(scope,model,settings,ctx){
   const openQty=items.filter(i=>i.quantity==null||i.partial).length;
   const note=missed?missed+' unpriced':openQty?'Check quantity':included===items.length?'Included elsewhere':'';
   const status=priced.length?money(subtotal):missed?'Needs pricing':included===items.length?'Included':'Qty pending';
+  const review=flags?'<span class="ed-normal ed-scope-flag" title="'+flags+' flagged items">'+glyph('flag')+(flaggedPaid.length?money(flagCost):plural(flags,'flag'))+'</span>':'';
   const hasPlanItems=items.some(i=>!i.key.startsWith('manual:'))&&ctx.books[scope];
   return `<details class="est-group ed-${scope}" data-est-group="${scope}" data-missing="${missed}" data-flags="${flags}">
     <summary>${tile(scope)}<span class="ed-scope-name"><b>${esc(groups[scope])}</b><small class="ed-normal">${esc(takeoffCaption(scope,items,ctx))}</small><small class="ed-pending">${plural(items.length,'item')} in scope</small><small class="ed-flagged">${plural(flags,'flagged item')}</small></span>
-    <span class="ed-share">${priced.length&&model.totalCents>0?`<span class="ed-track"><i style="width:${share.toFixed(4)}%"></i></span><span title="Share of priced subtotal">${share.toFixed(2)}%</span>`:''}</span>
+    <span class="ed-share">${review}<span class="ed-share-row">${priced.length&&model.totalCents>0?`<span class="ed-track"><i style="width:${share.toFixed(4)}%"></i></span><span title="Share of priced subtotal">${share.toFixed(2)}%</span>`:''}</span></span>
     <span class="ed-sum ed-normal">${priced.length?`<b>${status}</b>`:`<span class="ed-empty-price">${status}</span>`}${note&&priced.length?`<small>${note}</small>`:''}</span>
     <span class="ed-sum ed-pending"><span class="ed-empty-price">${missed} unpriced</span></span>
     <span class="ed-sum ed-flagged">${flaggedPaid.length?`<b>${flagStatus}</b>`:`<span class="ed-empty-price">${flagStatus}</span>`}${flaggedPaid.length&&flagMissing?`<small>${flagMissing} unpriced</small>`:''}</span>${chevron}
@@ -366,23 +384,44 @@ function marketHTML(){
     '<p class="qa-note">Use these indicators to check a supplier quote. Installed bids already include materials, labor and equipment.</p>'+
     marketSignals.map(s=>'<div class="est-market-row"><span><b>'+esc(s.label)+'</b><small>'+sourceLink(s.url,s.source)+' · '+esc(s.date)+'</small></span><strong>'+esc(s.value)+' <small>'+esc(s.unit)+'</small></strong></div>'+(s.note?'<p class="qa-note">'+esc(s.note)+'</p>':'')).join('')+'</details>';
 }
-function priceSources(model){
-  if(!model.priced)return '';
-  let projectCents=0,marketCents=0;
-  for(const item of model.items){
-    if(item.cents==null)continue;
-    if(item.override)projectCents+=item.cents;
-    else marketCents+=item.cents;
+const isQuote=i=>['contractor-sheet','contractor-quote'].includes(i.override?.origin);
+export function sourceMix(model){
+  const result=[
+    {key:'quote',name:'Contractor quotes',color:'#26836f'},
+    {key:'public',name:'Public benchmarks',color:'#5772bd'},
+    {key:'manual',name:'Manual estimates',color:'#8867a9'},
+    {key:'allowance',name:'Job allowances',color:'#b27a31'}
+  ];
+  for(const group of result){group.cents=0;group.items=[];}
+  for(const i of model.items){
+    if(i.cents==null)continue;
+    const g=result[!i.override?1:isQuote(i)?0:2];
+    g.cents+=i.cents;g.items.push(i);
   }
-  const rows=[['Project rates and contractor quotes',projectCents],['Public benchmarks',marketCents],['Job allowances',model.allowances.cents]];
-  return '<div class="est-sources"><dl>'+
-    rows.map(([label,cents])=>'<div><dt>'+label+'</dt><dd>'+money(cents)+'</dd></div>').join('')+'</dl></div>';
+  const a=result[3];a.cents=model.allowances.cents;
+  a.items=model.allowances.rows.filter(i=>i.enabled&&i.cents!=null);
+  return result;
 }
-const toolsList=[['review','Review plan flags'],['request','Request prices'],['quotes','Contractor rate sheets'],['compare','Compare quotes'],['revisions','Estimate revisions'],['streets','Cost by street'],['manual','Project quantities'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodity benchmarks']];
+function priceSources(m){
+  const mix=sourceMix(m);
+  const pct=n=>m.totalCents?100*n/m.totalCents:0;
+  const body=mix.filter(g=>g.items.length).map(g=>
+   '<details class="ed-mix-row"><summary><i style="background:'+g.color+'"></i><span>'+g.name+'<small>'+plural(g.items.length,'item')+(m.totalCents?' · '+pct(g.cents).toFixed(1)+'%':'')+'</small></span><b>'+money(g.cents)+'</b></summary>'+
+   g.items.map(i=>'<div><span>'+esc(i.label)+'<small>'+esc(i.override?.source||i.benchmark?.title||g.name)+'</small></span><b>'+money(i.cents)+'</b></div>').join('')+'</details>').join('');
+  return '<section class="ed-coverage"><h4>Where the prices come from</h4><p>'+m.priced+' priced · '+m.unpriced+' unpriced · '+m.included+' covered elsewhere</p>'+
+    (m.totalCents?'<div class="ed-colorbar">'+mix.map(g=>'<i style="background:'+g.color+';width:'+pct(g.cents)+'%"></i>').join('')+'</div>':'')+body+
+    '<p>Shares cover the priced subtotal only. Item counts do not measure budget completion. Previously typed rates appear as manual estimates unless marked as quotes.</p></section>';
+}
+const toolsList=[
+  ['Quantities & review',[['review','Plan flags'],['site','Earthwork & site'],['manual','Project quantities'],['streets','Cost by street']]],
+  ['Pricing',[['request','Request prices'],['quotes','Rate sheets'],['compare','Compare quotes'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodities']]],
+  ['Decisions & reports',[['scenarios','Compare scenarios'],['revisions','Revisions'],['print','Print estimate'],['download','Export CSV']]]
+];
 function adjustmentSources(settings,model,defaults){
   return `<details class="qa-card" data-est-section="sources"><summary>Price sources</summary>
+    ${priceSources(model)}
     <label class="est-region">Default rates for measured takeoff<select data-est-market><option value="project">Project quotes only</option><option value="virginia" ${defaults?'selected':''}>Virginia public benchmarks</option></select><small>Added items can use their own reference.</small></label>
-    ${priceSources(model)}</details>`;
+    </details>`;
 }
 function streetPanel(m){
   return '<details class="qa-card est-streets" data-est-section="streets"><summary>Cost by street</summary>'+
@@ -400,7 +439,12 @@ export function renderEstimate(ctx,m=estimateModel(ctx)){
   const flagged=m.items.filter(hasFlag).length;
   const allowances=m.allowances;
   const extra=allowances.enabled?`<button type="button" data-ed-tool="allowances" data-missing="${allowances.pending}" data-flags="0" class="ed-extras">Job allowances <b class="ed-normal">${allowances.priced?money(allowances.cents):'Needs pricing'}</b><b class="ed-pending">${allowances.pending} unpriced</b>${chevron}</button>`:'';
-  const tools=toolsList.map(([key,name])=>`<button type="button" data-ed-tool="${key}" aria-pressed="false">${glyph(key)}<span>${name}${key==='review'&&flagged?'<b class="br-count">'+flagged+'</b>':''}</span>${chevron}</button>`).join('');
+  const tools=toolsList.map(([heading,actions])=>'<section class="ed-toolset"><h4>'+heading+'</h4><div>'+actions.map(([key,name])=>{
+    const attr=key==='print'?'data-est-print':key==='download'?'data-export-copy '+(total?'':'disabled'):'data-ed-tool="'+key+'" aria-pressed="false"';
+    return '<button type="button" '+attr+'>'+glyph(key)+'<span>'+name+(key==='review'&&flagged?'<b class="br-count">'+flagged+'</b>':'')+'</span></button>';
+  }).join('')+'</div></section>').join('');
+  const mix=sourceMix(m).filter(g=>g.items.length);
+  const mixTitle=mix.length===1?mix[0].name:mix.length?'Price sources · '+mix.length:'Price sources';
   const filter=[['all','All'],['missing','Unpriced'],['flags','Flagged']].map(([id,title])=>`<button type="button" data-ed-filter="${id}" aria-pressed="${id==='all'}">${title}</button>`).join('');
   return `<div class="ed-dashboard">
     <section class="ed-total" aria-label="Project estimate">
@@ -409,12 +453,12 @@ export function renderEstimate(ctx,m=estimateModel(ctx)){
       <strong data-est-total>${m.priced?money(m.totalCents):'—'}</strong>
       ${lotCost}
       <div class="ed-basis"><span>${total?counts:'Add a quantity to start'}</span>
-        <button data-ed-tool="sources" type="button">${defaults?'Virginia benchmarks':'Project quotes only'}${glyph('chevron')}</button>
+        <button data-ed-tool="sources" type="button">${mixTitle}${glyph('chevron')}</button>
       </div>
     </section>
     <section class="ed-review ed-paper" aria-label="Review pricing">
       <button type="button" data-ed-filter="missing" aria-pressed="false" ${!m.unpriced?'disabled':''}>${tile('missing')}<span><b data-est-unpriced>${m.unpriced}</b><small>${m.unpriced===1?'Item awaiting a price':'Items awaiting prices'}</small></span>${m.unpriced?chevron:''}</button>
-      <button type="button" data-ed-filter="flags" aria-pressed="false" ${!flagged?'disabled':''}>${tile('flag')}<span><b data-est-provisional>${m.priced?money(m.provisionalCents):'—'}</b><small>Flagged cost in subtotal</small></span>${flagged?chevron:''}</button>
+      <button type="button" data-ed-filter="flags" aria-pressed="false" ${!flagged?'disabled':''}>${tile('flag')}<span><b data-est-provisional>${m.priced?money(m.provisionalCents):'—'}</b><small>Flagged cost in subtotal${m.totalCents&&m.provisionalCents?" · "+(100*m.provisionalCents/m.totalCents).toFixed(1)+"%":""}</small></span>${flagged?chevron:''}</button>
     </section>
     <div class="ed-primary">
     <section class="ed-scopes ed-paper">
@@ -426,13 +470,13 @@ export function renderEstimate(ctx,m=estimateModel(ctx)){
       ${!total?'<div class="ed-blank"><p>Add a project quantity or open a measured scope to start your estimate.</p><button type="button" data-ed-tool="manual">Add a quantity</button></div>':''}
     </section>
     <div class="est-bid-tools">
-      ${renderBidReview(ctx,m)}${renderQuoteRequest(ctx,m)}${renderEstimateExtras(ctx,m)}${renderQuoteLibrary(ctx,m)}${renderRevisions(ctx,m)}${streetPanel(m)}
+      ${renderSite(ctx,m)}${renderScenarios(ctx,m,estimateLotCount)}${renderBidReview(ctx,m)}${renderQuoteRequest(ctx,m)}${renderEstimateExtras(ctx,m)}${renderQuoteLibrary(ctx,m)}${renderRevisions(ctx,m)}${streetPanel(m)}
       ${renderEstimateItems(ctx.project).replace('data-est-manual>','data-est-manual data-est-section="manual">')}
       ${allowancesMarkup(settings).replace(/data-bid-allowances( open)?>/,'data-bid-allowances data-est-section="allowances">')}
       ${adjustmentSources(settings,m,defaults)}${marketHTML().replace('est-market">','est-market" data-est-section="benchmarks">')}
     </div></div>
     <section class="ed-paper ed-tools"><div class="ed-rowhead"><h3>Estimate tools</h3></div>${tools}
-      <button type="button" data-est-print>${glyph('print')}<span>Print estimate</span>${chevron}</button></section>
+      </section>
     <aside class="ed-paper ed-inspector" aria-label="Rate editor" hidden></aside>
     ${total?'<button class="ed-download" type="button" data-est-export>'+glyph('download')+'Export CSV</button>':''}
   </div>`;
@@ -445,13 +489,13 @@ export function estimateCSV(ctx){
   const m=estimateModel(ctx);
   const rows=[['Record','Scope','Bid item','Street','Quantity','Unit','Rate USD','Cost USD','Cost basis','Reference or quote','Date','Flags and inclusions','Source URL']];
   for(const item of m.items){
-    const status=item.included?'Included elsewhere':item.override?'Project rate':item.benchmark?'Virginia public reference':'Unpriced';
+    const status=item.included?'Included elsewhere':item.override?(isQuote(item)?'Contractor quote':'Project rate'):item.benchmark?'Virginia public reference':'Unpriced';
     const src=item.override?.source??item.benchmark?.title, date=item.override?.date??item.benchmark?.date;
     const url=item.override?'':item.benchmark?.url || '';
     const line=(record,street,q,cents,note)=>rows.push([record,groups[item.scope],item.label,street,q,item.unit,item.rate,cents==null?'':(cents/100).toFixed(2),status,src,date,note,url]);
     const unique=[...new Set(item.parts.map(p=>p.flag).filter(Boolean))];
     line('Bid item','',item.quantity,item.cents,[item.note,...(item.override?.quoteSpec&&!item.requireSpec?['Quoted specification · '+item.override.quoteSpec]:[]),...unique].join(' · '));
-    for(const p of item.parts)line('Allocation',p.street,p.quantity,p.cents,(p.run?'Run '+p.run+' · ':'')+p.flag);
+    for(const p of item.parts)line('Allocation',p.street,p.quantity,p.cents,[p.run?'Run '+p.run:'',p.segment,p.flag].filter(Boolean).join(' · '));
   }
   for(const a of m.allowances.rows)if(a.enabled)rows.push(['Allowance','Job allowances',a.label,job,a.quantity,a.unit,a.rate,a.cents==null?'':(a.cents/100).toFixed(2),'Job allowance','','','Additional to quoted work','']);
   rows.push(['Priced subtotal','','','','','','',m.priced?(m.totalCents/100).toFixed(2):'','','','','','']);
@@ -531,6 +575,8 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
     }
   }});
   bindRevisions(root,panelContext,model);
+  bindSite(root,panelContext,model);
+  bindScenarios(root,panelContext,model,estimateModel,estimateLotCount);
   bindQuoteLibrary(root,panelContext,model);
   bindEstimateExtras(root,panelContext,model);
   bindQuoteRequest(root,panelContext,model);
@@ -542,13 +588,21 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   for(const form of root.querySelectorAll('form[data-rate-key]')){
     const key=form.dataset.rateKey,item=byKey.get(key);
     const rate=form.elements.namedItem('rate'), source=form.elements.namedItem('source'), date=form.elements.namedItem('date'), included=form.elements.namedItem('included');
-    included.onchange=()=>{
-      rate.disabled=included.checked; rate.required=!included.checked;
-      source.required=included.checked; source.placeholder=included.checked?'Which item covers this work?':'Vendor or estimate basis';
+    const origin=form.elements.namedItem('origin');
+    origin.onchange=()=>{
+      source.required=included.checked||origin.value==='contractor';
+      source.setCustomValidity('');
     };
+    source.addEventListener('input',()=>source.setCustomValidity(''));
+    included.onchange=()=>{
+      origin.disabled=included.checked;origin.onchange();
+      rate.disabled=included.checked; rate.required=!included.checked;
+      source.placeholder=included.checked?'Which item covers this work?':'Vendor or estimate basis';
+    };
+    origin.disabled=included.checked;origin.onchange();
     form.onsubmit=e=>{
       e.preventDefault(); if(!form.reportValidity())return;
-      if(included.checked&&!source.value.trim()){source.value='';source.reportValidity();return;}
+      if(source.required&&!source.value.trim()){source.setCustomValidity('Enter the source for this rate.');source.reportValidity();return;}
       const quote={unit:item.unit,source:source.value.trim(),date:date.value};
       if(item.specIdentity)quote.specIdentity=item.specIdentity;
       const spec=form.elements.namedItem('quoteSpec');
@@ -564,6 +618,8 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
       else {
         if(!rate.value.trim()||!usdRate(rate.valueAsNumber))return;
         quote.rate=c(rate.valueAsNumber)/100;
+        quote.origin=origin.value==='contractor'?'contractor-quote':'manual';
+        if(item.override?.origin==='contractor-sheet'&&quote.origin==='contractor-quote'&&quote.source===item.override.source&&quote.rate===item.override.rate&&quote.date===item.override.date&&quote.quoteSpec===item.override.quoteSpec)quote.origin='contractor-sheet';
       }
       const next=e.submitter?.hasAttribute('data-next-price');
       update({...settings,rates:{...settings.rates,[key]:quote}});
@@ -575,6 +631,7 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   const method=root.querySelector('[data-paving-method]');
   if(method)method.onchange=()=>update({...settings,pavingMethod:method.value==='courses'?'courses':'section'});
   const exportButton=root.querySelector('[data-est-export]');
+  const copy=root.querySelector('[data-export-copy]');if(copy)copy.onclick=()=>exportButton?.click();
   if(exportButton&&ctx.download) exportButton.onclick=()=>ctx.download((project.name||'Community').replace(/[^a-z\d -]/gi,'_')+'-estimate.csv',new Blob(['\uFEFF',estimateCSV(ctx)],{type:'text/csv;charset=utf-8'}));
   return dashboard;
 }
@@ -680,7 +737,7 @@ function bindPricingWork(root,model){
     warning.focus({preventScroll:true});
     return true;
   };
-  for(const form of host.querySelectorAll('[data-rate-key],[data-allowance-form],[data-est-manual-form]')){
+  for(const form of host.querySelectorAll('[data-rate-key],[data-allowance-form],[data-est-manual-form],[data-site-edits]')){
     form.insertAdjacentHTML('beforeend','<div class="ed-draft" tabindex="-1" role="status" hidden><span>Unsaved changes</span><button type="button">Discard edits</button></div>');
     const reset=form.querySelector('.ed-draft button');
     reset.onclick=()=>{
@@ -690,7 +747,7 @@ function bindPricingWork(root,model){
     };
     const item=model.items.find(i=>i.key===form.dataset.rateKey);
     const changed=()=>{
-      const edits=form.hasAttribute('data-est-manual-form')||Array.from(form.querySelectorAll('input')).some(el=>
+      const edits=form.hasAttribute('data-est-manual-form')||Array.from(form.querySelectorAll('select')).some(sel=>sel.selectedIndex!==Math.max(0,[...sel.options].findIndex(o=>o.defaultSelected)))||Array.from(form.querySelectorAll('input')).some(el=>
         el.type==='checkbox'?el.checked!==el.defaultChecked:el.value!==el.defaultValue||el.validity.badInput);
       mark(edits?form:null);
       if(!edits)return;
@@ -702,7 +759,8 @@ function bindPricingWork(root,model){
           const cost=included?0:Math.round(quantity*c(rate.valueAsNumber)/100);
           const delta=cost-(item.cents||0);
           preview=(included?'Included elsewhere':money(cost)+' line total')+
-            (delta?' · '+(delta<0?'−':'+')+money(Math.abs(delta))+' to subtotal':'')+' · unsaved';
+            (delta?' · '+(delta<0?'−':'+')+money(Math.abs(delta))+' to subtotal':'')+
+            (delta&&model.lots?' · '+(delta<0?'−':'+')+money(Math.round(Math.abs(delta)/model.lots))+' per lot':'')+' · unsaved';
         }
       }
       form.querySelector('.ed-draft span').textContent=preview;

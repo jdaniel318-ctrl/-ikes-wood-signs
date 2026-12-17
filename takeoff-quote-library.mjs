@@ -2,7 +2,7 @@
 import {rateBook} from './takeoff-rate-book.mjs?v=rate30';
 
 const format='AcornDoor contractor rates', version=1, maxRows=600, maxBytes=320*1024;
-const scopes={other:'Other work',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control'};
+const scopes={site:'Earthwork & site',other:'Other work',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control'};
 const units=new Set(['EA','LF','SF','SY','CY','TON','AC','LS','HR','DAY']);
 const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const price=value=>Number(value).toLocaleString('en-US',{style:'currency',currency:'USD'});

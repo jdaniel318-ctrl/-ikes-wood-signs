@@ -1,0 +1,49 @@
+#qaEstimate .sw-panel{font-variant-numeric:tabular-nums}
+#qaEstimate .sw-panel [hidden]{display:none!important}
+#qaEstimate .sw-panel .sw-body{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#qaEstimate .sw-panel .sw-head,#qaEstimate .sw-panel .sw-actions,#qaEstimate .sw-panel .sw-verify{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#qaEstimate .sw-panel .sw-head{justify-content:space-between}
+#qaEstimate .sw-panel h4{font-size:16px;margin:0;letter-spacing:-.025em}
+#qaEstimate .sw-panel .qa-note{font-size:13px;line-height:1.5;margin:0 0 8px}
+#qaEstimate .sw-panel .sw-fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+#qaEstimate .sw-panel .sw-grade{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) 44px;gap:5px 8px;align-items:end;background:#f4f7fb;padding:10px;border-radius:12px;margin-block:8px}
+#qaEstimate .sw-panel .sw-grade small{grid-column:1/-1;color:#384f81;font-weight:600}
+#qaEstimate .sw-panel .sw-grade small:empty{display:none}
+#qaEstimate .sw-panel label{color:#455670;font-size:13px;font-weight:560;min-width:0}
+#qaEstimate .sw-panel label:not(.sw-verify){display:grid;gap:5px}
+#qaEstimate .sw-panel .sw-balance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:linear-gradient(112deg,#eef3fe,#ecf6f5);border:1px solid #dce6f0;border-radius:13px;padding:15px;color:#344a76}
+#qaEstimate .sw-panel .sw-balance small{font-size:12px}
+#qaEstimate .sw-panel .sw-balance>small{grid-column:1/-1;font-size:13px}
+#qaEstimate .sw-panel .sw-balance span{font-size:13px;font-weight:630}
+#qaEstimate .sw-panel .sw-balance strong{display:block;font-size:clamp(16px,1.65vw,23px);letter-spacing:-.02em;overflow-wrap:anywhere;margin:4px 0}
+#qaEstimate .sw-panel .sw-balance>div:nth-child(n+3){color:#116758}
+#qaEstimate .sw-panel .sw-help,#qaEstimate .sw-panel .sw-additional,#qaEstimate .sw-panel .sw-footer{border-top:1px solid #dae2ed}
+#qaEstimate .sw-panel .sw-additional h4{font-size:14px;margin:16px 0 8px}
+#qaEstimate .sw-panel .sw-footer{padding:14px 0 8px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#qaEstimate .sw-panel .sw-verify{flex-wrap:nowrap;min-height:44px}
+#qaEstimate .sw-panel .sw-lines{font-size:13px}
+#qaEstimate .sw-panel .sw-lines>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1e7ef}
+#qaEstimate .sw-panel .sw-lines>div>b{white-space:nowrap}
+#qaEstimate .sw-panel .sw-change{padding:10px;background:#fff6e6;color:#79521f;border-radius:8px}
+#qaEstimate .sw-panel [data-sw-status]{font-size:14px;color:#334c84;font-weight:580}
+#qaEstimate .sw-panel [data-sw-status]:empty{display:none}
+#qaEstimate .sw-panel [data-sw-drop]{padding:0;font-size:22px;color:#834633}
+#qaEstimate .ed-site .ed-tile{background:#eef4df;color:#516a35}
+@media(max-width:1080px){
+ #qaEstimate .sw-panel .sw-grade{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+ #qaEstimate .sw-panel [data-sw-drop]{grid-area:1/3}
+ #qaEstimate .sw-panel .sw-balance{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:440px){
+ #qaEstimate .sw-panel .sw-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #qaEstimate .sw-panel [data-sw-drop]{grid-area:3/2;justify-self:end;width:44px}
+ #qaEstimate .sw-panel .sw-grade small{grid-column:1;grid-row:3;align-self:center}
+}
+#qaEstimate .sw-panel .sw-plan{padding:12px 16px;border:1px solid #dbe3f1;background:#f5f8ff;border-radius:14px;margin-bottom:15px}
+#qaEstimate .sw-panel .sw-plan>summary{cursor:pointer;color:#385597;font-weight:630;min-height:28px;line-height:28px}
+#qaEstimate .sw-panel .sw-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:13px 0;border-top:1px solid #dce4f3;font-size:14px;color:#344566;line-height:1.45}
+#qaEstimate .sw-panel .sw-option strong,#qaEstimate .sw-panel .sw-option small{display:block}
+#qaEstimate .sw-panel .sw-option small{color:#805219;margin-top:4px;font-size:13px}
+#qaEstimate .sw-panel .sw-option button{min-height:44px}
+#qaEstimate .sw-panel [data-sw-notice]:not(:empty){padding:10px;color:#225c50;background:#e9f7f2;font-size:14px;border-radius:9px}
+@media(max-width:660px){#qaEstimate .sw-panel .sw-option{grid-template-columns:1fr;gap:9px}}

@@ -1,7 +1,7 @@
-import {quoteMatch, validateQuoteSheet} from './takeoff-quote-library.mjs?v=r34';
+import {quoteMatch, validateQuoteSheet} from './takeoff-quote-library.mjs?v=r35';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const scopes={walk:'Sidewalks & ramps',water:'Water',storm:'Storm',sanitary:'Sanitary',pave:'Asphalt',curb:'Curb & gutter',other:'Other work',erosion:'Erosion control'};
+const scopes={walk:'Sidewalks & ramps',water:'Water',storm:'Storm',sanitary:'Sanitary',pave:'Asphalt',curb:'Curb & gutter',site:'Earthwork & site',other:'Other work',erosion:'Erosion control'};
 const letters=['A','B'];
 const count=(n,label)=>n+' '+label+(n===1?'':'s');
 const usd=c=>'$'+(c/100n).toLocaleString('en-US')+'.'+String(c%100n).padStart(2,'0');

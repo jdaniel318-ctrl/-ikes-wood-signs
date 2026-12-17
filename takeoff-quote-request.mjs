@@ -1,8 +1,8 @@
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
-import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r34';
+import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r35';
 
-const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',other:'Other work'};
+const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',site:'Earthwork & site',other:'Other work'};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
 const unitHint = u => u==='TON'?'US ton':u;
@@ -15,6 +15,8 @@ const validate = rows => validateQuoteSheet({
 // Intentional allowlist. Never forward estimator notes or plan flag text.
 function publicNotes(item, flags) {
   const notes=[];
+  const siteNotes={'site:cut':'Excavation per bank CY. Exclude off-site haul.','site:fill':'Place and compact only. Exclude material and delivery.','site:import':'Delivered material per compacted CY. Exclude placement.','site:export':'Haul and disposal per bank CY. Exclude excavation.','site:trench':'Excavation only. Confirm exclusions in installed utility rates.','site:bedding':'Confirm installed pipe quote excludes this work.'};
+  if(Object.hasOwn(siteNotes,item.key))notes.push(siteNotes[item.key]);
   if(item.key==='ramp') notes.push('Additional work beyond the sidewalk footprint, including forming and detectable warnings.');
   if(item.key==='sidewalk') notes.push('Sidewalk footprint only. State preparation and stone inclusions separately.');
   if(item.key==='asphalt') notes.push('Complete installed section including stone. Confirm street sections and turnaround.');
