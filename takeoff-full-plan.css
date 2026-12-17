@@ -89,3 +89,32 @@ html:has(#fbDrawing[open]){overflow:hidden;overscroll-behavior:none}
 #fbDrawing .fp-sheetChoice :is(small,b){line-height:1.3}
 #appContent .ls-maphead:has(#fpLot){flex-wrap:wrap;gap:8px}
 #fbDrawing button#fpReview{position:absolute;left:50%;transform:translateX(-50%);top:12px;max-width:94%;white-space:normal;box-shadow:var(--fp-float);background:#253c6e;color:white;border:1px solid #eff4ff;border-radius:12px;padding:11px 15px}
+
+/* Angles are measured from the original sheet orientation. */
+#appContent #acMap,#appContent #acMap #acParcels{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#appContent #acMap{background:#d2e2d4;overflow:hidden;cursor:grab}
+#appContent #acMap:active{cursor:grabbing}
+#appContent #acMap :is(#acBasemap,#acParcels){transform-origin:0 0;transform-box:border-box}
+#appContent #acTurnKeys{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:6px}
+#appContent #acTurnKeys button{min-width:46px;min-height:44px;justify-content:center;touch-action:manipulation}
+#appContent #acTurnKeys button[hidden]{display:none!important}
+#appContent #acPlan #acStraight,#fbDrawing .fp-zoom #fpStraight{font-variant-numeric:tabular-nums;gap:5px;color:#364f99}
+#fbDrawing .fp-zoom #fpStraight{border-radius:10px;background:#e9efff;padding-inline:10px}
+@media(max-width:445px){
+ #appContent #acTurnKeys{flex-direction:column;align-items:end;bottom:10px;right:10px}
+ #fbDrawing .fp-zoom #fpStraight{position:absolute;bottom:calc(100% + 8px);right:0;white-space:nowrap;box-shadow:var(--fp-float)}
+}
+/* The pointer follows the original top edge of the plan. */
+#appContent button.plan-angle:not([hidden]),#fbDrawing button.plan-angle:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+ font-variant-numeric:tabular-nums;touch-action:manipulation
+}
+#appContent #qaAtlas button.plan-angle[hidden]{display:none!important}
+#appContent button.plan-angle i,#fbDrawing button.plan-angle i{
+ display:block;width:21px;height:21px;flex:none;border-radius:50%;background:#fff;
+ border:1px solid #bdcbe0;box-shadow:0 1px 2px #2c3e6317;pointer-events:none
+}
+#appContent button.plan-angle i:before,#fbDrawing button.plan-angle i:before{
+ content:'';display:block;width:100%;height:100%;clip-path:polygon(50% 3%,70% 50%,50% 97%,30% 50%);
+ background:linear-gradient(#cf493e 50%,#53688e 50%)
+}

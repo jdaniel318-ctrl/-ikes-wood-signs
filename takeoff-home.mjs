@@ -1,3 +1,4 @@
+import {communityTurn} from './takeoff-community-turn.mjs?v=r40';
 import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
 import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
@@ -48,6 +49,7 @@ export function projectHome(host){
  <div id="acBoard" data-size="standard">
  <section id="acPlan" class="ac-surface" aria-label="Community plan"><div id="acMap"><canvas id="acBasemap" aria-hidden="true"></canvas><svg id="acParcels" aria-label="Select a lot on the community plan"></svg></div>
  <div class="ac-maphead"><span class="ac-glass">${icon('layers')} Community plan</span><span id="acCode" class="ac-glass"></span><div id="acSizes" aria-label="Plan card width" hidden><button data-size="standard">Standard</button><button data-size="wide">Wide</button></div></div>
+ <div id="acTurnKeys"><button type="button" id="acStraight" class="ac-glass" title="Reset rotation" hidden>↺ <span></span></button><button type="button" id="acFit" class="ac-glass" title="Show entire community" hidden>Fit</button></div>
  <p id="acEmpty" hidden></p><button id="acStats" class="ac-glass" title="Open Lot fit"></button></section>
  <div id="acCards">
  <section id="acMix" class="ac-widget ac-surface" data-card="mix"><div class="ac-cardhead"><i>${icon('mix')}</i><h2>House mix</h2>${handle('mix')}</div>
@@ -61,6 +63,7 @@ export function projectHome(host){
  <dialog id="acReviewDialog"><div class="ac-dialoghead"><h2 id="acReviewTitle"></h2><button id="acCloseReview" aria-label="Close review list">Close</button></div><ul id="acReviewList"></ul></dialog>`);
  let pendingPage=null;
  let page='home',layout=normalized(),editing=false,frame=0,groupKey='',lastProject=null;
+ const turn=communityTurn(()=>!editing&&page==='home');
  let planRows=[],reviewSets=new Map(),entry=null,activeReview=null,noticeTimer=0;
  let rasterKey='',mapKey='',mapImage=null,mapSheet=null,fitSignature=null,rasterGeneration=0,legendSignature='',listSignature='';
  const snapshot=()=>({p:host.project(),s:host.sheet()});
@@ -107,7 +110,7 @@ export function projectHome(host){
  $('acExit').onclick=host.back;
  $('acManageSave').onclick=()=>navigate('projects');
  function reset(){
-   editing=false;lastProject=host.project();layout=normalized(lastProject.homeLayout);
+   turn.sync(null);editing=false;lastProject=host.project();layout=normalized(lastProject.homeLayout);
    mapKey='';groupKey='';legendSignature='';listSignature='';planRows=[];entry=null;
    showPage('home');applyLayout();
  }
@@ -237,6 +240,7 @@ export function projectHome(host){
  function drawMap(s,shape,rows,counts,signature,phase){
    const stage=$('acMap'),svg=$('acParcels'),canvas=$('acBasemap'),width=stage.clientWidth,height=stage.clientHeight;
    if(!width||!height)return;
+   turn.sync(shape&&!editing?s:null);
    if(!shape||!s){
      svg.replaceChildren();canvas.hidden=true;rasterKey=null;mapKey='';return;
    }
@@ -343,7 +347,7 @@ export function projectHome(host){
    }
  });
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
- reset();return {reset,schedule,openLot,lotPreviews(s){
+ reset();return {reset,schedule,openLot,homeView:turn.pose,lotPreviews(s){
    return showsMap()&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
  },outsideWorkspace:()=>['home','sheets','projects'].includes(page),setStatus};
 }

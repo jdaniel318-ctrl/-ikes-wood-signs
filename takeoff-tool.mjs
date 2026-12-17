@@ -1,9 +1,9 @@
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r39';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r40';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
-import {projectHome} from './takeoff-home.mjs?v=r39';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r39';
-import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r39';
+import {projectHome} from './takeoff-home.mjs?v=r40';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r40';
+import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r40';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
@@ -645,7 +645,7 @@ function canAddCheck(s,trace){
 }
 directory=drawings({
  sourceDoc,project:()=>project,canAdd:canAddCheck,
- previews:s=>home.lotPreviews(s),
+ previews:s=>home.lotPreviews(s),homeView:s=>home.homeView(s),
  reviewLot:(s,i)=>{if(s===sheet())home.openLot(i);},
  lotFor:s=>s===sheet()&&lots.active()?lots.selected():null,
  draftFor:s=>s===sheet()&&draft?.type==='measure'?draft:null,

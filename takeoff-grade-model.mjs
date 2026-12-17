@@ -1,8 +1,8 @@
-import {haulDefaults,haulVolumes,haulRows} from './takeoff-haul.mjs?v=r39';
+import {haulDefaults,haulVolumes,haulRows} from './takeoff-haul.mjs?v=r40';
 // Grid cell fields: column, row, existing/proposed in hundredths ft, clipped
 // hundredths SF, pavement hundredths CF, nearest corridor, quality, walk hundredths CF.
 // A dense cell (0) and a perimeter/sparse cell (1) can contribute. A gap (2) never does.
-import {siteBalance} from './takeoff-site.mjs?v=r39';
+import {siteBalance} from './takeoff-site.mjs?v=r40';
 export const planId='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9';
 export const required=[3,4,5,8,9,10,13,14,17,21,22,23,24];
 export function gradeMatch(basis){

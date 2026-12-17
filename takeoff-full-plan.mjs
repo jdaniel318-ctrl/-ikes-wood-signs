@@ -1,5 +1,6 @@
+import {angleKey,screenPoint,toMatrix} from './takeoff-turn.mjs?v=r40';
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-import {sheetWindow} from './takeoff-sheet-window.mjs?v=r39';
+import {sheetWindow} from './takeoff-sheet-window.mjs?v=r40';
 import {quantities,simplePolygon,distance} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>n.toLocaleString('en-US',{maximumFractionDigits:d});
@@ -46,14 +47,14 @@ function chrome(){
   <div class="fp-tools">${btn('fpReturn','Previous drawing','back')}${btn('fpLayers','Layers','layers','',true)}${btn('fpMeasure','Measure','measure','',true)}${btn('fbDone','Done',null,'fp-main')}</div>
  </div>
  <div class="fp-scene">
-  <div id="fbScroll" tabindex="0" aria-label="Plan. Pinch to zoom and drag to move. Use arrow keys to pan.">
+  <div id="fbScroll" tabindex="0" aria-label="Plan. Pinch to zoom, twist two fingers to rotate and drag to move. Use arrow keys to pan.">
    <canvas class="fp-sheet" hidden></canvas><canvas class="fp-sharp" hidden></canvas>
    <svg class="fp-ink" aria-hidden="true"><g id="fpGeometry"></g><g id="fpTrace"></g></svg>
    <div id="fpLabel" hidden></div>
   </div>
   <button id="fpReview" type="button" hidden></button>
   <div id="fbDrawStatus"  role="status" hidden></div>
-  <div class="fp-zoom">${btn('fbMinus','Zoom out','minus')}${btn('fbFit','Fit')}${btn('fbPlus','Zoom in','plus')}</div>
+  <div class="fp-zoom"><button id="fpStraight" type="button" title="Reset rotation" hidden>↺ <span></span></button>${btn('fbMinus','Zoom out','minus')}${btn('fbFit','Fit')}${btn('fbPlus','Zoom in','plus')}</div>
   <div class="fp-scaleBox" id="fpScaleBox" hidden><span id="fpScaleValue"></span><i></i></div>
   <div class="fp-pop" id="fpLayerPanel" hidden>
    <div class="fp-line"><strong>Drawing layers</strong>${btn('fpLayerDone','Close layers','close')}</div>
@@ -92,7 +93,7 @@ export function fullPlan(host,description){
  const states=new WeakMap();
  let project=null,s=null,records=null,sourceSheet=null,previous=null,origin=null,active=null,dimensions=null,frame=null,token=0;
  let measuring=false,manual=null,notice=0,lastScale=0,review=-1;
- const surface=sheetWindow(stage,{draw,tap});
+ const surface=sheetWindow(stage,{draw,tap,coast:()=>!measuring&&!manual});
  const title=sh=>{const d=description(sh);return d.code+' · '+d.title;};
  const valid=()=>dialog.open&&project===host.project()&&project.sheets.includes(s);
  const calibrated=()=>s.scale||active.scale;
@@ -170,8 +171,9 @@ export function fullPlan(host,description){
  function draw(v){
   if(!dimensions||!valid())return;
   frame=v;
-  const {originX:x,originY:y,scale:k,zoom}=v;
-  groups.setAttribute('transform','translate('+x+' '+y+') scale('+k+')');
+  const {scale:k,zoom}=v;
+  angleKey($('fpStraight'),v.angle);
+  groups.setAttribute('transform','matrix('+toMatrix(v).join(' ')+')');
   if(k!==lastScale){
    for(const c of groups.querySelectorAll('circle'))c.setAttribute('r',6/k);
    lastScale=k;
@@ -184,8 +186,8 @@ export function fullPlan(host,description){
     $('fpScaleBox').querySelector('i').style.width=feet*k/cssScale+'px';
    }
   }
-  $('fbMinus').disabled=zoom<=1;$('fbPlus').disabled=zoom>=24;
-  $('fbFit').textContent=zoom<=1?'Fit':Math.round(zoom*100)+'% · Fit';
+  $('fbMinus').disabled=zoom<=v.minZoom+1e-7;$('fbPlus').disabled=zoom>=24;
+  $('fbFit').textContent=zoom===1?'Fit':Math.round(zoom*100)+'% · Fit';
   drawCheck();
  }
  function ready(){
@@ -204,8 +206,8 @@ export function fullPlan(host,description){
  function drawCheck(){
   trace.replaceChildren();const label=$('fpLabel');label.hidden=true;
   if(!measuring||!dimensions||!frame)return;
-  const {originX:x,originY:y,scale:k,width,height}=frame;
-  const pts=points().map(([u,v])=>[x+u*k,y+v*k]);
+  const {width,height}=frame;
+  const pts=points().map(([u,v])=>screenPoint(frame,u,v));
   if(!pts.length)return;
   const m=mode();
   if(m!=='count')markPath(trace,{points:pts,mode:m},'#c54c10',true);
@@ -282,6 +284,7 @@ export function fullPlan(host,description){
  $('fpLayers').onclick=()=>pop(menu()==='fpLayerPanel'?'':'fpLayerPanel');
  $('fpLayerDone').onclick=()=>pop();
  lotCheck.onchange=markCheck.onchange=()=>{hideReview();renderLayers();};
+ $('fpStraight').onclick=()=>surface.straighten();
  $('fbFit').onclick=()=>surface.fit();$('fbPlus').onclick=()=>surface.step(1.6);$('fbMinus').onclick=()=>surface.step(1/1.6);
  function finish(m){
   if(!valid()||!ready()||!host.canAdd(s,manual))return;
@@ -330,7 +333,7 @@ export function fullPlan(host,description){
   $('fpReturn').hidden=!previous||!!manual;
   if(previous)$('fpReturn').title='Go back to '+title(previous);
  }
- async function change(next,box=null){
+ async function change(next,box=null,homePose=null){
   if(!dialog.open||!project.sheets.includes(next)||next===s||manual&&s)return;
   const id=++token;
   hideReview();remember();previous=s;s=next;dimensions=frame=null;
@@ -344,13 +347,13 @@ export function fullPlan(host,description){
   lotCheck.checked=active.lots;markCheck.checked=active.marks;
   nav();pop();groups.replaceChildren();trace.replaceChildren();$('fpLabel').hidden=$('fpScaleBox').hidden=true;
   $('fbMinus').disabled=$('fbFit').disabled=$('fbPlus').disabled=$('fpLayers').disabled=true;
-  $('fbFit').textContent='Fit';lastScale=0;update();status('Opening '+description(s).code+'…');
+  $('fpStraight').hidden=true;$('fbFit').textContent='Fit';lastScale=0;update();status('Opening '+description(s).code+'…');
   try{
    const dims=await surface.open(async()=>{
     const doc=await host.sourceDoc(file);
     if(id!==token)throw Error('Changed sheet');
     return file.type==='pdf'?{page:await doc.getPage(next.page)}:{image:doc};
-   },box?null:active.view,box);
+   },box||homePose?null:active.view,box,homePose);
    if(!dims||id!==token||!valid())return;
    dimensions=dims;status();$('fbFit').disabled=false;
    renderLayers();update();
@@ -373,7 +376,7 @@ export function fullPlan(host,description){
   const lot=host.lotFor(sh);
   const box=context==='community'?boundary((sh.lots||[]).flatMap(l=>l.points)):
    context==='lot'&&lot?boundary(lot.points,Math.max(1,28/(sh.scale||1))):null;
-  change(sh,box);
+  change(sh,box,context==='community'?host.homeView?.(sh):null);
   $('fbDone').focus({preventScroll:true});
  }
  return {open,close};

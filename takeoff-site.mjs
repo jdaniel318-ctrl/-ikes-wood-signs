@@ -1,6 +1,6 @@
 // Only estimator-entered inputs live on a project. The line items are derived
 // on every read, with stable keys so repricing and revisions use the same basis.
-import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r39';
+import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r40';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 const loads=n=>fmt(n)+(n===1?' load':' loads');

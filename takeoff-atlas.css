@@ -165,7 +165,9 @@
 #appContent #qaAtlas .qa-grid>.qa-mapcard .qm-controls .qm-choose select:first-child{display:none}
 #qaAtlas .qm-zoom{gap:1px;flex-shrink:0}
 #appContent #qaAtlas .qm-zoom button{min-width:42px;padding:6px 4px;border-radius:7px}
-#appContent #qaAtlas .qm-zoom button.qm-fit{width:55px;font-variant-numeric:tabular-nums}
+#appContent #qaAtlas .qm-zoom button.qm-fit{width:auto;min-width:55px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#appContent #qaAtlas .qm-zoom button.qm-straight{width:auto;min-width:80px;min-height:44px;white-space:nowrap;margin-right:5px;font-variant-numeric:tabular-nums;background:#eef2ff;color:#394f93}
+#appContent #qaAtlas .qm-zoom button.qm-straight[hidden]{display:none}
 #appContent #qaAtlas .qm-zoom button.qm-step{font-size:21px;font-weight:500}
 #appContent #qaAtlas .qm-zoom button:disabled{opacity:.5}
 #qaMap .qm-surface{position:absolute;inset:0;pointer-events:none;transform-origin:center;contain:layout}
