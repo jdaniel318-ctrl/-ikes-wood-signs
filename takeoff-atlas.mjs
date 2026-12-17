@@ -2,7 +2,7 @@ import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledge
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
 import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=bid31';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=desk32';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -36,13 +36,13 @@ export function quantitiesAtlas(host){
  const root=$('qaAtlas'),rail=$('qaRail'),more=$('qaMore'),map=$('qaMap'),streets=$('qaStreets');
  const estimate=$('qaEstimate'),scopeResults=$('qaScopeResults');
  // iPad Safari can leave focus on the document when a button is tapped.
- let editAnchor=null,refreshAfterEntry=false;
+ let editAnchor=null,refreshAfterEntry=false,displayedEstimate=null;
  function rememberAnchor(event){
   editAnchor=event.target.closest('form[data-rate-key], [data-allowance-form], [data-allowance-toggle], [data-paving-method], [data-est-group], [data-est-section]');
  }
  for(const event of ['pointerdown','focusin','submit'])estimate.addEventListener(event,rememberAnchor,true);
  estimate.addEventListener('focusout',()=>requestAnimationFrame(()=>{
-  if(refreshAfterEntry&&tab==='estimate'&&!estimate.contains(document.activeElement))render();
+  if(refreshAfterEntry&&tab==='estimate'&&!estimate.contains(document.activeElement))render(true);
  }));
  const nav=$('qaNav');nav.replaceChildren(...Object.entries(tabs).map(([key,title])=>{
   const b=el('button',title);b.type='button';b.dataset.scope=key;return b;
@@ -72,7 +72,7 @@ export function quantitiesAtlas(host){
   if(!changed&&tab==='estimate'&&estimate.contains(document.activeElement)&&document.activeElement.closest('form')){
    refreshAfterEntry=true;return;
   }
-  render();
+  render(!changed);
  }
  const active=()=>tab==='utility'?system:tab;
  const book=()=>books[active()];
@@ -317,7 +317,7 @@ export function quantitiesAtlas(host){
   }
   box.scrollIntoView({block:'nearest'});
  }
- function render(){
+ function render(background=false){
   if(!summary||project!==host.project())return;
   refreshAfterEntry=false;
   if(!books)books=makeBooks(project,summary,basis,concrete);
@@ -328,6 +328,7 @@ export function quantitiesAtlas(host){
   $('qaRetry').hidden=!error;
   const pricing=tab==='estimate';
   estimate.hidden=!pricing;scopeResults.hidden=pricing;
+  if(!pricing)displayedEstimate=null;
   if(pricing){
    $('qaFilter').hidden=true;
    const currentProject=project;
@@ -350,8 +351,36 @@ export function quantitiesAtlas(host){
     });
    }};
    const model=estimateModel(context);
-   estimate.innerHTML=renderEstimate(context,model);
-   bindEstimate(estimate,context,model);
+   const markup=renderEstimate(context,model);
+   // A late sheet-label refresh must not close an open panel or reset a draft.
+   const keep=background&&displayedEstimate?.project===currentProject;
+   if(keep&&displayedEstimate.pricing===currentProject.estimatePricing&&
+      displayedEstimate.ticket===ticket&&displayedEstimate.basis===basis&&
+      displayedEstimate.loading===loading&&displayedEstimate.markup===markup)return;
+   const previous=keep?estimate.querySelector('.ed-dashboard'):null;
+   const filter=previous?.dataset.review;
+   const panel=previous?.querySelector('.est-bid-tools > details[open]')?.dataset.estSection;
+   const expanded=new Set([...previous?.querySelectorAll('details[open][data-est-group],details[open][data-est-item]')||[]]
+      .map(d=>d.dataset.estGroup||d.dataset.estItem));
+   displayedEstimate={project:currentProject,pricing:currentProject.estimatePricing,ticket,basis,loading,markup};
+   estimate.innerHTML=markup;
+   const dashboard=bindEstimate(estimate,context,model);
+   if(previous){
+    if(filter)dashboard.setFilter(filter);
+    for(const el of estimate.querySelectorAll('details[data-est-group],details[data-est-item]')){
+     if(expanded.has(el.dataset.estGroup||el.dataset.estItem))el.open=true;
+    }
+    if(panel)dashboard.openTool(panel);
+   }
+   // Use the active project's own drawing. Decoration never blocks the price editor.
+   const art=estimate.querySelector('[data-ed-plan]');
+   const plan=sheetFor(3)||sheetFor(4)||project.sheets.find(s=>s.pdfIntake?.kind==='overall');
+   if(art&&plan){
+    const crop=sheetFor(3)===plan?[510,558,1195,606]:sheetFor(4)===plan?[302,424,1328,698]:null;
+    sheetImage(currentProject,plan,host.sourceDoc,crop).then(img=>{
+     if(estimate.contains(art)&&project===currentProject){art.src=img.src;art.hidden=false;}
+    }).catch(()=>{});
+   }
    return;
   }
   const keys=tab==='home'?Object.keys(books):[active()];

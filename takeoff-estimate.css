@@ -77,3 +77,264 @@
 #qaEstimate .est-rev-comparison table{text-align:left}
 #qaEstimate .est-rev-frozen table{min-width:590px}
 @media(max-width:660px){#qaEstimate [data-quote-export-row]{grid-template-columns:minmax(0,1fr);gap:5px}}
+/* Estimate dashboard */
+body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab=estimate]){
+ padding:0;border:0;background:transparent;box-shadow:none
+}
+#qaAtlas[data-tab=estimate]{position:relative}
+#qaAtlas[data-tab=estimate] #qaToolbar{margin-bottom:18px}
+#qaEstimate .ed-dashboard{
+ --ed-gap:clamp(14px,1.45vw,24px);
+ --ed-pad:clamp(16px,1.6vw,27px);
+ --ed-line:#e1e6ee;
+ --ed-ink:#222b40;
+ --ed-cool:#5a687c;
+ --ed-brand:#425897;
+ --ed-head:clamp(61px,4.95vw,78px);
+ --ed-size:clamp(65px,5.08vw,81px);
+ display:grid;grid-template-columns:minmax(0,1.77fr) minmax(297px,1fr);gap:var(--ed-gap);
+ align-items:start;min-width:0;letter-spacing:-.012em;
+}
+#qaEstimate .ed-dashboard>*{min-width:0}
+#qaEstimate .ed-primary{scroll-margin-top:16px}
+#qaEstimate .ed-icon{
+ position:static;inset:auto;display:block;flex:none;width:21px;height:21px;fill:none;stroke:currentColor;
+ stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;pointer-events:none
+}
+#qaEstimate .ed-next{display:inline-grid;color:#8490a3;place-items:center;flex:0 0 auto}
+#qaEstimate .ed-next .ed-icon{width:16px;height:16px;stroke-width:2.15;transition:transform .16s}
+#appContent #qaAtlas #qaEstimate .ed-download{
+ position:absolute;right:0;top:3px;padding:0 19px;display:flex;gap:9px;align-items:center;justify-content:center;
+ color:#40538e;background:linear-gradient(#fff,#f9faff);border:1px solid #cdd5e2;border-radius:30px;box-shadow:inset 0 1px 1px white,inset 0 -2px 2px #6475ac14,0 2px 3px #24356317,0 5px 12px #28376109;font-size:15px;font-weight:620
+}
+#qaEstimate .ed-download .ed-icon{width:18px;height:18px}
+#qaEstimate .ed-paper,#appContent #qaAtlas #qaEstimate .est-bid-tools>details{
+ background:linear-gradient(132deg,#fff,#fcfdff 75%,#f9fbff);
+ border:1px solid #d5dce6;border-bottom-color:#c3cddb;border-radius:20px;
+ box-shadow:inset 0 1.5px 0 #fff,inset 0 -2px 3px #3042600a,0 2px 2px #23345415,0 6px 18px #24345a0a;
+ min-width:0;color:var(--ed-ink)
+}
+#qaEstimate .ed-total,#qaEstimate .ed-review{align-self:stretch}
+#qaEstimate .ed-total{
+ isolation:isolate;position:relative;border:1px solid #3f5195;border-radius:20px;
+ display:flex;flex-direction:column;justify-content:center;align-items:start;overflow:hidden;
+ color:white;padding:18px calc(var(--ed-pad) + 4px) 12px;
+ background:radial-gradient(ellipse at 80% 0,#8295d9a8,transparent 67%),linear-gradient(117deg,#394d93,#4d63ac 67%,#536cb1);
+ box-shadow:inset 0 1.5px 0 #b5c3f280,inset 0 -2px 3px #1a2d6526,0 2px 3px #34488136,0 7px 17px #24397115
+}
+#qaEstimate .ed-blueprint{position:absolute;z-index:-1;inset:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent 38%,#000 81%);-webkit-mask-image:linear-gradient(90deg,transparent 38%,#000 81%);pointer-events:none;mix-blend-mode:screen}
+#qaEstimate .ed-blueprint::before{content:"";position:absolute;inset:-80%;background-image:linear-gradient(#c8daff24 1px,transparent 1px),linear-gradient(90deg,#c8daff24 1px,transparent 1px);background-size:23px 23px;transform:rotate(-15deg)}
+#qaEstimate .ed-blueprint img{position:absolute;width:69%;height:148%;right:-11%;top:-23%;object-fit:cover;filter:grayscale(1) invert(1) brightness(1.5);opacity:.56;transform:rotate(-11deg);mix-blend-mode:screen}
+#qaEstimate .ed-caption,#qaEstimate .ed-basis{display:flex;align-items:center;flex-wrap:wrap;gap:7px 13px}
+#qaEstimate .ed-caption{font-size:16px;font-weight:580;color:#f2f5ff;letter-spacing:-.01em}
+#qaEstimate .ed-stage{font-size:12px;background:#ecf1ff20;color:white;border:1px solid #f1f5ff45;border-radius:7px;padding:3px 8px;line-height:1.3;font-weight:560;letter-spacing:0}
+#qaEstimate [data-est-total]{font-size:clamp(33px,3.65vw,61px);font-weight:680;line-height:1.18;letter-spacing:-.046em;margin:6px 0 2px;text-shadow:0 1px 3px #1e306b35;max-width:100%;overflow-wrap:anywhere}
+#qaEstimate .ed-basis{font-size:14px;font-weight:490;color:#f2f6ff;line-height:1.3;gap:0}
+#qaEstimate .ed-basis>span{padding-right:14px}
+#appContent #qaAtlas #qaEstimate .ed-basis button{color:white;display:flex;gap:5px;align-items:center;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:610;letter-spacing:inherit}
+#qaEstimate .ed-basis button::before{content:"";height:14px;border-left:1px solid #dfe7ff80;margin-right:9px}
+#qaEstimate .ed-basis button .ed-icon{height:14px;width:14px;stroke-width:2.3}
+#qaEstimate .ed-review{display:grid;grid-template-rows:1fr 1fr;padding:2px var(--ed-pad)}
+#appContent #qaAtlas #qaEstimate :is(.ed-review,.ed-tools) button,#appContent #qaAtlas #qaEstimate .ed-extras{
+ display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+ background:transparent;border:0;padding:0;border-radius:0;box-shadow:none;
+ color:var(--ed-ink);letter-spacing:-.01em;min-height:44px;line-height:1.25;
+}
+#appContent #qaAtlas #qaEstimate .ed-review button{padding:10px 0;min-height:clamp(77px,6vw,91px)}
+#appContent #qaAtlas #qaEstimate :is(.ed-review,.ed-tools) button+button{border-top:1px solid var(--ed-line)}
+#qaEstimate .ed-review button:disabled{opacity:1}
+#qaEstimate .ed-review b{font-weight:670;font-size:clamp(21px,1.98vw,31px);letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#qaEstimate .ed-review button>span:nth-child(2){min-width:0}
+#qaEstimate .ed-review small,#qaEstimate .ed-scope-name small,#qaEstimate .ed-sum small{margin-top:3px;font-weight:440;font-size:13px;color:var(--ed-cool)}
+#qaEstimate .ed-review small{font-size:14px}
+#qaEstimate .ed-next{margin-left:auto}
+#qaEstimate .ed-tile{
+ display:inline-grid;place-items:center;width:39px;height:39px;border-radius:12px;flex:none;
+ background:linear-gradient(150deg,#ffffff3b,transparent),var(--ed-bg,#eaf0ff);color:var(--ed-fg,#4c65b3);
+ box-shadow:inset 0 1px 1.5px #ffffffcf,inset 0 0 0 1px #2030550b,0 1px 2px #2c426013
+}
+#qaEstimate .ed-review .ed-tile{width:44px;height:44px;border-radius:14px}
+#qaEstimate .ed-review .ed-icon:not(.ed-next *){width:23px;height:23px}
+.ed-missing{--ed-bg:#eaeefe;--ed-fg:#5268b7}
+.ed-flag,.ed-curb{--ed-bg:#fcf0db;--ed-fg:#b16a22;--ed-bar:#c98b36}
+.ed-walk{--ed-bg:#dff3ed;--ed-fg:#217e6d;--ed-bar:#399c89}
+.ed-pave{--ed-bg:#f0eafa;--ed-fg:#8062aa;--ed-bar:#9980bd}
+.ed-water{--ed-bg:#e2efff;--ed-fg:#326fb4;--ed-bar:#598dd2}
+.ed-sanitary{--ed-bg:#f6e8df;--ed-fg:#9d5f3e;--ed-bar:#c78766}
+.ed-storm{--ed-bg:#e2f2f6;--ed-fg:#27778b;--ed-bar:#479bb2}
+#qaEstimate .ed-rowhead{min-height:var(--ed-head);display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:8px 0}
+#appContent #qaAtlas #qaEstimate .ed-rowhead h3{font-weight:670;letter-spacing:-.036em;font-size:clamp(18px,1.5vw,24px);margin:0}
+#qaEstimate :is(.ed-scopes,.ed-tools){padding:0 var(--ed-pad) 5px}
+#qaEstimate .ed-tools{position:sticky;top:14px}
+#appContent #qaAtlas #qaEstimate .ed-tools button{
+ min-height:calc(6 * var(--ed-size) / 7);
+ font-weight:530;font-size:clamp(14px,1.12vw,17px);gap:13px;padding-block:7px
+}
+#appContent #qaAtlas #qaEstimate .ed-tools button:first-of-type{border-top:1px solid var(--ed-line)}
+#qaEstimate .ed-tools button>.ed-icon{color:#536aa8;width:20px;height:20px}
+#appContent #qaAtlas #qaEstimate :is(.ed-tools,.ed-review) button[aria-pressed=true]{color:#324c97;background:#eef2ff;box-shadow:-9px 0 #eef2ff,9px 0 #eef2ff}
+#qaEstimate .ed-tabs{display:flex;background:#eef1f7;border:1px solid #dfe4ed;box-shadow:inset 0 1px 2px #2537600a;border-radius:11px;padding:3px;gap:1px}
+#appContent #qaAtlas #qaEstimate .ed-tabs button{background:none;border:1px solid transparent;border-radius:8px;box-shadow:none;color:#566377;padding:4px 12px;font-size:13px;line-height:1.2;font-weight:550;min-height:32px;position:relative}
+#appContent #qaAtlas #qaEstimate .ed-tabs button::after{content:'';position:absolute;inset:-6px 0}
+#appContent #qaAtlas #qaEstimate .ed-tabs button[aria-pressed=true]{color:#3b5093;background:#fff;border:1px solid #cdd5e2;box-shadow:0 1px 2px #182a4d1a,0 2px 4px #1d35610c}
+#appContent #qaAtlas #qaEstimate :is(.est-group,.ed-extras){border-top:1px solid var(--ed-line);padding:0}
+#qaEstimate summary{list-style:none}
+#qaEstimate summary::-webkit-details-marker{display:none}
+#appContent #qaAtlas #qaEstimate .est-group>summary{
+ min-height:calc(var(--ed-size) - 1px);display:grid;align-items:center;
+ grid-template-columns:39px minmax(0,1.33fr) minmax(76px,1fr) minmax(115px,.85fr) 15px;
+ gap:13px;letter-spacing:-.015em;line-height:1.23;color:var(--ed-ink);padding:7px 0
+}
+#qaEstimate .ed-scopes .est-group>summary span:first-child::before,#qaEstimate .ed-scopes .est-item>summary span:first-child>b::before{content:none}
+#qaEstimate .ed-scope-name b,#qaEstimate .ed-sum b{font-size:clamp(14px,1.16vw,18px);font-weight:620;letter-spacing:-.015em;overflow-wrap:anywhere}
+#qaEstimate .ed-scope-name small{font-size:clamp(12px,.93vw,14px);letter-spacing:0;font-variant-numeric:tabular-nums}
+#qaEstimate .ed-share{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:550;color:var(--ed-cool);font-variant-numeric:tabular-nums}
+#qaEstimate .ed-track{height:7px;flex:1 1 0;background:#e9edf4;border-radius:8px;overflow:hidden;box-shadow:inset 0 1px 1px #14314a0d}
+#qaEstimate .ed-track i{display:block;height:100%;background:var(--ed-bar,#657cca);border-radius:inherit}
+#qaEstimate .ed-sum{text-align:right;font-variant-numeric:tabular-nums}
+#qaEstimate .ed-sum small{color:#835619;font-size:12px;font-weight:500}
+#qaEstimate .ed-empty-price{display:inline-block;font-size:12px;font-weight:580;line-height:1.25;color:#875720;background:#f9f1e3;padding:5px 9px;border-radius:7px}
+#qaEstimate .est-group[open]>summary>.ed-next .ed-icon{transform:rotate(90deg)}
+#qaEstimate .ed-hint,#qaEstimate .ed-notice{padding:10px 12px;margin:0 0 10px;background:#f8f2e7;border-radius:10px;color:#73491c;font-size:13px}
+#qaEstimate .ed-blank{padding:10px 0 20px;color:var(--ed-cool)}
+#appContent #qaAtlas #qaEstimate .ed-extras{font-size:15px;font-weight:600;min-height:60px}
+#qaEstimate .ed-extras b{margin-left:auto}
+#qaEstimate .ed-extras .ed-next{margin:0}
+#qaEstimate .est-bid-tools>details:not([open]){display:none}
+#qaEstimate .est-bid-tools>details[open]{overflow:visible;padding-bottom:8px}
+#appContent #qaAtlas #qaEstimate .est-bid-tools>details>summary{
+ min-height:var(--ed-head);padding:12px 17px;display:flex;align-items:center;justify-content:space-between;
+ gap:10px;border-radius:0;border-color:var(--ed-line);font-size:19px;color:var(--ed-ink);line-height:1.24;letter-spacing:-.03em
+}
+#qaEstimate .ed-x{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid #dbe2eb;border-radius:50%;background:#f0f4fb;color:#4a5f8f}
+#qaEstimate .ed-x .ed-icon{width:17px;height:17px}
+#qaEstimate .est-bid-tools :is(.est-kpis,.est-editor form:not([data-est-freeze])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#qaEstimate .est-bid-tools .est-kpis>div:last-child{grid-column:1/-1}
+#qaEstimate .est-bid-tools .est-kpis strong{font-size:clamp(18px,1.65vw,24px)}
+#qaEstimate .est-bid-tools details details:not(.est-rev-change)>summary::before,#qaEstimate .est-flags summary::before{content:'›';display:inline-block;margin-right:7px}
+#qaEstimate .est-bid-tools details details[open]:not(.est-rev-change)>summary::before,#qaEstimate .est-flags[open] summary::before{transform:rotate(90deg)}
+#qaEstimate .est-item>summary>span:first-child>b::before{content:none}
+#appContent #qaAtlas #qaEstimate .est-item>summary{padding-block:11px;font-size:14px;color:#334569;gap:16px}
+#qaEstimate .est-item[data-flags=true] .est-amount::before{display:block;content:'Flagged';font-size:11px;color:#905a1c}
+#qaEstimate .est-item>summary small{font-size:12px}
+#qaEstimate .est-item>summary:after{content:'›';font-size:20px;font-weight:500;line-height:1;color:#637394}
+#qaEstimate .est-item[open]>summary::after{transform:rotate(90deg)}
+#qaEstimate .est-item .est-amount{margin-left:auto;flex-shrink:0}
+#qaEstimate .est-item[open]{background:#f6f8fd;border-radius:12px;padding:0 12px;margin:0 -10px}
+#appContent #qaAtlas #qaEstimate :is(.est-group-body,.est-bid-tools) button[type=submit]{background:linear-gradient(#6176bf,#475aa3);color:white;border-color:#445595;font-size:14px;font-weight:600;box-shadow:inset 0 1px #ffffff33,0 2px 4px #1827521f;padding:8px 16px}
+#appContent #qaAtlas #qaEstimate .est-group-body .qa-link{font-size:14px;display:flex;align-items:center;gap:5px;color:#3d5599;background:none;border:0;padding-inline:1px}
+#qaEstimate .qa-link .ed-icon{width:14px;height:14px}
+#qaEstimate .est-group-body{padding:0 0 10px}
+#qaEstimate .est-group-body .est-editor{padding:3px 0 16px}
+#qaEstimate .est-editor p,#qaEstimate .est-editor label,#qaEstimate .est-bid-tools .qa-note{color:#52627a}
+#qaEstimate .est-editor :is(label,.est-reference){min-width:0;overflow-wrap:anywhere}
+#qaEstimate .est-editor a,#qaEstimate .est-bid-tools a{color:#345695;text-underline-offset:2px}
+#qaEstimate :is(.est-bid-tools,.est-group-body) button{font-size:14px}
+#qaEstimate .est-sources dl>div{padding:14px 0;border-top:1px solid #dde3ec}
+#qaEstimate .est-bid-tools :is(.est-market-row,.ad-allowance-row){font-size:14px}
+body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab=estimate])>.fb-actions{display:flex;justify-content:flex-end;margin:14px 0 0}
+body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab=estimate]) #fbTools{background:none;border:0;box-shadow:none;color:var(--ed-brand,#425897);font-size:14px}
+@media (hover:hover){
+ #appContent #qaAtlas #qaEstimate :is(.ed-review,.ed-tools) button:enabled:hover,#appContent #qaAtlas #qaEstimate .est-group>summary:hover{background:#f0f4fc;box-shadow:-8px 0 #f0f4fc,8px 0 #f0f4fc}
+}
+@media(max-width:1150px){
+ #qaEstimate .ed-dashboard{--ed-pad:15px;--ed-gap:14px;--ed-size:63px;--ed-head:56px;grid-template-columns:minmax(0,1.72fr) minmax(270px,1fr)}
+ #appContent #qaAtlas #qaEstimate .est-group>summary{grid-template-columns:34px minmax(0,1fr) 110px 14px;gap:10px}
+ #qaEstimate .ed-tile{width:34px;height:34px}
+ #qaEstimate .ed-share{display:none}
+ #qaEstimate .ed-scope-name small{font-size:12px}
+ #appContent #qaAtlas #qaEstimate .ed-tabs button{padding-inline:8px}
+ #qaEstimate .ed-review .ed-tile{width:37px;height:37px}
+ #qaEstimate .ed-review small,#qaEstimate .ed-basis{font-size:13px}
+ #appContent #qaAtlas #qaEstimate .ed-tools button{gap:9px}
+ #qaEstimate .est-editor form{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1180px){
+ #appContent #qaAtlas[data-tab=estimate] #qaNav button{padding:6px 8px;font-size:14px}
+ #appContent #qaAtlas #qaEstimate .ed-download{font-size:14px;padding:0 12px}
+}
+@media(max-width:980px){
+ #qaEstimate .ed-dashboard{grid-template-columns:minmax(0,1fr);--ed-size:65px}
+ #qaEstimate .ed-tools{position:static}
+ #qaEstimate .ed-review{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+ #appContent #qaAtlas #qaEstimate .ed-review button+button{border-top:0;border-left:1px solid var(--ed-line);padding-left:16px}
+ #qaEstimate .ed-review button:first-child{margin-right:12px}
+ #appContent #qaAtlas #qaEstimate .ed-review button{gap:10px}
+ #qaEstimate .ed-review button .ed-next{display:none}
+ #qaEstimate .ed-total{min-height:142px}
+ #qaEstimate .ed-basis{font-size:14px}
+ #appContent #qaAtlas #qaEstimate .ed-download{top:-73px}
+ #appContent #qaAtlas[data-tab=estimate] #qaNav{flex-wrap:nowrap;overflow:auto;max-width:100%}
+ #appContent #qaAtlas[data-tab=estimate] #qaNav button{flex:none;white-space:nowrap}
+}
+@media(max-width:550px){
+ #appContent #qaAtlas #qaEstimate .ed-download{top:-63px;font-size:12px;padding:0 11px;gap:6px}
+ #qaEstimate .ed-dashboard{--ed-pad:13px;--ed-size:68px;--ed-gap:12px}
+ #qaEstimate .ed-total{padding:17px 16px 10px;min-height:124px}
+ #qaEstimate .ed-caption{font-size:14px}
+ #qaEstimate [data-est-total]{font-size:clamp(25px,8.3vw,34px)}
+ #qaEstimate .ed-stage{font-size:11px}
+ #qaEstimate .ed-basis{font-size:12px}
+ #qaEstimate .ed-basis>span{padding-right:8px}
+ #qaEstimate .ed-review{padding-inline:8px}
+ #appContent #qaAtlas #qaEstimate .ed-review button{justify-content:center;text-align:center;gap:5px}
+ #appContent #qaAtlas #qaEstimate .ed-review button+button{padding-left:5px}
+ #qaEstimate .ed-review b{font-size:clamp(16px,4.5vw,20px)}
+ #qaEstimate .ed-review small{font-size:11px}
+ #qaEstimate .ed-review .ed-tile,#qaEstimate .ed-share{display:none}
+ #qaEstimate .ed-scope-name small{font-size:11px}
+ #appContent #qaAtlas #qaEstimate .est-group>summary{grid-template-columns:30px minmax(0,1fr) minmax(91px,auto) 11px;gap:7px}
+ #qaEstimate .ed-scope-name b,#qaEstimate .ed-sum b{font-size:13px}
+ #qaEstimate .ed-sum{max-width:112px}
+ #qaEstimate .ed-empty-price{font-size:11px;padding:5px}
+ #qaEstimate .ed-tile{width:30px;height:30px;border-radius:9px}
+ #qaEstimate .ed-tile .ed-icon{width:18px;height:18px}
+ #qaEstimate .ed-rowhead{padding:12px 0}
+ #qaEstimate .ed-tabs{margin-left:auto}
+ #appContent #qaAtlas #qaEstimate .ed-tabs button{font-size:12px;padding-inline:8px}
+ #appContent #qaAtlas #qaEstimate .ed-rowhead h3{font-size:16px}
+ #qaEstimate .est-item .est-amount{flex-shrink:1}
+ #qaEstimate .est-editor .est-check{grid-column:1/-1}
+ #qaEstimate .est-bid-tools .est-kpis,#qaEstimate .est-bid-tools .est-editor form:not([data-est-freeze]),#qaEstimate .est-editor form{grid-template-columns:minmax(0,1fr)}
+}
+#qaEstimate .ed-dashboard:not([data-review=all]) .ed-normal,
+#qaEstimate .ed-dashboard:not([data-review=flags]) .ed-flagged,
+#qaEstimate .ed-dashboard:not([data-review=missing]) .ed-pending,
+#qaEstimate [data-review=flags] .ed-item-total{display:none}
+#qaEstimate .ed-dashboard:not([data-review=all]) .ed-share{visibility:hidden}
+#qaEstimate .est-item .est-amount .ed-flagged{font-variant-numeric:tabular-nums}
+#qaEstimate .est-editor p.ed-portion{padding:10px;background:#fff3df;color:#754813;border-radius:8px}
+#qaEstimate .est-item>summary small{font-weight:490;margin-top:2px}
+#qaEstimate .ed-review button,#qaEstimate .ed-tools button{transition:color .15s,background-color .15s}
+#appContent #qaAtlas #qaEstimate .est-bid-tools>details>summary{border-radius:20px 20px 0 0;outline-offset:-3px}
+#qaEstimate .est-editor p.est-reference{padding:12px 14px;border-radius:10px;background:#eaf0f8;font-size:13px;margin:12px 0}
+#qaEstimate .est-reference span{margin-top:4px}
+#qaEstimate .est-item[open]{padding-top:4px;border:1px solid #d7deec}
+#qaEstimate input[type=file]::file-selector-button{background:#edf2fc;color:#354b8c;border:1px solid #c9d5ed;padding:10px 14px;border-radius:11px;font:inherit;font-weight:570;font-size:14px;margin-right:10px}
+#qaEstimate .ed-share{gap:8px}
+@media (min-width:981px) and (max-height:835px){
+ #qaEstimate .ed-dashboard{--ed-size:clamp(55px,7.5vh,63px);--ed-head:54px;--ed-gap:13px}
+ #appContent #qaAtlas #qaEstimate .ed-review button{min-height:69px}
+ #qaEstimate .ed-total{padding-block:12px 6px}
+ #qaAtlas[data-tab=estimate] #qaToolbar{margin-bottom:14px}
+}
+@media(max-width:830px){
+ #appContent #qaAtlas[data-tab=estimate] #qaNav{width:100%;justify-content:space-between;gap:1px}
+ #appContent #qaAtlas[data-tab=estimate] #qaNav button{padding-inline:5px;font-size:13px}
+}
+@media(max-width:720px){
+ #appContent #qaAtlas[data-tab=estimate] #qaNav{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:3px}
+ #appContent #qaAtlas[data-tab=estimate] #qaNav button{padding-inline:1px;white-space:normal;line-height:1.14}
+ #qaEstimate .ed-blueprint{-webkit-mask-image:linear-gradient(90deg,transparent 49%,#000 100%);mask-image:linear-gradient(90deg,transparent 49%,#000 100%)}
+}
+@media(prefers-reduced-motion:reduce){
+ #qaEstimate .ed-review button,#qaEstimate .ed-tools button,#qaEstimate .ed-next .ed-icon{transition:none}
+}
+/* The review button already gives the outstanding count. Announce filter changes without displacing the list. */
+#qaEstimate [data-review=missing] .ed-hint:not([hidden]){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);padding:0;white-space:nowrap}
+#appContent #qaAtlas #qaEstimate .ed-review button[aria-pressed=true],
+#appContent #qaAtlas #qaEstimate .ed-tools button[aria-pressed=true]{border-radius:11px;box-shadow:0 0 0 0 transparent;position:relative;isolation:isolate;background:transparent}
+#qaEstimate :is(.ed-review,.ed-tools) button[aria-pressed=true]::before{content:"";position:absolute;inset:5px -9px;z-index:-1;border-radius:13px;background:#eef2ff;box-shadow:inset 0 0 0 1px #455c9c10}
+@media(max-width:980px){
+ #qaEstimate .ed-review button[aria-pressed=true]::before{inset:5px 2px}
+}

@@ -183,10 +183,10 @@ function itemHTML(item){
   const status=included?'Included elsewhere':override?'Project rate':item.benchmark?'Public reference':'Awaiting rate';
   const flags=[...new Set(item.parts.filter(p=>p.flag).map(p=>p.flag))];
   const right=included?'Included':item.quantity==null?'Quantity pending':item.cents==null?'Unpriced':money(item.cents);
-  return '<details class="est-item" data-est-item="'+esc(item.key)+'"><summary>'+
+  return '<details class="est-item" data-missing="'+needsPrice(item)+'" data-flags="'+hasFlag(item)+'" data-est-item="'+esc(item.key)+'"><summary>'+
     '<span><b>'+esc(item.label)+'</b><small>'+esc(qty(item.quantity))+(item.quantity==null?'':' '+esc(item.unit))+' · '+status+'</small></span>'+
-    '<span class="est-amount">'+right+'<small>'+(item.rate==null?'':money(c(item.rate))+' / '+esc(item.unit))+'</small></span></summary>'+
-    '<div class="est-editor"><p>'+esc(item.note)+'</p>'+rateSource(item)+
+    '<span class="est-amount"><span class="ed-item-total">'+right+'</span><span class="ed-flagged">'+(item.cents==null?right:money(item.provisionalCents))+'</span><small>'+(item.rate==null?'':money(c(item.rate))+' / '+esc(item.unit))+'</small></span></summary>'+
+    '<div class="est-editor">'+(flags.length&&item.cents!=null&&item.cents!==item.provisionalCents?'<p class="ed-portion">'+money(item.provisionalCents)+' of '+money(item.cents)+' flagged. The rate applies to the full quantity.</p>':'')+'<p>'+esc(item.note)+'</p>'+rateSource(item)+
     (flags.length?'<details class="est-flags"><summary>Plan flags · '+flags.length+'</summary>'+flags.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>':'')+
     (item.key==='storm8'?'<button type="button" data-estimate-scope="storm" data-estimate-run="8" class="qa-link">Compare Run 8 drawings</button>':'')+
     '<form data-rate-key="'+esc(item.key)+'"><label>Installed rate ($/'+esc(item.unit)+')<input name="rate" type="number" inputmode="decimal" min="0" max="100000000" step=".01" value="'+esc(rate)+'" placeholder="Enter rate" '+(included?'disabled':'required')+'></label>'+
@@ -196,15 +196,73 @@ function itemHTML(item){
     '<div class="est-actions"><button type="submit">Save rate</button>'+
     (override?'<button type="button" data-reset-rate>'+ (item.benchmark?'Restore reference rate':'Clear project rate')+'</button>':'')+'</div></form></div></details>';
 }
-function groupHTML(scope,model,settings){
-  const items=model.items.filter(item=>item.scope===scope);if(!items.length)return '';
+// The estimate view uses the same model as revisions, the CSV and the rate editor.
+const drawings={
+  chevron:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18L18 6',down:'M5 9l7 7 7-7',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  walk:'M3 16h18v4H3zM4 16l4-12h8l4 12M7 8h10M5.5 12h13M12 4v12',
+  pave:'M3 20 8 4M21 20 16 4M12 4v3m0 4v2m0 4v3',
+  curb:'M2 16l10-6 10 6-10 6zM2 16v-5l10-6v5M2 11l4 2 10-6-4-2m4 2v5M6 13v5',
+  water:'M12 2c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8.5 14.5a3.5 3.5 0 0 0 3 3',
+  sanitary:'M2 6h7a9 9 0 0 1 9 9v5h-7v-5a2 2 0 0 0-2-2H2zM4.5 4v11M9 18h11M10 6l-1 7M11 15l7-1',
+  storm:'M6 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 15M9.5 14l-1 3m5-3-2 6m5-3-1 3M6 19l-.5 1.5',
+  erosion:'M2 17l6-10 5 6 3-4 6 8M2 20h20',
+  other:'M3 5h18v14H3zM7 10h10M7 14h5',
+  missing:'M3 5a2 2 0 0 1 2-2h7l10 10-9 9L3 12zM7.5 8a.6.6 0 1 0-.1 0Z',
+  flag:'M5 21V4M5 5c5-5 10 3 15-1v10c-5 4-10-4-15 1',
+  quotes:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6',
+  revisions:'M3 10a9 9 0 1 1 1.5 7M3 4v6h6m3-3v5l3 2',
+  streets:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16',
+  manual:'M4 4h6v6H4zM4 14h6v6H4zM14 4h6v6h-6zM14 17h7m-3.5-3.5v7',
+  allowances:'M3 6h18v14H3zM8 6V3h8v3M3 11c4 2 14 2 18 0M12 11v4',
+  sources:'M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z',
+  benchmarks:'M3 3v17h18M6 14l5-5 4 3 6-7m-5 0h5v5',
+  tools:'M8 4h12v17H4V4h4M8 3h8v4H8zM8 11h8m-8 4h6',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+};
+const glyph=key=>'<svg class="ed-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+drawings[key]+'"/></svg>';
+const tile=key=>'<span class="ed-tile ed-'+key+'">'+glyph(key)+'</span>';
+const chevron='<span class="ed-next">'+glyph('chevron')+'</span>';
+const hasFlag=i=>i.parts.some(p=>p.flag);
+const needsPrice=i=>!i.included&&i.rate==null;
+const currency=n=>n==null?'—':money(n);
+const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+function takeoffCaption(scope,items,ctx){
+  const b=ctx.books[scope];
+  if(!b||items.every(i=>i.key.startsWith('manual:')))return plural(items.length,'item');
+  const hint=[];
+  if(valid(b.total))hint.push(qty(b.total)+(scope==='pave'?' SF':' LF'));
+  if(scope==='walk'&&valid(b.ramps))hint.push(plural(b.ramps,'ramp'));
+  if(items.some(i=>i.key.startsWith('manual:')))hint.push('Extra items');
+  return hint.join(' · ')||plural(items.length,'item');
+}
+function groupHTML(scope,model,settings,ctx){
+  const items=model.items.filter(i=>i.scope===scope);if(!items.length)return '';
   const priced=items.filter(i=>i.cents!=null);
   const subtotal=priced.reduce((v,i)=>v+i.cents,0);
-  return '<details class="qa-card est-group" data-est-group="'+scope+'"><summary><span>'+groups[scope]+'</span><span>'+
-    (priced.length?money(subtotal):'—')+'</span></summary><div class="est-group-body">'+
-    (['walk','curb','pave','water','sanitary','storm'].includes(scope)&&items.some(i=>!i.key.startsWith('manual:'))?'<button type="button" class="qa-link" data-estimate-scope="'+scope+'">View '+groups[scope].toLowerCase()+' takeoff</button>':'')+
-    (scope==='pave'&&items.some(i=>!i.key.startsWith('manual:'))?'<label class="est-method">Pavement pricing<select data-paving-method><option value="section">Complete section · $/SF</option><option value="courses" '+(settings.pavingMethod==='courses'?'selected':'')+'>Individual courses · $/US ton</option></select></label>':'')+
-    items.map(itemHTML).join('')+'</div></details>';
+  const share=model.totalCents>0?100*subtotal/model.totalCents:0;
+  const missed=items.filter(needsPrice).length;
+  const flagged=items.filter(hasFlag), flags=flagged.length;
+  const flaggedPaid=flagged.filter(i=>i.cents!=null);
+  const flagCost=flaggedPaid.reduce((n,i)=>n+i.provisionalCents,0);
+  const flagMissing=flagged.filter(needsPrice).length;
+  const flagStatus=flaggedPaid.length?money(flagCost):flagMissing?'Needs pricing':flagged.every(i=>i.included)?'Included':'Qty pending';
+  const included=items.filter(i=>i.included).length;
+  const openQty=items.filter(i=>i.quantity==null||i.partial).length;
+  const note=missed?missed+' unpriced':openQty?'Check quantity':included===items.length?'Included elsewhere':'';
+  const status=priced.length?money(subtotal):missed?'Needs pricing':included===items.length?'Included':'Qty pending';
+  const hasPlanItems=items.some(i=>!i.key.startsWith('manual:'))&&ctx.books[scope];
+  return `<details class="est-group ed-${scope}" data-est-group="${scope}" data-missing="${missed}" data-flags="${flags}">
+    <summary>${tile(scope)}<span class="ed-scope-name"><b>${esc(groups[scope])}</b><small class="ed-normal">${esc(takeoffCaption(scope,items,ctx))}</small><small class="ed-pending">${plural(items.length,'item')} in scope</small><small class="ed-flagged">${plural(flags,'flagged item')}</small></span>
+    <span class="ed-share">${priced.length&&model.totalCents>0?`<span class="ed-track"><i style="width:${share.toFixed(4)}%"></i></span><span title="Share of priced subtotal">${share.toFixed(2)}%</span>`:''}</span>
+    <span class="ed-sum ed-normal">${priced.length?`<b>${status}</b>`:`<span class="ed-empty-price">${status}</span>`}${note&&priced.length?`<small>${note}</small>`:''}</span>
+    <span class="ed-sum ed-pending"><span class="ed-empty-price">${missed} unpriced</span></span>
+    <span class="ed-sum ed-flagged">${flaggedPaid.length?`<b>${flagStatus}</b>`:`<span class="ed-empty-price">${flagStatus}</span>`}${flaggedPaid.length&&flagMissing?`<small>${flagMissing} unpriced</small>`:''}</span>${chevron}
+    </summary><div class="est-group-body">
+    ${hasPlanItems?'<button type="button" class="qa-link" data-estimate-scope="'+scope+'">View '+esc(groups[scope].toLowerCase())+' takeoff '+glyph('chevron')+'</button>':''}
+    ${scope==='pave'&&hasPlanItems?'<label class="est-method">Pavement pricing<select data-paving-method><option value="section">Complete section · $/SF</option><option value="courses" '+(settings.pavingMethod==='courses'?'selected':'')+'>Individual courses · $/US ton</option></select></label>':''}
+    ${items.map(itemHTML).join('')}</div></details>`;
 }
 function marketHTML(){
   return '<details class="qa-card est-market"><summary>Commodity benchmarks</summary>'+
@@ -220,22 +278,61 @@ function priceSources(model){
     else marketCents+=item.cents;
   }
   const rows=[['Project rates and contractor quotes',projectCents],['Public benchmarks',marketCents],['Job allowances',model.allowances.cents]];
-  return '<details class="est-sources" data-est-section="sources"><summary>Price sources</summary><dl>'+
-    rows.map(([label,cents])=>'<div><dt>'+label+'</dt><dd>'+money(cents)+'</dd></div>').join('')+'</dl></details>';
+  return '<div class="est-sources"><dl>'+
+    rows.map(([label,cents])=>'<div><dt>'+label+'</dt><dd>'+money(cents)+'</dd></div>').join('')+'</dl></div>';
+}
+const toolsList=[['quotes','Contractor rate sheets'],['revisions','Estimate revisions'],['streets','Cost by street'],['manual','Project quantities'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodity benchmarks']];
+function adjustmentSources(settings,model,defaults){
+  return `<details class="qa-card" data-est-section="sources"><summary>Price sources</summary>
+    <label class="est-region">Default rates for measured takeoff<select data-est-market><option value="project">Project quotes only</option><option value="virginia" ${defaults?'selected':''}>Virginia public benchmarks</option></select><small>Added items can use their own reference.</small></label>
+    ${priceSources(model)}</details>`;
+}
+function streetPanel(m){
+  return '<details class="qa-card est-streets" data-est-section="streets"><summary>Cost by street</summary>'+
+    (m.streets.length?m.streets.map(s=>'<div class="est-market-row"><span>'+esc(s.name)+'<small>'+plural(s.unpriced.size,'unpriced item')+'</small></span><b>'+currency(s.priced?s.cents:null)+'</b></div>').join('')+
+     '<div class="est-market-row"><b>Job subtotal</b><b>'+currency(m.priced?m.totalCents:null)+'</b></div>':'<p class="qa-note">Assign items to streets to see subtotals here.</p>')+'</details>';
 }
 export function renderEstimate(ctx,m=estimateModel(ctx)){
   const settings=ctx.project.estimatePricing||{};
-  return '<section class="qa-card est-summary"><h3>Project estimate</h3><div class="est-kpis">'+
-    '<div><small>Priced subtotal</small><strong data-est-total>'+(m.priced?money(m.totalCents):'—')+'</strong></div>'+
-    '<div><small>Items awaiting prices</small><strong data-est-unpriced>'+m.unpriced+'</strong></div>'+
-    '<div><small>Flagged cost included</small><strong data-est-provisional>'+(m.priced?money(m.provisionalCents):'—')+'</strong></div></div>'+
-    (m.pending?'<p class="qa-note">'+m.pending+' item'+(m.pending===1?' has':'s have')+' incomplete quantity coverage.</p>':'')+
-    priceSources(m)+(m.items.length?'':'<p class="qa-note">Add a quantity from your plan to start pricing.</p>')+'</section>'+
-    '<div class="est-bid-tools">'+renderQuoteLibrary(ctx,m)+renderRevisions(ctx,m)+'</div>'+
-    '<label class="est-region">Default rates for measured takeoff<select data-est-market><option value="project">Project quotes only</option><option value="virginia" '+(settings.market==='virginia'||(settings.market!=='project'&&ctx.basis?.sources?.size)?'selected':'')+'>Virginia public benchmarks</option></select><small>Added items can use their own reference.</small></label>'+
-    Object.keys(groups).map(k=>groupHTML(k,m,settings)).join('')+renderEstimateItems(ctx.project)+allowancesMarkup(settings)+
-    (m.streets.length?'<details class="qa-card est-streets"><summary>Cost by street</summary>'+m.streets.map(s=>'<div class="est-market-row"><span>'+esc(s.name)+'<small>'+s.unpriced.size+' unpriced items</small></span><b>'+(s.priced?money(s.cents):'—')+'</b></div>').join('')+'<div class="est-market-row"><b>Job subtotal</b><b>'+(m.priced?money(m.totalCents):'—')+'</b></div></details>':'')+
-    marketHTML()+((m.items.length || m.allowances.enabled)?'<div class="est-download"><button type="button" data-est-export>Export estimate CSV</button></div>':'');
+  const total=m.items.length+m.allowances.enabled;
+  const partial=m.unpriced||m.pending;
+  const defaults=settings.market==='virginia'||(settings.market!=='project'&&ctx.basis?.sources?.size);
+  const counts=m.priced+' of '+total+' items priced'+(m.included?' · '+m.included+' included elsewhere':'');
+  const flagged=m.items.filter(hasFlag).length;
+  const allowances=m.allowances;
+  const extra=allowances.enabled?`<button type="button" data-ed-tool="allowances" data-missing="${allowances.pending}" data-flags="0" class="ed-extras">Job allowances <b class="ed-normal">${allowances.priced?money(allowances.cents):'Needs pricing'}</b><b class="ed-pending">${allowances.pending} unpriced</b>${chevron}</button>`:'';
+  const tools=toolsList.map(([key,name])=>`<button type="button" data-ed-tool="${key}" aria-pressed="false">${glyph(key)}<span>${name}</span>${chevron}</button>`).join('');
+  const filter=[['all','All'],['missing','Unpriced'],['flags','Flagged']].map(([id,title])=>`<button type="button" data-ed-filter="${id}" aria-pressed="${id==='all'}">${title}</button>`).join('');
+  return `<div class="ed-dashboard">
+    <section class="ed-total" aria-label="Project estimate">
+      <div class="ed-blueprint" aria-hidden="true"><img alt="" data-ed-plan hidden></div>
+      <div class="ed-caption">Priced subtotal ${partial?'<span class="ed-stage">Partial estimate</span>':''}</div>
+      <strong data-est-total>${m.priced?money(m.totalCents):'—'}</strong>
+      <div class="ed-basis"><span>${total?counts:'Add a quantity to start'}</span>
+        <button data-ed-tool="sources" type="button">${defaults?'Virginia benchmarks':'Project quotes only'}${glyph('chevron')}</button>
+      </div>
+    </section>
+    <section class="ed-review ed-paper" aria-label="Review pricing">
+      <button type="button" data-ed-filter="missing" aria-pressed="false" ${!m.unpriced?'disabled':''}>${tile('missing')}<span><b data-est-unpriced>${m.unpriced}</b><small>${m.unpriced===1?'Item awaiting a price':'Items awaiting prices'}</small></span>${m.unpriced?chevron:''}</button>
+      <button type="button" data-ed-filter="flags" aria-pressed="false" ${!flagged?'disabled':''}>${tile('flag')}<span><b data-est-provisional>${m.priced?money(m.provisionalCents):'—'}</b><small>Flagged cost in subtotal</small></span>${flagged?chevron:''}</button>
+    </section>
+    <div class="ed-primary">
+    <section class="ed-scopes ed-paper">
+      <div class="ed-rowhead"><h3>Cost by scope</h3><div class="ed-tabs" role="group" aria-label="Filter bid items">${filter}</div></div>
+      ${m.pending?'<p class="ed-notice">'+plural(m.pending,'item')+' with incomplete quantity coverage.</p>':''}
+      <div class="ed-hint" role="status" hidden></div>
+      ${Object.keys(groups).map(k=>groupHTML(k,m,settings,ctx)).join('')}${extra}
+      ${!total?'<div class="ed-blank"><p>Add a project quantity or open a measured scope to start your estimate.</p><button type="button" data-ed-tool="manual">Add a quantity</button></div>':''}
+    </section>
+    <div class="est-bid-tools">
+      ${renderQuoteLibrary(ctx,m)}${renderRevisions(ctx,m)}${streetPanel(m)}
+      ${renderEstimateItems(ctx.project).replace('data-est-manual>','data-est-manual data-est-section="manual">')}
+      ${allowancesMarkup(settings).replace(/data-bid-allowances( open)?>/,'data-bid-allowances data-est-section="allowances">')}
+      ${adjustmentSources(settings,m,defaults)}${marketHTML().replace('est-market">','est-market" data-est-section="benchmarks">')}
+    </div></div>
+    <section class="ed-paper ed-tools"><div class="ed-rowhead"><h3>Estimate tools</h3></div>${tools}</section>
+    ${total?'<button class="ed-download" type="button" data-est-export>'+glyph('download')+'Export CSV</button>':''}
+  </div>`;
 }
 function csvValue(value){
   let t=String(value??'');if(/^[\s]*[=+\-@\t\r]/.test(t))t="'"+t;
@@ -257,10 +354,61 @@ export function estimateCSV(ctx){
   rows.push(['Priced subtotal','','','','','','',m.priced?(m.totalCents/100).toFixed(2):'','','','','','']);
   return rows.map(r=>r.map(csvValue).join(',')).join('\r\n');
 }
+// Navigation stays local to this render. Only explicit edits change the project.
+function bindDashboard(root,m){
+  const host=root.querySelector('.ed-dashboard'), panels=[...host.querySelectorAll('.est-bid-tools > details')];
+  const list=host.querySelector('.ed-scopes'),hint=host.querySelector('.ed-hint');
+  const primary=host.querySelector('.ed-primary');
+  const filters=host.querySelectorAll('[data-ed-filter]'),buttons=host.querySelectorAll('[data-ed-tool]');
+  const jump=target=>{
+    const top=target.getBoundingClientRect().top;
+    if(top<0||top>innerHeight*.54)target.scrollIntoView({block:'start'});
+  };
+  function sync(){
+    const panel=panels.find(p=>p.open);
+    list.hidden=!!panel;
+    for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.edTool===panel?.dataset.estSection));
+  }
+  function openTool(id,focus=false){
+    for(const panel of panels)panel.open=panel.dataset.estSection===id;
+    sync();
+    if(focus){
+      const panel=panels.find(p=>p.open);
+      const target=panel?.querySelector('summary')||list.querySelector('[data-ed-filter][aria-pressed=true]');
+      target?.focus({preventScroll:true});jump(primary);
+    }
+  }
+  for(const panel of panels){
+    const heading=panel.querySelector('summary');
+    heading.insertAdjacentHTML('beforeend','<span class="ed-x" aria-label="Close">'+glyph('close')+'</span>');
+    heading.onclick=e=>{e.preventDefault();openTool('',true)};
+    panel.addEventListener('toggle',sync);
+  }
+  for(const button of buttons)button.onclick=()=>openTool(button.getAttribute('aria-pressed')==='true'?'':button.dataset.edTool,true);
+  function setFilter(key,focus=false){
+    const flags=key==='flags',miss=key==='missing';
+    host.dataset.review=key;
+    for(const b of filters)b.setAttribute('aria-pressed',String(b.dataset.edFilter===key));
+    if(focus)openTool('');
+    const count=flags?m.items.filter(hasFlag).length:m.unpriced;
+    for(const node of list.querySelectorAll('[data-est-group],.ed-extras'))node.hidden=key!=='all'&&Number(node.dataset[key])===0;
+    for(const node of list.querySelectorAll('[data-est-item]'))node.hidden=key!=='all'&&node.dataset[key]!=='true';
+    hint.hidden=key==='all';
+    hint.textContent=key==='all'?'':!count?(miss?'No prices outstanding.':'No flagged items.'):
+      (flags?plural(count,'item')+' with plan flags. Amounts show only the flagged share of each cost.':plural(count,'item')+' awaiting prices. Open a scope to add a rate.');
+    if(focus)jump(primary);
+  }
+  for(const b of filters)b.onclick=()=>setFilter(b.dataset.edFilter,true);
+  sync();setFilter('all');
+  return {setFilter,openTool,sync};
+}
+
 export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   const {project,onChange}=ctx;
   const settings=project.estimatePricing||{};
+  const dashboard=bindDashboard(root,model);
   const update=(changes)=>{
+    const review=root.querySelector('.ed-dashboard').dataset.review;
     // A save redraws this pane. Keep the user's chosen section in place.
     const openDetails=[...root.querySelectorAll('details[open]')];
     const open=openDetails.flatMap(el=>{
@@ -268,11 +416,17 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
       return attr?[[attr,el.getAttribute(attr)]]:[];
     });
     onChange(changes);
+    if (review!=='all' && changes.customItems===settings.customItems)root.querySelector('.ed-tabs [data-ed-filter="'+review+'"]')?.click();
     for(const el of root.querySelectorAll('details'))if(open.some(([key,val])=>el.getAttribute(key)===val))el.open=true;
   };
   bindAllowances(root,settings,update);
   const panelContext={...ctx,onChange:update};
-  bindEstimateItems(root,panelContext);
+  bindEstimateItems(root,{...panelContext,onChange(changes){
+    update(changes);
+    if(changes.customItems?.length>=(settings.customItems?.length||0)){
+      root.querySelector('.ed-tabs [data-ed-filter="all"]')?.click();
+    }
+  }});
   bindRevisions(root,panelContext,model);
   bindQuoteLibrary(root,panelContext,model);
   const market=root.querySelector('[data-est-market]');
@@ -303,4 +457,5 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   if(method)method.onchange=()=>update({...settings,pavingMethod:method.value==='courses'?'courses':'section'});
   const exportButton=root.querySelector('[data-est-export]');
   if(exportButton&&ctx.download) exportButton.onclick=()=>ctx.download((project.name||'Community').replace(/[^a-z\d -]/gi,'_')+'-estimate.csv',new Blob(['\uFEFF',estimateCSV(ctx)],{type:'text/csv;charset=utf-8'}));
+  return dashboard;
 }
