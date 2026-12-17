@@ -155,7 +155,7 @@ export function makeBooks(project,summary,basis,concrete){
     }
    }
    if(!b.rows.size&&b.total==null){
-    for(const f of marks.features)add(b,streetFor(f.m),f.value,{s:f.s,points:f.m.points,kind:k==='pave'?'area':'line',m:f.m,page:pages.get(f.s)});
+    for(const f of marks.features)add(b,streetFor(f.m),f.value,{s:f.s,points:f.m.points,value:f.value,kind:k==='pave'?'area':'line',m:f.m,page:pages.get(f.s)});
     b.basis='Saved measurements';b.coverage='Total of saved measurements. Site coverage needs review.';
    }else b.coverage=(b.coverage||'')+' Saved checks are listed separately to avoid counting the same work twice.';
   }

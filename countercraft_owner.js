@@ -8,6 +8,12 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
  const call=g.CountercraftClient.transport(scope,async()=>{if(!guard())throw Error('Sign in again as Ike’s owner.');const t=await getBearer();if(!t)throw Error('Sign in again as Ike’s owner.');return t;}),store=g.CountercraftStore.create({scope});
  const opKey='countercraft-owner-pending:'+C.canonical(scope),ops=O.operations({call,key:opKey,storage:{get:k=>{try{return JSON.parse(localStorage.getItem(k));}catch(_){return null;}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)),remove:k=>localStorage.removeItem(k)}});
  let data={publication:null,jobs:[]},job=null,query='',filter='open',scroll=0,busy=false,amendment=null;
+ const lanes=[
+  ['open','Open requests',null],
+  ['review','To review',['received','needs-details','awaiting-customer-approval']],
+  ['production','Production',['ready-for-production','in-production']],
+  ['pickup','Ready for pickup',['ready-for-pickup']]
+ ];
  const $=id=>container.querySelector('#'+id),active=()=>container.isConnected&&guard();
  container.classList.add('cc-owner');
  if(initialView==='quote')container.classList.add('cc-owner-quote');
@@ -21,8 +27,9 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
   catch(error){
    if(!active())return;
    const title=initialView==='quote'?'Shop rates unavailable':'Shop inbox unavailable';
-   shell('<section class="cc-shop-empty"><h3>'+title+'</h3><p>Check the connection to this shop and try again.</p><button id="ccRetryInbox">Try again</button></section>');
+   shell('<section class="cc-shop-empty"><h3>'+title+'</h3><p>Check the connection to this shop and try again.</p><div class="cc33-actions"><button id="ccRetryInbox">Try again</button><button id="ccQuickQuote" type="button">Price a board locally</button></div></section>');
    $('ccRetryInbox').onclick=()=>run(refresh);
+   $('ccQuickQuote').onclick=()=>quickQuote(true);
    say(error.message,true);
    return;
   }
@@ -38,15 +45,21 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
   const settingsButton='<button id="ccSetup" class="cc-secondary">Shop iPad &amp; prices</button>';
   shell(`
    <div class="cc-inbox">
+     <section class="cc33-work" aria-label="Shop overview"><div class="cc33-title"><div><small>Ike’s Wood Signs</small><h2>Shop floor</h2></div>
+       <button type="button" id="ccQuickQuote">Price a board <span aria-hidden="true">→</span></button></div>
+       <div class="cc33-lanes" aria-label="Filter requests">${lanes.map(([key,name,statuses])=>{
+        const count=data.jobs.filter(j=>statuses?statuses.includes(j.status):!O.closed.includes(j.status)).length;
+        return '<button type="button" data-shop-lane="'+key+'" aria-pressed="'+(filter===key)+'"><b>'+count+'</b><span>'+name+'</span></button>';
+       }).join('')}</div>${nextPickup(data.jobs)}</section>
      <div id="ccFeatured" hidden></div>
      <div class="cc-inbox-tools">
        <button id="ccRefresh" class="cc-secondary">Refresh requests</button>
-       <button id="ccQuickQuote" class="cc-secondary">Price a board</button>
+
        ${hasJobs?settingsButton:''}
      </div>
      <div class="cc-row" ${hasJobs?'':'hidden'}>
        <label>Find a request<input id="ccSearch" type="search" autocomplete="off" placeholder="Customer, wording or request number" value="${esc(query)}"></label>
-       <label>Show<select id="ccFilter">${['open','all',...Object.keys(C.transitions)].map(s=>'<option value="'+s+'" '+(filter===s?'selected':'')+'>'+esc(label(s))+'</option>').join('')}</select></label>
+       <label>Show<select id="ccFilter">${['open','review','production','pickup','all',...Object.keys(C.transitions)].map(s=>'<option value="'+s+'" '+(filter===s?'selected':'')+'>'+esc(lanes.find(l=>l[0]===s)?.[1]||label(s))+'</option>').join('')}</select></label>
      </div>
      <div id="ccJobs" class="cc-list"></div>
      <details class="cc-shop-options">
@@ -67,6 +80,7 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
     if(active()){job=record;detail();window.scrollTo(0,0);}
    });
   }
+  if($('ccNextPickup'))$('ccNextPickup').onclick=()=>openRequest($('ccNextPickup').dataset.job);
   async function showLead(host){
    try{
     const record=await readLead();
@@ -80,7 +94,7 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
     host.innerHTML=`<figure class="cc-lead-board">${src?'<img src="'+esc(src)+'" alt="'+(proof?'Saved sign design':'Original board photograph')+'">':'<p>Board photo unavailable</p>'}${g.IkeBoardProof.woodLine(snap)}</figure>
        <div class="cc-lead-info"><p class="cc-lead-status">${esc(label(record.status))} · ${esc(record.number)}</p>
        <h3>${esc(title)}</h3><p>${esc(q.customer?.name||'Customer')}</p>
-       <dl class="cc-lead-pickup"><dt>Requested pickup</dt><dd>${esc(snap.requestedPickup||'To arrange')}</dd></dl>
+       <dl class="cc-lead-pickup"><dt>Requested pickup</dt><dd>${esc(snap.requestedPickup||'To arrange')}</dd></dl>${inboxCue(record)}
        <button data-job="${esc(record.id)}">Review request <span aria-hidden="true">→</span></button></div>`;
     host.querySelector('[data-job]').onclick=()=>openRequest(record.id);
    }catch(error){
@@ -89,12 +103,14 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
    }
   }
   function rows(){
-   const jobs=O.filter(data.jobs,query,filter);
+   const lane=lanes.find(l=>l[0]===filter)?.[2];
+   const jobs=lane?O.filter(data.jobs,query,'open').filter(j=>lane.includes(j.status)):O.filter(data.jobs,query,filter);
+   container.querySelectorAll('[data-shop-lane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shopLane===filter)));
    const featured=lead && !query.trim() && filter==='open';
    const list=featured?jobs.filter(j=>j.id!==lead.id):jobs;
    const host=$('ccJobs'), spotlight=$('ccFeatured');
    spotlight.hidden=!featured;spotlight.replaceChildren();
-   const row=j=>'<button class="cc-job-row" data-job="'+esc(j.id)+'"><span><strong>'+esc(j.title||'Artwork design')+'</strong><small>'+esc(j.summary?.name||'Customer')+' · '+esc(j.number)+'</small></span><span>'+esc(label(j.status))+' →<small>'+esc(new Date(j.updatedAt).toLocaleString())+'</small></span></button>';
+   const row=j=>'<button class="cc-job-row" data-job="'+esc(j.id)+'"><span><strong>'+esc(j.title||'Artwork design')+'</strong><small>'+esc(j.summary?.name||'Customer')+' · '+esc(j.number)+'</small>'+inboxCue(j)+'</span><span>'+esc(label(j.status))+' →<small>'+esc(new Date(j.updatedAt).toLocaleString())+'</small></span></button>';
    if(jobs.length){
     spotlight.innerHTML=featured?'<article class="cc-lead" aria-label="Featured sign request"><div class="cc-lead-info"><p>Opening the saved sign…</p><h3>'+esc(lead.title||'Sign request')+'</h3><button data-job="'+esc(lead.id)+'">Review request →</button></div></article>':'';
     host.innerHTML=list.map(row).join('');
@@ -113,13 +129,77 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
     $('ccSetup').onclick=()=>run(setup);
    }
   }
-  rows();$('ccSearch').oninput=e=>{query=e.target.value;rows();};$('ccFilter').onchange=e=>{filter=e.target.value;rows();};$('ccRefresh').onclick=()=>run(refresh);$('ccQuickQuote').onclick=quickQuote;$('ccSetup').onclick=()=>run(setup);$('ccRecovery').onclick=()=>run(recovery);$('ccCleanup').onclick=()=>run(async()=>{const r=await call('owner-cleanup');say('Cleaned '+r.files+' unreferenced files from '+r.batches+' expired upload attempts. Saved job media was retained.');});
+  container.querySelectorAll('[data-shop-lane]').forEach(b=>b.onclick=()=>{
+   filter=b.dataset.shopLane;$('ccFilter').value=filter;query='';$('ccSearch').value='';rows();
+  });
+  rows();$('ccSearch').oninput=e=>{query=e.target.value;rows();};$('ccFilter').onchange=e=>{filter=e.target.value;rows();};$('ccRefresh').onclick=()=>run(refresh);$('ccQuickQuote').onclick=()=>quickQuote(false);$('ccSetup').onclick=()=>run(setup);$('ccRecovery').onclick=()=>run(recovery);$('ccCleanup').onclick=()=>run(async()=>{const r=await call('owner-cleanup');say('Cleaned '+r.files+' unreferenced files from '+r.batches+' expired upload attempts. Saved job media was retained.');});
   $('ccBackup').onclick=()=>run(async()=>{const b=await call('owner-backup'),base='Ike-Countercraft-'+new Date().toISOString().slice(0,10)+'-'+b.checksum.slice(0,8);shell('<button id="ccBackupBack" class="cc-secondary">← Inbox</button><h2>Save your complete shop backup</h2><p>'+b.counts.jobs+' jobs and '+b.assets.length+' verified media files. Save the index and every numbered part together.</p><div class="cc-list"><button id="ccBackupIndex">Save index</button>'+b.history.map((p,n)=>'<button data-backup-history="'+n+'">Save history '+(n+1)+' of '+b.history.length+'</button>').join('')+b.parts.map((p,n)=>'<button data-backup-part="'+n+'">Save media '+(n+1)+' of '+b.parts.length+'</button>').join('')+'</div><p class="cc-note">Each part is downloaded separately so a growing shop does not require one oversized transfer. After saving all files, use Rehearse backup in the inbox and select the complete set.</p>');$('ccBackupBack').onclick=inbox;$('ccBackupIndex').onclick=()=>{download(base+'-index.json',JSON.stringify(b));$('ccBackupIndex').textContent='Index prepared — save it in Files';};container.querySelectorAll('[data-backup-history]').forEach(button=>button.onclick=()=>run(async()=>{const n=Number(button.dataset.backupHistory),p=await call('owner-backup-history',{checksum:b.checksum,part:n});download(base+'-history-'+String(n+1).padStart(3,'0')+'.json',JSON.stringify(p));button.textContent='History '+(n+1)+' prepared — save it in Files';}));container.querySelectorAll('[data-backup-part]').forEach(button=>button.onclick=()=>run(async()=>{const n=Number(button.dataset.backupPart),p=await g.CountercraftBackup.part(b,n,path=>call('owner-backup-asset',{path}));download(base+'-part-'+String(n+1).padStart(3,'0')+'.json',JSON.stringify(p));button.textContent='Part '+(n+1)+' prepared — save it in Files';}));});
   $('ccRestoreTest').onclick=()=>$('ccBackupFile').click();$('ccBackupFile').onchange=e=>run(async()=>{const files=e.target.files;if(!files.length)return;const r=await g.CountercraftBackup.rehearseFiles(files,scope);say('Isolated rehearsal passed: '+r.jobs+' jobs and '+r.assets+' verified media files. Saved shop records were not changed.');});
  }
+ function openTicket(saved){
+  const source=shopTicket(saved,scope.mode==='sea_trial'),order=job,dialog=document.createElement('dialog');
+  dialog.className='cc34-ticket';
+  dialog.setAttribute('aria-label','Shop ticket');
+  dialog.innerHTML='<div class="cc34-top"><strong>Shop ticket</strong><button type="button" hidden>Print / PDF</button><button type="button" class="cc-secondary">Close</button></div><details hidden><summary>Private notes · excluded from print</summary><p></p></details><iframe title="Shop ticket preview"></iframe>';
+  const [print,close]=dialog.querySelectorAll('button'),frame=dialog.querySelector('iframe');
+  const notes=ticketText(saved.revisions.find(r=>r.revision===saved.revision)?.snapshot?.request?.details?.notes),reason=(saved.events||[]).slice().reverse().map(e=>ticketText(e.details?.reason)).find(Boolean);
+  if(notes||reason){
+   dialog.querySelector('details').hidden=false;
+   dialog.querySelector('p').textContent=[notes&&'Customer · '+notes,reason&&'Latest handoff · '+reason].filter(Boolean).join('\n');
+  }
+  const valid=()=>dialog.isConnected&&dialog.open&&active()&&order===job;
+  const cleanup=()=>{clearInterval(timer);dialog.remove();};
+  const timer=setInterval(()=>{if(!valid())cleanup();},500);
+  dialog.onclose=cleanup;
+  close.onclick=()=>dialog.close();
+  print.onclick=()=>{
+   if(!valid()||ops.pending()){dialog.close();return;}
+   try{frame.contentWindow.focus();frame.contentWindow.print();}
+   catch{say('Print unavailable. Check print settings and try again.',true);dialog.close();}
+  };
+  frame.onload=()=>{
+   const doc=frame.contentDocument;
+   if(!doc?.querySelector('footer'))return;
+   const img=doc.querySelector('figure img');
+   if(img&&!img.naturalWidth){img.hidden=true;doc.querySelector('figure strong').hidden=false;}
+   print.hidden=false;
+  };
+  frame.srcdoc=source;
+  container.append(dialog);
+  dialog.showModal();
+ }
  function current(){return job.revisions.find(r=>r.revision===job.revision);}
- function detail(){const r=current(),s=r.snapshot,q=s.request;amendment=null;shell('<button id="ccInbox" class="cc-secondary">← Back to inbox</button><div class="cc-owner-heading"><div><h2>'+esc(job.number)+' · '+esc(q.customer.name)+'</h2><p>'+esc(label(job.status))+' · revision '+job.revision+' · customer approved revision '+job.customerApprovedRevision+'</p></div><button id="ccRefreshJob" class="cc-secondary">Refresh saved job</button></div>'+(job.stockConflict?'<p class="cc-hold">Another open request names this same rack code. Check the physical plank before accepting either job.</p>':'')+'<div class="cc-grid cc-request-review">'+g.IkeBoardProof.card(s,proofTitle(job))+'<section class="cc-card"><h3>'+esc(wording(q.design)||job.title||'Artwork design')+'</h3><p class="cc-review-status">'+esc(label(job.status))+'</p>'+g.IkeBoardProof.requestDetails(s)+'<label>Move to<select id="ccNextStatus">'+(C.transitions[job.status]||[]).map(x=>'<option value="'+x+'">'+esc(label(x))+'</option>').join('')+'</select></label><label>Reason / handoff note<textarea id="ccReason" maxlength="2000" placeholder="What needs to happen next?"></textarea></label><label>Confirmed pickup timing<input id="ccConfirmed" maxlength="120" placeholder="Only enter a date Ike has confirmed"></label><fieldset class="cc-checks"><legend>Before production approval</legend>'+[['material','I checked this plank and its actual dimensions.'],['price','I confirmed the approved price.'],['geometry','I reviewed the artwork, fit and production feasibility.']].map(([k,l])=>'<label class="cc-check"><input type="checkbox" id="ccCheck-'+k+'">'+l+'</label>').join('')+'</fieldset><div class="cc-buttons">'+((C.transitions[job.status]||[]).length?'<button id="ccSaveStatus">Save next step</button>':'')+(!O.closed.includes(job.status)?'<button id="ccAmend" class="cc-secondary">Propose design / price change</button>':'')+(job.status==='awaiting-customer-approval'?'<button id="ccReviewHandoff">Customer review on this iPad</button>':'')+'</div><p class="cc-note">A changed design or price needs the customer’s approval before production.</p></section></div><details id="ccHandoff"><summary>Compare proofs &amp; inspect Carvewright outlines</summary><div id="ccHandoffBody"></div></details><div class="cc-buttons"><button id="ccJobSheet" class="cc-secondary">Download job sheet</button><button id="ccPackage" class="cc-secondary">Download design package</button><button id="ccContactEdit" class="cc-secondary">Correct contact details</button></div><details><summary>Revision & activity history</summary>'+job.revisions.map(x=>'<div class="cc-event">Revision '+x.revision+' · '+esc(money(x.snapshot.price.totalCents))+'<small>'+esc(new Date(x.createdAt).toLocaleString())+'</small><img style="max-width:240px" src="'+x.snapshot.request.proof.dataUrl+'" alt="Saved revision '+x.revision+' proof"></div>').join('')+job.events.slice().reverse().map(e=>'<div class="cc-event">'+esc(label(e.action))+'<small>'+esc(new Date(e.at).toLocaleString())+' · '+esc(e.details?.reason||'')+(e.details?.confirmedPickup?' · Pickup: '+esc(e.details.confirmedPickup):'')+'</small></div>').join('')+'</details>');
+ function detail(){const r=current(),s=r.snapshot,q=s.request;amendment=null;shell('<button id="ccInbox" class="cc-secondary">← Back to inbox</button><div class="cc-owner-heading"><div><h2>'+esc(job.number)+' · '+esc(q.customer.name)+'</h2><p>'+esc(label(job.status))+' · revision '+job.revision+' · customer approved revision '+job.customerApprovedRevision+'</p></div><div class="cc34-actions"><button id="ccTicket" type="button" aria-haspopup="dialog">Shop ticket</button><button id="ccRefreshJob" class="cc-secondary">Refresh saved job</button></div></div>'+(job.stockConflict?'<p class="cc-hold">Another open request names this same rack code. Check the physical plank before accepting either job.</p>':'')+'<div class="cc-grid cc-request-review">'+g.IkeBoardProof.card(s,proofTitle(job))+'<section class="cc-card"><h3>'+esc(wording(q.design)||job.title||'Artwork design')+'</h3><p class="cc-review-status">'+esc(label(job.status))+'</p>'+g.IkeBoardProof.requestDetails(s)+'<label>Move to<select id="ccNextStatus">'+(C.transitions[job.status]||[]).map(x=>'<option value="'+x+'">'+esc(label(x))+'</option>').join('')+'</select></label><label>Reason / handoff note<textarea id="ccReason" maxlength="2000" placeholder="What needs to happen next?"></textarea></label><label>Confirmed pickup timing<input id="ccConfirmed" maxlength="120" placeholder="Only enter a date Ike has confirmed"></label><fieldset class="cc-checks"><legend>Before production approval</legend>'+[['material','I checked this plank and its actual dimensions.'],['price','I confirmed the approved price.'],['geometry','I reviewed the artwork, fit and production feasibility.']].map(([k,l])=>'<label class="cc-check"><input type="checkbox" id="ccCheck-'+k+'">'+l+'</label>').join('')+'</fieldset><div class="cc-buttons">'+((C.transitions[job.status]||[]).length?'<button id="ccSaveStatus">Save next step</button>':'')+(!O.closed.includes(job.status)?'<button id="ccAmend" class="cc-secondary">Propose design / price change</button>':'')+(job.status==='awaiting-customer-approval'?'<button id="ccReviewHandoff">Customer review on this iPad</button>':'')+'</div><p class="cc-note">A changed design or price needs the customer’s approval before production.</p></section></div><details id="ccHandoff"><summary>Compare proofs &amp; inspect Carvewright outlines</summary><div id="ccHandoffBody"></div></details><div class="cc-buttons"><button id="ccJobSheet" class="cc-secondary">Download job sheet</button><button id="ccPackage" class="cc-secondary">Download design package</button><button id="ccContactEdit" class="cc-secondary">Correct contact details</button></div><details><summary>Revision & activity history</summary>'+job.revisions.map(x=>'<div class="cc-event">Revision '+x.revision+' · '+esc(money(x.snapshot.price.totalCents))+'<small>'+esc(new Date(x.createdAt).toLocaleString())+'</small><img style="max-width:240px" src="'+x.snapshot.request.proof.dataUrl+'" alt="Saved revision '+x.revision+' proof"></div>').join('')+job.events.slice().reverse().map(e=>'<div class="cc-event">'+esc(label(e.action))+'<small>'+esc(new Date(e.at).toLocaleString())+' · '+esc(e.details?.reason||'')+(e.details?.confirmedPickup?' · Pickup: '+esc(e.details.confirmedPickup):'')+'</small></div>').join('')+'</details>');
   const order=job;
+  const existingTime=pickupTime(order);
+  if(existingTime){
+   const timing=document.createElement('small');
+   timing.className='cc34-timing';
+   timing.textContent='Last confirmation · '+existingTime;
+   $('ccConfirmed').before(timing);
+  }
+  $('ccTicket').onclick=()=>run(async()=>{
+   if(ops.pending())throw Error('Check the pending update first.');
+   const saved=await call('owner-job',{jobId:order.id});
+   if(!active()||job!==order)return;
+   if(['id','version','revision','status','customerApprovedRevision'].some(k=>saved[k]!==order[k]))throw Error('Job changed. Refresh it before printing.');
+   openTicket(saved);
+  });
+
+  const approved=Number.isInteger(job.revision)&&job.customerApprovedRevision===job.revision;
+  const handoff=$('ccHandoff');
+  if(handoff){
+    const state=document.createElement('section');state.className='cc33-approval';
+    const tag=document.createElement('b');
+    tag.textContent=approved?'Proof approved · revision '+job.revision:'Customer approval required';
+    state.append(tag);
+    if(!approved)state.append(document.createTextNode(' Review the current proof with the customer before production.'));
+    else state.append(document.createTextNode(' Confirm the physical board, price and artwork before cutting.'));
+    handoff.before(state);
+  }
+  if(!approved){
+   for(const option of $('ccNextStatus')?.options||[])if(['ready-for-production','in-production'].includes(option.value))option.disabled=true;
+  }
   $('ccHandoff').ontoggle=()=>{
     const host=$('ccHandoffBody');
     if(!active()||job!==order||!host||!$('ccHandoff').open||host.childElementCount)return;
@@ -141,7 +221,7 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
     }
   };
   $('ccInbox').onclick=()=>{inbox();window.scrollTo(0,scroll);};$('ccRefreshJob').onclick=()=>run(refresh);
-  if($('ccSaveStatus'))$('ccSaveStatus').onclick=()=>run(async()=>{const input={jobId:job.id,expectedVersion:job.version,status:$('ccNextStatus').value,reason:$('ccReason').value,confirmedPickup:$('ccConfirmed').value,checks:Object.fromEntries(['material','price','geometry'].map(k=>[k,$('ccCheck-'+k).checked]))};C.transition(job,input);await ops.send('owner-command',input);await refresh();say('Saved next step verified.');});
+  if($('ccSaveStatus'))$('ccSaveStatus').onclick=()=>run(async()=>{const input={jobId:job.id,expectedVersion:job.version,status:$('ccNextStatus').value,reason:$('ccReason').value,confirmedPickup:$('ccConfirmed').value,checks:Object.fromEntries(['material','price','geometry'].map(k=>[k,$('ccCheck-'+k).checked]))};if(!approved&&['ready-for-production','in-production'].includes(input.status))throw Error('Review the current proof with the customer first.');C.transition(job,input);await ops.send('owner-command',input);await refresh();say('Saved next step verified.');});
   if($('ccAmend'))$('ccAmend').onclick=editAmendment;if($('ccReviewHandoff'))$('ccReviewHandoff').onclick=()=>run(async()=>{if(!confirm('Hand this iPad to the customer to review this exact revision? Owner access will end.'))return;const t=await call('review-token',{jobId:job.id});await handoff('?review=1#token='+t.token);});
   $('ccJobSheet').onclick=()=>download(job.number+'-r'+job.revision+'-job-sheet.html',jobSheet(job),'text/html');$('ccPackage').onclick=()=>run(async()=>{const b=await g.CountercraftExports.build(job,F);download(job.number+'-r'+job.revision+'.zip',b.bytes,'application/zip');say('Exact saved design package prepared. Machining release remains a separate check.');});$('ccContactEdit').onclick=contactEdit;
  }
@@ -162,12 +242,14 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
    return C.clone(data.publication?.rates||initialRates.filter(r=>r.enabled&&r.rate>0)
      .map(r=>({species:r.name,centsPerFoot:Math.round(r.rate*100)})));
  }
- function quoteCard(){
+ function quoteCard(local=false){
    return `<section class="cc-board-quote" aria-label="Board price calculator">
      <div class="cc-quote-fields">
-       <label>Wood species<select id="ccQuoteSpecies"></select></label>
+       <label ${local?'hidden':''}>Wood species<select id="ccQuoteSpecies"></select></label>
+       ${local?'<label>Wood rate ($/ft)<input id="ccLocalRate" type="text" maxlength="8" inputmode="decimal" autocomplete="off" placeholder="Enter a rate"></label>':''}
        <label>Board length <span>(inches)</span><input id="ccQuoteInches" type="text" maxlength="16" autocomplete="off" placeholder="e.g. 30 or 23 9/16"></label>
      </div>
+     <label class="cc33-stock"><input type="checkbox" id="ccBillStock"><span>Bill the next whole inch<small>Pricing only. The measured length stays the same.</small></span></label>
      <section class="cc-wood-total" aria-label="Wood price">
        <span class="cc-total-label">Wood price</span>
        <output id="ccQuoteResult" for="ccQuoteSpecies ccQuoteInches" aria-live="polite" aria-atomic="true"></output>
@@ -181,9 +263,11 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
      total.textContent=amount;basis.textContent=detail;result.replaceChildren(total,basis);
      result.classList.toggle('is-priced',Boolean(amount));
    }
+   const local=$('ccLocalRate'),roundUp=$('ccBillStock');
    function update(){
-     if(!rates.length)return show('','Add a rate under Shop inbox → Shop iPad & prices.');
-     const rate=species.value===''?null:rates[Number(species.value)];
+     if(!local&&!rates.length)return show('','Add a rate under Shop inbox → Shop iPad & prices.');
+     if(local&&(!/^\d{1,5}(?:\.\d{1,2})?$/.test(local.value.trim())||!(Number(local.value)>0)||Number(local.value)>10000))return show('','Enter a wood rate from $0.01 to $10,000 per foot.');
+     const rate=local?{species:'Manual rate',centsPerFoot:Math.round(Number(local.value)*100)}:species.value===''?null:rates[Number(species.value)];
      if(!rate)return show('','Choose a wood species to start.');
      if(!rate.species.trim()||!(rate.centsPerFoot>0))return show('','This wood needs a rate.');
      const rateText=money(rate.centsPerFoot)+'/ft';
@@ -191,9 +275,12 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
      let inches;
      try{inches=g.CarvewrightCapture.tapeMillimetres(length.value.trim(),240)/25.4;}
      catch(error){return show('',error.message);}
-     const cents=C.stockUnitCents(inches,rate.centsPerFoot);
+     const measured=Number(inches.toFixed(7));
+     const billed=roundUp.checked?Math.ceil(measured):measured;
+     const cents=C.stockUnitCents(billed,rate.centsPerFoot);
      if(cents===null)return show('','Enter a valid board length.');
-     show(money(cents),rate.species+' · '+Number((inches/12).toFixed(4))+' ft × '+rateText);
+     show(money(cents),rate.species+' · '+length.value.trim().replace(/[″”"]$/,'')+' in measured · '+billed+' in billed at '+rateText);
+     if(billed!==measured){const hint=document.createElement('small');hint.textContent='At measured length '+money(C.stockUnitCents(measured,rate.centsPerFoot));result.append(hint);}
    }
    function options(){
      const previous=species.value;
@@ -202,14 +289,21 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
      if(Array.from(species.options).some(o=>o.value===previous))species.value=previous;
      update();
    }
-   species.onchange=update;length.oninput=update;options();
+   if(local)local.oninput=update;
+   roundUp.onchange=update;species.onchange=update;length.oninput=update;options();
    return options;
  }
- function quickQuote(){
-   const back=initialView==='quote'?'':'<button id="ccQuoteBack" class="cc-secondary">← Inbox</button><h2>Price a board</h2>';
-   shell(back+quoteCard());
-   if($('ccQuoteBack'))$('ccQuoteBack').onclick=inbox;
-   bindQuote(shopRates(),true);
+ function quickQuote(offline=false){
+   if(!active())return;
+   const rates=offline?[]:shopRates(),local=!rates.length;
+   const back=offline?'<button id="ccQuoteBack" type="button" class="cc-secondary">Retry connection</button>':
+    initialView==='quote'?'':'<button id="ccQuoteBack" type="button" class="cc-secondary">← Inbox</button>';
+   shell('<section class="cc33-calculator">'+back+
+    '<div class="cc33-title"><div><small>Ike’s Wood Signs</small><h2>Price a board</h2></div></div>'+
+    (local?'<p class="cc33-context">Shop rates unavailable. Enter a one-time rate below. This calculation stays on this screen.</p>':'')+
+    quoteCard(local)+'<p class="cc33-note">Wood only. This check leaves saved prices, orders and cutting dimensions unchanged.</p></section>');
+   if($('ccQuoteBack'))$('ccQuoteBack').onclick=offline?()=>run(refresh):inbox;
+   bindQuote(rates,true);
  }
  async function setup(photoSize=null){
  const p=data.publication,trial=scope.mode==='sea_trial';
@@ -356,6 +450,118 @@ function mount({container,scope,getBearer,guard=()=>true,initialRates=[],initial
  async function recovery(){const rows=await store.list();shell('<button id="ccBackRecovery" class="cc-secondary">← Inbox</button><h2>Protected drafts on this iPad</h2><p class="cc-note">Open one with your verified owner session. Nothing is submitted or retried automatically.</p><div class="cc-list">'+rows.map((e,i)=>'<button class="cc-job-row" data-recover="'+i+'">Protected draft · '+esc(new Date(e.updatedAt).toLocaleString())+'<small>'+Math.ceil(e.bytes/1024)+' KiB →</small></button>').join('')+(rows.length?'':'<p>No protected drafts on this browser.</p>')+'</div><div id="ccRecovered"></div>');$('ccBackRecovery').onclick=inbox;container.querySelectorAll('[data-recover]').forEach(b=>b.onclick=()=>run(async()=>{const envelope=rows[Number(b.dataset.recover)],opened=await call('recover',{envelope}),pending=opened.pending,s=pending?.snapshot||opened.snapshot,receipt=pending?.operationId?await call('owner-reconcile',{operationId:pending.operationId}):null;$('ccRecovered').innerHTML='<section class="cc-card"><h3>'+esc(receipt?.receipt?'Confirmed request '+receipt.receipt.number:pending?'Submission result unconfirmed':'Unsubmitted draft')+'</h3><p>'+esc(s?.request?.customer?.name||'No customer name yet')+'</p><p>'+esc(s?.request?.design?.text?.value||'No wording yet')+'</p><p class="cc-note">'+(receipt?.receipt?'Open the saved job in your inbox. This local recovery copy can be removed.':'Keep this recovery copy until the work has been reviewed with the customer. Download it to your private files to retain the exact draft; no job receipt is implied.')+'</p>'+(!receipt?.receipt?'<button id="ccResumeCustomer">Resume with customer on this iPad</button> ':'')+'<button id="ccRecoveryDownload" class="cc-secondary">Download protected recovery file</button> <button id="ccRecoveryDelete" class="cc-secondary">Remove this recovery copy</button></section>';if($('ccResumeCustomer'))$('ccResumeCustomer').onclick=()=>run(async()=>{if(!confirm('Resume this draft with the customer? The interrupted attempt will be closed, and owner access will end.'))return;const t=await call('recover-resume',{envelope});await handoff('?shop=1&resume=1#token='+t.token);});$('ccRecoveryDownload').onclick=()=>download('Ike-protected-draft-'+envelope.draftId+'.json',JSON.stringify(envelope));$('ccRecoveryDelete').onclick=()=>run(async()=>{if(confirm('Permanently remove this iPad’s protected draft? Saved cloud jobs are unaffected.')){await store.remove(envelope.draftId);await recovery();}});}));}
  shell('<h2>'+(initialView==='quote'?'Loading shop rates…':'Opening your shop inbox…')+'</h2>');void run(refresh);
  return {refresh,close:()=>{container.replaceChildren();job=null;amendment=null;store.forget();}};
+}
+/* Read only. The paper copy omits customer records, prices, freeform notes and history. */
+const ticketText=v=>typeof v==='string'?v.trim():'';
+function pickupTime(j){
+ for(const record of [j,j.summary,...(j.events||[]).slice().reverse().map(e=>e.details)]){
+  if(typeof record?.confirmedPickup==='string')return ticketText(record.confirmedPickup);
+ }
+ return '';
+}
+function nextPickup(jobs){
+ // Pickup timing is often free text. Never infer a date from "Friday" or from a request.
+ const upcoming=[],now=Date.now();
+ for(const job of jobs){
+  if(O.closed.includes(job.status))continue;
+  const time=pickupTime(job);
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(time))continue;
+  const at=Date.parse(time);
+  if(at>=now)upcoming.push({job,at});
+ }
+ const first=upcoming.sort((a,b)=>a.at-b.at)[0];
+ if(!first)return '';
+ const date=new Date(first.at).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+ return '<button class="cc34-next" type="button" id="ccNextPickup" data-job="'+esc(first.job.id)+'"><span>Next dated pickup</span><b>'+esc(first.job.number)+' · '+esc(date)+' →</b></button>';
+}
+function inboxCue(j){
+ if(O.closed.includes(j.status))return '';
+ const cue=[];
+ if(j.stockConflict)cue.push('Check rack code');
+ if(j.status==='awaiting-customer-approval'||(Number.isSafeInteger(j.revision)&&j.customerApprovedRevision!==undefined&&j.customerApprovedRevision!==j.revision))cue.push('Proof pending');
+ else if(Number.isSafeInteger(j.revision)&&j.revision>0&&j.customerApprovedRevision===j.revision)cue.push('Proof approved');
+ const timing=pickupTime(j);
+ if(timing)cue.push('Confirmed pickup · '+timing);
+ else if(j.status==='ready-for-pickup')cue.push('Check pickup time');
+ return cue.length?'<small class="cc34-cue">'+esc(cue.join(' · '))+'</small>':'';
+}
+function ticketInches(mm){
+ const inches=mm/25.4;
+ let n=Math.round(inches*64),d=64;
+ if(Math.abs(n/64-inches)>1e-8)return String(Number(inches.toFixed(6)));
+ while(d>1&&n%2===0){n/=2;d/=2;}
+ return d===1?String(n):(n>=d?Math.floor(n/d)+' ':'')+n%d+'/'+d;
+}
+function printPickup(value,missing){
+ const text=ticketText(value);
+ if(!text)return missing;
+ // Keep freeform instructions private. Only ordinary dates and time words go on paper.
+ if(/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?$/.test(text))return text;
+ const timing=/^(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|after|before|at|around|from|by|noon|midnight|am|pm|a|p|m|morning|evening|afternoon|today|tomorrow|next|between|and|to|st|nd|rd|th|[ecmp][ds]?t)$/i;
+ if(/[^\da-z.,:\/\s-]/i.test(text)||/(?:\d[ .-]*){7}/.test(text)||(text.match(/[a-z]+/ig)||[]).some(word=>!timing.test(word)))return 'See timing in owner view';
+ return text;
+}
+function shopTicket(j,trial){
+ const s=j.revisions.find(r=>r.revision===j.revision)?.snapshot;
+ if(!s?.request||!Number.isSafeInteger(j.revision)||j.revision<1)throw Error('Refresh the job to review its current proof.');
+ const q=s.request,details=q.details||{},approved=j.customerApprovedRevision===j.revision&&j.status!=='awaiting-customer-approval';
+ const warnings=[],proof=q.proof?.dataUrl;
+ let board=null;
+ try{board=C.checkBoard(s);}catch{warnings.push('Board dimensions conflict with this layout.');}
+ if(O.closed.includes(j.status))warnings.push('This job is closed.');
+ if(!approved)warnings.push('Get customer approval for the current proof.');
+ if(j.stockConflict)warnings.push('Rack code shared with another job. Check the physical plank.');
+ if(!board)warnings.push('Measure and confirm the actual shop board.');
+ if(!Number.isSafeInteger(s.price?.totalCents)||s.price.totalCents<=0)warnings.push('Confirm pricing in the shop.');
+ if(s.price?.stockId&&s.price.stockId!==s.stockId||s.price?.species&&board&&s.price.species!==board.species)warnings.push('Pricing and board records differ. Verify the plank.');
+ if(s.price?.quantity&&s.price.quantity!==details.quantity)warnings.push('Priced and requested counts differ.');
+ if(s.lettering&&!s.lettering.resolved)warnings.push('Confirm the requested letter style.');
+ if(!Number.isInteger(details.quantity)||details.quantity<1)warnings.push('Confirm the sign count.');
+ if(!ticketText(details.finish))warnings.push('Confirm the finish.');
+ const proofURL=typeof proof==='string'&&proof.length<3*1024*1024&&/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(proof)?proof:'';
+ if(!proofURL)warnings.push('Saved proof unavailable. Review the artwork in the shop.');
+ const bill=s.price?.nominalInches;
+ if(!Number.isFinite(bill)||bill<=0)warnings.push('Confirm the pricing length.');
+ if(['price','material','geometry'].some(k=>j.checks?.[k]!==true))warnings.push('Complete shop checks before work.');
+ const cells=(k,v)=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
+ const dims=board?board.actualMm.map(ticketInches).join(' × ')+' in':'To measure';
+ const measured=board?'<small>'+board.actualMm.map(n=>esc(n)).join(' × ')+' mm</small>':'';
+ const notes=ticketText(details.notes)||j.events?.some(e=>ticketText(e.details?.reason));
+ const checked=[['material','Material'],['price','Price'],['geometry','Artwork & fit']].map(([k,name])=>cells(name,j.checks?.[k]===true?'Checked':'No saved check')).join('');
+ return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+ <title>Shop ticket · ${esc(j.number)}</title>
+ <style>
+ *{box-sizing:border-box}body{margin:0;padding:24px 30px;color:#2e2922;background:white;font:14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+ header,footer,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+ header{padding-bottom:10px;border-bottom:2px solid #264f43;color:#264f43;font-weight:700}
+ h1{margin:15px 0 2px;font:700 29px/1.2 Georgia,serif;color:#2b4139}p{margin:3px 0 12px}
+ .bar{padding:9px 12px;background:#f2f7f4;border:1px solid #91b1a2;border-radius:9px;color:#1c5541}
+ .alert{color:#7b360a;border:1px solid #d3ab74;background:#fff6e9;padding:9px 12px;border-radius:9px;margin:8px 0}
+ .alert ul{margin:3px 0 0;padding-left:18px}
+ figure{margin:13px 0;border:1px solid #ceccc1;border-radius:12px;background:#faf9f5;padding:9px;text-align:center}
+ img{display:block;object-fit:contain;width:100%;height:155px}figcaption{white-space:pre-wrap;font-size:16px;font-weight:650;line-height:1.3;margin-top:6px}
+ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;border-top:1px solid #ccc7bd;margin:11px 0;padding-top:11px}
+ dt,small,footer{color:#615f55;font-size:12px}dd{margin:1px 0;font-weight:650}
+ .checks{grid-template-columns:repeat(3,1fr)}footer{border-top:2px solid #264f43;padding-top:10px}
+ figure,dl,.bar,footer,.alert{break-inside:avoid} [hidden]{display:none}
+ @media screen and (max-width:540px){body{padding:16px}h1{font-size:23px}.checks,dl{grid-template-columns:1fr}img{height:122px}}
+ @page{margin:13mm} @media print{body{padding:0;font-size:10pt}h1{font-size:20pt}img{height:39mm}dl{margin:9px 0;padding-top:9px}figure{margin:10px 0}}
+ </style><body><header><b>Ike’s Wood Signs</b><span>${trial?'Trial · ':''}Shop ticket · revision ${j.revision}</span></header>
+ <h1>${esc(j.number)}</h1><p>${esc(label(j.status))} · ${esc(new Date().toLocaleString('en-US'))}</p>
+ <div class="${approved?'bar':'bar alert'}"><b>${approved?'Customer approved this proof':'Approval pending'}</b><span>For reference only</span></div>
+ ${warnings.length?'<aside class="alert"><b>Hold for review</b><ul>'+warnings.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul></aside>':''}
+ <figure>${proofURL?'<img src="'+esc(proofURL)+'" alt="Saved proof">':''}<strong class="alert" hidden>Proof failed to load. Hold for review.</strong>
+ <figcaption>${esc(wording(q.design)||'Artwork only')}</figcaption></figure>
+ <dl>${cells('Rack code',s.stockId||'To select')}${cells('Wood',board?.species||s.price?.species||'To confirm')}
+ <div><dt>Shop measurements · L × W × T</dt><dd>${esc(dims)}</dd>${measured}</div>
+ ${cells('Pricing length only',Number.isFinite(bill)&&bill>0?bill+' in':'To confirm')}
+ ${cells('Finish',details.finish||'To confirm')}${cells('Sign count',Number.isInteger(details.quantity)&&details.quantity>0?details.quantity:'To confirm')}
+ ${cells('Requested pickup',printPickup(s.requestedPickup,'No request'))}${cells('Confirmed pickup',printPickup(pickupTime(j),'No confirmation'))}
+ </dl>
+ <b>Saved shop checks</b><dl class="checks">${checked}</dl>
+ ${notes?'<p>Review the private job notes in the owner view.</p>':''}
+ <footer><b>${esc(j.number)} · revision ${j.revision}</b>Verify the current order and physical board before work. This copy never authorizes cutting.</footer></body></html>`;
 }
 function boardDetails(s){const b=C.boardSummary(s);if(!b.measured)return '<dt>Board size</dt><dd>'+esc(C.photoSizeNote(s)||'Ike will confirm the actual dimensions.')+'</dd>';return '<dt>'+ (b.measured?'Measured shop board':'Reference size')+'</dt><dd>'+esc(b.dimensions)+(b.measured?' · '+esc(b.species)+' · confirmed by the shop':' · measurements to be confirmed')+'</dd><dt>Edge margin</dt><dd>'+esc(b.marginInches)+' in</dd>'; }
 function savedLettering(design){

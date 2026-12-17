@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.226",
-  "release": "Board Guard",
-  "seal": "boardguard-8820226",
+  "build": "8.8.20.228",
+  "release": "Field Ready",
+  "seal": "fieldready-8820228",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Board Guard",
-  "name": "Board Guard",
-  "releaseName": "Board Guard"
+  "release_name": "Field Ready",
+  "name": "Field Ready",
+  "releaseName": "Field Ready"
 }

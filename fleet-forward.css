@@ -1,0 +1,151 @@
+/* Engine Room • R34. Never restyle a dialog mounted by a workspace launcher. */
+#enginePanel #clearDeckLaunchpad .clear-deck-brief:has(#fleetForwardRefresh:not([hidden])) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; align-items:center;
+}
+#enginePanel #fleetForwardRefresh[hidden],
+#enginePanel #fleetForward[hidden], #fleetForward .ff-notice:empty { display:none !important }
+#enginePanel #fleetForwardRefresh {
+  grid-column:2; grid-row:1 / span 2; display:inline-flex; align-items:center; justify-content:center;
+  gap:9px; min-height:44px; width:auto; max-width:100%; margin:0; padding:9px 14px;
+  border:1px solid #44636a; border-radius:10px; color:#e0eceb; background:#102d35;
+  box-shadow:inset 0 1px 0 #ffffff0c;
+  font-family:inherit; font-size:14px; font-weight:600; line-height:1.3; letter-spacing:0;
+  text-transform:none; text-align:center; cursor:pointer;
+}
+#enginePanel #fleetForwardRefresh svg { width:18px; height:18px; color:#edd69f; flex:none }
+#enginePanel #fleetForwardRefresh:disabled { color:#afd1d6; cursor:progress }
+#enginePanel #fleetForward {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+  margin:14px 0 18px; padding:0; border:0; background:none; box-shadow:none;
+}
+#fleetForward .ff-tile {
+  --ff-ink:#cbdafe; --ff-hue:110,145,221;
+  display:flex; flex-direction:column; position:relative; min-width:0;
+  box-sizing:border-box; padding:18px 19px 11px;
+  border-radius:15px; border:1px solid #43626a;
+  background:radial-gradient(ellipse at 0 0,rgba(var(--ff-hue),.17),transparent 80%),
+             linear-gradient(110deg,#16333c,#0c252e 85%);
+  box-shadow:inset 0 1px 0 #ffffff08,0 5px 13px #00171c2e;
+}
+#fleetForward .ff-joe { --ff-ink:#98e5cd; --ff-hue:53,169,141 }
+#fleetForward .ff-ike { --ff-ink:#ffdda6; --ff-hue:206,142,65 }
+#fleetForward .ff-top, #fleetForward .ff-bottom {
+  display:flex; align-items:center; gap:11px; flex-wrap:wrap; min-width:0; padding:0; margin:0;
+}
+#fleetForward .ff-mark {
+  display:grid; place-items:center; flex:none; box-sizing:border-box; width:38px; height:38px;
+  border:1px solid rgba(var(--ff-hue),.42); border-radius:11px; color:var(--ff-ink);
+  background:rgba(var(--ff-hue),.18); box-shadow:inset 0 1px 0 #ffffff12;
+}
+#fleetForward .ff-mark svg { width:24px; height:24px }
+#fleetForward .ff-top .ff-title {
+  font-size:clamp(18px,1.55vw,22px); line-height:1.2; font-weight:680; letter-spacing:-.035em;
+  margin:0; padding:0; color:#f7f8f5; text-transform:none; overflow-wrap:anywhere;
+}
+#fleetForward .ff-version {
+  color:#bad0d4; margin-left:auto; font-weight:600; font-size:11px; letter-spacing:.08em;
+}
+#fleetForward .ff-data { flex:1; padding:14px 0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+#fleetForward .ff-value { color:#ecf3f2; font-size:16px; font-weight:620; line-height:1.35 }
+#fleetForward .ff-detail { margin-top:4px; color:#b7ced0; font-size:14px; line-height:1.4; font-weight:440 }
+#fleetForward .ff-bottom { justify-content:space-between; border-top:1px solid #ffffff21; padding-top:4px; gap:2px 8px }
+#enginePanel #fleetForward .ff-open {
+  display:inline-flex; align-items:center; gap:9px; min-height:44px; margin:0; padding:0;
+  font-family:inherit; font-size:15px; font-weight:640; line-height:1.3; letter-spacing:0;
+  color:var(--ff-ink); background:none; text-transform:none; text-decoration:none;
+  border:0; border-radius:6px; box-shadow:none; text-align:left; width:auto; min-width:0;
+  -webkit-appearance:none; appearance:none; cursor:pointer; position:static; transform:none; transition:none;
+}
+#enginePanel #fleetForward .ff-open::after {
+  content:""; position:absolute; inset:0; border-radius:15px;
+}
+#enginePanel #fleetForward .ff-open > span[aria-hidden] { font-size:20px; font-weight:400 }
+#fleetForward .ff-time { font-size:12px; color:#acc7cc; font-variant-numeric:tabular-nums }
+#fleetForward .ff-notice { margin:6px 0; font-size:14px; color:#ffdb94; line-height:1.4 }
+#enginePanel #fleetForwardRefresh:focus-visible,
+#enginePanel #fleetForward .ff-open:focus-visible { outline:3px solid #ffe0a3; outline-offset:3px }
+@media (hover:hover) {
+  #enginePanel #fleetForwardRefresh:hover { background:#21434d; border-color:#77999f }
+  #fleetForward .ff-tile:hover { border-color:var(--ff-ink) }
+  #enginePanel #fleetForward .ff-open:hover .ff-action { text-decoration:underline; text-underline-offset:4px }
+}
+@media (max-width:1100px) {
+  #enginePanel #fleetForward { gap:10px }
+  #fleetForward .ff-tile { padding:14px 14px 8px }
+  #fleetForward .ff-top { gap:8px }
+  #fleetForward .ff-mark { width:32px; height:32px }
+  #fleetForward .ff-mark svg { width:21px; height:21px }
+  #fleetForward .ff-data { padding:12px 0 }
+}
+@media (max-width:850px) {
+  #enginePanel #fleetForward { grid-template-columns:1fr; gap:9px }
+  #fleetForward .ff-tile { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 12px; padding:12px 15px }
+  #fleetForward .ff-version { margin-left:4px }
+  #fleetForward .ff-data { padding:0; grid-column:1; }
+  #fleetForward .ff-detail { margin-top:2px }
+  #fleetForward .ff-bottom { grid-row:1 / span 2; grid-column:2; flex-direction:column; align-items:flex-end; border-top:0; padding:0 }
+  #fleetForward .ff-notice { grid-column:1/-1; margin:0 }
+}
+@media (max-width:560px) {
+  #enginePanel #clearDeckLaunchpad .clear-deck-brief:has(#fleetForwardRefresh:not([hidden])) { grid-template-columns:1fr; gap:4px }
+  #enginePanel #fleetForwardRefresh { grid-column:1; grid-row:auto; justify-self:start; min-height:44px }
+  #enginePanel #fleetForward { margin-top:12px }
+  #fleetForward .ff-tile { display:flex; align-items:stretch; gap:7px; padding:13px 14px 4px }
+  #fleetForward .ff-version { margin-left:auto }
+  #fleetForward .ff-top { gap:10px }
+  #fleetForward .ff-bottom { flex-direction:row; align-items:center; border-top:1px solid #ffffff21 }
+}
+
+/* Keep pilot enrollment secondary to the existing passage. */
+#admiralGateOverlay .ff-pin-options[hidden]{display:none!important}
+#admiralGateOverlay .ff-pin-options{margin:6px 0 0;text-align:center;background:transparent;border:0;padding:0;color:#b6cdd0}
+#admiralGateOverlay .ff-pin-options summary{padding:12px 6px;line-height:20px;cursor:pointer;font-size:14px;font-weight:500;letter-spacing:.01em;color:inherit;list-style:none}
+#admiralGateOverlay .ff-pin-options summary::-webkit-details-marker{display:none}
+#admiralGateOverlay .ff-pin-options summary:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:10px}
+#admiralGateOverlay .ff-pin-options[open] summary:after{transform:rotate(225deg)}
+#admiralGateOverlay .ff-pin-options button,#admiralGateOverlay dialog[aria-label="Private PIN setup"] button{appearance:none;-webkit-appearance:none;border-radius:12px;border:1px solid #46646b;background:#102f37;color:#e1d3aa;font:600 15px/1.3 system-ui;padding:10px 18px;min-height:46px;width:100%;box-shadow:none}
+#admiralGateOverlay .ff-pin-options :focus-visible,#admiralGateOverlay dialog[aria-label="Private PIN setup"] :focus-visible{outline:2px solid #90d5e1;outline-offset:3px}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"]{color-scheme:dark;color:#eef5f4;border:1px solid #4e6767;background:#0c272f;border-radius:21px;padding:clamp(18px,3vw,32px);width:min(90vw,454px);max-height:85dvh;box-sizing:border-box;overflow:auto;box-shadow:0 16px 64px #0006}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"]::backdrop{background:#030f15ba}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] section{display:grid;gap:14px}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] :is(p,h2){margin:0}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] p{color:#c0d3d5;line-height:1.5}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] label{display:grid;gap:6px;font-size:15px;min-width:0}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] :is(input,select){background:#071e26;color:#fff;border:1px solid #517178;border-radius:10px;font-size:16px;padding:11px;width:100%;min-width:0;box-sizing:border-box;min-height:46px}
+#admiralGateOverlay dialog[aria-label="Private PIN setup"] button:first-of-type{color:#092028;background:#e3c683}
+
+/* The file check stays secondary to the workspaces. */
+#enginePanel #clearDeckLaunchpad .clear-deck-brief .ff-actions {
+  grid-column:2; grid-row:1 / span 2; display:flex; gap:9px; flex-wrap:wrap; justify-content:flex-end
+}
+#enginePanel .ff-actions:has(#fleetForwardRefresh[hidden]),#enginePanel #ff-file-check[hidden],
+#ff-file-report [hidden],#ff-file-report:not([open]),#ff-file-report ul:empty {display:none!important}
+#enginePanel #ff-file-check,#ff-file-report button {
+  appearance:none;-webkit-appearance:none; min-height:44px; padding:9px 14px; margin:0; width:auto;
+  border:1px solid #527379; border-radius:10px; color:#d6e6e7; background:#112d35;
+  font:600 14px/1.3 system-ui; letter-spacing:0; cursor:pointer; text-transform:none; box-shadow:none
+}
+#enginePanel #ff-file-check:focus-visible,#ff-file-report button:focus-visible {outline:3px solid #f2d292;outline-offset:3px}
+#ff-file-report {
+  color-scheme:dark; box-sizing:border-box; font:16px/1.5 system-ui; color:#f1f5f3; background:linear-gradient(135deg,#13373e,#0b2029);
+  padding:clamp(16px,3vw,30px); border:1px solid #4c676e; border-radius:22px; width:min(92vw,525px);
+  max-height:84vh;max-height:84dvh; overflow:auto; box-shadow:0 22px 80px #030f1799;margin:auto
+}
+#ff-file-report::backdrop {background:#020e17bd}
+#ff-file-report header,#ff-file-report li {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#ff-file-report header {position:static;background:transparent;padding:0 0 18px;border-bottom:1px solid #ffffff26;margin:0}
+#ff-file-report small {color:#f6d699;letter-spacing:.15em;font-size:11px;font-weight:700}
+#ff-file-report h3 {color:#f0f4f3;font-size:25px;margin:2px 0 0;line-height:1.22;letter-spacing:-.03em}
+#ff-file-report .ff-status {margin:18px 0 4px;font-size:19px;color:#d1dfe2;font-weight:630}
+#ff-file-report[data-state=ok] .ff-status {color:#94e7c0}
+#ff-file-report[data-state=warn] .ff-status,#ff-file-report li b {color:#ffda94}
+#ff-file-report progress {width:100%;accent-color:#83dfbf}
+#ff-file-report .ff-explain {font-size:15px;color:#bfd3d5;margin:6px 0 19px}
+#ff-file-report ul {list-style:none;padding:0;margin:12px 0 20px}
+#ff-file-report li {border-top:1px solid #ffffff20;padding:9px 0;overflow-wrap:anywhere;font-size:14px}
+#ff-file-report button[data-ff-repeat] {color:#0d2428;background:#f4d694;border-color:transparent}
+@media(max-width:760px){
+ #enginePanel #clearDeckLaunchpad .clear-deck-brief:has(#fleetForwardRefresh:not([hidden])){grid-template-columns:1fr;gap:4px}
+ #enginePanel #clearDeckLaunchpad .clear-deck-brief .ff-actions{grid-row:auto;grid-column:1;justify-content:start;margin-top:6px}
+ #enginePanel #clearDeckLaunchpad .ff-actions button:is(#fleetForwardRefresh,#ff-file-check){font-size:13px;padding-inline:9px;gap:6px}
+}

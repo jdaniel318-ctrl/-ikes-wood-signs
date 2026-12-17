@@ -1,8 +1,8 @@
-import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=ledger29';
+import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r34';
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
 import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=desk32';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r34';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -36,14 +36,26 @@ export function quantitiesAtlas(host){
  const root=$('qaAtlas'),rail=$('qaRail'),more=$('qaMore'),map=$('qaMap'),streets=$('qaStreets');
  const estimate=$('qaEstimate'),scopeResults=$('qaScopeResults');
  // iPad Safari can leave focus on the document when a button is tapped.
- let editAnchor=null,refreshAfterEntry=false,displayedEstimate=null;
+ let editAnchor=null,refreshAfterEntry=false,displayedEstimate=null,estimateReturn=null;
+ const hasDraft=()=>!!estimate.querySelector('.ed-dashboard[data-draft]');
+ const guardDraft=()=>tab==='estimate'&&estimate.querySelector('.ed-dashboard')?.guardDraft?.();
+ // A route change can arrive before an iPad keyboard dismisses the current input.
+ document.addEventListener('click',e=>{
+  if(document.body.dataset.acornPage!=='quantity')return;
+  if(e.target.closest('#qaNav [data-scope],#acRail [data-route],#fbTools,#qaRetry')&&guardDraft()){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
  function rememberAnchor(event){
   editAnchor=event.target.closest('form[data-rate-key], [data-allowance-form], [data-allowance-toggle], [data-paving-method], [data-est-group], [data-est-section]');
  }
  for(const event of ['pointerdown','focusin','submit'])estimate.addEventListener(event,rememberAnchor,true);
  estimate.addEventListener('focusout',()=>requestAnimationFrame(()=>{
-  if(refreshAfterEntry&&tab==='estimate'&&!estimate.contains(document.activeElement))render(true);
+  if(refreshAfterEntry&&tab==='estimate'&&!hasDraft()&&!estimate.contains(document.activeElement))render(true);
  }));
+ const backEstimate=el('button','← Back to estimate');
+ backEstimate.type='button';backEstimate.id='qaBackEstimate';backEstimate.hidden=true;
+ $('qaToolbar').append(backEstimate);
  const nav=$('qaNav');nav.replaceChildren(...Object.entries(tabs).map(([key,title])=>{
   const b=el('button',title);b.type='button';b.dataset.scope=key;return b;
  }));
@@ -61,15 +73,15 @@ export function quantitiesAtlas(host){
   atlasBasis(p).then(result=>{
    if(rev!==ticket||p!==host.project())return;
    basis=result;loading=false;if(document.body.dataset.acornPage==='quantity')host.refresh();
-  }).catch(()=>{if(rev===ticket){loading=false;error='Could not verify the plan sources.';if(document.body.dataset.acornPage==='quantity')render();}});
+  }).catch(()=>{if(rev===ticket){loading=false;error='Could not verify the plan sources.';if(document.body.dataset.acornPage==='quantity')render(true);}});
  }
  function update(p,report,checkedConcrete){
   const changed=p!==project;
-  if(changed){project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
+  if(changed){estimateReturn=null;displayedEstimate=null;project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
   books=null;if(changed){localSheet=null;resetView();}summary=report;concrete=checkedConcrete;
   if(changed||!measuredInput())resolveSources();
   // Sheet verification may finish while a rate or a source is being typed.
-  if(!changed&&tab==='estimate'&&estimate.contains(document.activeElement)&&document.activeElement.closest('form')){
+  if(!changed&&tab==='estimate'&&(hasDraft()||estimate.contains(document.activeElement)&&document.activeElement.closest('form'))){
    refreshAfterEntry=true;return;
   }
   render(!changed);
@@ -299,26 +311,84 @@ export function quantitiesAtlas(host){
   renderedSheet=s;renderedCrop=cacheKey;lastImage=null;if(!s)return;
   sheetImage(project,s,host.sourceDoc,requested).then(image=>{if(seq===mapToken){lastImage=image;paint(image);}}).catch(()=>{if(seq===mapToken)msg.textContent='Drawing unavailable. Open the sheet to retry.';});
  }
- function runEvidence(id){
-  const b=book(),r=b?.pipes.find(x=>x.id===id);if(!r)return;
-  resetView();runId=id;const epoch=evidenceKey;
+ function runEvidence(id,fromEstimate=false){
+  const b=book(),r=b?.pipes.find(x=>String(x.id)===String(id));
+  if(!r)return;
+  const p=r.profile,pg=utilityPages[system],box=$('qaEvidence');
+  const checks=b.checks.filter(check=>check.id===r.id&&check.title.includes('measured length differs'));
+  resetView();runId=r.id;
+  const epoch=evidenceKey;
   render();
-  const box=$('qaEvidence'),p=r.profile,pg=utilityPages[system],x=r.at[0],y=r.at[1];
+  // Keep the evidence above the map. Loading a full plan can change its height.
+  scopeResults.prepend(box);
   box.hidden=false;
-  const checks=p?table(['Field','C-'+pg+' schedule','C-'+p.p+' profile'],[
-   ['Length',unit(r.lf,'LF'),unit(p.lf,'LF')],['Slope',r.slope+'%',p.slope==null?'Unavailable':p.slope+'%'],
-   ['Pipe',r.size+' in · '+r.material,p.material],...(r.inverts&&p.inverts?[['End elevations',r.inverts.join(' → ')+' ft',p.inverts.join(' → ')+' ft']]:[]) ]):note('A comparable profile has not been identified for this run.');
-  box.innerHTML='<div class="qa-ehead"><h3>Run '+esc(id)+' · '+esc(r.status)+'</h3><button type="button" id="qaCloseEvidence">Close</button></div>'+checks+
-   (r.issues.length?note(r.issues.join(' · ')+'. The estimate carries the C-'+pg+' schedule quantity.'):'')+'<div class="qa-excerpts"></div>';
-  const clips=[[pg,[x-16,y-3,system==='storm'?413:352,16],'Schedule row'],...(p?[[p.p,[p.at[0]-5,p.at[1]-5,r.id==='SAN_21_20'||r.id==='SAN_22_21'?180:103,40],'Profile callout']]:[])];
+  const issues=r.issues||[], rows=[];
+  const missing='Unavailable';
+  const field=(name,schedule,profile,reason)=>{
+   const status=!p?'Schedule only':!schedule||!profile?'Confirm':reason;
+   rows.push({name,schedule:schedule||missing,profile:profile||missing,status});
+  };
+  const percent=v=>v==null?'':v+'%';
+  field('Length',r.lf==null?'':unit(r.lf,'LF'),p?.lf==null?'':unit(p.lf,'LF'),issues.includes('length')?'Differs':'Match');
+  field('Slope',percent(r.slope),percent(p?.slope),issues.includes('slope')?'Differs':'Match');
+  const pipeMismatch=issues.some(v=>['material','size','class'].includes(v));
+  const confirmSize=issues.some(v=>!['length','slope','end elevations'].includes(v));
+  field('Pipe',r.size+' in · '+r.material,p?.material,pipeMismatch?'Differs':confirmSize?'Confirm':'Match');
+  const elevations=a=>a?.length===2?a.map(fmt).join(' → ')+' ft':'';
+  if(r.inverts||p?.inverts)field('End elevations',elevations(r.inverts),elevations(p?.inverts),issues.includes('end elevations')?'Differs':'Match');
+  const matched=rows.filter(v=>v.status==='Match').length;
+  const review=!p||matched!==rows.length||checks.length>0;
+  const issueText=issues.map(i=>({
+   'profile size missing':'The profile omits the pipe size.',
+   'elliptical section to confirm':'Confirm the elliptical section before ordering.',
+   'schedule material class incomplete':'The schedule leaves the pipe class unconfirmed.',
+   'size':'Pipe sizes differ.','material':'Pipe materials differ.','class':'Pipe classes differ.',
+   'length':'Lengths differ.','slope':'Slopes differ.','end elevations':'End elevations differ.'
+  })[i]||i);
+  if(!p)issueText.unshift('No matching profile is available for this run.');
+  if(p&&matched!==rows.length&&!issueText.length)issueText.push('Some values are missing from the drawings.');
+  const heading=review?(p?'Needs review':'Schedule only'):matched+' fields match';
+  const explanation=[...issueText,...checks.map(i=>i.body)].join(' ');
+  const statusIcon=ok=>'<span aria-hidden="true">'+(ok?'✓':'!')+'</span>';
+  box.innerHTML=`<div class="qa-ehead">
+    <div><span class="qa-eyebrow">${esc(systems[system])} · ${esc(r.street)}</span>
+      <h3 tabindex="-1">Run ${esc(id)} · ${p?'Drawing comparison':'Schedule review'}</h3></div>
+    <button type="button" id="qaCloseEvidence">${fromEstimate?'← Back to estimate':'Close review'}</button>
+   </div>
+   <div class="qa-findings ${review?'qa-confirm':'qa-match'}">
+     <strong>${statusIcon(!review)}${heading}</strong>
+     <div>${explanation?'<p>'+esc(explanation)+'</p>':''}
+      <p>The estimate uses <b>${unit(r.lf,'LF')}</b> from the C-${pg} schedule.</p>
+     </div>
+   </div>
+   <div class="qa-pair">
+    ${rows.map(row=>`<div class="qa-pair-row ${row.status==='Match'?'qa-match':'qa-confirm'}">
+       <strong>${row.name}</strong>
+       <div><small>C-${pg} schedule</small>${esc(row.schedule)}</div>
+       ${p?`<div><small>C-${p.p} profile</small>${esc(row.profile)}</div>`:''}
+       <b>${statusIcon(row.status==='Match')}${row.status}</b></div>`).join('')}
+   </div>
+   <div class="qa-excerpts"></div>`;
+  box.classList.toggle('qa-single',!p);
+  const clips=[[pg,[r.at[0]-16,r.at[1]-3,system==='storm'?413:426,16],'Schedule row']];
+  if(p)clips.push([p.p,[p.at[0]-5,p.at[1]-5,r.id==='SAN_21_20'||r.id==='SAN_22_21'?180:103,40],'Profile callout']);
   for(const [page,clip,title] of clips){
-   const item=el('div'),label=el('strong',title+' · C-'+page),img=el('img');img.alt=title+' for run '+id;item.append(label,img);box.querySelector('.qa-excerpts').append(item);
-   sheetImage(project,sheetFor(page),host.sourceDoc,clip).then(image=>{if(epoch===evidenceKey)img.src=image.src;}).catch(()=>{img.replaceWith(el('span','Open sheet to view this excerpt.'));});
+   const item=el('div'),img=el('img'),loading=el('span','Loading excerpt…');
+   img.alt=title+' for run '+id+' on C-'+page;
+   item.innerHTML='<div class="qa-clip-title"><strong>'+title+'</strong>'+sourceButton(page)+'</div>';
+   item.append(loading);
+   box.querySelector('.qa-excerpts').append(item);
+   sheetImage(project,sheetFor(page),host.sourceDoc,clip).then(image=>{
+    if(epoch!==evidenceKey)return;
+    img.src=image.src;loading.replaceWith(img);
+   }).catch(()=>{if(epoch===evidenceKey)loading.textContent='Open the sheet to review this excerpt.';});
   }
-  box.scrollIntoView({block:'nearest'});
+  box.querySelector('h3').focus({preventScroll:true});
+  box.scrollIntoView({block:'start'});
  }
  function render(background=false){
   if(!summary||project!==host.project())return;
+  if(background&&tab==='estimate'&&hasDraft()){refreshAfterEntry=true;return;}
   refreshAfterEntry=false;
   if(!books)books=makeBooks(project,summary,basis,concrete);
   $('qaExport').disabled=loading||!Object.values(books).some(b=>b.total!=null||b.ramps!=null||b.area!=null);
@@ -328,7 +398,8 @@ export function quantitiesAtlas(host){
   $('qaRetry').hidden=!error;
   const pricing=tab==='estimate';
   estimate.hidden=!pricing;scopeResults.hidden=pricing;
-  if(!pricing)displayedEstimate=null;
+  backEstimate.hidden=pricing||!estimateReturn;
+  if(!pricing&&!estimateReturn)displayedEstimate=null;
   if(pricing){
    $('qaFilter').hidden=true;
    const currentProject=project;
@@ -351,6 +422,7 @@ export function quantitiesAtlas(host){
     });
    }};
    const model=estimateModel(context);
+   try{if(!context.checkingPlan&&!error)window.acornSummaryUpdate?.(project,model);}catch{/* Engine summary is optional in standalone mode. */}
    const markup=renderEstimate(context,model);
    // A late sheet-label refresh must not close an open panel or reset a draft.
    const keep=background&&displayedEstimate?.project===currentProject;
@@ -424,25 +496,62 @@ export function quantitiesAtlas(host){
   const csv=rows.map(r=>r.map(v=>{const s=String(v??'');return '"'+(/^[=+@\t\r-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';}).join(',')).join('\r\n');
   host.download((project.name||'Community').replace(/[^a-z0-9 -]/gi,'_')+'-quantities.csv',new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
  }
- function navigate(next,sub){
+ function rememberEstimate(button){
+  const editor=button.closest('.ed-editor');
+  return {project,button,scroll:window.scrollY,width:window.innerWidth,
+   run:button.dataset.estimateRun,scope:button.dataset.estimateScope,
+   inspector:estimate.querySelector('.ed-inspector')?.scrollTop||0,
+   reasons:editor?.querySelector('.ed-reasons')?.scrollTop||0};
+ }
+ function returnToEstimate(){
+  const saved=estimateReturn;estimateReturn=null;
+  if(!saved||saved.project!==project)return;
+  resetView();selected='';tab='estimate';
+  // Reuse the actual dashboard when its data is unchanged, including its
+  // open filter, scope and item. A newer model is rebuilt by render(true).
+  render(true);
+  const restore=()=>{
+   if(tab!=='estimate'||project!==saved.project)return;
+   const target=estimate.contains(saved.button)?saved.button:[...estimate.querySelectorAll('[data-estimate-scope]')]
+     .find(el=>el.dataset.estimateRun===saved.run&&el.dataset.estimateScope===saved.scope);
+   const inspector=estimate.querySelector('.ed-inspector');
+   if(inspector)inspector.scrollTop=saved.inspector;
+   const reasons=target?.closest('.ed-reasons');
+   if(reasons)reasons.scrollTop=saved.reasons;
+   target?.focus({preventScroll:true});
+   if(window.innerWidth===saved.width)window.scrollTo(0,saved.scroll);
+   else target?.scrollIntoView({block:'nearest'});
+  };
+  restore();requestAnimationFrame(()=>requestAnimationFrame(restore));
+ }
+ function navigate(next,sub,origin=null){
+  if(next==='estimate'&&estimateReturn)return returnToEstimate();
+  estimateReturn=origin;
   resetView();localSheet=null;selected='';tab=next;if(sub)system=sub;render();
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.estimateRun){
    const key=b.dataset.estimateScope||'storm';if(!utilityPages[key])return;
-   navigate('utility',key);runEvidence(b.dataset.estimateRun);
+   const run=b.dataset.estimateRun;
+   if(!books)books=makeBooks(project,summary,basis,concrete);
+   if(!books?.[key]?.pipes.some(r=>String(r.id)===run)){render(true);return;}
+   estimateReturn=rememberEstimate(b);
+   selected='';tab='utility';system=key;runEvidence(run,true);
   }
   else if(b.dataset.estimateScope){
    const key=b.dataset.estimateScope;if(!Object.hasOwn(labels,key))return;
-   if(utilityPages[key])navigate('utility',key);else navigate(key);
+   const prior=rememberEstimate(b);
+   if(utilityPages[key])navigate('utility',key,prior);else navigate(key,null,prior);
+   $('qaToolbar').scrollIntoView({block:'start'});
   }
+  else if(b.id==='qaBackEstimate')returnToEstimate();
   else if(b.dataset.scope&&Object.hasOwn(tabs,b.dataset.scope))navigate(b.dataset.scope);
   else if(b.dataset.system)navigate('utility',b.dataset.system);
   else if(b.dataset.jump){const k=b.dataset.jump;navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null);const check=more.querySelector('.qa-checks');if(check){check.open=true;check.scrollIntoView({block:'nearest'});}}
   else if(b.hasAttribute('data-show-checks')){const c=more.querySelector('.qa-checks');if(c){c.open=true;c.scrollIntoView({block:'nearest'});}}
-  else if(b.dataset.run)runEvidence(b.dataset.run);
-  else if(b.id==='qaCloseEvidence'){resetView();render();}
+  else if(b.dataset.run)runEvidence(b.dataset.run,!!estimateReturn);
+  else if(b.id==='qaCloseEvidence'){if(estimateReturn)returnToEstimate();else{resetView();render();}}
   else if(b.hasAttribute('data-local-sheet')){localSheet=Number(b.dataset.localSheet);focusMark=null;mapPage=null;renderMap();}
   else if(b.dataset.mapPage){localSheet=null;mapPage=+b.dataset.mapPage;focusMark=null;renderMap();}
   else if(b.hasAttribute('data-mark')){resetView();localSheet=null;focusMark=book()?.manual.features[Number(b.dataset.mark)]?.m;render();$('qaMapTitle').scrollIntoView({block:'nearest'});}

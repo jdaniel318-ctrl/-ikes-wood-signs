@@ -265,3 +265,25 @@ body.ikes-project #app .welcome-screen.active { padding: 0; background: #fcf9f2;
   outline: 3px solid #85450c;
   outline-offset: 2px;
 }
+
+/* Customer proof at the bench and at review */
+#ikeShop .ish-proof-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;color:#173a56; }
+#ikeShop :is(.ish-enlarge,.ish-full-proof button) { min-height:44px;margin:0;width:auto;background:#123550;color:#fff;border:0;border-radius:10px;font:650 15px/1.2 system-ui,sans-serif;padding:9px 14px; }
+#ikeShop .ish-bench-proof,#ikeShop .ish-review-proof { overflow:hidden;border-radius:14px; }
+#ikeShop .ish-review-proof { background:#ece5d9; }
+#ikeShop .ish-review-proof :is(img,svg) { display:block;max-height:none;width:100%;height:clamp(190px,36vw,490px);object-fit:contain; }
+#ikeShop .ish-request-note { color:#394e59;margin:12px 0 17px;font-size:15px; }
+#ikeShop .ish-approval .ish-check { display:flex;align-items:center;background:#fbf5e9;border:1px solid #e5d0a6;padding:14px;gap:12px;color:#17314b;border-radius:12px;cursor:pointer; }
+#ikeShop .ish-approval .ish-check:has(:checked) { background:#ecf6f0;border-color:#a5ceb6; }
+#ikeShop .ish-approval #ishApproval { margin:0;width:24px;height:24px;flex:none;accent-color:#156343; }
+#ikeShop .ish-full-proof { width:96vw;height:94vh;height:94dvh;max-width:none;max-height:none;margin:auto;padding:clamp(14px,2vw,28px);border-radius:18px;background:#0e273c;color:#fff9ee;border:1px solid #51616d;box-sizing:border-box; }
+#ikeShop .ish-full-proof[open] { display:grid;grid-template-rows:auto minmax(0,1fr); }
+#ikeShop .ish-full-proof::backdrop { background:#061729db; }
+#ikeShop .ish-full-proof .ish-proof-heading { color:#fff9ee;font-size:22px; }
+#ikeShop .ish-full-proof button { background:#ffdf92;color:#102a42;padding:10px 23px; }
+#ikeShop .ish-full-board { min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center; }
+#ikeShop .ish-full-board > :is(svg,img) { min-height:0;max-height:100%;height:100%;width:100%;object-fit:contain; }
+@media(min-width:960px){
+  #ikeShop .ish-bench { grid-template-columns:minmax(0,1.68fr) minmax(320px,1fr);gap:clamp(16px,2vw,32px); }
+  #ikeShop #ishDesignPreview :is(svg,img) { height:clamp(265px,31vw,500px); }
+}

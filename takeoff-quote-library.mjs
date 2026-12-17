@@ -69,7 +69,7 @@ function constraints(text){
   };
 }
 export function quoteMatch(row,item){
-  if(!row||!item||row.scope!==item.scope||row.unit!==item.unit)return '';
+  if(!row||!item||item.requireSpec||row.scope!==item.scope||row.unit!==item.unit)return '';
   const specs=matchSpecs(item);
   if(!specs.length)return '';
   const original=words(row.spec);
@@ -172,7 +172,7 @@ export function bindQuoteLibrary(root,ctx,model){
         if(fit==='review'&&!node.querySelector('[data-quote-confirm]').checked){status.textContent='Confirm the specification for '+source.spec+'.';return;}
         if(rates[key]&&!node.querySelector('[data-quote-replace]').checked){status.textContent='Confirm replacement of the existing price for '+item.label+'.';return;}
         used.add(key);
-        rates[key]={unit:item.unit,rate:source.rate,source:sheet.contractor,date:source.date,quoteSpec:source.spec,origin:'contractor-sheet'};
+        rates[key]={unit:item.unit,rate:source.rate,source:sheet.contractor,date:source.date,quoteSpec:source.spec,origin:'contractor-sheet',...(item.specIdentity?{specIdentity:item.specIdentity}:{})};
       }
       if(!used.size){status.textContent='Select at least one matching project item.';return;}
       save({...settings(),rates},'Applied '+used.size+' contractor rate'+(used.size===1?'':'s')+' to this project.');

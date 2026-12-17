@@ -17,6 +17,23 @@ const validID = id => typeof id==='string' && /^[a-z\d][a-z\d-]{1,79}$/i.test(id
 const labelFor = key => rateBook[key].label || rateBook[key].title;
 const catalogScopes = {sidewalk:'walk',hydrant:'water',gate6:'water',gate8:'water',water6:'water',water8:'water',
   asphaltSurface:'pave',asphaltBase:'pave',stoneBase:'pave',storm8:'storm',siltFenceA:'erosion'};
+const canonical=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+const catalogScope=key=>catalogScopes[key] || (key.startsWith('structure:')?'storm':'other');
+function matchingReference(row){
+  const key=row.reference;
+  return typeof key==='string' && Object.hasOwn(rateBook,key) && catalogScope(key)===row.scope &&
+    rateBook[key].unit===row.unit && canonical(row.label)===canonical(labelFor(key)) ? key : '';
+}
+// Quantities, dates and street allocation may change without changing the work itself.
+function specIdentity(row){
+  return JSON.stringify([row.scope,row.scope==='other'?canonical(row.customScope):'',
+    canonical(row.label),row.unit,row.reference||'']);
+}
+export function hasPipeSpec(label){
+  const size=/\d\s*[- ]?\s*(?:["″”]|in(?:ch(?:es)?)?\b|mm\b)/i;
+  const material=/\b(?:pvc|cpvc|hdpe|cipp|hercp|rcp|cmp|concrete|steel|copper|ductile[ -]iron|di(?:p)?|d\.i\b|polyethylene)\b/i;
+  return size.test(label)&&material.test(label);
+}
 function newId(){
   const unique = new Uint8Array(16);
   globalThis.crypto.getRandomValues(unique);
@@ -35,15 +52,24 @@ export function manualBidItems(project){
   for(const row of records(project)){
     if(!recordIsValid(row)||seen.has(row.id))continue;
     seen.add(row.id);
-    const reference=Object.hasOwn(rateBook,row.reference) && rateBook[row.reference].unit===row.unit ? row.reference : '';
+    const reference=matchingReference(row);
     const label=clean(row.label,120);
     const customScope=row.scope==='other' ? clean(row.customScope,64) : '';
     const basis=clean(row.basis,240);
     const date=dateOK(row.date)?' · '+row.date:'';
     const street=clean(row.street,96)||'Job-wide';
+    const pipe=['water','sanitary','storm'].includes(row.scope)&&row.unit==='LF';
+    const requireSpec=pipe&&!hasPipeSpec(label);
+    const mismatch=row.reference&&!reference;
+    const flags=[row.provisional?'Provisional quantity · '+basis:'',
+      mismatch?'Reference does not match this work. Check the scope, name and unit in Project quantities.':'',
+      requireSpec?'Confirm pipe size and material before pricing.':''].filter(Boolean).join(' · ');
     items.push({key:'manual:'+row.id,scope:row.scope,label:customScope?customScope+' · '+label:label,unit:row.unit,
-      quantity:row.quantity,reference,parts:[{street,quantity:row.quantity,flag:row.provisional?'Provisional quantity · '+basis:''}],
+      quantity:row.quantity,reference,parts:[{street,quantity:row.quantity,flag:flags}],
+      ...(mismatch?{referenceMismatch:true}:{}),...(requireSpec?{requireSpec:true}:{}),
       note:'Project-entered quantity · '+basis+date,manual:true});
+    // Identity belongs in saved rates only. Keep it out of exported bid line items.
+    Object.defineProperty(items[items.length-1],'specIdentity',{value:specIdentity(row)});
   }
   return items;
 }
@@ -61,6 +87,7 @@ export function renderEstimateItems(project){
     '<label>Scope<select name="scope">'+Object.entries(scopes).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+
     '<label data-est-custom-scope>Scope name (optional)<input name="customScope" maxlength="64" placeholder="e.g. Landscaping"></label>'+
     '<label>Item name<input name="label" maxlength="120" required></label>'+
+    '<p class="qa-note" data-spec-notice role="status" hidden></p>'+
     '<label>Quantity<input name="quantity" type="number" min="0" max="100000000" step="1" required inputmode="decimal"></label>'+
     '<label>Unit<select name="unit">'+units.map(unit=>'<option>'+unit+'</option>').join('')+'</select></label>'+
     '<label>Source sheet or quantity basis<input name="basis" maxlength="240" required placeholder="e.g. C-11 · phase I schedule"></label>'+
@@ -75,6 +102,16 @@ export function bindEstimateItems(root,ctx){
   if(!form)return;
   const get=name=>form.elements.namedItem(name);
   const evidence=form.querySelector('[data-est-manual-evidence]');
+  const notice=form.querySelector('[data-spec-notice]');
+  const showReview=()=>{
+    const row=Object.fromEntries(['label','reference','unit','scope','customScope'].map(k=>[k,get(k).value]));
+    const prior=form.dataset.editId&&records(ctx.project).find(r=>r?.id===form.dataset.editId);
+    const mismatch=row.reference&&!matchingReference(row);
+    const willReset=prior&&specIdentity(prior)!==specIdentity(row)&&ctx.project.estimatePricing?.rates?.['manual:'+prior.id];
+    notice.textContent=mismatch?'This benchmark applies to '+labelFor(row.reference)+' only. Saving a different scope or item removes the reference and its rate.':
+      willReset?'Changing the specification clears the previous rate. Confirm a new rate after saving.':'';
+    notice.hidden=!notice.textContent;
+  };
   const setStep=()=>{get('quantity').step=get('unit').value==='EA'?'1':'0.01';};
   const updateReference=(setDefaultLabel=false)=>{
     const key=get('reference').value;
@@ -90,7 +127,7 @@ export function bindEstimateItems(root,ctx){
       form.dataset.suggestedLabel=labelFor(key);
       evidence.textContent=[ref.title,ref.date,ref.note].filter(Boolean).join(' · ');
     }
-    evidence.hidden=!ref;
+    evidence.hidden=!ref;showReview();
     setStep();
   };
   const scopeVisibility=()=>{form.querySelector('[data-est-custom-scope]').hidden=get('scope').value!=='other';};
@@ -100,6 +137,8 @@ export function bindEstimateItems(root,ctx){
     form.querySelector('[data-est-manual-cancel]').hidden=true;
     scopeVisibility();updateReference();
   };
+  form.addEventListener('input',showReview);
+  form.addEventListener('change',showReview);
   get('reference').onchange=()=>updateReference(true);
   get('scope').onchange=()=>{form.dataset.chosenScope='true';scopeVisibility();};
   get('unit').onchange=setStep;
@@ -110,6 +149,7 @@ export function bindEstimateItems(root,ctx){
       if(!row||!recordIsValid(row)) return;
       reset();form.dataset.editId=row.id;form.dataset.chosenScope='true';
       for(const key of ['reference','scope','customScope','label','quantity','unit','basis','street','date'])get(key).value=row[key]??'';
+      if(row.reference&&!matchingReference(row))get('reference').value='';
       get('date').value=dateOK(row.date)?row.date:currentDate();
       get('provisional').checked=Boolean(row.provisional);
       updateReference();scopeVisibility();
@@ -140,9 +180,11 @@ export function bindEstimateItems(root,ctx){
       basis:clean(get('basis').value,240),date:get('date').value,street:clean(get('street').value,96),
       provisional:get('provisional').checked};
     if(!dateOK(row.date)||!recordIsValid(row))return;
+    const selectedReference=row.reference;
+    row.reference=matchingReference(row);
     const settings=ctx.project.estimatePricing||{};
     const next={...settings,customItems:prior?current.map(value=>value?.id===id?row:value):[...current,row]};
-    if(prior&&(row.unit!==prior.unit||row.reference!==prior.reference)){
+    if(prior&&(selectedReference!==row.reference||specIdentity(prior)!==specIdentity(row))){
       next.rates={...settings.rates};delete next.rates['manual:'+id];
     }
     ctx.onChange(next);

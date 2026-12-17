@@ -39,7 +39,7 @@
     node(s,'ishNext').hidden=s.step>=3;
     if(s.step===3){
       const r=s.request,words=g.CarvewrightCore.layerList(r.design).filter(x=>x.type==='text').map(x=>x.text.value).join(' · ');
-      node(s,'ishReviewSummary').innerHTML='<div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd>'+(r.details.plankMeasurement?'<dt>Board measurement</dt><dd>'+esc(core().measureSummary(r.details.plankMeasurement))+'</dd>':'')+'<dt>Price</dt><dd>'+esc(core().priceSummary(r.details))+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
+      node(s,'ishReviewSummary').innerHTML='<div class="ish-proof-heading"><strong>Your design</strong><button type="button" class="ish-enlarge" aria-haspopup="dialog">Enlarge proof ⤢</button></div><div class="ish-review-proof">'+node(s,'ishDesignPreview').innerHTML+'</div><dl><dt>Wording</dt><dd>'+esc(words||'Artwork design')+'</dd><dt>Contact</dt><dd>'+esc(r.customer.name)+'<br>'+esc([r.customer.email,r.customer.phone].filter(Boolean).join(' · '))+'</dd><dt>Quantity and finish</dt><dd>'+esc(r.details.quantity)+' · '+esc(r.details.finish)+'</dd>'+(r.details.plankMeasurement?'<dt>Board measurement</dt><dd>'+esc(core().measureSummary(r.details.plankMeasurement))+'</dd>':'')+'<dt>Wood price</dt><dd>'+esc(woodQuote(r.details))+'</dd><dt>Notes</dt><dd>'+esc(r.details.notes||'None')+'</dd></dl>';
     }
   }
   function navigate(s,step){
@@ -391,8 +391,13 @@
     node(s,'ishWoodSpecies').value=q?.species||'';
     node(s,'ishPlankFeet').value=q?.feet ? Number(q.feet.toFixed(4)) : '';
   }
+  function woodQuote(details){
+    const q=details.plankQuote;
+    const rate=q?.centsPerFoot&&q.feet?' · $'+(q.centsPerFoot/100).toFixed(2)+' per ft':'';
+    return core().priceSummary(details)+rate;
+  }
   function priceView(s){
-    const summary=core().priceSummary(s.request.details);
+    const summary=woodQuote(s.request.details);
     const r=s.request, m=r.details.plankMeasurement, photo=r.photos.find(p=>p.id===r.board?.photoId);
     const image=node(s,'ishPlankHero'), img=photo?.dataUrl||'ike-plank-example.webp';
     if(image.getAttribute('src')!==img)image.setAttribute('src',img);
@@ -505,6 +510,17 @@
   async function click(s,event){
     const button=event.target.closest('button');if(!button||!s.root.contains(button))return;
     if(button.id==='ishClose'){close();return;}if(s.busy||s.editing)return;if(!alive(s)){close(true);return;}
+    if(button.classList.contains('ish-enlarge')){
+      const source=s.step===3?s.root.querySelector('.ish-review-proof'):node(s,'ishDesignPreview');
+      const modal=document.createElement('dialog');
+      modal.className='ish-full-proof';
+      modal.setAttribute('aria-label','Enlarged sign proof');
+      modal.innerHTML='<div class="ish-proof-heading"><strong>Your sign</strong><button type="button">Close</button></div><div class="ish-full-board"></div>';
+      for(const item of source.children)modal.lastElementChild.append(item.cloneNode(true));
+      modal.querySelector('button').onclick=e=>{e.stopPropagation();modal.close();};
+      modal.onclose=()=>{modal.remove();if(button.isConnected)button.focus({preventScroll:true});};
+      s.root.append(modal);modal.showModal();return;
+    }
     if(button.dataset.ishFont){editLettering(s,{fontId:button.dataset.ishFont});return;}
     if(button.dataset.ishAlign){editLettering(s,{align:button.dataset.ishAlign,offsetXmm:0});return;}
     if(button.id==='ishStartDesign'){navigate(s,1);return;}
@@ -627,7 +643,7 @@
     <section id="ishDesignSection" class="ish-card" aria-labelledby="ishDesignHeading">
       <h2 id="ishDesignHeading">Design your sign</h2>
       <div class="ish-bench">
-        <figure class="ish-bench-proof"><div id="ishDesignPreview" class="ish-design-preview"></div><figcaption><span id="ishProofState"></span><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Stock length in whole feet<input type="number" inputmode="numeric" min="1" max="100" step="1" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the stock length from the shop tag for pricing. Board measurements are separate.</small></details></div></figcaption></figure>
+        <figure class="ish-bench-proof"><div id="ishDesignPreview" class="ish-design-preview"></div><figcaption><div class="ish-proof-heading"><span id="ishProofState"></span><button type="button" class="ish-enlarge" aria-haspopup="dialog">Enlarge proof ⤢</button></div><p id="ishSpecs" class="ish-specs"></p><div class="ish-plank-price"><strong>Wood price</strong><p id="ishPlankPrice" role="status"></p><details><summary>Check plank species and length</summary><div class="ish-two-fields"><label>Wood species<select id="ishWoodSpecies"><option value="">Unsure</option>${core().priceSpecies.map(name=>'<option>'+esc(name)+'</option>').join('')}</select></label><label>Stock length in whole feet<input type="number" inputmode="numeric" min="1" max="100" step="1" id="ishPlankFeet" placeholder="e.g. 2"></label></div><small>Use the stock length from the shop tag for pricing. Board measurements are separate.</small></details></div></figcaption></figure>
         <div class="ish-bench-inputs">
           <label for="ishWords">Your words</label>
           <textarea id="ishWords" data-bf-trim="preserve" rows="2" maxlength="240" placeholder="Enter the words for your sign" spellcheck="true"></textarea>
@@ -646,7 +662,7 @@
       <button id="ishSaveDesign" class="ish-text-link" type="button">Save design for later</button>
     </section></div>
     <section id="ishDetailsSection" class="ish-card ish-details"><div class="ish-section-heading"><span class="ish-step">3</span><h2>How can Ike reach you?</h2></div><p class="ish-note">Leave your name and an email address or phone number so Ike can follow up.</p><label for="ishName">Your name<input id="ishName" maxlength="160" autocomplete="off" data-bf-trim="preserve"></label><label for="ishEmail">Email address<input id="ishEmail" type="email" maxlength="254" autocomplete="off" autocapitalize="off" inputmode="email" data-bf-trim="preserve"></label><label for="ishPhone">Phone number<input id="ishPhone" type="tel" maxlength="80" autocomplete="off" inputmode="tel" data-bf-trim="preserve"></label><div class="ish-two-fields"><label for="ishQuantity">Quantity<input id="ishQuantity" type="number" min="1" max="100" step="1" inputmode="numeric"></label><label for="ishFinish">Requested finish<input id="ishFinish" maxlength="120" autocomplete="off" data-bf-trim="preserve"></label></div><p id="ishDetailsPrice" class="ish-wood-total" role="status"></p><label for="ishNotes">Anything Ike should know?<textarea id="ishNotes" rows="5" maxlength="4000" placeholder="Wood preferences, mounting, timing or other details…" data-bf-trim="preserve"></textarea></label><label class="ish-check ish-remember"><input id="ishRemember" type="checkbox"><span>Remember progress on my private device</span></label><p class="ish-note">Includes your photos and contact details. Leave off on a shared device. A download is still your backup.</p><p id="ishDraftStatus" class="ish-caption" role="status" data-state="off">Progress is not kept on this device.</p><p class="ish-note">One sign is all you need to start. Quantity is for additional copies of this design.</p></section></div>
-    <section id="ishReviewSection" class="ish-card ish-approval"><div class="ish-section-heading"><span class="ish-step">4</span><h2>Review your sign</h2></div><div id="ishReviewSummary"></div><p id="ishValidation" class="ish-validation" role="status"></p><label class="ish-check" for="ishApproval"><input id="ishApproval" type="checkbox"><span>I’ve checked the wording, layout and order details. I approve this design for Ike to review.</span></label><button id="ishPrepare" class="ish-primary" type="button">Submit order request</button></section>
+    <section id="ishReviewSection" class="ish-card ish-approval"><div class="ish-section-heading"><span class="ish-step">4</span><h2>Review your sign</h2></div><div id="ishReviewSummary"></div><p id="ishValidation" class="ish-validation" role="status"></p><label class="ish-check" for="ishApproval"><input id="ishApproval" type="checkbox"><span>I’ve checked the wording, layout and order details. I approve this design for Ike to review.</span></label><p class="ish-request-note">Ike will confirm the board, final price and pickup date before making your sign.</p><button id="ishPrepare" class="ish-primary" type="button">Submit order request</button></section>
     <section id="ishPackage" class="ish-card ish-package" hidden aria-labelledby="ishPackageTitle"><div class="ish-section-heading"><h2 id="ishPackageTitle" tabindex="-1">Order request</h2></div><strong id="ishRecipient" class="ish-recipient"></strong><div class="ish-review-proof"><img id="ishReceiptProof" alt="Your approved sign"></div><button id="ishDownload" type="button">Download complete ZIP</button><button id="ishSend" class="ish-primary" type="button" hidden>Retry submission</button><details id="ishManual" class="ish-file-details" hidden><summary>Send a copy manually</summary><div class="ish-mail-handoff"><p id="ishMailHelp" class="ish-note">Choose Mail to attach the complete file. Mail may leave To and Subject blank: enter Ike’s address above and your sign name, then tap Send.</p><div class="ish-package-actions"><button id="ishShare" class="ish-primary" type="button">Share with Mail…</button></div><p class="ish-note">No Mail sharing option? Download the ZIP, then open the addressed email below and attach your download.</p><button id="ishMail" type="button">Open addressed email…</button><p class="ish-note">An email draft does not attach the ZIP automatically. Finish sending in Mail.</p></div></details><p id="ishReceiptPrice" class="ish-wood-total"></p><p id="ishPackageSummary"></p><p id="ishPackageNotes" class="ish-package-notes"></p><details class="ish-file-details"><summary>File contents and request details</summary><p id="ishPackageMeta" class="ish-package-meta"></p><ul id="ishFiles" class="ish-files"></ul><p class="ish-note">Includes the approved preview, photographs, sign details, editable design and SVG/DXF artwork. Ike confirms the size and machine setup before production.</p><p id="ishPackageHash" class="ish-hash"></p></details></section>
     <p id="ishDelivery" class="ish-delivery" role="status"></p></main><footer class="ish-footer"><nav class="ish-navigation" aria-label="Sign request steps"><button id="ishPrevious" type="button">Back</button><span id="ishStepLabel">Your board</span><button id="ishNext" type="button" class="ish-primary">Next: Your design</button></nav><p id="ishStatus" role="status" aria-live="polite">Start with your board photo, then make your sign your own.</p></footer></div>`;}
   function open(options){

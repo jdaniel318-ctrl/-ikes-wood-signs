@@ -1,7 +1,10 @@
-import {manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=estimate30';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r34';
+import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r34';
+import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r34';
+import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r34';
 import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=estimate30';
 import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=rate30';
-import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=bid31';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r34';
 import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=bid31';
 
 const job = 'Job-wide';
@@ -92,6 +95,58 @@ function pipeItems(b,scope){
   }
   return [...result.values()];
 }
+// Legacy scope-wide utility prices cannot be attributed to individual materials.
+// Use the complete label so class, rating and installation qualifiers remain distinct.
+function traceToken(s){
+  let a=2166136261,b=5381;
+  for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n;}
+  return (a>>>0).toString(36)+'-'+(b>>>0).toString(36);
+}
+function savedPipeItems(scope,book,project){
+  const items=new Map(),byStreet=new Map(),copies=new Map();
+  const prior=project.estimatePricing?.rates?.[scope+'-manual'];
+  const legacy=prior?' The earlier combined price is on hold. Review the rate for each pipe.':'';
+  let i=0;
+  for(const f of book.features){
+    if(!f.m||!valid(f.value))continue;
+    i++;
+    const label=String(f.m.tag||'').trim().replace(/\s+/g,' ');
+    const requireSpec=!hasPipeSpec(label);
+    let identity=label.toLowerCase();
+    if(requireSpec){
+      // Untagged lines on the same street may be different pipes. Keep each separate.
+      const token=traceToken(JSON.stringify([f.s?.source,f.s?.page,identity,f.street,f.m.points]));
+      const copy=copies.get(token)||0;copies.set(token,copy+1);
+      identity=token+'-'+copy;
+    }
+    const key=scope+(requireSpec?'-check:':'-trace:')+encodeURIComponent(JSON.stringify(identity));
+    if(!items.has(key)){
+      const title=requireSpec?('Trace '+i+' · '+(label||f.street||groups[scope])):label;
+      const row=bidItem(scope,key,title,'LF',0,[],'Saved pipe trace.'+legacy);
+      // Free-text tags may contain addresses. Require a separate export description.
+      row.manual=true;row.requireSpec=requireSpec;
+      items.set(key,row);
+    }
+    const row=items.get(key),street=f.street||pendingStreet;
+    if(!byStreet.has(street))byStreet.set(street,new Map());
+    const entries=byStreet.get(street);
+    entries.set(row,(entries.get(row)||0)+f.value);
+  }
+  // Split each reconciled street total before extending prices so pennies of LF
+  // from separate raw measurements cannot drift away from the job total.
+  for(const [street,entries] of byStreet){
+    const target=book.rows.get(street).qty;
+    const shares=distribute([...entries.values()],c(target));
+    let i=0;
+    for(const row of entries.keys()){
+      const amount=shares[i++]/100;
+      row.quantity+=amount;
+      const flag=[flagsFor(book,street),row.requireSpec?'Confirm pipe size and material before pricing.':''].filter(Boolean).join(' · ');
+      row.parts.push(part(street,amount,flag));
+    }
+  }
+  return [...items.values()];
+}
 function lineItems(ctx){
   const {books:b,project}=ctx;
   const result=[], w=b.walk, p=b.pave, g=b.curb;
@@ -106,7 +161,7 @@ function lineItems(ctx){
   if(valid(g.total)) result.push(bidItem('curb','curb','Curb & gutter','LF',g.total,streetParts(g,'qty'),'Confirm curb section, bedding and openings in the installed quote.'));
   if(b.water.report) result.push(...waterItems(b.water));
   for(const scope of ['sanitary','storm'])if(b[scope].pipes.length) result.push(...pipeItems(b[scope],scope));
-  for(const scope of ['water','sanitary','storm'])if(valid(b[scope].total)&&!b[scope].report) result.push(bidItem(scope,scope+'-manual',groups[scope]+' · saved pipe trace','LF',b[scope].total,streetParts(b[scope],'qty'),'Confirm size and material before entering an installed rate.'));
+  for(const scope of ['water','sanitary','storm'])if(valid(b[scope].total)&&!b[scope].report) result.push(...savedPipeItems(scope,b[scope],project));
   if(b.storm.report&&ctx.basis?.sources?.has(8)){
     const types=new Map();
     for(const [id,label] of ctx.basis.data?.structures||[]) {
@@ -130,7 +185,17 @@ export function estimateModel(ctx){
     const useReference=isManual?Boolean(item.reference):districtOn;
     item.benchmark=useReference&&candidate?.unit===item.unit&&usdRate(candidate.rate)?candidate:null;
     const saved=settings.rates?.[item.key];
-    item.override=saved?.unit===item.unit&&((saved.included && saved.source) || usdRate(saved.rate))?saved:null;
+    const matches=saved?.specIdentity?saved.specIdentity===item.specIdentity:!item.referenceMismatch;
+    const confirmed=!item.requireSpec||(typeof saved?.quoteSpec==='string'&&saved.quoteSpec.trim().length>=3);
+    item.override=matches&&confirmed&&saved?.unit===item.unit&&((saved.included && saved.source) || usdRate(saved.rate))?saved:null;
+    if(saved&&!matches){
+      item.benchmark=null;
+      for(const p of item.parts)p.flag=[p.flag,'Specification changed. Reconfirm this rate.'].filter(Boolean).join(' · ');
+    }
+    if(item.requireSpec&&item.override){
+      item.note+=' Priced as '+saved.quoteSpec.trim()+'. Verify this specification against the plan.';
+      for(const p of item.parts)p.flag=p.flag.replace('Confirm pipe size and material before pricing.','Pipe specification supplied by estimator.');
+    }
     item.included=Boolean(item.override?.included);
     item.rate=item.included?null:item.override?.rate??item.benchmark?.rate??null;
     const hasQty=valid(item.quantity);
@@ -177,27 +242,59 @@ function rateSource(item){
   if(!b)return '';
   return '<p class="est-reference">Virginia reference · '+money(c(b.rate))+'/'+esc(item.unit)+' · '+sourceLink(b.url,b.title)+' · '+esc(b.date)+(b.note?' <span>'+esc(b.note)+'</span>':'')+'</p>';
 }
-function itemHTML(item){
+// The same numbered lot can be present on both a layout sheet and the overall plan.
+export function estimateLotCount(project){
+  const names=new Set();
+  for(const sheet of project?.sheets||[])for(const lot of sheet?.lots||[]){
+    const raw=String(lot?.name??'').trim().replace(/\s+/g,' ').toLowerCase();
+    const number=/^(?:lot\s*)?[#-]?\s*0*([1-9]\d*)$/.exec(raw);
+    if(raw)names.add(number?.[1]||raw);
+  }
+  return names.size;
+}
+function reviewHTML(item,ctx){
+  const flags=new Map();
+  for(const p of item.parts){
+    if(!p.flag)continue;
+    const pipe=p.run!=null&&ctx.books[item.scope]?.pipes?.find(r=>String(r.id)===String(p.run));
+    if(!pipe){flags.set(p.flag,'');continue;}
+    const label=pipe.profile||item.key==='storm8'?'Compare Run '+p.run+' drawings':'Review Run '+p.run+' schedule';
+    flags.set(p.flag,`<button type="button" data-estimate-scope="${esc(item.scope)}" data-estimate-run="${esc(p.run)}">${glyph('layers')}${esc(label)}${chevron}</button>`);
+  }
+  if(!flags.size)return '';
+  return `<section class="ed-reasons"><strong>${glyph('flag')} Plan review${flags.size>1?' · '+flags.size:''}</strong>
+     ${[...flags].map(([flag,button])=>'<p>'+esc(flag)+'</p>'+button).join('')}</section>`;
+}
+function itemHTML(item,ctx){
   const override=item.override, included=item.included, source=override?.source || '', date=override?.date||'';
   const rate=item.rate==null?'':String(item.rate);
   const status=included?'Included elsewhere':override?'Project rate':item.benchmark?'Public reference':'Awaiting rate';
   const flags=[...new Set(item.parts.filter(p=>p.flag).map(p=>p.flag))];
+  const runs=item.parts.filter(p=>p.flag&&p.run!=null);
+  const reviewHint=runs.length?'<small class="ed-review-hint">'+glyph('layers')+(runs.length===1?'Review plan drawings':'Review '+runs.length+' runs')+'</small>':'';
   const right=included?'Included':item.quantity==null?'Quantity pending':item.cents==null?'Unpriced':money(item.cents);
   return '<details class="est-item" data-missing="'+needsPrice(item)+'" data-flags="'+hasFlag(item)+'" data-est-item="'+esc(item.key)+'"><summary>'+
-    '<span><b>'+esc(item.label)+'</b><small>'+esc(qty(item.quantity))+(item.quantity==null?'':' '+esc(item.unit))+' · '+status+'</small></span>'+
+    '<span><b>'+esc(item.label)+'</b><small>'+esc(qty(item.quantity))+(item.quantity==null?'':' '+esc(item.unit))+' · '+status+'</small>'+reviewHint+'</span>'+
     '<span class="est-amount"><span class="ed-item-total">'+right+'</span><span class="ed-flagged">'+(item.cents==null?right:money(item.provisionalCents))+'</span><small>'+(item.rate==null?'':money(c(item.rate))+' / '+esc(item.unit))+'</small></span></summary>'+
-    '<div class="est-editor">'+(flags.length&&item.cents!=null&&item.cents!==item.provisionalCents?'<p class="ed-portion">'+money(item.provisionalCents)+' of '+money(item.cents)+' flagged. The rate applies to the full quantity.</p>':'')+'<p>'+esc(item.note)+'</p>'+rateSource(item)+
-    (flags.length?'<details class="est-flags"><summary>Plan flags · '+flags.length+'</summary>'+flags.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>':'')+
-    (item.key==='storm8'?'<button type="button" data-estimate-scope="storm" data-estimate-run="8" class="qa-link">Compare Run 8 drawings</button>':'')+
+    `<div class="est-editor ed-editor" data-edit-key="${esc(item.key)}">
+      <div class="ed-editor-title"><span>${esc(groups[item.scope])} · ${esc(qty(item.quantity))}${item.quantity==null?'':' '+esc(item.unit)}</span>
+      <h4>${esc(item.label)}</h4><button type="button" data-close-editor aria-label="Close rate editor">${glyph('close')}</button></div>
+      ${reviewHTML(item,ctx)}`+(flags.length&&item.cents!=null&&item.cents!==item.provisionalCents?'<p class="ed-portion">'+money(item.provisionalCents)+' of '+money(item.cents)+' flagged. The rate applies to the full quantity.</p>':'')+'<p>'+esc(item.note)+'</p>'+rateSource(item)+
     '<form data-rate-key="'+esc(item.key)+'"><label>Installed rate ($/'+esc(item.unit)+')<input name="rate" type="number" inputmode="decimal" min="0" max="100000000" step=".01" value="'+esc(rate)+'" placeholder="Enter rate" '+(included?'disabled':'required')+'></label>'+
     '<label>Quote or cost source<input name="source" type="text" maxlength="180" value="'+esc(source)+'" placeholder="Vendor or estimate basis" '+(included?'required':'')+'></label>'+
-    '<label>Quote date<input name="date" type="date" value="'+esc(date)+'"></label>'+
+    '<label>Quote date (optional)<input name="date" type="date" value="'+esc(date)+'"></label>'+
+    (item.requireSpec||override?.quoteSpec?`<label class="ed-spec">Quoted specification<input name="quoteSpec" type="text" maxlength="160" minlength="3" placeholder="e.g. 6-inch PVC" value="${esc(override?.quoteSpec)}" ${item.requireSpec?'required':''}></label>`:'')+
     '<label class="est-check"><input name="included" type="checkbox" '+(included?'checked':'')+'> Included in another item</label>'+
-    '<div class="est-actions"><button type="submit">Save rate</button>'+
+    '<div class="est-actions"><button type="submit">Save rate</button><button type="submit" data-next-price>Save &amp; next unpriced</button>'+
+
     (override?'<button type="button" data-reset-rate>'+ (item.benchmark?'Restore reference rate':'Clear project rate')+'</button>':'')+'</div></form></div></details>';
 }
 // The estimate view uses the same model as revisions, the CSV and the rate editor.
 const drawings={
+  review:'M5 21V4M5 5c5-5 10 3 15-1v10c-5 4-10-4-15 1',
+  request:'M2 5h20v14H2zM3 6l9 7 9-7',
+  compare:'M3 3h7v18H3zM14 3h7v18h-7zM5 7h3M5 11h3M16 7h3M16 11h3M16 15h3',
+  print:'M6 9V3h12v6M6 17H2V9h20v8h-4M6 14h12v7H6zM18 11h1',
   chevron:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18L18 6',down:'M5 9l7 7 7-7',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
   layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
@@ -262,7 +359,7 @@ function groupHTML(scope,model,settings,ctx){
     </summary><div class="est-group-body">
     ${hasPlanItems?'<button type="button" class="qa-link" data-estimate-scope="'+scope+'">View '+esc(groups[scope].toLowerCase())+' takeoff '+glyph('chevron')+'</button>':''}
     ${scope==='pave'&&hasPlanItems?'<label class="est-method">Pavement pricing<select data-paving-method><option value="section">Complete section · $/SF</option><option value="courses" '+(settings.pavingMethod==='courses'?'selected':'')+'>Individual courses · $/US ton</option></select></label>':''}
-    ${items.map(itemHTML).join('')}</div></details>`;
+    ${items.map(i=>itemHTML(i,ctx)).join('')}</div></details>`;
 }
 function marketHTML(){
   return '<details class="qa-card est-market"><summary>Commodity benchmarks</summary>'+
@@ -281,7 +378,7 @@ function priceSources(model){
   return '<div class="est-sources"><dl>'+
     rows.map(([label,cents])=>'<div><dt>'+label+'</dt><dd>'+money(cents)+'</dd></div>').join('')+'</dl></div>';
 }
-const toolsList=[['quotes','Contractor rate sheets'],['revisions','Estimate revisions'],['streets','Cost by street'],['manual','Project quantities'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodity benchmarks']];
+const toolsList=[['review','Review plan flags'],['request','Request prices'],['quotes','Contractor rate sheets'],['compare','Compare quotes'],['revisions','Estimate revisions'],['streets','Cost by street'],['manual','Project quantities'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodity benchmarks']];
 function adjustmentSources(settings,model,defaults){
   return `<details class="qa-card" data-est-section="sources"><summary>Price sources</summary>
     <label class="est-region">Default rates for measured takeoff<select data-est-market><option value="project">Project quotes only</option><option value="virginia" ${defaults?'selected':''}>Virginia public benchmarks</option></select><small>Added items can use their own reference.</small></label>
@@ -296,18 +393,21 @@ export function renderEstimate(ctx,m=estimateModel(ctx)){
   const settings=ctx.project.estimatePricing||{};
   const total=m.items.length+m.allowances.enabled;
   const partial=m.unpriced||m.pending;
+  const lots=estimateLotCount(ctx.project);
+  const lotCost=m.priced&&lots?`<div class="ed-lot" data-lot-count="${lots}"><b>${money(Math.round(m.totalCents/lots))}</b> per lot · ${plural(lots,'lot')}${partial?' · priced items only':''}</div>`:'';
   const defaults=settings.market==='virginia'||(settings.market!=='project'&&ctx.basis?.sources?.size);
   const counts=m.priced+' of '+total+' items priced'+(m.included?' · '+m.included+' included elsewhere':'');
   const flagged=m.items.filter(hasFlag).length;
   const allowances=m.allowances;
   const extra=allowances.enabled?`<button type="button" data-ed-tool="allowances" data-missing="${allowances.pending}" data-flags="0" class="ed-extras">Job allowances <b class="ed-normal">${allowances.priced?money(allowances.cents):'Needs pricing'}</b><b class="ed-pending">${allowances.pending} unpriced</b>${chevron}</button>`:'';
-  const tools=toolsList.map(([key,name])=>`<button type="button" data-ed-tool="${key}" aria-pressed="false">${glyph(key)}<span>${name}</span>${chevron}</button>`).join('');
+  const tools=toolsList.map(([key,name])=>`<button type="button" data-ed-tool="${key}" aria-pressed="false">${glyph(key)}<span>${name}${key==='review'&&flagged?'<b class="br-count">'+flagged+'</b>':''}</span>${chevron}</button>`).join('');
   const filter=[['all','All'],['missing','Unpriced'],['flags','Flagged']].map(([id,title])=>`<button type="button" data-ed-filter="${id}" aria-pressed="${id==='all'}">${title}</button>`).join('');
   return `<div class="ed-dashboard">
     <section class="ed-total" aria-label="Project estimate">
       <div class="ed-blueprint" aria-hidden="true"><img alt="" data-ed-plan hidden></div>
       <div class="ed-caption">Priced subtotal ${partial?'<span class="ed-stage">Partial estimate</span>':''}</div>
       <strong data-est-total>${m.priced?money(m.totalCents):'—'}</strong>
+      ${lotCost}
       <div class="ed-basis"><span>${total?counts:'Add a quantity to start'}</span>
         <button data-ed-tool="sources" type="button">${defaults?'Virginia benchmarks':'Project quotes only'}${glyph('chevron')}</button>
       </div>
@@ -318,19 +418,22 @@ export function renderEstimate(ctx,m=estimateModel(ctx)){
     </section>
     <div class="ed-primary">
     <section class="ed-scopes ed-paper">
-      <div class="ed-rowhead"><h3>Cost by scope</h3><div class="ed-tabs" role="group" aria-label="Filter bid items">${filter}</div></div>
+      <div class="ed-rowhead"><h3>Cost by scope<small class="ed-live-total">${m.priced?money(m.totalCents):'—'} · ${partial?'Partial subtotal':'Priced subtotal'}</small></h3><div class="ed-tabs" role="group" aria-label="Filter bid items">${filter}</div></div>
       ${m.pending?'<p class="ed-notice">'+plural(m.pending,'item')+' with incomplete quantity coverage.</p>':''}
       <div class="ed-hint" role="status" hidden></div>
+      <div class="br-prompts">${flagged?'<button type="button" class="br-shortcut" data-ed-tool="review">Review plan flags →</button>':''}${m.unpriced?'<button type="button" class="br-shortcut" data-ed-tool="request">Request prices →</button>':''}</div>
       ${Object.keys(groups).map(k=>groupHTML(k,m,settings,ctx)).join('')}${extra}
       ${!total?'<div class="ed-blank"><p>Add a project quantity or open a measured scope to start your estimate.</p><button type="button" data-ed-tool="manual">Add a quantity</button></div>':''}
     </section>
     <div class="est-bid-tools">
-      ${renderQuoteLibrary(ctx,m)}${renderRevisions(ctx,m)}${streetPanel(m)}
+      ${renderBidReview(ctx,m)}${renderQuoteRequest(ctx,m)}${renderEstimateExtras(ctx,m)}${renderQuoteLibrary(ctx,m)}${renderRevisions(ctx,m)}${streetPanel(m)}
       ${renderEstimateItems(ctx.project).replace('data-est-manual>','data-est-manual data-est-section="manual">')}
       ${allowancesMarkup(settings).replace(/data-bid-allowances( open)?>/,'data-bid-allowances data-est-section="allowances">')}
       ${adjustmentSources(settings,m,defaults)}${marketHTML().replace('est-market">','est-market" data-est-section="benchmarks">')}
     </div></div>
-    <section class="ed-paper ed-tools"><div class="ed-rowhead"><h3>Estimate tools</h3></div>${tools}</section>
+    <section class="ed-paper ed-tools"><div class="ed-rowhead"><h3>Estimate tools</h3></div>${tools}
+      <button type="button" data-est-print>${glyph('print')}<span>Print estimate</span>${chevron}</button></section>
+    <aside class="ed-paper ed-inspector" aria-label="Rate editor" hidden></aside>
     ${total?'<button class="ed-download" type="button" data-est-export>'+glyph('download')+'Export CSV</button>':''}
   </div>`;
 }
@@ -347,7 +450,7 @@ export function estimateCSV(ctx){
     const url=item.override?'':item.benchmark?.url || '';
     const line=(record,street,q,cents,note)=>rows.push([record,groups[item.scope],item.label,street,q,item.unit,item.rate,cents==null?'':(cents/100).toFixed(2),status,src,date,note,url]);
     const unique=[...new Set(item.parts.map(p=>p.flag).filter(Boolean))];
-    line('Bid item','',item.quantity,item.cents,[item.note,...unique].join(' · '));
+    line('Bid item','',item.quantity,item.cents,[item.note,...(item.override?.quoteSpec&&!item.requireSpec?['Quoted specification · '+item.override.quoteSpec]:[]),...unique].join(' · '));
     for(const p of item.parts)line('Allocation',p.street,p.quantity,p.cents,(p.run?'Run '+p.run+' · ':'')+p.flag);
   }
   for(const a of m.allowances.rows)if(a.enabled)rows.push(['Allowance','Job allowances',a.label,job,a.quantity,a.unit,a.rate,a.cents==null?'':(a.cents/100).toFixed(2),'Job allowance','','','Additional to quoted work','']);
@@ -417,7 +520,7 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
     });
     onChange(changes);
     if (review!=='all' && changes.customItems===settings.customItems)root.querySelector('.ed-tabs [data-ed-filter="'+review+'"]')?.click();
-    for(const el of root.querySelectorAll('details'))if(open.some(([key,val])=>el.getAttribute(key)===val))el.open=true;
+    for(const el of root.querySelectorAll('details'))if(!el.hidden&&open.some(([key,val])=>el.getAttribute(key)===val))el.open=true;
   };
   bindAllowances(root,settings,update);
   const panelContext={...ctx,onChange:update};
@@ -429,6 +532,10 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   }});
   bindRevisions(root,panelContext,model);
   bindQuoteLibrary(root,panelContext,model);
+  bindEstimateExtras(root,panelContext,model);
+  bindQuoteRequest(root,panelContext,model);
+  bindBidReview(root,panelContext,model,groups,dashboard);
+  bindPricingWork(root,model);
   const market=root.querySelector('[data-est-market]');
   if(market)market.onchange=()=>update({...settings,market:market.value==='virginia'?'virginia':'project'});
   const byKey=new Map(model.items.map(item=>[item.key,item]));
@@ -443,12 +550,24 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
       e.preventDefault(); if(!form.reportValidity())return;
       if(included.checked&&!source.value.trim()){source.value='';source.reportValidity();return;}
       const quote={unit:item.unit,source:source.value.trim(),date:date.value};
+      if(item.specIdentity)quote.specIdentity=item.specIdentity;
+      const spec=form.elements.namedItem('quoteSpec');
+      if(spec){
+        const value=spec.value.trim();
+        if((item.requireSpec||value)&&value.length<3){
+          spec.setCustomValidity('Enter the quoted specification, at least three characters.');
+          spec.reportValidity();spec.setCustomValidity('');return;
+        }
+        if(value)quote.quoteSpec=value;
+      }
       if(included.checked)quote.included=true;
       else {
         if(!rate.value.trim()||!usdRate(rate.valueAsNumber))return;
         quote.rate=c(rate.valueAsNumber)/100;
       }
+      const next=e.submitter?.hasAttribute('data-next-price');
       update({...settings,rates:{...settings.rates,[key]:quote}});
+      if(next)nextPrice(root,key);
     };
     const reset=form.querySelector('[data-reset-rate]');
     if(reset)reset.onclick=()=>{const rates={...settings.rates};delete rates[key];update({...settings,rates});};
@@ -458,4 +577,156 @@ export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   const exportButton=root.querySelector('[data-est-export]');
   if(exportButton&&ctx.download) exportButton.onclick=()=>ctx.download((project.name||'Community').replace(/[^a-z\d -]/gi,'_')+'-estimate.csv',new Blob(['\uFEFF',estimateCSV(ctx)],{type:'text/csv;charset=utf-8'}));
   return dashboard;
+}
+
+// Advance in the same order as the visible scopes. Wrap to catch skipped rates.
+function nextPrice(root,key){
+  const host=root.querySelector('.ed-dashboard');
+  const rows=[...host.querySelectorAll('details[data-est-item]')];
+  const after=rows.findIndex(r=>r.dataset.estItem===key)+1;
+  const next=rows.slice(after).concat(rows.slice(0,after)).find(r=>r.dataset.missing==='true'&&r.dataset.estItem!==key);
+  for(const row of rows)row.open=false;
+  host.querySelector('.ed-tabs [data-ed-filter=missing]').click();
+  if(!next){
+    host.querySelector('.ed-extras:not([hidden])')?.click();
+    return;
+  }
+  next.closest('[data-est-group]').open=true;
+  next.open=true;
+  requestAnimationFrame(()=>{
+    if(!next.isConnected)return;
+    next.querySelector('summary').focus({preventScroll:true});
+    next.scrollIntoView({block:'center'});
+  });
+}
+
+// Keep a single live form for each item. Dock it next to the list on a tablet,
+// or keep it below its own row on a narrow screen without replacing the inputs.
+function bindPricingWork(root,model){
+  const host=root.querySelector('.ed-dashboard');
+  const aside=host.querySelector('.ed-inspector'), tools=host.querySelector('.ed-tools');
+  const rows=[...host.querySelectorAll('details[data-est-item]')];
+  let active=null,dirty=null;
+  function dock(){
+    const wide=matchMedia('(min-width:981px)').matches;
+    const docked=aside.querySelector('.ed-editor');
+    if(docked&&(!wide||!active||active.dataset.estItem!==docked.dataset.editKey)){
+      rows.find(r=>r.dataset.estItem===docked.dataset.editKey)?.append(docked);
+    }
+    if(active&&wide){
+      const editor=active.querySelector('.ed-editor');
+      if(editor){aside.append(editor);aside.scrollTop=0;}
+    }
+    aside.hidden=!wide||!active;
+    tools.hidden=!aside.hidden;
+    host.classList.toggle('ed-pricing',!!active);
+  }
+  function show(row){
+    if(active&&active!==row)active.open=false;
+    active=row;
+    dock();
+    if(row)requestAnimationFrame(()=>{
+      if(!row.isConnected||row!==active)return;
+      const target=aside.hidden?row:aside;
+      const bounds=target.getBoundingClientRect();
+      if(bounds.top<0||bounds.top>innerHeight*.42)target.scrollIntoView({block:'start'});
+      const selected=row.querySelector('summary').getBoundingClientRect();
+      if(!aside.hidden&&(selected.top<70||selected.bottom>innerHeight))row.scrollIntoView({block:'center'});
+    });
+  }
+  for(const row of rows){
+    row.addEventListener('toggle',()=>{
+      if(row.open&&!row.hidden&&row.closest('[data-est-group]').open)show(row);
+      else if(active===row)show(null);
+    });
+    row.querySelector('summary').addEventListener('keydown',event=>{
+      if(event.key==='Tab'&&!event.shiftKey&&active===row&&!aside.hidden){
+        event.preventDefault();aside.querySelector('button')?.focus();
+      }
+    });
+    row.querySelector('[data-close-editor]').onclick=()=>{
+      row.open=false;row.querySelector('summary').focus({preventScroll:true});
+    };
+    const lastPrice=row.dataset.missing==='true'&&model.unpriced===1;
+    row.querySelector('[data-next-price]').hidden=!model.unpriced||lastPrice;
+  }
+  host.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&active&&e.target.closest('.ed-editor')){
+      e.preventDefault();e.target.closest('.ed-editor').querySelector('[data-close-editor]').click();
+    }
+  });
+  for(const group of host.querySelectorAll('[data-est-group]')){
+    group.addEventListener('toggle',()=>{
+      if(!group.open&&active&&group.contains(active))show(null);
+    });
+  }
+  const observer=new ResizeObserver(()=>{
+    if(!host.isConnected){observer.disconnect();return;}
+    if(active)requestAnimationFrame(dock);
+  });
+  observer.observe(host);
+  // Capture draft changes before filters, revisions, exports or a redraw can lose them.
+  function mark(form){
+    if(dirty&&dirty!==form)dirty.querySelector('.ed-draft').hidden=true;
+    dirty=form;
+    host.toggleAttribute('data-draft',!!form);
+    if(form)form.querySelector('.ed-draft').hidden=false;
+  }
+  host.guardDraft=()=>{
+    if(!dirty)return false;
+    const warning=dirty.querySelector('.ed-draft');
+    warning.querySelector('span').textContent='Save or discard your changes first.';
+    warning.scrollIntoView({block:'nearest'});
+    warning.focus({preventScroll:true});
+    return true;
+  };
+  for(const form of host.querySelectorAll('[data-rate-key],[data-allowance-form],[data-est-manual-form]')){
+    form.insertAdjacentHTML('beforeend','<div class="ed-draft" tabindex="-1" role="status" hidden><span>Unsaved changes</span><button type="button">Discard edits</button></div>');
+    const reset=form.querySelector('.ed-draft button');
+    reset.onclick=()=>{
+      if(form.hasAttribute('data-est-manual-form'))form.querySelector('[data-est-manual-cancel]').click();
+      else {form.reset();form.elements.namedItem('included')?.onchange?.();}
+      mark(null);
+    };
+    const item=model.items.find(i=>i.key===form.dataset.rateKey);
+    const changed=()=>{
+      const edits=form.hasAttribute('data-est-manual-form')||Array.from(form.querySelectorAll('input')).some(el=>
+        el.type==='checkbox'?el.checked!==el.defaultChecked:el.value!==el.defaultValue||el.validity.badInput);
+      mark(edits?form:null);
+      if(!edits)return;
+      let preview='Unsaved changes';
+      if(item){
+        const rate=form.elements.namedItem('rate'),included=form.elements.namedItem('included').checked;
+        const quantity=valid(item.quantity)&&c(item.quantity);
+        if(included||quantity!==false&&rate.validity.valid&&usdRate(rate.valueAsNumber)){
+          const cost=included?0:Math.round(quantity*c(rate.valueAsNumber)/100);
+          const delta=cost-(item.cents||0);
+          preview=(included?'Included elsewhere':money(cost)+' line total')+
+            (delta?' · '+(delta<0?'−':'+')+money(Math.abs(delta))+' to subtotal':'')+' · unsaved';
+        }
+      }
+      form.querySelector('.ed-draft span').textContent=preview;
+    };
+    form.addEventListener('input',changed);
+    form.addEventListener('change',changed);
+    form.addEventListener('reset',()=>mark(null));
+  }
+  function block(e){
+    e.preventDefault();e.stopImmediatePropagation();host.guardDraft();
+  }
+  host.addEventListener('click',e=>{
+    if(dirty&&!dirty.contains(e.target)&&e.target.closest('button,summary,[data-allowance-toggle]'))return block(e);
+    if(dirty&&e.target.closest('[data-reset-rate]'))return block(e);
+    if(active&&e.target.closest('[data-ed-filter],[data-ed-tool]'))show(null);
+  },true);
+  host.addEventListener('submit',e=>{if(dirty&&dirty!==e.target)block(e);},true);
+  host.addEventListener('change',e=>{
+    if(dirty&&!dirty.contains(e.target)&&e.target.matches('select')){
+      const initial=Array.from(e.target.options).findIndex(opt=>opt.defaultSelected);
+      e.target.selectedIndex=Math.max(initial,0);block(e);
+    }
+  },true);
+  host.addEventListener('focusin',e=>{
+    if(dirty&&!dirty.contains(e.target)&&e.target.closest('[data-allowance-form]'))host.guardDraft();
+  },true);
 }

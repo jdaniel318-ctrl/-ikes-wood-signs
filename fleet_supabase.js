@@ -190,13 +190,20 @@
   document.addEventListener('load', event => {
     const frame = event.target;
     if (!(frame instanceof HTMLIFrameElement)) return;
-    const dialog = frame.closest('dialog[aria-label="Community takeoffs"]');
+    const selector = 'dialog[aria-label="Community takeoffs"], dialog[aria-label="AcornDoor"]';
+    const dialog = frame.closest(selector);
     const plan = frame.contentDocument;
-    if (!dialog || !plan || plan.URL !== new URL('takeoff-tool.html', document.baseURI).href) return;
+    if (!dialog || !plan || plan.URL !== frame.src) return;
+    // Accept versioned and resume links only for the exact same-origin plan document.
+    const expected = new URL('takeoff-tool.html', document.baseURI);
+    const loaded = new URL(plan.URL);
+    if (loaded.origin !== window.location.origin || loaded.origin === 'null' ||
+        loaded.pathname !== expected.pathname || loaded.username || loaded.password) return;
     if (!windowState().reusable) return;
     const openedSession = admiralWindow;
     function onPlanInput(input) {
       if (!input.isTrusted || document.visibilityState !== 'visible' || plan.visibilityState !== 'visible') return;
+      if (frame.closest(selector) !== dialog || plan.URL !== loaded.href || frame.src !== loaded.href) return;
       if (frame.contentDocument !== plan || !dialog.matches(':modal') || !frame.getClientRects().length) return;
       if (!windowState().reusable || admiralWindow !== openedSession) return;
       admiralWindow.lastActivityAt = windowNow();

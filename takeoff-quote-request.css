@@ -1,0 +1,52 @@
+/* Request prices lives within the existing estimate tools column. */
+#qaEstimate .qr-panel{
+  display:block;min-width:0;container:request / inline-size;overflow-wrap:anywhere;
+  color:var(--ed-ink,#263148);font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums
+}
+#qaEstimate .qr-panel p,#qaEstimate .qr-panel small,#qaEstimate .qr-panel [role=status]{
+  color:#526178;font-size:13px;line-height:1.46;font-weight:400;margin:0
+}
+#qaEstimate .qr-intro{display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;background:linear-gradient(109deg,#e9eefc,#eff5fc)}
+#qaEstimate .qr-intro strong{font-size:17px;letter-spacing:-.025em;color:#374e90}
+#qaEstimate .qr-intro svg{position:static;inset:auto;pointer-events:none;flex:none;width:26px;height:26px;padding:10px;box-sizing:content-box;stroke:white;stroke-width:1.65;fill:none;stroke-linejoin:round;background:linear-gradient(140deg,#7085ca,#40589f);border-radius:13px}
+#qaEstimate .qr-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 2px}
+#qaEstimate .qr-fields label{display:block;min-width:0;font-size:14px;font-weight:600}
+#qaEstimate .qr-fields small{display:inline}
+#qaEstimate .qr-fields :is(input,select){display:block;margin-top:5px;color:inherit;font-weight:500;background-color:white;border:1px solid #c3cfe0;border-radius:10px;padding:8px 11px}
+#qaEstimate .qr-panel .qr-check,#qaEstimate .qr-row>label{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:14px;color:inherit
+}
+#qaEstimate .qr-panel input[type=checkbox]{margin:0;accent-color:#4a62ad;width:20px;height:20px;flex:0 0 20px}
+#qaEstimate .qr-panel .qr-heading{border-bottom:1px solid #dbe2ee;color:#3a528a;font-weight:650}
+#qaEstimate .qr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid #dbe2ee}
+#qaEstimate .qr-actions strong{font-size:15px;margin-right:auto}
+#qaEstimate .qr-panel .qr-actions button{font-size:14px;padding:9px 14px;min-height:44px;border-radius:11px;font-weight:600;cursor:pointer}
+#appContent #qaAtlas #qaEstimate .qr-actions [data-qr-csv],#qaEstimate .qr-actions [data-qr-csv]{background:#fff;color:#3a528a;border:1px solid #bccbe0;box-shadow:0 2px 4px #20397f12}
+#appContent #qaAtlas #qaEstimate .qr-actions [data-qr-html],#qaEstimate .qr-actions [data-qr-html]{
+  background:linear-gradient(140deg,#536dbb,#3f559a);color:white;border:1px solid #435998;box-shadow:0 2px 5px #20397f22
+}
+#qaEstimate .qr-actions button:disabled{opacity:.55;cursor:default}
+#qaEstimate .qr-panel [role=status]:not(:empty),#qaEstimate .qr-panel .qr-empty{margin:8px 0;background:#edf3fb;padding:10px;border-radius:10px;color:#354d7a}
+#qaEstimate .qr-row{border-bottom:1px solid #dfe5ef;padding:10px 2px}
+#qaEstimate .qr-row>label>strong{margin-left:auto;color:#314676;text-align:right;flex-shrink:0;max-width:40%}
+#qaEstimate .qr-row>label b{font-size:15px;display:block;letter-spacing:-.015em}
+#qaEstimate .qr-row>p,#qaEstimate .qr-row details{margin:4px 0 0 32px}
+#qaEstimate .qr-panel details{background:none;border:none;box-shadow:none;padding:0}
+#qaEstimate .qr-panel details summary{display:list-item;cursor:pointer;font-size:13px;font-weight:600;color:#805514;padding:10px 0}
+#qaEstimate .qr-panel .qr-blocked summary{font-size:14px;padding:14px 0}
+#qaEstimate .qr-panel .qr-blocked p{margin:7px 0}
+#qaEstimate .qr-panel .qr-help{margin-top:12px}
+#qaEstimate .qr-panel :focus-visible{outline:3px solid #8094d8;outline-offset:2px}
+@container request (max-width:470px){
+  #qaEstimate .qr-fields{grid-template-columns:1fr;gap:8px}
+  #qaEstimate .qr-actions strong{width:100%}
+  #qaEstimate .qr-panel .qr-actions button{flex:auto}
+  #qaEstimate .qr-panel .qr-row>label{display:grid;grid-template-columns:20px 1fr;gap:0 10px}
+  #qaEstimate .qr-row>label>strong{grid-column:2;margin:2px 0 0;text-align:left;max-width:100%}
+  #qaEstimate .qr-row>p,#qaEstimate .qr-row details{margin-left:30px}
+  #qaEstimate .qr-intro svg{display:none}
+}
+
+#qaEstimate .qr-return{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin:5px 0 2px}
+#qaEstimate .qr-return p{flex:1 1 240px}
+#appContent #qaAtlas #qaEstimate .qr-return button{min-height:44px;font-size:14px;font-weight:620;padding:8px 10px;border-radius:10px;color:#354d8f;border:1px solid #c7d5ea;background:#f5f8ff;margin:0}

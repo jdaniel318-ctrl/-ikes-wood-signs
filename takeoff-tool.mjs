@@ -1,4 +1,4 @@
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=desk32';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r34';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
 import {projectHome} from './takeoff-home.mjs?v=fieldbook27';
@@ -25,7 +25,21 @@ let store=null;
 try{store=communityStore(window.parent, saveMessage);}catch{}
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
-function recordEdit(){edits++;dirty=true;scheduleSave();controls();}
+let snapshot=null;
+let resumeId=location.hash==='#resume-estimate'?window.frameElement?.dataset.resumeProject:null;
+function postSnapshot(value){
+ if(store&&window!==parent)parent.postMessage({type:'acorn-estimate-snapshot',value},location.origin);
+}
+function savedSnapshot(){
+ if(snapshot&&snapshot.id===activeId&&revision&&!dirty&&!conflict)postSnapshot(snapshot);
+}
+window.acornSummaryUpdate=(p,m)=>{
+ if(!store||p!==project||!revision||!communities.has(activeId))return;
+ snapshot={id:activeId,name:p.name||'Project',totalCents:m.totalCents,unpriced:m.unpriced,
+   flagged:m.items.filter(i=>i.parts?.some(part=>part.flag)).length};
+ savedSnapshot();
+};
+function recordEdit(){edits++;if(!dirty){snapshot=null;postSnapshot(null);}dirty=true;scheduleSave();controls();}
 function touch(){lots.forgetPacket();recordEdit();}
 const scope=scopes[0];
 const dimension=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -463,6 +477,7 @@ async function flush(){
     revision=row.revision;if(sheet())lots.persistFits(sheet());syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
     pendingWrite=null;communities.set(row.id,row);store.remember(row.id);projectList();controls();
     if(!dirty){
+     savedSnapshot();
      $('retrySave').hidden=true;
      saveMessage('Saved to your account · '+planCount(project)+' · '+new Date(row.updated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
     }
@@ -507,7 +522,7 @@ async function activate(p,row=null){
  }
  catch(error){project=previous;current=previousPage;taskViews=oldViews;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
- activeId=nextId;revision=row?.revision||0;
+ activeId=nextId;revision=row?.revision||0;snapshot=null;
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
  $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p);
@@ -526,8 +541,15 @@ async function loadSaved(){
  if(!store){saveMessage('Open through the signed-in Engine Room to use saved communities.',true);return;}
  const rows=await store.list();
  communities=new Map(rows.map(row=>[row.id,row]));projectList();
+ if(resumeId&&!communities.has(resumeId)){
+  postSnapshot(null);resumeId=null;
+  saveMessage('This project is no longer available. Choose another saved project.',true);
+  $('retrySave').hidden=true;
+  requestAnimationFrame(()=>{if(!revision&&!dirty)document.querySelector('[data-route="projects"]')?.click();});
+  return;
+ }
  if(rows.length&&!dirty&&!revision){
-  const choice=communities.get(store.last())||rows[0];
+  const choice=communities.get(resumeId)||communities.get(store.last())||rows[0];
   await openCommunity(choice);
  }else if(!revision&&!dirty)saveMessage('Create a community and upload its plan PDF. Changes save to your account.');
  $('retrySave').hidden=true;
@@ -582,6 +604,7 @@ function exportQuantities(totals,records,suffix,concrete=null){
  download(filename()+'-'+suffix+'.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
 async function leave(){
+ if(document.body.dataset.acornPage==='quantity'&&document.querySelector('#qaEstimate .ed-dashboard[data-draft]')?.guardDraft?.())return;
  if(busy)return;
  if((draft||lots.locked())&&!confirm(lots.editing()?'Leave and discard this placement edit?':'Leave with an unfinished trace? Its points will be discarded.'))return;
  if(!lots.commitCatalog())return;
@@ -615,4 +638,9 @@ directory=drawings({sourceDoc,project:()=>project});
 atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.openDrawing(s),edit:recordEdit,refresh:scopeReport,download});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
-run(loadListWithStatus);
+run(loadListWithStatus).then(async()=>{
+ if(!resumeId||!revision||activeId!==resumeId||!communities.has(activeId))return;
+ const quantities=document.querySelector('#acRail [data-route="quantity"]');
+ if(quantities)await quantities.onclick();
+ if(document.body.dataset.acornPage==='quantity'&&activeId===resumeId)document.querySelector('#qaNav [data-scope="estimate"]')?.click();
+});

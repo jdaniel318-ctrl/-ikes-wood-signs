@@ -2218,7 +2218,11 @@ return mountEnrollment;})();
     const setupButton=document.createElement('button');
     setupButton.type='button';
     setupButton.textContent='Set up existing PIN';
-    pinButton.insertAdjacentElement('afterend',setupButton);
+    const setupOptions=document.createElement('details'), heading=document.createElement('summary');
+    setupOptions.className='ff-pin-options';setupOptions.hidden=true;
+    heading.textContent='Advanced options';
+    setupOptions.append(heading,setupButton);
+    pinButton.insertAdjacentElement('afterend',setupOptions);
     const closeSetup=()=>{
       setupView?.dispose();
       setupView=null;setupDialog?.remove();setupDialog=null;
@@ -2243,7 +2247,8 @@ return mountEnrollment;})();
     };
     const observeGate=new MutationObserver(()=>{
       setupButton.hidden=gate.classList.contains('hidden')||gate.dataset.authStep!=='pin';
-      if(setupButton.hidden)closeSetup();
+      setupOptions.hidden=setupButton.hidden;
+      if(setupButton.hidden){setupOptions.open=false;closeSetup();}
     });
     observeGate.observe(gate,{attributes:true,attributeFilter:['class','data-auth-step']});
     setupButton.hidden=true;
@@ -3626,7 +3631,7 @@ return mountEnrollment;})();
   function projectKey(meta){return ['job',meta.region,meta.division,meta.community,meta.lot,meta.unit].join(':');}
   function projectLabel(meta){return 'Lot '+meta.lot+(meta.unit?' · Unit '+meta.unit:'');}
   function qualifiedLabel(meta){return projectLabel(meta)+' · '+[meta.region,meta.division,meta.community].join(' / ');}
-  async function discoverProjects(){
+  async function discoverProjects(roster=projects){
     const keys=new Set();
     try{
       const db=await openDb();
@@ -3644,9 +3649,9 @@ return mountEnrollment;})();
     }catch(_){}
     for(const id of [...keys].sort()){
       const parts=newProjectKey.exec(id);
-      if(!parts||projects.some(p=>p.id===id))continue;
+      if(!parts||roster.some(p=>p.id===id))continue;
       const [,region,division,community,lot,unit]=parts;
-      projects.push({id,region,division,community,lot,unit});
+      roster.push({id,region,division,community,lot,unit});
     }
   }
   function openProjectForm(){
@@ -3812,6 +3817,7 @@ return mountEnrollment;})();
     if(tasks.some(t=>t.start+delta<0))issue='This move would start before the first project workday.';
     else if(weeks>MAX_WEEKS)issue='This move would exceed the 52-week planning window.';
     if(issue){el('joeMoveReason').hidden=false;el('joeMoveReason').textContent=issue;return;}
+    if(!sjCheck(tasks.map(t=>({...t,start:t.start+delta,...(t===anchor&&values?values:{})})),()=>applyMove(scope)))return;
     closeMove();
     for(const t of tasks){
       const previous={...t};
@@ -4080,6 +4086,7 @@ return mountEnrollment;})();
     finally{button.disabled=false;}
   }
   function install(){el('bootstrapSchedule')?.remove();document.body.insertAdjacentHTML('beforeend',`<dialog id="bootstrapSchedule" class="bootstrap-schedule bootstrap-build-schedule hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-label="ScheduleJoe construction schedules"><div class="bootstrap-schedule-shell"><header class="bootstrap-schedule-head"><img src="bootstrap_build_horizontal.png" alt="Bootstrap Build"><div><small>BOOTSTRAP BUILD · ADMIRAL PROGRAM</small><h2 id="bootstrapScheduleTitleHeading">ScheduleJoe</h2><p id="bootstrapScheduleSubtitle">Choose a lot and unit to open its independent schedule.</p></div><div class="bootstrap-schedule-head-actions"><button id="bootstrapProjectsHome" class="hidden" type="button">ALL PROJECTS</button><button id="scheduleJoeFleet" type="button">FLEET REGISTRY</button><button id="bootstrapScheduleClose" type="button">CLOSE</button></div></header><section id="bootstrapProjectLanding" class="bootstrap-project-landing">
+  <section id="sjAhead" aria-label="Two-week lookahead"></section>
   <div class="bootstrap-roster-summary"><strong id="rosterTotal">Projects on this device</strong>
     <div class="roster-views" role="group" aria-label="Project list view"><button type="button" id="fieldView" aria-pressed="true">Field view</button><button type="button" id="summaryView" aria-pressed="false">Summary view</button></div>
     <button type="button" id="addRosterProject" class="desk-primary">+ Add project</button>
@@ -4137,6 +4144,15 @@ return mountEnrollment;})();
     <footer><span id="rosterDetailStatus" role="status"></span><button id="rosterSave" type="submit" class="desk-primary">Save details</button></footer>
   </form>
 </dialog>
+<dialog id="sjClash" aria-labelledby="sjClashTitle">
+  <form id="sjDecision">
+    <h2 id="sjClashTitle">Crew conflict</h2>
+    <p>These assignments overlap. Change the dates or record why this crew can cover both.</p>
+    <p id="sjClashList"></p>
+    <label>Reason for overlap<input required maxlength="180" pattern=".*[^ ].*" id="sjReason" autocomplete="off" placeholder="e.g. Two crews confirmed"></label>
+    <footer><button id="sjCancel" type="button" autofocus>Go back</button><button class="desk-primary" type="submit" id="sjOverride">Allow overlap</button></footer>
+  </form>
+</dialog>
 <dialog id="joeEditor" aria-labelledby="deskEditorTitle">
   <form id="bootstrapScheduleForm">
     <header><div><small id="deskLot"></small><h2 id="deskEditorTitle"></h2></div><button type="button" id="bootstrapScheduleCancel" autofocus aria-label="Close task editor">Close</button></header>
@@ -4147,7 +4163,8 @@ return mountEnrollment;})();
     <section id="deskMoveImpact" aria-label="Schedule change" aria-live="polite" hidden></section>
     <div class="desk-fields"><label>Work area<select id="joeAreaNew">${areaOptions}</select></label><label>Task type<select id="bootstrapScheduleType">${Object.entries(kindNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label></div>
     <details><summary>Task details</summary><label>Trade<input id="bootstrapScheduleTrade" maxlength="60" placeholder="e.g. Concrete"></label><p id="deskBaseline"></p><button type="button" id="deskWeekend">Assign a weekend shift…</button></details>
-    <footer><span id="deskTaskWarning"></span><button id="deskSave" class="desk-primary" type="submit">Save task</button></footer>
+    <span id="deskTaskWarning" role="status"></span>
+    <footer><button id="sjComplete" type="button" hidden>Mark complete</button><button id="deskSave" class="desk-primary" type="submit">Save task</button></footer>
   </form>
 </dialog>
 <dialog id="deskUpdates" aria-labelledby="deskUpdatesTitle">
@@ -4191,12 +4208,18 @@ return mountEnrollment;})();
     selectedId=task?.id||'';
     const form=el('bootstrapScheduleForm');
     form.reset();form.querySelector('details').open=false;
+    for(const control of form.querySelectorAll('input,select'))control.disabled=task?.complete===true||task?.locked===true;
     el('deskEditorTitle').textContent=task?'Edit task':'Add task';
     el('deskLot').textContent=qualifiedLabel(project(activeId));
     el('deskWeekend').hidden=!task||task.locked===true||task.complete===true;
     el('bootstrapScheduleTaskTitle').value=task?.title||'';
     el('bootstrapScheduleTrade').value=task?.trade||'';
-    el('deskCrews').innerHTML=vendors().map(name=>`<option value="${esc(name)}"></option>`).join('');
+    const availableCrews=new Map();
+    for(const r of cache.values())if(r===state||sjSaved(r))for(const t of r.tasks){
+      const crew=crewName(t.vendor);
+      if(crew&&crew!=='unassigned')availableCrews.set(crew,t.vendor);
+    }
+    el('deskCrews').innerHTML=[...availableCrews.values()].sort((a,b)=>a.localeCompare(b)).map(name=>`<option value="${esc(name)}"></option>`).join('');
     el('deskVendor').value=task?.vendor||vendorView||'';
     el('bootstrapScheduleType').value=task?.type||'work';el('joeAreaNew').value=task?areaOf(task):'general';
     const input=el('bootstrapScheduleDay');
@@ -4247,20 +4270,28 @@ return mountEnrollment;})();
     else if(!Number.isInteger(v.duration)||v.duration<1)error='Enter a whole number of workdays.';
     else if(v.start+v.duration>MAX_WEEKS*5)error='The task must finish within the 52-week planning window.';
     el('deskFinish').textContent=error||'Finishes '+fullDate(v.start+v.duration-1)+(v.start+v.duration>weekCount()*5?' · Extends the planning window':'');
-    const overlap=v.vendor!=='Unassigned'&&state.tasks.find(t=>t!==draft.task&&t.vendor===v.vendor&&t.start<v.start+v.duration&&v.start<t.start+t.duration);
-    el('deskTaskWarning').textContent=fixed?'This task is locked or complete.':!error&&overlap?'Crew also scheduled on '+overlap.title+'.':'';
+    const clashes=!error&&!fixed?sjConflicts([{...draft.task,...v,id:draft.task?.id||'new-task'}]):[];
+    const done=el('sjComplete'),task=draft.task;
+    done.hidden=!task||!!task.locked||!!(task.complete&&!task.sjCompletedAt);
+    done.textContent=task?.complete?'Reopen task':'Mark complete';
+    done.disabled=!done.hidden&&!task.complete&&Object.keys(v).some(k=>v[k]!== (k==='area'?areaOf(task):task[k]));
+    const preview=!error&&!fixed?sjWork([state],state,[{...task,...v,id:task?.id||'new-task'}]).find(w=>w.changed):null;
+    const pastDue=preview?.due<isoDate(new Date())?'Overdue · '+sjShort(preview.due)+'\n':'';
+    el('deskTaskWarning').textContent=fixed?(task.complete?'Task complete.':'This task is locked.'):pastDue+(clashes.length?'Crew conflict\n'+clashes.map(sjDescription).join('\n\n'):'');
     previewMove(!error&&!fixed?draft.task:null,v);
     el('deskSave').disabled=!!error||fixed||!v.title;
     el('deskSave').textContent=draft.task?'Save changes':'Add task';
   }
-  function saveEditor(event) {
+  function saveEditor(event,proposedId) {
     event.preventDefault();
     if(!draft||draft.record!==state||!current(visit))return;
     refreshEditor();if(el('deskSave').disabled)return;
     const values=editorValues(),old=draft.task;
     if(old&&(values.start!==old.start||values.duration!==old.duration)&&(el('joePrompt').checked||moveRisks(old,values).length)){openMove(old,values.start,values);return;}
     if(old&&Object.keys(values).every(key=>values[key]===(key==='area'?areaOf(old):old[key]))){dismissEditor();return;}
-    const task=old||{id:'task-'+crypto.randomUUID(),baselineStart:values.start,plannedDuration:values.duration,acceleratedAssignments:[]};
+    const id=old?.id||proposedId||'task-'+crypto.randomUUID();
+    if(!sjCheck([{...old,...values,id}],()=>saveEditor(event,id)))return;
+    const task=old||{id,baselineStart:values.start,plannedDuration:values.duration,acceleratedAssignments:[]};
     const before=old?{...old}:null;
     Object.assign(task,values);
     if(!old)state.tasks.push(task);
@@ -4524,6 +4555,7 @@ return mountEnrollment;})();
     listen('joeUndo','click',async()=>{
       const u=lastQuickMove;if(!u||u.record!==state||u.revision!==state.revision)return;
       const task=state.tasks.find(t=>t.id===u.id);if(!task||task.locked||task.complete)return;
+      if(!sjCheck([{...task,start:u.start}],()=>el('joeUndo').click()))return;
       const previous={...task};task.start=u.start;recordTaskChange(previous,task);finishEdit(task);await persist('Move undone.');
     });
     listen('joeCancel','click',closeMove);listen('joeMove','cancel',e=>{e.preventDefault();closeMove();});
@@ -4611,6 +4643,373 @@ return mountEnrollment;})();
       projectedPSD:dateFor('psd',['psd','psd (customer meeting)']),endDUC:dateFor('end-duc',['end of duc']),
       settlement:dateFor('settlement',['settlement']),qaiDate:dateFor('qai',['qai'])};
   }
+
+  // Match actual work dates across lots. Dates stay local even over a DST boundary.
+  const crewName=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const sjDay=(date,offset=0)=>{
+    const d=new Date(date+'T12:00:00');
+    d.setDate(d.getDate()+offset);
+    return isoDate(d);
+  };
+  const sjShort=date=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:date.slice(0,4)!==String(new Date().getFullYear())?'numeric':undefined});
+  const sjSaved=r=>r.rosterDetails?.status!=='Archive'&&(r._source!=='new'||r.revision>0);
+  function sjWork(records,editing=null,changes=[],shifts=editing?.acceleratedDays){
+    const replacement=new Map(changes.map(t=>[t.id,t]));
+    const filter=changes.length?new Set(changes.map(t=>crewName(t.vendor))):null;
+    const work=[];
+    for(const record of records){
+      if(!sjSaved(record)&&(record!==editing||record.rosterDetails?.status==='Archive'))continue;
+      const currentLot=record===editing;
+      const exceptions=new Map((currentLot?shifts:record.acceleratedDays).map(s=>[s.id,s]));
+      const tasks=currentLot&&changes.length?[...record.tasks.filter(t=>!replacement.has(t.id)),...changes]:record.tasks;
+      for(const task of tasks){
+        const crew=crewName(task.vendor),start=Number(task.start),duration=Number(task.duration);
+        if(task.complete===true||(filter&&!filter.has(crew))||!Number.isInteger(start)||!Number.isInteger(duration)||duration<1||duration>MAX_WEEKS*5)continue;
+        const days=new Map();
+        let due='';
+        for(let i=start;i<start+duration;i++){
+          due=sjDay(record.planStart,Math.floor(i/5)*7+i%5);
+          days.set(due,{mask:3});
+        }
+        for(const id of task.acceleratedAssignments||[]){
+          const s=exceptions.get(id);if(!s)continue;
+          const day=sjDay(record.planStart,s.week*7+(s.day==='sun'?6:5)),tentative=s.commitment!=='confirmed';
+          days.set(day,{mask:s.shift==='am'?1:s.shift==='pm'?2:3,tentative});
+          if(!tentative&&day>due)due=day; // A proposal cannot clear an overdue deadline.
+        }
+        work.push({record,task,crew,days,due,changed:currentLot&&replacement.has(task.id)});
+      }
+    }
+    return work;
+  }
+  function sjCollisions(work,windowDays,changedOnly=false){
+    const bookings=new Map(),clashes=new Map();
+    work.forEach((one,i)=>{
+      if(!one.crew||one.crew==='unassigned')return;
+      for(const [date,shift] of one.days){
+        if(windowDays&&!windowDays.has(date))continue;
+        const key=date+'|'+one.crew;
+        if(!bookings.has(key))bookings.set(key,[]);
+        const also=bookings.get(key);
+        for(const {other,j,slot} of also){
+          if(!(slot.mask&shift.mask)||(changedOnly&&!one.changed&&!other.changed))continue;
+          const pair=j+'|'+i;
+          if(!clashes.has(pair))clashes.set(pair,{one,other,dates:[]});
+          clashes.get(pair).dates.push({date,mask:slot.mask&shift.mask,tentative:slot.tentative||shift.tentative});
+        }
+        also.push({other:one,j:i,slot:shift});
+      }
+    });
+    const result=[...clashes.values()];
+    for(const row of result)row.dates.sort((a,b)=>a.date.localeCompare(b.date));
+    return result.sort((a,b)=>a.dates[0].date.localeCompare(b.dates[0].date));
+  }
+  function sjSnapshot(records){
+    const today=isoDate(new Date()),range=new Map(Array.from({length:14},(_,i)=>[sjDay(today,i),[]]));
+    const active=records.filter(sjSaved),work=sjWork(active),late=new Map();
+    const overdue=work.filter(w=>w.due<today).sort((a,b)=>a.due.localeCompare(b.due));
+    for(const w of overdue){
+      if(!late.has(w.record))late.set(w.record,[]);
+      late.get(w.record).push(w);
+    }
+    for(const w of work)for(const date of w.days.keys())range.get(date)?.push(w);
+    const scheduled=[...new Set([...range.values()].flat())];
+    return {range,late,scheduled,overdue,conflicts:sjCollisions(scheduled,range),count:active.length};
+  }
+  // The fleet receives counts only. Do not retain the snapshot or expose schedule data.
+  window.ScheduleJoeSummary=async()=>{
+    try{
+      const status=()=>window.DarkSkyAdmiralSession?.status?.(),session=status();
+      if(!session?.reusable||!session.startedAt)return null;
+      const config=window.BlackFlagV3Identity.productionAuth.readClientConfig();
+      const client=window.DarkSkySupabase.create({...config,sessionKey:'darkSkySupabaseAdmiralSessionV1',build:window.__darkSkyVerifiedRelease.build});
+      const stamp=session.startedAt,actor=client.readSession()?.user?.id;
+      const same=()=>actor&&status()?.reusable&&status().startedAt===stamp&&client.readSession()?.user?.id===actor;
+      if(!same()||navigator.onLine===false)return null;
+      await saveQueue;
+      const roster=projects.slice();
+      await discoverProjects(roster);
+      if(!same())return null;
+      const records=await Promise.all(roster.map(loadProject));
+      if(!same()||!records.some(sjSaved)||!await window.DarkSkyAdmiralIdentityStatus()||!same())return null;
+      const data=sjSnapshot(records);
+      return {scheduled:data.scheduled.length,overdue:data.overdue.length,conflicts:data.conflicts.length,projects:data.count,updatedAt:Date.now()};
+    }catch(_){return null;}
+  };
+
+  const sjWho=w=>qualifiedLabel(w.record.hierarchy)+' · '+w.task.title;
+  const sjWhen=c=>c.dates.map(d=>sjShort(d.date)+(d.mask===1?' AM':d.mask===2?' PM':'')+(d.tentative?' (proposed)':'')).join(', ');
+  const sjDescription=c=>c.one.task.vendor+' · '+sjWhen(c)+'\n'+sjWho(c.one)+'\n'+sjWho(c.other);
+  const sjConflicts=(changes,shifts)=>sjCollisions(sjWork(cache.values(),state,changes,shifts),null,true);
+  let sjReview=null,sjAccepted=null,sjView='',sjLate=new Map(),sjWarnings=new Map();
+  function sjCheck(changes,retry,shifts){
+    if(!changes.length)return true;
+    const conflicts=sjConflicts(changes,shifts);
+    if(!conflicts.length)return true;
+    const text=conflicts.map(sjDescription).join('\n\n');
+    if(sjAccepted?.record===state&&sjAccepted.text===text){
+      state.activity.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),type:'crew-override',task:changes[0].title,bookings:conflicts.map(sjPairKey),
+        vendor:'Construction Manager',summary:'Crew overlap accepted · '+conflicts.length+' pair(s) · '+sjAccepted.reason});
+      return true;
+    }
+    sjReview={record:state,entry:visit,text,retry};
+    el('sjReason').value='';
+    el('sjClashList').textContent=text;
+    el('sjClash').showModal();
+    return false;
+  }
+  function sjDismiss(){
+    sjReview=null;
+    if(el('sjClash').open)el('sjClash').close();
+    el('sjClashList').textContent='';el('sjReason').value='';
+  }
+  function sjComplete(){
+    if(!current(visit)||!draft?.task||draft.record!==state||draft.task.locked||el('sjComplete').disabled)return;
+    const t=draft.task;
+    if(t.complete&&!t.sjCompletedAt)return;
+    const done=!t.complete;
+    if(!done&&!sjCheck([{...t,complete:false}],sjComplete))return;
+    t.complete=done;t.sjCompletedAt=done?new Date().toISOString():null;
+    state.activity.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),type:'completion',task:t.title,
+      vendor:t.vendor,summary:done?'Marked complete':'Reopened'});
+    finishEdit(t);void persist(t.title+(done?' completed.':' reopened.'));
+  }
+  // Match an override to both bookings, including their actual dates, not their titles.
+  // Older unstructured activity cannot establish that this exact overlap was reviewed.
+  function sjPairKey({one,other}){
+    const key=w=>JSON.stringify([w.record.projectId,w.task.id,w.record.planStart,w.task.start,w.task.duration,
+      [...w.days].slice(Number(w.task.duration)).map(([d,s])=>[d,s.mask,!!s.tentative]).sort()]);
+    return JSON.stringify([one.crew,...[key(one),key(other)].sort()]);
+  }
+  function sjOverride(pair){
+    const key=sjPairKey(pair);
+    return [pair.one,pair.other].flatMap(w=>w.record.activity||[])
+      .filter(a=>a?.type==='crew-override'&&Array.isArray(a.bookings)&&a.bookings.includes(key)&&Number.isFinite(Date.parse(a.at)))
+      .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0];
+  }
+  const sjCrewKey=w=>w.crew||'unassigned';
+  const sjCrewLabel=w=>sjCrewKey(w)==='unassigned'?'Unassigned':w.task.vendor.trim().replace(/\s+/g,' ');
+  // Use only task titles, crew names and the coded lot label. Exclude note, contact and cost fields.
+  const sjPublicText=value=>esc(String(value??'').replace(/\S+@\S+/g,'[email]')
+    .replace(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g,'[phone]')
+    .replace(/\$\s*\d[\d,.]*/g,'[amount]'));
+  function sjCrewSheet(data,crew){
+    const dates=[...data.range.keys()],first=dates[0];
+    const keep=w=>!crew||sjCrewKey(w)===crew;
+    const jobs=[...new Set([...data.overdue,...data.scheduled])].filter(keep);
+    const clashes=data.conflicts.filter(c=>keep(c.one));
+    const marked=new Map();
+    for(const c of clashes)for(const w of [c.one,c.other]){
+      if(!marked.has(w))marked.set(w,new Set());
+      for(const d of c.dates)marked.get(w).add(d.date);
+    }
+    const projectCount=new Set(jobs.map(w=>w.record)).size;
+    const title=crew&&jobs.length?sjCrewLabel(jobs[0]):'All crews';
+    const overrides=clashes.map(sjOverride);
+    const labels=dates.map(d=>esc(sjShort(d)));
+    const head=dates.map((d,i)=>{
+      const date=new Date(d+'T12:00:00');
+      return `<th scope="col" class="${i===7?'week':''}">${esc(date.toLocaleDateString('en-US',{weekday:'short'}))}<b>${date.getDate()}</b></th>`;
+    }).join('');
+    const rows=jobs.map(w=>{
+      const cells=dates.map((day,i)=>{
+        const slot=w.days.get(day),hit=marked.get(w)?.has(day),code=slot?(slot.mask===1?'AM':slot.mask===2?'PM':'●'):'';
+        return `<td data-date="${labels[i]}" class="${i===7?'week ':''}${hit?'collision':slot?'work':''}">${code}${slot?.tentative?'?':''}${hit?'!':''}</td>`;
+      }).join('');
+      const overdue=w.due<first;
+      return `<tr><th scope="row"><strong>${sjPublicText(w.task.title)}</strong><small>${sjPublicText(qualifiedLabel(w.record.hierarchy))}</small>${crew?'':'<small>'+sjPublicText(sjCrewLabel(w))+'</small>'}</th>
+        ${cells}<td class="${overdue?'late':''}">${esc(sjShort(w.due))}${overdue?'<b>Overdue</b>':''}</td></tr>`;
+    }).join('');
+    const review=clashes.map((c,i)=>{
+      const item=overrides[i];
+      const status=item?'Override recorded '+sjShort(isoDate(new Date(item.at)))+' · verify coverage':'Review coverage';
+      return `<article><strong>${sjPublicText(sjCrewLabel(c.one))} · ${esc(sjWhen(c))}</strong> <em>${esc(status)}</em><div>${sjPublicText(sjWho(c.one))} &amp; ${sjPublicText(sjWho(c.other))}</div></article>`;
+    }).join('');
+    const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>ScheduleJoe · Crew plan · ${first}</title><style>
+      *{box-sizing:border-box}body{color:#173438;background:white;font:14px/1.4 system-ui,sans-serif;margin:22px;overflow-wrap:anywhere}
+      header{border-bottom:2px solid #135457;padding-bottom:12px}header span{font-size:.86em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1d6569}
+      h1,h2,p{margin:4px 0}h1{font-size:1.75em;letter-spacing:-.04em}h2{font-size:1.15em;margin-top:22px}
+      section{overflow:auto}table{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;margin:14px 0 8px;font-size:.83em}
+      th,td{text-align:center;border:1px solid #d6e0df;padding:6px 0;vertical-align:middle}th:first-child{text-align:left;width:25%;padding:7px 9px}th:last-child{width:10%}
+      thead th{background:#eaf3f3;font-weight:500}thead b{display:block;font-size:1.2em}td b,small{display:block}small{color:#4b6263;font-size:.91em;font-weight:400}
+      .week{border-left:2px solid #678987}.work{color:#095455;background:#e1f4ef;font-weight:bold}.collision,.late,em{font-weight:700;color:#823a0b;background:#fff2df}
+      em{display:inline-block;border-radius:4px;font-size:.9em;font-style:normal;padding:2px 5px}article{border-top:1px solid #ccd9da;padding:8px 0}
+      footer{margin-top:18px;border-top:1px solid #b8cdce;padding-top:10px;color:#425b5d;font-size:.86em}
+      @media screen and (max-width:800px){
+        body{margin:14px;font-size:13px}h1{font-size:1.36em}thead,td[data-date]:empty{display:none}
+        table,tbody{display:block;min-width:0;font-size:1em}tr{display:flex;flex-wrap:wrap;gap:5px;padding:10px 0;border-top:1px solid #bad1cd}
+        th:first-child,td:last-child{width:100%;padding:0;border:none;text-align:left}td:last-child{order:1;font-weight:bold}
+        td:last-child:before{content:'Due '}.late b{display:inline;margin-left:5px}
+        td[data-date]{order:2;padding:4px 7px;border-radius:5px;border:1px solid #a5bcbc}
+        td[data-date]:before{content:attr(data-date) ' ';font-weight:400}
+      }
+      @page{size:landscape;margin:12mm}@media print{body{margin:0;font-size:10pt}section{overflow:visible}table{min-width:0}tr,article{break-inside:avoid}h2{break-after:avoid}thead{display:table-header-group}}
+      </style><body>
+      <header><span>ScheduleJoe &nbsp; / &nbsp; 14-day crew plan</span><h1>${sjPublicText(title)} · ${esc(sjShort(first))} – ${esc(new Date(dates[13]+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}</h1>
+      <div>${data.scheduled.filter(keep).length} scheduled &nbsp; · &nbsp; ${data.overdue.filter(keep).length} overdue &nbsp; · &nbsp; ${clashes.length} crew conflict${clashes.length===1?'':'s'} &nbsp; · &nbsp; ${projectCount} project${projectCount===1?'':'s'} with work</div></header>
+      ${jobs.length?`<section><table><thead><tr><th scope="col">Task / lot${crew?'':' / crew'}</th>${head}<th scope="col">Due</th></tr></thead><tbody>${rows}</tbody></table></section>
+        <small>● Full day &nbsp; · &nbsp; AM / PM Half day &nbsp; · &nbsp; ? Proposed shift &nbsp; · &nbsp; ! Crew conflict</small>`:'<p>No open work due or scheduled in this period.</p>'}
+      ${review?'<h2>Crew conflicts</h2>'+review:''}
+      <footer>Active saved projects on this device. Each open task appears once. Proposed shifts count as scheduled but do not change the due date.
+      ${review?'Overrides record past decisions for matching bookings. Conflicts remain visible. Check earlier decisions in project activity.':''}</footer></body></html>`;
+    return {html,count:jobs.length};
+  }
+  function sjClosePlan(){
+    const dialog=el('sjCrewPlan');
+    if(dialog?.open)dialog.close();
+    dialog?.remove();
+  }
+  function sjOpenPlan(){
+    const entry=visit;
+    if(!current(entry)||activeId||el('sjCrewPlan'))return;
+    const data=sjSnapshot([...cache.values()]);
+    const options=new Map();
+    for(const work of [...data.overdue,...data.scheduled]){
+      if(!options.has(sjCrewKey(work)))options.set(sjCrewKey(work),sjCrewLabel(work));
+    }
+    const crews=[...options.keys()].sort((a,b)=>a.localeCompare(b));
+    const dialog=document.createElement('dialog');
+    dialog.id='sjCrewPlan';dialog.setAttribute('aria-label','14-day crew plan');
+    dialog.innerHTML=`<div class="sj-plan-bar"><label>Crew <select><option>All crews</option>${crews.map(c=>'<option>'+sjPublicText(options.get(c))+'</option>').join('')}</select></label>
+      <button type="button" data-print disabled>Print / PDF</button><button type="button" data-close>Close</button></div>
+      <div class="sj-plan-note" role="status">Review task titles and crew names before printing. Notes, rates and contact fields are excluded.</div>`;
+    el('bootstrapSchedule').append(dialog);
+    const select=dialog.querySelector('select'),print=dialog.querySelector('[data-print]');
+    const valid=()=>current(entry)&&dialog.open&&!activeId&&el('sjCrewPlan')===dialog;
+    let frame;
+    function render(){
+      if(!valid())return;
+      const sheet=sjCrewSheet(data,crews[select.selectedIndex-1]);
+      print.disabled=true;
+      frame?.remove();
+      const fresh=frame=document.createElement('iframe');
+      fresh.title='Crew plan print preview';
+      fresh.onload=()=>{if(valid()&&frame===fresh&&fresh.contentDocument?.querySelector('header'))print.disabled=!sheet.count;};
+      fresh.srcdoc=sheet.html;
+      dialog.append(fresh);
+    }
+    select.onchange=render;
+    print.onclick=()=>{
+      if(!valid()||print.disabled)return;
+      if(data.range.keys().next().value!==isoDate(new Date())){
+        print.disabled=true;
+        dialog.querySelector('[role=status]').textContent='The date changed. Close and reopen the plan to refresh the schedule.';
+        return;
+      }
+      try{frame.contentWindow.print();}
+      catch(_){dialog.querySelector('[role=status]').textContent='Printing is unavailable. Try a browser with print support.';}
+    };
+    dialog.querySelector('[data-close]').onclick=sjClosePlan;
+    dialog.onclose=()=>dialog.remove();
+    dialog.showModal();render();
+  }
+  function sjBind(){
+    el('sjComplete').onclick=sjComplete;
+    el('sjCancel').onclick=sjDismiss;
+    el('sjClash').oncancel=sjDismiss;
+    el('sjDecision').onsubmit=event=>{
+      event.preventDefault();
+      const pending=sjReview,reason=el('sjReason').value.trim();
+      if(!reason){el('sjReason').focus();return;}
+      sjDismiss();
+      if(!pending||!current(pending.entry)||state!==pending.record)return;
+      sjAccepted={...pending,reason};
+      try{pending.retry();}finally{sjAccepted=null;}
+    };
+    el('sjAhead').onclick=e=>{
+      if(e.target.closest('.sj-plan-open')){sjOpenPlan();return;}
+      const control=e.target.closest('[data-ahead]');
+      if(!control||!current(visit))return;
+      const next=control.dataset.ahead;
+      sjView=sjView===next?'':next;
+      sjRender();
+      el('sjAhead').querySelector('[data-ahead="'+next+'"]')?.focus({preventScroll:true});
+    };
+  }
+
+
+  function sjRender(){
+    const data=sjSnapshot([...cache.values()]);
+    sjLate=data.late;
+    const {range,scheduled,conflicts,overdue}=data,dates=[...range.keys()];
+    if(sjView&&!['scheduled','overdue','conflicts'].includes(sjView)&&!range.has(sjView))sjView='';
+    const metric=(key,value,label)=>`<button type="button" data-ahead="${key}" aria-pressed="${sjView===key}" class="${value&&key!=='scheduled'?'sj-caution':''}"><strong>${value}</strong>${label}</button>`;
+    const pick=(w,detail)=>taskShortcut(w.record.projectId,w.task.id,`<span>${esc(w.task.title)}<small>${esc(qualifiedLabel(w.record.hierarchy))}</small></span><span>${esc(detail)} ›</span>`);
+    const marked=new Set(conflicts.flatMap(c=>c.dates.map(d=>d.date)));
+    const buttons=dates.map((d,i)=>{
+      const day=new Date(d+'T12:00:00'),n=range.get(d).length;
+      const weekday=day.toLocaleDateString(undefined,{weekday:'short'});
+      return `<button type="button" data-ahead="${d}" aria-pressed="${sjView===d}" class="${marked.has(d)?'sj-caution':''}" aria-label="${esc(fieldDay.format(day))}, ${n} tasks${marked.has(d)?', crew conflict':''}"><small>${i===0?'Today':esc(weekday)}</small><b>${day.getDate()}</b><span>${marked.has(d)?'! ':''}${n||'–'}</span></button>`;
+    }).join('');
+    const list=range.get(sjView)||data[sjView]||[];
+    const headings={scheduled:'Next 14 days',conflicts:'Crew conflicts · next 14 days',overdue:'Overdue · all dates'};
+    const rows=list.map(w=>{
+      if(sjView==='conflicts')return `<div class="sj-pair"><b>${esc(w.one.task.vendor+' · '+sjWhen(w))}</b>${pick(w.one,'Review')}${pick(w.other,'Review')}</div>`;
+      const slot=w.days.get(sjView),when=slot?((slot.mask===1?'AM':slot.mask===2?'PM':'')+(slot.tentative?' (proposed)':'')):'';
+      return pick(w,w.task.vendor+' · '+(when||((w.due<dates[0]?'Overdue ':'Due ')+sjShort(w.due))));
+    }).join('');
+    el('sjAhead').innerHTML=`<div class="sj-header"><div><h3>Two-week lookahead</h3><small>${esc(sjShort(dates[0]))} – ${esc(sjShort(dates[13]))} · ${data.count} active saved ${data.count===1?'project':'projects'} on this device</small></div>
+      <div class="sj-metrics">${metric('scheduled',scheduled.length,'Scheduled')}${metric('conflicts',conflicts.length,conflicts.length===1?'Crew conflict':'Crew conflicts')}${metric('overdue',overdue.length,'Overdue')}</div></div>
+      <div class="sj-days">${buttons}</div>
+      <div class="sj-header"><small>Tap a day or total to see tasks. Counts include proposed shifts.</small><button class="sj-plan-open" type="button" aria-haspopup="dialog">Print crew plan</button></div>
+      ${sjView?`<div class="sj-results"><div><strong>${esc(headings[sjView]||fieldDay.format(new Date(sjView+'T12:00:00')))} · ${list.length}</strong><button type="button" data-ahead="${sjView}">Close</button></div>
+      <div class="sj-items">${rows||'No matching work.'}</div></div>`:(data.count?'':'<small>Add a project or save a schedule to see upcoming work.</small>')}`;
+  }
+  function sjStyle(){
+    const style=document.createElement('style');
+    style.textContent=`
+    #bootstrapSchedule #sjAhead{min-width:0;background:linear-gradient(115deg,#153f46,#0b282e 80%);border:1px solid #40656a;border-radius:16px;padding:15px 18px;display:grid;gap:10px;line-height:1.3;color:#f2f8f6}
+    #sjAhead .sj-header,#sjAhead .sj-results>div:first-child,#sjClash footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+    #sjAhead .sj-header h3{font-weight:700;font-size:1.32rem;letter-spacing:-.025em;color:#fff7e0;margin:0 0 3px;text-transform:none}
+    #sjAhead small{color:#b8d3d3;letter-spacing:0;text-transform:none;font-size:.83rem;font-weight:500}
+    #sjAhead .sj-metrics,#sjAhead .sj-days{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    #sjAhead .sj-days{grid-template-columns:repeat(14,minmax(0,1fr))}
+    #bootstrapSchedule #sjAhead button{min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;background:#0c2830;color:#e6f4f2;border:1px solid #43646a;border-radius:9px;font:inherit;font-weight:600;letter-spacing:0;text-transform:none;min-height:44px;font-size:.88rem;box-shadow:none}
+    #bootstrapSchedule #sjAhead button:is(:hover,:focus-visible,[aria-pressed=true]){background:#24515a;border-color:#e9ce8f;box-shadow:inset 0 -2px #f3cf83}
+    #sjAhead .sj-metrics strong{font-size:1.4rem;color:#93e0d3;margin-right:3px}
+    #bootstrapSchedule #sjAhead .sj-days button{flex-direction:column;gap:2px;padding:5px 2px}
+    #sjAhead .sj-days b{font-size:1.06rem}
+    #sjAhead .sj-days span{font-size:.78rem;color:#86dcd2}
+    #bootstrapSchedule #sjAhead button.sj-caution{background:#3c3826;border-color:#8e7346}
+    #sjAhead .sj-caution :is(strong,span),#sjAhead .sj-pair>b,#bootstrapSchedule .sj-overdue{color:#ffd385}
+    #sjAhead .sj-items{overflow:auto;max-height:min(33dvh,310px);padding:6px 0}
+    #bootstrapSchedule #sjAhead .crew-task{display:flex;width:100%;justify-content:space-between;overflow-wrap:anywhere;margin:4px 0;text-align:left}
+    #sjAhead .crew-task span:last-child{text-align:right;font-weight:500;color:#d7ebeb}
+    #sjAhead .crew-task small{display:block;margin-top:3px}
+    #bootstrapSchedule #sjAhead .sj-plan-open,#bootstrapSchedule #sjCrewPlan [data-print]{min-height:44px;background:#f8d88f;border:1px solid #f8d88f;color:#102b30;font-weight:700}
+    #bootstrapSchedule #sjCrewPlan{margin:auto;width:min(1080px,96vw);height:min(880px,94dvh);max-height:96dvh;box-sizing:border-box;padding:14px;border-radius:16px;border:1px solid #69898a;background:#102f35;color:#f4faef;overflow:auto}
+    #bootstrapSchedule #sjCrewPlan[open]{display:flex;flex-direction:column;gap:10px}
+    #bootstrapSchedule #sjCrewPlan::backdrop{background:#00151bd1}
+    #bootstrapSchedule #sjCrewPlan .sj-plan-bar,#bootstrapSchedule #sjCrewPlan label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#f4faef;font-size:1rem}
+    #bootstrapSchedule #sjCrewPlan label{margin-right:auto;max-width:100%}
+    #bootstrapSchedule #sjCrewPlan :is(select,button){min-height:44px;padding:7px 14px;border-radius:9px;color:#fff;border:1px solid #789699;background:#0c252a;font:600 1rem system-ui;letter-spacing:0;text-transform:none;width:auto}
+    #bootstrapSchedule #sjCrewPlan select{appearance:none;-webkit-appearance:none;max-width:min(64vw,340px);padding-right:36px;background:#0c252a;background-image:linear-gradient(45deg,transparent 50%,#f8d88f 50%),linear-gradient(135deg,#f8d88f 50%,transparent 50%);background-position:calc(100% - 18px) 54%,calc(100% - 12px) 54%;background-size:6px 6px;background-repeat:no-repeat}
+    #bootstrapSchedule #sjCrewPlan [data-print]:is(:hover,:focus-visible),#bootstrapSchedule #sjAhead .sj-plan-open:is(:hover,:focus-visible){color:#102b30;background:#ffe6a7;outline:2px solid #fff;outline-offset:2px}
+    #bootstrapSchedule #sjCrewPlan button:disabled{opacity:.5}
+    #bootstrapSchedule #sjCrewPlan .sj-plan-note{color:#cae0df;font-size:.9rem}
+    #bootstrapSchedule #sjCrewPlan iframe{flex:1;width:100%;min-height:240px;background:white;border:0;border-radius:8px}
+    @media(max-width:540px){
+      #bootstrapSchedule #sjCrewPlan .sj-plan-bar label{width:100%}
+      #bootstrapSchedule #sjCrewPlan select{min-width:0;flex:1}
+      #bootstrapSchedule #sjCrewPlan [data-print]{flex:1}
+    }
+    #sjAhead .sj-pair{padding:5px 0;overflow-wrap:anywhere}
+    #bootstrapSchedule #sjClash{width:min(540px,calc(100% - 24px));max-height:90dvh;box-sizing:border-box;background:#0b2b31;color:#edf2ea;border:1px solid #977e50;border-radius:16px;padding:22px;margin:auto;overflow:auto}
+    #sjClash::backdrop{background:#001317c9}
+    #bootstrapSchedule #sjClash:not([open]),#deskTaskWarning:empty{display:none!important}
+    #sjClash h2{color:#ffe1a3;margin:0}
+    #sjClashList,#joeEditor #deskTaskWarning:not(:empty){white-space:pre-line;overflow-wrap:anywhere;line-height:1.45;max-height:31dvh;overflow:auto;color:#ffe1a3;background:#323627;border-radius:8px;padding:12px}
+    #sjClash input{display:block;width:100%;box-sizing:border-box;margin:6px 0 16px}
+    #joeEditor #sjComplete{margin-right:auto}
+    #bootstrapSchedule .sj-finished{opacity:.75}
+    #bootstrapSchedule .sj-finished>b{text-decoration:line-through}
+    @media(max-width:1000px){#sjAhead .sj-metrics{width:100%}}
+    @media(max-width:750px){#bootstrapSchedule #sjAhead{padding:10px}#sjAhead .sj-days{grid-template-columns:repeat(7,minmax(0,1fr))}#bootstrapSchedule #sjAhead .sj-metrics button{flex-direction:column;font-size:.76rem;padding:6px 1px;gap:0}#sjAhead .sj-days small{font-size:.72rem}}
+    `;
+    document.head.append(style);
+  }
+
   function nextWork(meta,record,today){
     const nextWeekday=new Date(today+'T12:00:00');
     const dow=nextWeekday.getDay();
@@ -4637,6 +5036,10 @@ return mountEnrollment;})();
       if(!date||(first&&date>first))continue;
       if(date!==first){first=date;work=[];}
       work.push({task,finish:due,proposed});
+    }
+    if(!work.length&&sjLate.has(record)){
+      const late=sjLate.get(record)[0];
+      return {nextIds:[late.task.id],nextWorkday:'',nextTask:['Overdue · '+late.task.title],nextVendor:[late.task.vendor],nextDue:[fieldDay.format(new Date(late.due+'T12:00:00'))]};
     }
     return {nextIds:work.map(w=>w.task.id),nextWorkday:first,nextTask:work.length?work.map(w=>w.task.title+(w.proposed?' (proposed shift)':'')):(record.tasks.length?'No upcoming work':'No tasks scheduled'),
       nextVendor:work.map(w=>w.task.vendor||'Unassigned'),nextDue:work.map(w=>fieldDay.format(new Date(w.finish+'T12:00:00')))};
@@ -4675,7 +5078,7 @@ return mountEnrollment;})();
     return esc(value);
   }
   function renderLanding(){
-    rosterRenderedDay=isoDate(new Date());
+    rosterRenderedDay=isoDate(new Date());sjRender();
     const selected=rosterFields.filter(f=>rosterSelection.has(f.id));
     const hasLot=rosterSelection.has('lotUnit');
     el('rosterTotal').textContent=projects.length+' projects on this device';
@@ -4690,7 +5093,8 @@ return mountEnrollment;})();
       const facts=rosterFacts(meta,record,rosterRenderedDay),lot=esc(projectLabel(meta)),id=esc(meta.id);
       const hasTwin=projects.some(p=>p.id!==meta.id&&p.lot===meta.lot&&p.unit===meta.unit);
       const job='<button class="roster-lot-link" type="button" data-open-project="'+id+'" aria-label="Open schedule for '+esc(qualifiedLabel(meta))+'">'+lot+'</button>'+
-        (hasTwin?'<small>'+esc([meta.region,meta.division,meta.community].join(' / '))+'</small>':'')+
+        (sjLate.has(record)?'<small class="sj-overdue">'+sjLate.get(record).length+' overdue</small>':record._source==='new'&&!record.revision?'<small>Starter plan</small>':'')+
+        (hasTwin?'<small>' +esc([meta.region,meta.division,meta.community].join(' / '))+'</small>':'')+
         '<button class="roster-details-link" type="button" data-roster-details="'+id+'" aria-label="Project details for '+esc(qualifiedLabel(meta))+'">Details</button>';
       const bookingColumns=['nextTask','nextVendor','nextDue'];
       const count=selected.some(f=>bookingColumns.includes(f.id))?Math.max(1,facts.nextVendor.length):1;
@@ -4851,13 +5255,11 @@ return mountEnrollment;})();
   function riskWarnings(task){
     const warnings=[];
     if(task.duration<Math.max(1,task.plannedDuration||task.duration))warnings.push('Duration is shorter than the original plan');
-    const conflict=task.vendor!=='Unassigned'&&state.tasks.find(other=>other.id!==task.id&&other.vendor===task.vendor&&task.start<other.start+other.duration&&other.start<task.start+task.duration);
-    if(conflict)warnings.push(task.vendor+' overlaps '+conflict.title);
     return warnings;
   }
   function taskMarkup(task,start,end,lane,first){
-    const begins=start===task.start,finishes=end===task.start+task.duration,warnings=[...(task.riskWarnings||[]),...moveRisks(task,task)],weekendCount=task.acceleratedAssignments?.length||0;
-    return '<article class="bootstrap-ground-task kind-'+esc(task.type||'work')+(selectedId===task.id?' is-selected':'')+(warnings.length?' has-risk':'')+'" draggable="true" tabindex="0" data-task-id="'+esc(task.id)+'" style="grid-column:'+(start-first+1)+' / span '+(end-start)+';grid-row:'+(lane+2)+'">'+(begins?'<button class="bootstrap-task-resize is-start" type="button" draggable="false" data-resize-edge="start" aria-label="Change start and duration of '+esc(task.title)+'">‹</button>':'')+'<small>'+esc(task.trade)+'</small><b>'+(begins?'':'← ')+esc(task.title)+(finishes?'':' →')+'</b><span>'+esc(task.duration)+' workday'+(task.duration===1?'':'s')+(weekendCount?' · '+weekendCount+' accelerated':'')+'</span><em class="bootstrap-task-vendor">'+esc(task.vendor)+'</em>'+(warnings.length?'<i class="bootstrap-task-risk" aria-label="Schedule risk" title="'+esc(warnings.join('. '))+'">!</i>':'')+(finishes?'<button class="bootstrap-task-resize is-end" type="button" draggable="false" data-resize-edge="end" aria-label="Change duration of '+esc(task.title)+'">›</button>':'')+'</article>';
+    const begins=start===task.start,finishes=end===task.start+task.duration,warnings=[...riskWarnings(task),...(sjWarnings.get(task.id)||[]),...moveRisks(task,task)],weekendCount=task.acceleratedAssignments?.length||0;
+    return '<article class="bootstrap-ground-task kind-'+esc(task.type||'work')+(selectedId===task.id?' is-selected':'')+(task.complete?' sj-finished':'')+(warnings.length?' has-risk':'')+'" draggable="true" tabindex="0" data-task-id="'+esc(task.id)+'" style="grid-column:'+(start-first+1)+' / span '+(end-start)+';grid-row:'+(lane+2)+'">'+(begins?'<button class="bootstrap-task-resize is-start" type="button" draggable="false" data-resize-edge="start" aria-label="Change start and duration of '+esc(task.title)+'">‹</button>':'')+'<small>'+esc(task.trade)+'</small><b>'+(begins?'':'← ')+esc(task.title)+(finishes?'':' →')+'</b><span>'+esc(task.duration)+' workday'+(task.duration===1?'':'s')+(weekendCount?' · '+weekendCount+' accelerated':'')+'</span><em class="bootstrap-task-vendor">'+esc(task.vendor)+'</em>'+(warnings.length?'<i class="bootstrap-task-risk" aria-label="Schedule risk" title="'+esc(warnings.join('. '))+'">!</i>':'')+(finishes?'<button class="bootstrap-task-resize is-end" type="button" draggable="false" data-resize-edge="end" aria-label="Change duration of '+esc(task.title)+'">›</button>':'')+'</article>';
   }
   function fitCalendar() {
     const board=el('bootstrapScheduleBoard'),panel=el('bootstrapSchedule');
@@ -4918,7 +5320,7 @@ return mountEnrollment;})();
       cells.push(`<div class="bootstrap-ground-day-cell" data-schedule-day="${day}" style="grid-column:${col+1};grid-row:2 / span ${expanded?lanes:2}"></div>`);
       const items=segments.filter(s=>s.start<=day&&s.end>day);
       agenda.push(`<section><button class="desk-date" type="button" data-desk-day="${day}" aria-label="${esc(label)}">${weekday} · ${esc(date)} ＋</button><div>${items.map(({task})=>
-        `<button type="button" class="desk-agenda-task" data-edit-task="${esc(task.id)}"><b>${esc(task.title)}</b><span>${esc(task.vendor)}${moveRisks(task,task).length?' · Inspection at risk':''}</span></button>`).join('')}</div></section>`);
+        `<button type="button" class="desk-agenda-task" data-edit-task="${esc(task.id)}"><b>${esc(task.title)}</b><span>${esc(task.vendor)}${task.complete?' · Complete':sjWarnings.has(task.id)?' · '+esc(sjWarnings.get(task.id)[0].startsWith('Overdue')?'Overdue':'Crew conflict'):''}${moveRisks(task,task).length?' · Inspection at risk':''}</span></button>`).join('')}</div></section>`);
     }
     const bars=segments.filter(s=>expanded||s.lane<2).map(s=>taskMarkup(s.task,s.start,s.end,s.lane,first)).join('');
     const shifts=state.acceleratedDays.filter(s=>s.week===week).map(s=>`<button type="button" data-open-accelerated="1">${esc(weekendLabel(s))} · ${esc(s.shift.toUpperCase())}</button>`).join('');
@@ -4930,6 +5332,16 @@ return mountEnrollment;})();
   }
   function renderSchedule(){
     if(!state)return;
+    sjWarnings=new Map();
+    const jobs=sjWork(cache.values(),state);
+    const today=isoDate(new Date());
+    for(const w of jobs)if(w.record===state&&w.due<today)sjWarnings.set(w.task.id,['Overdue · '+sjShort(w.due)]);
+    for(const c of sjCollisions(jobs)){
+      for(const w of [c.one,c.other])if(w.record===state){
+        if(!sjWarnings.has(w.task.id))sjWarnings.set(w.task.id,[]);
+        sjWarnings.get(w.task.id).push(sjDescription(c));
+      }
+    }
     const board=el('bootstrapScheduleBoard'),top=board.scrollTop,weeks=weekCount(),meta=project(activeId);
     el('bootstrapScheduleSubtitle').textContent='ScheduleJoe · '+[meta.region,meta.division,meta.community].join(' / ');
     el('joeExtend').disabled=weeks>=MAX_WEEKS;
@@ -4970,6 +5382,7 @@ return mountEnrollment;})();
     if(moveRisks(task,{start:next}).length){
       showOver(null);openMove(task,next);return;
     }
+    if(!sjCheck([{...task,start:next}],()=>move(id,day)))return;
     const before={...task};task.start=next;
     state.planningWeeks=Math.max(weekCount(),Math.ceil((next+task.duration)/5));recordTaskChange(before,task);
     finishEdit(task);const record=state,saving=persist(task.title+' moved to '+fullDate(next)+'.'), snapshot=lastSave.get(record);
@@ -4984,6 +5397,9 @@ return mountEnrollment;})();
     if(moveRisks(task,task).length){
       const proposed={...task};Object.assign(task,before);showOver(null);openMove(task,proposed.start,proposed);return;
     }
+    const proposed={...task};Object.assign(task,before);
+    if(!sjCheck([proposed],()=>resizeTask(id,edge,day)))return;
+    Object.assign(task,proposed);
     recordTaskChange(before,task);for(const t of state.tasks)t.riskWarnings=riskWarnings(t);
     selectedId=task.id;showOver(null);renderSchedule();
     const warning=task.riskWarnings.length?' Calculated-risk warning: '+task.riskWarnings.join('; ')+'. The manager may proceed.':'';status(task.title+' now runs '+task.duration+' workday'+(task.duration===1?'':'s')+'.'+warning);await persist('Duration saved.'+warning);
@@ -5007,6 +5423,7 @@ return mountEnrollment;})();
   }
   function closeSchedule(restore=true) {
     const entry=visit,panel=el('bootstrapSchedule');
+    sjClosePlan();sjDismiss();sjView='';sjLate.clear();sjWarnings.clear();el('sjAhead').replaceChildren();el('deskTaskWarning').textContent='';
     closeMove();dismissEditor();dismissRosterDetails();if(el('newLotDialog').open)el('newLotDialog').close();el('rosterColumns').open=false;if(el('deskUpdates').open)el('deskUpdates').close();lookRecord=null;visit=null;
     if(entry) clearInterval(entry.timer);
     entry?.leaveScheduleWindow?.();
@@ -5041,8 +5458,8 @@ return mountEnrollment;})();
     }
     if(visit || !button?.getClientRects().length)return;
     const panel=el('bootstrapSchedule'),fleet=button.closest('#watchWorkspace');
-    const host=fleet||button.closest('#admiralDeck,[role="dialog"]')||button.parentElement;
-    const feedback=button.closest('#fleetCatalog')?el('catalogStatus'):(fleet?el('watchStatus'):el('admiralDeckNotice'));
+    const host=fleet||button.closest('#admiralDeck,[role="dialog"],#enginePanel')||button.parentElement;
+    const feedback=button.closest('#fleetCatalog')?el('catalogStatus'):(fleet?el('watchStatus'):button.closest('#fleetForward')?el('fleetForwardJoeNotice'):el('admiralDeckNotice'));
     let entry;
     try {
       const config=window.BlackFlagV3Identity.productionAuth.readClientConfig();
@@ -5054,6 +5471,9 @@ return mountEnrollment;})();
       panel.classList.remove('hidden');panel.setAttribute('aria-hidden','false');
       el('bootstrapScheduleClose').textContent=button.closest('#fleetCatalog')?'← Back to Services & programs':fleet?'← Back to My Fleet':'← Back';
       el('scheduleJoeFleet').hidden=!!fleet;
+      await saveQueue;
+      if(!current(entry)){if(visit===entry)closeSchedule(false);return;}
+      cache.clear();
       el('crewQuery').value='';loadRosterView();showLanding();el('bootstrapProjectRows').innerHTML='<tr><td colspan="'+(rosterSelection.size+1)+'">Opening project records…</td></tr>';
       panel.showModal();panel.scrollTop=0;
       entry.leaveScheduleWindow=window.DarkSkyAdmiralSession?.enterSchedule?.(panel,entry.actor,entry.stamp);
@@ -5077,7 +5497,7 @@ return mountEnrollment;})();
   document.addEventListener('cancel',event=>{if(event.target.id==='bootstrapSchedule'){event.preventDefault();closeSchedule();}},true);
 
   function syncDoor(){const kit=el('admiralCommissioningBrandKit');if(kit&&!el('bootstrapScheduleOpen'))kit.insertAdjacentHTML('beforeend','<button id="bootstrapScheduleOpen" class="admiral-pro-button" type="button">OPEN BOOTSTRAP BUILD SCHEDULE</button>');const doorway=el('bootstrapScheduleOpen');if(doorway&&doorway.textContent!=='OPEN BOOTSTRAP BUILD SCHEDULE')doorway.textContent='OPEN BOOTSTRAP BUILD SCHEDULE';}
-  install();installQuickPassageControls();wireLongview();bindRoster();syncDoor();new MutationObserver(syncDoor).observe(document.body,{subtree:true,childList:true});window.DarkSkyOpenBootstrapSchedule=open;
+  install();sjStyle();sjBind();installQuickPassageControls();wireLongview();bindRoster();syncDoor();new MutationObserver(syncDoor).observe(document.body,{subtree:true,childList:true});window.DarkSkyOpenBootstrapSchedule=open;
   document.addEventListener('click',async event=>{const target=event.target;const opener=target.closest('#bootstrapScheduleOpen,[data-schedulejoe-open]');
     if(opener){event.preventDefault();event.stopImmediatePropagation();void open(opener);return;}if(!target.closest('#bootstrapSchedule'))return;if(target.closest('#scheduleJoeFleet')){closeSchedule(false);window.DarkSkyOpenFleetWatchtower?.();return;}if(target.closest('#bootstrapScheduleClose')){event.preventDefault();event.stopImmediatePropagation();closeSchedule();return;}if(target.closest('#bootstrapProjectsHome')){event.preventDefault();event.stopImmediatePropagation();showLanding();el('bootstrapSchedule').scrollTop=0;return;}const shortcut=target.closest('[data-crew-task]');
     if(shortcut){
@@ -5127,8 +5547,13 @@ return mountEnrollment;})();
     const target=event.target;if(!target.closest?.('#bootstrapSchedule')||!state)return;
     const toggle=target.closest('#bootstrapAcceleratedToggle,[data-open-accelerated]');if(toggle){event.preventDefault();const panel=el('bootstrapAcceleratedPanel'),opening=panel?.classList.contains('hidden');panel?.classList.toggle('hidden',!opening);el('bootstrapAcceleratedToggle')?.setAttribute('aria-expanded',opening?'true':'false');if(opening){el('deskSettings').open=true;if(selectedWeek!=='all')el('bootstrapAcceleratedWeek').value=String(selectedWeek);renderAccelerated();panel?.scrollIntoView({behavior:'smooth',block:'nearest'});}return;}
     if(target.closest('#bootstrapAcceleratedClose')){event.preventDefault();el('bootstrapAcceleratedPanel')?.classList.add('hidden');el('bootstrapAcceleratedToggle')?.setAttribute('aria-expanded','false');return;}
-    if(target.closest('#bootstrapAcceleratedAdd')){event.preventDefault();const week=Number(el('bootstrapAcceleratedWeek')?.value||0),day=el('bootstrapAcceleratedDay')?.value==='sun'?'sun':'sat',shift=el('bootstrapAcceleratedShift')?.value||'am',commitment=el('bootstrapAcceleratedCommitment')?.value||'proposed',id='weekend-'+week+'-'+day;let entry=state.acceleratedDays.find(item=>item.id===id);if(entry){if(entry.shift!==shift||entry.commitment!==commitment)state.tasks.filter(t=>t.acceleratedAssignments?.includes(id)).forEach(t=>queueVendorNotice(t,weekendLabel(entry)+' shift updated · '+entry.shift.toUpperCase()+' / '+entry.commitment+' → '+shift.toUpperCase()+' / '+commitment,id));entry.shift=shift;entry.commitment=commitment;}else{entry={id,week,day,shift,commitment,createdAt:new Date().toISOString()};state.acceleratedDays.push(entry);}state.activity.unshift({id:'weekend-open-'+Date.now(),type:'weekend-open',at:new Date().toISOString(),vendor:'Construction Manager',task:'Accelerated shift',from:'Weekend off',to:weekendLabel(entry)+' · '+shift.toUpperCase()+' · '+commitment.replace('_',' ')});renderSchedule();await persist(weekendLabel(entry)+' activated as an accelerated '+shift.toUpperCase()+' exception.');return;}
-    const assign=target.closest('[data-weekend-assign]');if(assign){event.preventDefault();const task=state.tasks.find(item=>item.id===selectedId),entry=state.acceleratedDays.find(item=>item.id===assign.dataset.weekendAssign);if(!task||!entry)return;task.acceleratedAssignments=Array.isArray(task.acceleratedAssignments)?task.acceleratedAssignments:[];if(task.acceleratedAssignments.includes(entry.id))return;task.acceleratedAssignments.push(entry.id);queueVendorNotice(task,'Additional shift · '+weekendLabel(entry)+' · '+entry.shift.toUpperCase(),entry.id);state.activity.unshift({id:'weekend-'+Date.now(),type:'weekend',at:new Date().toISOString(),task:task.title,vendor:task.vendor,from:'Standard plan',to:weekendLabel(entry)+' · '+entry.shift.toUpperCase()});renderSchedule();await persist(task.title+' added to '+weekendLabel(entry)+'. Warning retained; standard weekdays remain unchanged.');return;}
+    if(target.closest('#bootstrapAcceleratedAdd')){event.preventDefault();const week=Number(el('bootstrapAcceleratedWeek')?.value||0),day=el('bootstrapAcceleratedDay')?.value==='sun'?'sun':'sat',shift=el('bootstrapAcceleratedShift')?.value||'am',commitment=el('bootstrapAcceleratedCommitment')?.value||'proposed',id='weekend-'+week+'-'+day;let entry=state.acceleratedDays.find(item=>item.id===id);if(entry){
+      const booked=state.tasks.filter(t=>t.acceleratedAssignments?.includes(id));
+      if((entry.shift!==shift||entry.commitment!==commitment)&&!sjCheck(booked,()=>el('bootstrapAcceleratedAdd').click(),state.acceleratedDays.map(s=>s===entry?{...s,shift,commitment}:s)))return;
+      if(entry.shift!==shift||entry.commitment!==commitment)state.tasks.filter(t=>t.acceleratedAssignments?.includes(id)).forEach(t=>queueVendorNotice(t,weekendLabel(entry)+' shift updated · '+entry.shift.toUpperCase()+' / '+entry.commitment+' → '+shift.toUpperCase()+' / '+commitment,id));entry.shift=shift;entry.commitment=commitment;}else{entry={id,week,day,shift,commitment,createdAt:new Date().toISOString()};state.acceleratedDays.push(entry);}state.activity.unshift({id:'weekend-open-'+Date.now(),type:'weekend-open',at:new Date().toISOString(),vendor:'Construction Manager',task:'Accelerated shift',from:'Weekend off',to:weekendLabel(entry)+' · '+shift.toUpperCase()+' · '+commitment.replace('_',' ')});renderSchedule();await persist(weekendLabel(entry)+' activated as an accelerated '+shift.toUpperCase()+' exception.');return;}
+    const assign=target.closest('[data-weekend-assign]');if(assign){event.preventDefault();const task=state.tasks.find(item=>item.id===selectedId),entry=state.acceleratedDays.find(item=>item.id===assign.dataset.weekendAssign);if(!task||!entry)return;task.acceleratedAssignments=Array.isArray(task.acceleratedAssignments)?task.acceleratedAssignments:[];if(task.acceleratedAssignments.includes(entry.id))return;if(task.complete||task.locked){status('This task is locked or complete.');return;}
+      if(!sjCheck([{...task,acceleratedAssignments:[...task.acceleratedAssignments,entry.id]}],()=>assign.click()))return;
+      task.acceleratedAssignments.push(entry.id);queueVendorNotice(task,'Additional shift · '+weekendLabel(entry)+' · '+entry.shift.toUpperCase(),entry.id);state.activity.unshift({id:'weekend-'+Date.now(),type:'weekend',at:new Date().toISOString(),task:task.title,vendor:task.vendor,from:'Standard plan',to:weekendLabel(entry)+' · '+entry.shift.toUpperCase()});renderSchedule();await persist(task.title+' added to '+weekendLabel(entry)+'. Warning retained; standard weekdays remain unchanged.');return;}
     const remove=target.closest('[data-weekend-remove]');if(remove){event.preventDefault();const entry=state.acceleratedDays.find(item=>item.id===remove.dataset.weekendRemove);if(entry)state.tasks.filter(t=>t.acceleratedAssignments?.includes(entry.id)).forEach(t=>queueVendorNotice(t,'Weekend shift removed · '+weekendLabel(entry)+' · '+entry.shift.toUpperCase(),entry.id));state.acceleratedDays=state.acceleratedDays.filter(item=>item.id!==remove.dataset.weekendRemove);state.tasks.forEach(task=>task.acceleratedAssignments=(task.acceleratedAssignments||[]).filter(id=>id!==remove.dataset.weekendRemove));renderSchedule();await persist((entry?weekendLabel(entry):'Weekend shift')+' removed; Saturday and Sunday return to off.');}
   },{capture:true});
   document.addEventListener('dragstart',event=>{if(event.target.closest?.('[data-resize-edge]')){event.preventDefault();return;}const card=event.target.closest?.('#bootstrapSchedule [data-task-id]');if(!card||!state||touchDrag){if(touchDrag)event.preventDefault();return;}event.stopImmediatePropagation();selectedId=card.dataset.taskId;

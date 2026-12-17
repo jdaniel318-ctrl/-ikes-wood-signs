@@ -1,0 +1,57 @@
+/* Ike’s counter. These styles stay inside the signed-in shop mount. */
+.cc-owner :is(.cc33-work,.cc33-calculator){--wood:#915229;--bark:#38271e;--cream:#fffcf6;--moss:#244f44;box-sizing:border-box;color:var(--bark);background:linear-gradient(125deg,#fffdf9,#f8f0e1);padding:clamp(14px,2.4vw,26px);border:1px solid #deceba;border-radius:20px;margin:8px auto 18px;box-shadow:0 6px 16px #39260c0a}
+.cc-owner .cc33-title,.cc-owner .cc33-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.cc-owner .cc33-title{margin:3px 0 18px}
+.cc-owner .cc33-title h2{margin:3px 0 0;color:var(--bark);font:700 clamp(28px,3vw,38px)/1.07 Georgia,serif;letter-spacing:-.035em}
+.cc-owner .cc33-title small{font:750 12px/1.35 system-ui;color:var(--wood);letter-spacing:.12em;text-transform:uppercase}
+.cc-owner .cc33-work #ccQuickQuote,.cc-owner .cc33-actions #ccQuickQuote{background:#275448;color:#fff9ef;border:0;min-height:46px;border-radius:12px;font:650 16px/1.2 system-ui;padding:12px 16px;width:auto}
+.cc-owner .cc33-lanes{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.cc-owner .cc33-lanes button{display:grid;align-content:start;gap:5px;min-width:0;background:#fffefa;border:1px solid #dfcfb9;border-radius:14px;text-align:left;color:#493328;font:600 14px/1.35 system-ui;padding:14px;box-shadow:0 2px 3px #40270007;white-space:normal;overflow-wrap:anywhere}
+.cc-owner .cc33-lanes button b{font:730 27px/1.1 system-ui;color:var(--wood)}
+.cc-owner .cc33-lanes button[aria-pressed=true]{background:#275448;color:white;border-color:#1f4438}
+.cc-owner .cc33-lanes button[aria-pressed=true] b{color:#ffe5ba}
+.cc-owner .cc33-calculator{max-width:740px}
+.cc-owner .cc33-calculator #ccQuoteBack{margin-bottom:18px;border-radius:11px;min-height:44px;width:auto;color:#55412e;border:1px solid #d9c8b3;background:#fffcf6;padding:10px 14px}
+.cc-owner .cc33-calculator .cc-board-quote{background:none;border:0;box-shadow:none;margin:0;padding:0}
+.cc-owner .cc33-calculator .cc-quote-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.cc-owner .cc33-calculator .cc-quote-fields label[hidden]{display:none!important}
+.cc-owner .cc33-calculator .cc-quote-fields label{font:650 15px/1.6 system-ui;color:var(--bark);min-width:0}
+.cc-owner .cc33-calculator .cc-quote-fields :is(input,select){box-sizing:border-box;width:100%;min-height:48px;margin-top:5px;background:white;color:var(--bark);border:1px solid #bfaf9c;border-radius:10px;font:500 17px system-ui;padding:8px 10px}
+.cc-owner label.cc33-stock{display:flex;align-items:center;gap:12px;margin:12px 0;padding:8px 2px;font:600 15px/1.4 system-ui;cursor:pointer}
+.cc-owner .cc33-stock small{display:block;font:400 14px/1.4 system-ui;opacity:.84}
+.cc-owner .cc33-stock #ccBillStock{flex:0 0 22px;min-height:0;height:22px;width:22px;accent-color:#275448;margin:0}
+.cc-owner .cc33-calculator .cc-wood-total{display:block;background:#244f44;color:#fff8ec;border-radius:15px;padding:20px}
+.cc-owner .cc33-calculator .cc-wood-total :is(output,strong,span,small){display:block;color:inherit;overflow-wrap:anywhere}
+.cc-owner .cc33-calculator .cc-wood-total strong{font:700 clamp(30px,4vw,42px)/1.4 system-ui;letter-spacing:-.04em}
+.cc-owner .cc33-calculator .cc-wood-total :is(span,small){font:500 15px/1.5 system-ui}
+.cc-owner .cc33-calculator .cc-wood-total small{color:#fee5b8;margin-top:6px}
+.cc-owner .cc33-note,.cc-owner .cc33-context{font:450 15px/1.5 system-ui;color:#604d40;margin:14px 0}
+.cc-owner .cc33-approval{font:500 15px/1.5 system-ui;background:#f8f0e1;color:#54351e;margin:12px 0;border-radius:12px;padding:14px}
+.cc-owner .cc33-approval b{display:block}
+.cc-owner :is(.cc33-work,.cc33-calculator) :focus-visible{outline:3px solid #846038;outline-offset:2px}
+@media(max-width:780px){.cc-owner .cc33-lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-owner .cc33-lanes button{padding:10px}}
+
+/* Owner-only work tickets. The printable document carries its own paper styles. */
+.cc-owner .cc34-actions,.cc-owner .cc34-top{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.cc-owner .cc34-actions button,.cc-owner .cc34-top button{width:auto;min-height:44px;border-radius:11px;font:650 15px/1.25 system-ui;padding:10px 15px}
+.cc-owner .cc34-actions #ccTicket,.cc-owner .cc34-top button:first-of-type{background:#265446;color:#fffaf1;border:1px solid #204739}
+.cc-owner .cc34-next{margin:12px 0 0;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border:1px solid #c4d5c4;background:#eef6ef;border-radius:12px;padding:11px 14px;color:#244f44;font:500 15px/1.35 system-ui;text-align:left;width:100%;min-height:44px}
+.cc-owner .cc34-next:active,.cc-owner .cc34-next:hover{background:#ddece1;color:#193d34}
+.cc-owner .cc-inbox small.cc34-cue{display:block;font:650 13px/1.45 system-ui;color:#855025;overflow-wrap:anywhere;margin:5px 0}
+.cc-owner dialog.cc34-ticket{box-sizing:border-box;overflow:hidden;padding:0;width:min(800px,96vw);max-width:96vw;height:92vh;height:92dvh;max-height:96%;margin:auto;border:1px solid #c3baa9;border-radius:19px;color:#2f423a;background:#fff;box-shadow:0 18px 80px #1b291f38}
+.cc-owner .cc34-ticket[open]{display:flex;flex-direction:column}
+.cc-owner .cc34-ticket::backdrop{background:#132118a3}
+.cc-owner .cc34-top{padding:12px 17px;background:#f8f0e1;border-bottom:1px solid #dfcfb4}
+.cc-owner .cc34-top strong{font:700 23px/1.15 Georgia,serif;margin-right:auto}
+.cc-owner .cc34-ticket details{box-sizing:border-box;overflow:auto;max-height:30%;padding:10px 18px;margin:0;background:#fffaf1;color:#614627;line-height:1.5}
+.cc-owner .cc34-ticket summary{cursor:pointer;font-weight:650}
+.cc-owner .cc34-ticket p{white-space:pre-line;overflow-wrap:anywhere;color:#49362b}
+.cc-owner .cc34-ticket iframe{box-sizing:border-box;display:block;width:100%;flex:1;min-height:0;border:0}
+.cc-owner .cc34-ticket [hidden]{display:none!important}
+@media(max-width:490px){.cc-owner .cc34-top{padding:9px}.cc-owner .cc34-top strong{font-size:19px}.cc-owner .cc34-top button{padding:9px}}
+@media print{.cc-owner .cc34-ticket details,.cc-owner .cc34-top{display:none!important}}
+.cc-owner .cc34-timing{display:block;margin:5px 0;font:650 14px/1.4 system-ui;color:#265446;overflow-wrap:anywhere}
+.cc-owner dialog.cc34-ticket summary{list-style:none;min-height:24px}
+.cc-owner dialog.cc34-ticket summary::-webkit-details-marker{display:none}
+.cc-owner dialog.cc34-ticket summary::before{content:'+';display:inline-block;text-align:center;width:1.4em;color:#885125}
+.cc-owner dialog.cc34-ticket details[open] summary::before{content:'−'}
