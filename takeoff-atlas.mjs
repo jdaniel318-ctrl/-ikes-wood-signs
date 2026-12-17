@@ -2,11 +2,12 @@ import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledge
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
 import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
+import {renderEstimate,bindEstimate} from './takeoff-estimate.mjs?v=estimate30';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const tabs={home:'Overview',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',utility:'Utilities'};
+const tabs={home:'Overview',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',utility:'Utilities',estimate:'Estimate'};
 const systems={water:'Water',sanitary:'Sanitary',storm:'Storm'};
 const systemPages={water:6,sanitary:7,storm:8};
 const courses=[['surface','SM-9.5A surface'],['base','BM-25.0 asphalt base'],['stone','21B aggregate base']];
@@ -33,6 +34,16 @@ const unit=(v,u)=>v==null?'Pending':(u==='EA'?v:fmt(v))+' '+u;
 const pointsAttr=points=>points.map(p=>p.join(',')).join(' ');
 export function quantitiesAtlas(host){
  const root=$('qaAtlas'),rail=$('qaRail'),more=$('qaMore'),map=$('qaMap'),streets=$('qaStreets');
+ const estimate=$('qaEstimate'),scopeResults=$('qaScopeResults');
+ // iPad Safari can leave focus on the document when a button is tapped.
+ let editAnchor=null,refreshAfterEntry=false;
+ function rememberAnchor(event){
+  editAnchor=event.target.closest('form[data-rate-key], [data-allowance-form], [data-allowance-toggle], [data-paving-method], [data-est-group]');
+ }
+ for(const event of ['pointerdown','focusin','submit'])estimate.addEventListener(event,rememberAnchor,true);
+ estimate.addEventListener('focusout',()=>requestAnimationFrame(()=>{
+  if(refreshAfterEntry&&tab==='estimate'&&!estimate.contains(document.activeElement))render();
+ }));
  const nav=$('qaNav');nav.replaceChildren(...Object.entries(tabs).map(([key,title])=>{
   const b=el('button',title);b.type='button';b.dataset.scope=key;return b;
  }));
@@ -57,6 +68,10 @@ export function quantitiesAtlas(host){
   if(changed){project=p;tab='home';system='water';selected='';focusMark=null;streets.open=false;}
   books=null;if(changed){localSheet=null;resetView();}summary=report;concrete=checkedConcrete;
   if(changed||!measuredInput())resolveSources();
+  // Sheet verification may finish while a rate or a source is being typed.
+  if(!changed&&tab==='estimate'&&estimate.contains(document.activeElement)&&document.activeElement.closest('form')){
+   refreshAfterEntry=true;return;
+  }
   render();
  }
  const active=()=>tab==='utility'?system:tab;
@@ -108,7 +123,7 @@ export function quantitiesAtlas(host){
   $('qaStreetNote').textContent=active()==='walk'?'Shared ramps count once under the first street in their saved intersection label.':multi?'Each column totals its own unit. A dash means no quantity is assigned.':'Street subtotals include any footage or area still awaiting a street assignment.';
  }
  function densityControls(){
-  return detail('Compacted material densities',note('Use the supplier’s compacted density to estimate US short tons.')+'<form class="qa-density">'+courses.map(([k,name])=>'<label>'+name+'<input inputmode="decimal" type="number" min="0.01" step="any" name="'+k+'" value="'+(Number.isFinite(project.takeoffMixDensities?.[k])?project.takeoffMixDensities[k]:'')+'" placeholder="lb/ft³"></label>').join('')+'<button type="submit">Save densities</button></form>');
+  return detail('Compacted material densities',note('Use the supplier’s compacted density to estimate US short tons.')+'<form class="qa-density" data-mix-densities>'+courses.map(([k,name])=>'<label>'+name+'<input inputmode="decimal" type="number" min="0.01" step="any" name="'+k+'" value="'+(Number.isFinite(project.takeoffMixDensities?.[k])?project.takeoffMixDensities[k]:'')+'" placeholder="lb/ft³"></label>').join('')+'<button type="submit">Save densities</button></form>');
  }
  function roadCourses(all=false){
   const b=books.pave,sections=sheetFor(3)?basis.data.sections:[];
@@ -304,15 +319,41 @@ export function quantitiesAtlas(host){
  }
  function render(){
   if(!summary||project!==host.project())return;
+  refreshAfterEntry=false;
   if(!books)books=makeBooks(project,summary,basis,concrete);
-  const keys=tab==='home'?Object.keys(books):[active()];
-  if(selected&&!keys.some(k=>books[k].rows.has(selected)))selected='';
   $('qaExport').disabled=loading||!Object.values(books).some(b=>b.total!=null||b.ramps!=null||b.area!=null);
   root.dataset.tab=tab;$('qaWalkTools').hidden=!['home','walk'].includes(tab);$('qaWalkHistory').hidden=tab!=='walk';
   for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.scope===tab));
-  $('qaFilter').hidden=!selected;$('qaFilter').textContent=selected+'  ×';
   $('qaMessage').textContent=loading?'Checking plan sources…':error||(basis?.blocked.size?'Review competing sheet revisions for '+[...basis.blocked].map(n=>'C-'+n).join(', ')+'.':'');
-  $('qaRetry').hidden=!error;showScope();makeStreets();renderMap();
+  $('qaRetry').hidden=!error;
+  const pricing=tab==='estimate';
+  estimate.hidden=!pricing;scopeResults.hidden=pricing;
+  if(pricing){
+   $('qaFilter').hidden=true;
+   const currentProject=project;
+   const context={books,project,basis,concrete,roadCourses:roadCourses(true),download:host.download,onChange(settings){
+    if(host.project()!==currentProject)return;
+    const anchor=editAnchor&&estimate.contains(editAnchor)?editAnchor:null;
+    const top=anchor?.getBoundingClientRect().top;
+    const attr=anchor?.getAttributeNames().find(k=>k.startsWith('data-'));
+    const selector=attr?'['+attr+'="'+CSS.escape(anchor.getAttribute(attr))+'"]':null;
+    currentProject.estimatePricing=settings;
+    host.edit();
+    render();
+    if(selector)requestAnimationFrame(()=>{
+     if(tab!=='estimate'||project!==currentProject)return;
+     const next=estimate.querySelector(selector);
+     if(next?.getClientRects().length)window.scrollBy(0,next.getBoundingClientRect().top-top);
+    });
+   }};
+   estimate.innerHTML=renderEstimate(context);
+   bindEstimate(estimate,context);
+   return;
+  }
+  const keys=tab==='home'?Object.keys(books):[active()];
+  if(selected&&!keys.some(k=>books[k].rows.has(selected)))selected='';
+  $('qaFilter').hidden=!selected;$('qaFilter').textContent=selected+'  ×';
+  showScope();makeStreets();renderMap();
  }
  function exportSummary(){
   const rows=[['Scope','Item','Coverage','Basis','Quantity','Unit','Source or check']];
@@ -355,7 +396,15 @@ export function quantitiesAtlas(host){
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.scope)navigate(b.dataset.scope);
+  if(b.dataset.estimateRun){
+   const key=b.dataset.estimateScope||'storm';if(!utilityPages[key])return;
+   navigate('utility',key);runEvidence(b.dataset.estimateRun);
+  }
+  else if(b.dataset.estimateScope){
+   const key=b.dataset.estimateScope;if(!Object.hasOwn(labels,key))return;
+   if(utilityPages[key])navigate('utility',key);else navigate(key);
+  }
+  else if(b.dataset.scope&&Object.hasOwn(tabs,b.dataset.scope))navigate(b.dataset.scope);
   else if(b.dataset.system)navigate('utility',b.dataset.system);
   else if(b.dataset.jump){const k=b.dataset.jump;navigate(utilityPages[k]?'utility':k,utilityPages[k]?k:null);const check=more.querySelector('.qa-checks');if(check){check.open=true;check.scrollIntoView({block:'nearest'});}}
   else if(b.hasAttribute('data-show-checks')){const c=more.querySelector('.qa-checks');if(c){c.open=true;c.scrollIntoView({block:'nearest'});}}
@@ -377,7 +426,7 @@ export function quantitiesAtlas(host){
   f.m.takeoffSection=value;host.edit();render();
  });
  root.addEventListener('submit',e=>{
-  if(!e.target.matches('.qa-density'))return;e.preventDefault();
+  if(!e.target.matches('form[data-mix-densities]'))return;e.preventDefault();
   const values={};for(const [key] of courses){
    const input=e.target.elements.namedItem(key);
    if(input.value){const v=input.valueAsNumber;if(!Number.isFinite(v)||v<=0){input.reportValidity();return;}values[key]=v;}
