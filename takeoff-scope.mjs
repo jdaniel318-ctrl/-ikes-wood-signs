@@ -17,12 +17,19 @@ export function categories(project,scope){
  for(const [key,item] of Object.entries(scope.items))for(const name of [item.name,...(item.aliases||[])])names.set(norm(name),key);
  return project.items.map(x=>names.get(norm(x.name)));
 }
-export function scopeTotals(project,scope){
- const names=categories(project,scope), totals={}, records=[], sheets=[];
+export function scopeTotals(project,scope,pages){
+ const names=categories(project,scope), totals={}, records=[], sheets=[], seen=new Map();
  for(const s of project.sheets){
   const subtotal={}, entries=[];
   for(const m of s.marks){
    const category=names[m.item];if(!category)continue;
+   // Identical geometry on another verified copy of a sheet represents the same feature.
+   const page=pages?.get(s);
+   if(page){
+    const key=JSON.stringify([page,category,m.mode,m.points,m.width,m.depth,m.mode==='count'?null:s.scale]);
+    if(seen.has(key)&&seen.get(key)!==s)continue;
+    seen.set(key,s);
+   }
    const q=quantities(m,s.scale);
    const r={s,m,category,q};records.push(r);entries.push(r);
    for(const [u,v] of Object.entries(q)){
@@ -65,6 +72,8 @@ export function concreteBreakdown(summary){
   // Some ramps have two disjoint net polygons. Presence of the ramp ID
   // alone cannot establish coverage of both pieces.
   const netKey=m=>JSON.stringify([rampId(m),m.points]);
+  const locations=counts.map(r=>netKey(r.m)).sort(),expectedLocations=reference.marks.filter(m=>m.category==='ramp').map(netKey).sort();
+  if(locations.length!==expectedLocations.length||locations.some((v,i)=>v!==expectedLocations[i]))complete=false;
   const keys=netRows.map(r=>netKey(r.m)).sort();
   const expected=reference.marks.filter(m=>m.category==='extra').map(netKey).sort();
   if(keys.length!==expected.length||keys.some((v,i)=>v!==expected[i]))complete=false;

@@ -1,0 +1,65 @@
+/* Quantities uses the same raised paper surfaces and indigo controls as Project home. */
+#qaAtlas{--ink:#212c3b;--soft:#536577;--line:#d5dce3;--indigo:#465b9b;--panel:linear-gradient(135deg,#fff 25%,#f8fafc);--lift:inset 0 1px 0 #fff,0 1px 2px #25395422,0 4px 12px #2539540c;color:var(--ink);font-family:var(--studio-font,system-ui);min-width:0}
+#qaToolbar,#qaNav,.qa-export{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#qaToolbar{justify-content:space-between;margin-bottom:14px}
+#qaNav{padding:4px;border:1px solid #d5dce6;border-radius:14px;background:#eaf0f6;box-shadow:inset 0 1px 3px #20354412}
+#appContent #qaAtlas #qaNav button{border:1px solid transparent;border-radius:10px;background:transparent;box-shadow:none;color:#4b596b;font-weight:590;min-height:42px;padding:7px 15px}
+#appContent #qaAtlas #qaNav button[aria-pressed=true]{color:#34467f;background:var(--panel);border-color:#c2ccdc;box-shadow:var(--lift)}
+#qaFilter{border-radius:20px;color:var(--indigo)}
+#qaAtlas .qa-status:has(#qaMessage:empty):has(#qaRetry[hidden]){display:none}
+.qa-status{font-size:.88rem;color:var(--soft);padding:0 0 10px}
+#qaAtlas .qa-grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(262px,1fr);gap:16px;align-items:start}
+#qaAtlas :is(.qa-mapcard,.qa-card){min-width:0;border:1px solid var(--line);border-bottom-color:#bfc9d5;background:var(--panel);border-radius:18px;box-shadow:var(--lift);color:var(--ink);margin:0}
+#qaAtlas .qa-mapcard{overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+#appContent #qaAtlas .qa-maphead{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 17px;background:var(--panel);color:var(--ink);border:0;box-shadow:none;}
+#appContent #qaAtlas :is(h2,h3){font:670 clamp(1.02rem,1.4vw,1.35rem)/1.24 var(--studio-font,system-ui);letter-spacing:-.025em;margin:0;color:var(--ink)}
+#appContent #qaAtlas #qaSource{min-height:40px;font-size:13px;padding:5px 12px;color:var(--indigo);border-radius:10px}
+#qaMap{position:relative;isolation:isolate;aspect-ratio:1.55;min-width:0;display:grid;place-items:center;background:#e3ece5;overflow:hidden;border-block:1px solid #d0d9d2}
+#qaMap img,#qaMap svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#qaMap img{filter:contrast(.83) sepia(.19) saturate(.78);mix-blend-mode:multiply}
+#qaMap svg{pointer-events:none}
+#qaMapStatus{font-size:14px;color:#4f6057}
+#qaKey{flex:1;min-height:42px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:9px 16px;font-size:12px;font-weight:570;color:#42576a}
+#qaKey span{display:inline-flex;gap:6px;align-items:center}
+#qaKey i{width:13px;height:4px;border-radius:2px;display:inline-block}
+#qaKey i[data-point]{width:8px;height:8px;border-radius:1px;transform:rotate(45deg)}
+#qaRail,#qaMore{display:grid;gap:12px;min-width:0}
+#appContent #qaAtlas .qa-card{padding:clamp(14px,1.35vw,20px)}
+#appContent #qaAtlas button.qa-card{display:block;width:100%;text-align:left;min-height:64px}
+#appContent #qaAtlas button.qa-card:is(:hover,:focus-visible){border-color:#9facbc;background:linear-gradient(#fff,#f4f7fc)}
+.qa-cardhead,.qa-foot,.qa-kv,.qa-system,.qa-streetrow,.qa-systems>span{display:flex;align-items:center;gap:8px}
+.qa-cardhead b{font-size:clamp(15px,1.2vw,19px);letter-spacing:-.017em}
+.qa-cardhead i{font:700 16px/29px var(--studio-font,system-ui);width:29px;text-align:center;border-radius:9px;background:var(--tint,#eeedf7);color:var(--accent,#565c95)}
+.qa-walk{--tint:#e3f1ed;--accent:#186d60}.qa-pave{--tint:#efeaf3;--accent:#755b85}.qa-curb{--tint:#f7eddd;--accent:#975c28}.qa-utility{--tint:#e4edf7;--accent:#36648c}
+.qa-chevron{margin-left:auto;color:#758398;font-size:21px}
+#qaAtlas .qa-number{display:block;font-size:clamp(1.52rem,2.4vw,2.5rem);font-weight:680;line-height:1.15;letter-spacing:-.045em;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.qa-foot{justify-content:space-between;color:var(--soft);font-size:12px;line-height:1.4}
+.qa-foot em{font-style:normal;font-weight:630;border:1px solid #d5dfe3;border-radius:6px;padding:1px 5px;white-space:nowrap}
+.qa-systems{display:grid;gap:4px;margin:8px 0}
+.qa-systems>span,.qa-kv{justify-content:space-between;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.qa-systems b,.qa-kv strong{color:var(--ink);font-weight:620;text-align:right}
+.qa-kv{padding:9px 0;border-bottom:1px solid #dde4e8}.qa-kv:last-child{border:0}
+#qaAtlas .qa-card h3{margin-bottom:6px}#qaAtlas .qa-note{margin:9px 0 0;color:var(--soft);font-size:13px;line-height:1.48}
+#qaAtlas :is(#qaMore,#qaStreets,.qa-export){margin-top:14px}
+#qaAtlas #qaMore:empty{display:none}
+#qaAtlas summary{cursor:pointer;min-height:40px;align-content:center;font-weight:640;color:#415887;padding-block:6px}
+#appContent #qaAtlas .qa-system,#appContent #qaAtlas .qa-streetrow{display:flex;width:100%;min-height:44px;padding:9px 8px;justify-content:space-between;text-align:left;border:0;border-bottom:1px solid #dae0e8;border-radius:0;background:transparent;box-shadow:none}
+#appContent #qaAtlas .qa-system[aria-pressed=true]{background:#edf1fb;box-shadow:inset 3px 0 #566da8}
+.qa-streetrow span{margin-left:auto;color:var(--soft);font-size:13px}
+.qa-table-scroll{overflow:auto;width:100%}#qaAtlas table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#qaAtlas th,#qaAtlas td{text-align:left;border:0;border-bottom:1px solid var(--line);padding:11px 9px;white-space:normal}
+#qaAtlas th{color:var(--soft);background:#f1f5f8}
+#qaAtlas .qa-density{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.qa-density label{display:grid;gap:4px;font-size:13px}.qa-density input{max-width:135px}
+#qaWalkTools,#qaWalkHistory,.report>.fb-actions{margin-top:14px}
+#qaWalkHistory .fb-scope:has(#fbEmpty[hidden]){display:none}
+.qa-export{justify-content:flex-end}
+@media(max-width:1050px){#qaAtlas .qa-grid{grid-template-columns:minmax(0,1.42fr) minmax(225px,1fr);gap:12px}#appContent #qaAtlas #qaNav button{padding-inline:11px}}
+@media(max-width:760px){#qaAtlas .qa-grid{grid-template-columns:1fr}#qaRail{grid-template-columns:repeat(2,minmax(0,1fr))}#appContent #qaAtlas #qaNav button{padding-inline:8px;font-size:13px}#qaNav{gap:2px}}
+@media(max-width:460px){#qaRail{grid-template-columns:1fr}.qa-streetrow{flex-wrap:wrap}.qa-streetrow span{margin-left:0}.qa-streetrow b{margin-left:auto}}
+#qaAtlas .qa-mapcard #qaMap{flex:1 1 auto;min-height:clamp(210px,28vw,420px)}
+#qaAtlas #qaKey{flex:0 0 auto}
+#qaAtlas .qa-assign label{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.55fr);align-items:center;gap:10px;padding:8px 0}
+#qaAtlas .qa-assign select{width:100%}
+@media(max-width:760px){#qaAtlas .qa-mapcard #qaMap{min-height:0}}
+#appContent #quantityReport #qaAtlas button.qa-card{border:1px solid var(--line);border-bottom-color:#bcc7d3;border-radius:18px;background:var(--panel);box-shadow:var(--lift)}
+#appContent #quantityReport #qaAtlas .qa-card:focus-visible{outline:3px solid #6980be;outline-offset:2px}

@@ -1,8 +1,9 @@
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=atlas28';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
 import {projectHome} from './takeoff-home.mjs?v=fieldbook27';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=fieldbook27';
-import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=fieldbook27';
+import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=atlas28';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
@@ -29,7 +30,7 @@ function touch(){lots.forgetPacket();recordEdit();}
 const scope=scopes[0];
 const dimension=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let basisReady=false,basisPending=false;
-let directory=null,runMessage='',runningScope=false;
+let atlas=null,directory=null,runMessage='',runningScope=false;
 let home=null,openingName='',initialOpen=!!store;
 const recentLots=new WeakMap(),projectIds=new WeakMap();
 const cacheKey=s=>{
@@ -249,7 +250,7 @@ function line(parent,label,value){
  text.textContent=label;qty.textContent=value;row.append(text,qty);parent.append(row);return row;
 }
 function scopeReport(){
- const summary=scopeTotals(project,scope),{totals,records,sheets}=summary;
+ const summary=scopeTotals(project,scope,atlas?.pages(project)),{totals,records,sheets}=summary;
  const {net,combined}=concreteBreakdown(summary);
  $('fbConcrete').hidden=!records.length;
  $('fbCombined').textContent=combined==null?'Review area':dimension.format(combined)+' SF';
@@ -268,7 +269,7 @@ function scopeReport(){
  $('fbTools').disabled=!project.sheets.length||!!draft||busy;
  $('fbRun').classList.toggle('primary',!has);
  $('fbRun').hidden=!project.sheets.length;$('fbRun').disabled=busy||!!draft||runningScope;
- $('fbRun').textContent=runningScope?'Checking sheets…':has?'Update takeoff':'Run site takeoff';
+ $('fbRun').textContent=runningScope?'Checking sheets…':has?'Update sidewalk takeoff':'Run sidewalk takeoff';
  $('fbRunStatus').textContent=runMessage;
  const candidates=project.sheets.filter(s=>sheetDescription(s).group==='Layout');
  const suggested=candidates.filter(s=>s.pdfIntake?.kind==='layout'||sheetDescription(s).title==='Site layout');
@@ -295,6 +296,7 @@ function scopeReport(){
   row.onclick=()=>directory.openDrawing(s,entries);return row;
  }));
  directory?.sourceLabels(project,sheets.map(row=>row.s),scopeReport);
+ atlas?.update(project,summary,{net,combined});
 }
 async function toggleMeasurementTools(open){
  document.body.dataset.measureTools=open?'open':'closed';
@@ -316,7 +318,7 @@ $('fbRun').onclick=()=>run(async()=>{
   if(target!==project)return;
   const {added,conflicts}=applyMeasuredSheets(project,scope,scan);
   if(added){layerControls();touch();paint();}
-  const rows=scopeTotals(project,scope).records.length;
+  const rows=scopeTotals(project,scope,atlas?.pages(project)).records.length;
   runMessage=added?'Takeoff updated from the matching layout drawings.':
    scan.matches.size?(rows?'Existing measurements retained. No new features added.':'No new measurements added.'):
    rows?'Your saved measurements are available. No additional verified layouts found.':
@@ -567,7 +569,7 @@ $('csv').onclick=()=>{
  exportQuantities(totals,records,'quantities');
 };
 $('fbCSV').onclick=()=>{
- const summary=scopeTotals(project,scope),{records}=summary,totals=new Map();
+ const summary=scopeTotals(project,scope,atlas?.pages(project)),{records}=summary,totals=new Map();
  for(const {m,q} of records){const t=totals.get(m.item)||{};for(const [u,v] of Object.entries(q))t[u]=(t[u]??0)+v;totals.set(m.item,t);}
  exportQuantities(totals,records,scope.id,concreteBreakdown(summary));
 };
@@ -610,6 +612,7 @@ home=projectHome({
  async openLot(i){await goToLot(current,i);},paint,back:leave
 });
 directory=drawings({sourceDoc,project:()=>project});
+atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.openDrawing(s),edit:recordEdit,refresh:scopeReport,download});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 run(loadListWithStatus);
