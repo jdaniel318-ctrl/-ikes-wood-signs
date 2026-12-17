@@ -22,7 +22,7 @@
     frame.title='AcornDoor';
     frame.style.cssText='width:100%;height:100%;border:0;display:block';
     room.append(frame);document.body.append(room);room.showModal();
-    frame.src='takeoff-tool.html?v=estimate30';
+    frame.src='takeoff-tool.html?v=steady26';
     const watch=setInterval(()=>{
       const now=window.DarkSkyAdmiralSession?.status?.();
       if(!now?.reusable || now.startedAt!==session.startedAt || !button.getClientRects().length) room.close();

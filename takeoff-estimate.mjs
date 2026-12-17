@@ -1,6 +1,8 @@
 import {manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=estimate30';
 import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=estimate30';
 import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=rate30';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=bid31';
+import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=bid31';
 
 const job = 'Job-wide';
 const pendingStreet = 'Street to verify';
@@ -209,14 +211,27 @@ function marketHTML(){
     '<p class="qa-note">Use these indicators to check a supplier quote. Installed bids already include materials, labor and equipment.</p>'+
     marketSignals.map(s=>'<div class="est-market-row"><span><b>'+esc(s.label)+'</b><small>'+sourceLink(s.url,s.source)+' · '+esc(s.date)+'</small></span><strong>'+esc(s.value)+' <small>'+esc(s.unit)+'</small></strong></div>'+(s.note?'<p class="qa-note">'+esc(s.note)+'</p>':'')).join('')+'</details>';
 }
-export function renderEstimate(ctx){
-  const m=estimateModel(ctx),settings=ctx.project.estimatePricing||{};
+function priceSources(model){
+  if(!model.priced)return '';
+  let projectCents=0,marketCents=0;
+  for(const item of model.items){
+    if(item.cents==null)continue;
+    if(item.override)projectCents+=item.cents;
+    else marketCents+=item.cents;
+  }
+  const rows=[['Project rates and contractor quotes',projectCents],['Public benchmarks',marketCents],['Job allowances',model.allowances.cents]];
+  return '<details class="est-sources" data-est-section="sources"><summary>Price sources</summary><dl>'+
+    rows.map(([label,cents])=>'<div><dt>'+label+'</dt><dd>'+money(cents)+'</dd></div>').join('')+'</dl></details>';
+}
+export function renderEstimate(ctx,m=estimateModel(ctx)){
+  const settings=ctx.project.estimatePricing||{};
   return '<section class="qa-card est-summary"><h3>Project estimate</h3><div class="est-kpis">'+
     '<div><small>Priced subtotal</small><strong data-est-total>'+(m.priced?money(m.totalCents):'—')+'</strong></div>'+
     '<div><small>Items awaiting prices</small><strong data-est-unpriced>'+m.unpriced+'</strong></div>'+
     '<div><small>Flagged cost included</small><strong data-est-provisional>'+(m.priced?money(m.provisionalCents):'—')+'</strong></div></div>'+
     (m.pending?'<p class="qa-note">'+m.pending+' item'+(m.pending===1?' has':'s have')+' incomplete quantity coverage.</p>':'')+
-    '<p class="qa-note">'+(m.items.length?'Virginia public references are editable starting rates. A blank price stays open.':'Add measured quantities or a matching plan schedule to start pricing.')+'</p></section>'+
+    priceSources(m)+(m.items.length?'':'<p class="qa-note">Add a quantity from your plan to start pricing.</p>')+'</section>'+
+    '<div class="est-bid-tools">'+renderQuoteLibrary(ctx,m)+renderRevisions(ctx,m)+'</div>'+
     '<label class="est-region">Default rates for measured takeoff<select data-est-market><option value="project">Project quotes only</option><option value="virginia" '+(settings.market==='virginia'||(settings.market!=='project'&&ctx.basis?.sources?.size)?'selected':'')+'>Virginia public benchmarks</option></select><small>Added items can use their own reference.</small></label>'+
     Object.keys(groups).map(k=>groupHTML(k,m,settings)).join('')+renderEstimateItems(ctx.project)+allowancesMarkup(settings)+
     (m.streets.length?'<details class="qa-card est-streets"><summary>Cost by street</summary>'+m.streets.map(s=>'<div class="est-market-row"><span>'+esc(s.name)+'<small>'+s.unpriced.size+' unpriced items</small></span><b>'+(s.priced?money(s.cents):'—')+'</b></div>').join('')+'<div class="est-market-row"><b>Job subtotal</b><b>'+(m.priced?money(m.totalCents):'—')+'</b></div></details>':'')+
@@ -242,20 +257,27 @@ export function estimateCSV(ctx){
   rows.push(['Priced subtotal','','','','','','',m.priced?(m.totalCents/100).toFixed(2):'','','','','','']);
   return rows.map(r=>r.map(csvValue).join(',')).join('\r\n');
 }
-export function bindEstimate(root,ctx){
+export function bindEstimate(root,ctx,model=estimateModel(ctx)){
   const {project,onChange}=ctx;
   const settings=project.estimatePricing||{};
   const update=(changes)=>{
     // A save redraws this pane. Keep the user's chosen section in place.
-    const open=[...root.querySelectorAll('details[open]')].map(e=>e.dataset.estItem?['estItem',e.dataset.estItem]:e.dataset.estGroup?['estGroup',e.dataset.estGroup]:null).filter(Boolean);
+    const openDetails=[...root.querySelectorAll('details[open]')];
+    const open=openDetails.flatMap(el=>{
+      const attr=['data-est-item','data-est-group','data-est-section'].find(name=>el.hasAttribute(name));
+      return attr?[[attr,el.getAttribute(attr)]]:[];
+    });
     onChange(changes);
-    for(const el of root.querySelectorAll('details'))if(open.some(([key,val])=>el.dataset[key]===val))el.open=true;
+    for(const el of root.querySelectorAll('details'))if(open.some(([key,val])=>el.getAttribute(key)===val))el.open=true;
   };
   bindAllowances(root,settings,update);
-  bindEstimateItems(root,{...ctx,onChange:update});
+  const panelContext={...ctx,onChange:update};
+  bindEstimateItems(root,panelContext);
+  bindRevisions(root,panelContext,model);
+  bindQuoteLibrary(root,panelContext,model);
   const market=root.querySelector('[data-est-market]');
   if(market)market.onchange=()=>update({...settings,market:market.value==='virginia'?'virginia':'project'});
-  const model=estimateModel(ctx),byKey=new Map(model.items.map(item=>[item.key,item]));
+  const byKey=new Map(model.items.map(item=>[item.key,item]));
   for(const form of root.querySelectorAll('form[data-rate-key]')){
     const key=form.dataset.rateKey,item=byKey.get(key);
     const rate=form.elements.namedItem('rate'), source=form.elements.namedItem('source'), date=form.elements.namedItem('date'), included=form.elements.namedItem('included');

@@ -37,3 +37,43 @@
 #qaEstimate .est-region{display:grid;gap:5px;max-width:400px;font-size:14px}
 #qaEstimate .ad-allowance-inputs{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
 #qaEstimate .ad-allowance-inputs label{display:grid;gap:4px;max-width:155px;font-size:13px}
+#qaEstimate .est-bid-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+#qaEstimate .est-bid-tools>details[open]{grid-column:1/-1}
+#qaEstimate .est-bid-tools>details{padding:0;overflow:hidden}
+#qaEstimate .est-bid-tools>details>summary{padding:12px 16px;min-height:46px;box-sizing:border-box;color:var(--indigo,#435684);font-weight:650}
+#qaEstimate .est-bid-tools>details[open]>summary{border-bottom:1px solid var(--line,#d8dce5)}
+#qaEstimate .est-bid-tools>details>:not(summary){margin:12px 16px}
+#qaEstimate .est-bid-tools form{min-width:0}
+#qaEstimate .est-bid-tools button{min-height:42px}
+#qaEstimate .est-bid-tools button,#qaEstimate .est-bid-tools select{max-width:100%}
+#qaEstimate .est-bid-tools :where(p,dd,td,th,label,summary){overflow-wrap:anywhere}
+#qaEstimate .est-bid-tools :where(label){font-size:14px}
+#qaEstimate .est-sources>summary{color:var(--indigo,#435684);width:fit-content;min-height:36px;align-content:center;font-size:14px}
+#qaEstimate .est-sources dl{margin:4px 0}
+#qaEstimate .est-sources dl>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+#qaEstimate .est-sources dd{margin:0;font-variant-numeric:tabular-nums}
+@media(max-width:620px){#qaEstimate .est-bid-tools{grid-template-columns:minmax(0,1fr)}}
+#qaAtlas #qaEstimate .est-bid-tools>details.qa-card{padding:0}
+#qaEstimate .est-bid-tools button{min-height:44px}
+#qaEstimate .est-bid-tools details details>summary{padding:9px 0;min-height:44px;box-sizing:border-box;align-content:center}
+#qaEstimate [data-quote-library] label:not(.est-check){display:grid;gap:5px;color:var(--soft,#526074)}
+#qaEstimate [data-quote-file]{padding:6px 0}
+#qaEstimate [data-quote-export-form]{display:grid;gap:10px}
+#qaEstimate [data-quote-export-form]>label{max-width:34em}
+#qaEstimate [data-quote-export-form]>button{justify-self:start}
+#qaEstimate [data-quote-export-row]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#qaEstimate [data-quote-library] .est-check:not([hidden]){display:flex;gap:8px;align-items:center;min-height:44px}
+#qaEstimate [data-quote-row]>div{width:100%}
+#qaEstimate [data-quote-mapping]{margin:8px 0}
+#qaEstimate [data-quote-status]:empty,#qaEstimate [data-quote-preview]:empty,#qaEstimate [data-est-revision-comparison]:empty{display:none}
+#qaEstimate .est-editor form[data-est-freeze]{display:flex;align-items:end;flex-wrap:wrap;margin-top:0}
+#qaEstimate [data-est-freeze] label{flex:1 1 175px;max-width:26em}
+#qaEstimate .est-rev-change{border-top:1px solid var(--line,#d8dce5)}
+#qaEstimate .est-rev-change>summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#qaEstimate .est-rev-change>summary>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#qaEstimate .est-rev-change>summary b::before{content:'▸';margin-right:.45em;color:var(--indigo,#435684)}
+#qaEstimate .est-rev-change[open]>summary b::before{content:'▾'}
+#qaEstimate .est-rev-change>summary::-webkit-details-marker{display:none}
+#qaEstimate .est-rev-comparison table{text-align:left}
+#qaEstimate .est-rev-frozen table{min-width:590px}
+@media(max-width:660px){#qaEstimate [data-quote-export-row]{grid-template-columns:minmax(0,1fr);gap:5px}}

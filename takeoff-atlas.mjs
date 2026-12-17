@@ -2,7 +2,7 @@ import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledge
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=fieldbook27';
 import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=ledger29';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=ledger29';
-import {renderEstimate,bindEstimate} from './takeoff-estimate.mjs?v=estimate30';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=bid31';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -38,7 +38,7 @@ export function quantitiesAtlas(host){
  // iPad Safari can leave focus on the document when a button is tapped.
  let editAnchor=null,refreshAfterEntry=false;
  function rememberAnchor(event){
-  editAnchor=event.target.closest('form[data-rate-key], [data-allowance-form], [data-allowance-toggle], [data-paving-method], [data-est-group]');
+  editAnchor=event.target.closest('form[data-rate-key], [data-allowance-form], [data-allowance-toggle], [data-paving-method], [data-est-group], [data-est-section]');
  }
  for(const event of ['pointerdown','focusin','submit'])estimate.addEventListener(event,rememberAnchor,true);
  estimate.addEventListener('focusout',()=>requestAnimationFrame(()=>{
@@ -331,7 +331,10 @@ export function quantitiesAtlas(host){
   if(pricing){
    $('qaFilter').hidden=true;
    const currentProject=project;
-   const context={books,project,basis,concrete,roadCourses:roadCourses(true),download:host.download,onChange(settings){
+   const context={books,project,basis,concrete,roadCourses:roadCourses(true),download:host.download,
+    checkingPlan:loading&&Boolean(project.sheets.length),
+    isCurrent:()=>tab==='estimate'&&host.project()===currentProject&&document.body.dataset.acornPage==='quantity',
+    onChange(settings){
     if(host.project()!==currentProject)return;
     const anchor=editAnchor&&estimate.contains(editAnchor)?editAnchor:null;
     const top=anchor?.getBoundingClientRect().top;
@@ -346,8 +349,9 @@ export function quantitiesAtlas(host){
      if(next?.getClientRects().length)window.scrollBy(0,next.getBoundingClientRect().top-top);
     });
    }};
-   estimate.innerHTML=renderEstimate(context);
-   bindEstimate(estimate,context);
+   const model=estimateModel(context);
+   estimate.innerHTML=renderEstimate(context,model);
+   bindEstimate(estimate,context,model);
    return;
   }
   const keys=tab==='home'?Object.keys(books):[active()];
