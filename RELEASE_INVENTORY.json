@@ -1,8 +1,8 @@
 {
-  "release": "Lot Desk",
-  "name": "Lot Desk",
-  "build": "8.8.20.235",
-  "seal": "lotdesk-8820235",
+  "release": "Bid Studio",
+  "name": "Bid Studio",
+  "build": "8.8.20.236",
+  "seal": "bidstudio-8820236",
   "file_count": 1465,
   "files": [
     ".github/workflows/drydock-batch1.yml",

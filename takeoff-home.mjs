@@ -1,5 +1,5 @@
-import {communityTurn} from './takeoff-community-turn.mjs?v=r41';
-import {modelsOf} from './takeoff-fit-models.mjs?v=r41';
+import {communityTurn} from './takeoff-community-turn.mjs?v=r42';
+import {modelsOf} from './takeoff-fit-models.mjs?v=r42';
 import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);

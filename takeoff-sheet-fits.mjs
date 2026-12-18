@@ -1,4 +1,4 @@
-import {resolveChoice} from './takeoff-fit-models.mjs?v=r41';
+import {resolveChoice} from './takeoff-fit-models.mjs?v=r42';
 import {softenYards,applyYardTurn} from './takeoff-yard-turns.mjs?v=yardsense18';
 
 // Batch exports and the catalog use the same adjacent parcels as the plan preview.

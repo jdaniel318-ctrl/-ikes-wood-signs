@@ -1,6 +1,6 @@
 {
   "schema": "dark-sky-command-model-v1",
-  "build": "8.8.20.235",
+  "build": "8.8.20.236",
   "views": {
     "operational": "professional-default",
     "presentation": "cinematic-secondary"

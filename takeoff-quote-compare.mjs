@@ -1,5 +1,5 @@
-import {quoteMatch,validateQuoteSheet,readContractorFile,returnSummary} from './takeoff-quote-library.mjs?v=r41';
-import {tradeOf,tradeLabels,itemUnit} from './takeoff-vendor-scope.mjs?v=r41';
+import {quoteMatch,validateQuoteSheet,readContractorFile,returnSummary} from './takeoff-quote-library.mjs?v=r42';
+import {tradeOf,tradeLabels,itemUnit} from './takeoff-vendor-scope.mjs?v=r42';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const letters=['A','B'];
@@ -109,7 +109,7 @@ export function quotePanel(ctx,model){
 
 const sheetOffer=(row,cost,n,item)=>'<div><small>'+letters[n]+' · '+esc(row.date)+'</small>'+
   '<b>'+usd(cost)+'</b><small>'+usd(cents(row.rate))+' / '+esc(itemUnit(item))+'</small><small>'+esc(row.spec)+'</small></div>';
-function report({matched,omitted,unused,coverage,totals,delta},sameContractor){
+function report({matched,omitted,unused,coverage,totals,delta},sameContractor,checks){
   const caution=sameContractor?'<p class="qc-warning">Both sheets name the same contractor. Check the files and quote dates.</p>':'';
   const coverageInfo='<div class="qc-pair qc-coverage">'+coverage.map((n,i)=>'<small>'+letters[i]+' · '+count(n,'item')+' matched</small>').join('')+'</div>';
   const flagged=matched.filter(x=>x.flagged).length;
@@ -127,10 +127,52 @@ function report({matched,omitted,unused,coverage,totals,delta},sameContractor){
       '<em>'+esc(reason)+'</em></div>').join('')+'</details>':'';
   const extra=unused.map((rows,n)=>!rows.length?'':'<details class="qc-gaps"><summary>Unused rates in '+letters[n]+' · '+rows.length+'</summary>'+
     rows.map(r=>'<div class="qc-line"><b>'+esc(r.spec)+'</b><small>'+esc(tradeLabels[r.scope])+' · '+usd(cents(r.rate))+' / '+esc(r.unit)+' · '+esc(r.date)+'</small></div>').join('')+'</details>').join('');
-  return caution+coverageInfo+result+missing+extra+(items?'<h4>Matched items</h4><p>Largest differences first. Each line shows B minus A.</p>'+items:'');
+  return caution+coverageInfo+result+checks+missing+extra+(items?'<h4>Matched items</h4><p>Largest differences first. Each line shows B minus A.</p>'+items:'');
 }
 
-function groupedReport(matrix,scope){
+// Compare only vendors with a matched price on this trade. Scope answers and
+// separate charges are disclosures, never new rates or subtotal adjustments.
+function scopeChecks(replies,trade,coverage){
+  const bids=replies.flatMap(({details},i)=>{
+    if(!coverage[i])return [];
+    const items=details?.conditions?.find(c=>c.trade===trade)?.items||[];
+    return [{id:badge(i),plan:details?.plan?.trim()||'',items:new Map(items.map(item=>[item.label,item]))}];
+  });
+  if(bids.length<2)return '';
+  const rows=[],notes=[];
+  // Group equal answers so a fourth or fifth vendor never widens the panel.
+  function row(label,values){
+    const grouped=new Map();
+    values.forEach((value,i)=>{
+      if(!grouped.has(value))grouped.set(value,[]);
+      grouped.get(value).push(bids[i].id);
+    });
+    rows.push('<div class="qc-check-row"><b>'+esc(label)+'</b><div>'+
+      [...grouped].map(([value,ids])=>'<span><strong>'+ids.join(', ')+'</strong> '+esc(value)+'</span>').join('')+
+      '</div></div>');
+  }
+  const plans=bids.map(b=>b.plan);
+  if(new Set(plans).size>1)row('Plan reference',plans.map(p=>p||'Unconfirmed'));
+  const labels=new Set(bids.flatMap(b=>[...b.items.keys()]));
+  if(!labels.size&&(trade==='walk'||trade==='curb'))row('Inclusions',bids.map(()=>'Unconfirmed'));
+  for(const label of labels){
+    const answers=bids.map(b=>b.items.get(label));
+    const choices=answers.map(item=>item?item.choice||'Unanswered':'Unconfirmed');
+    const remarks=answers.map(item=>item?.note?.trim()||'');
+    const included=choices.every(v=>v==='Included');
+    if(included&&new Set(remarks).size===1)continue;
+    row(included?label+' · Notes differ':label,choices);
+    remarks.forEach((s,i)=>{
+      if(s)notes.push('<div><b>'+bids[i].id+' · '+esc(label)+'</b> '+esc(s)+'</div>');
+    });
+  }
+  if(!rows.length)return '';
+  return '<section class="qc-checks"><strong>'+esc(tradeLabels[trade])+' · Verify before choosing</strong>'+
+    rows.join('')+(notes.length?'<details><summary>Vendor notes ('+notes.length+')</summary>'+notes.join('')+'</details>':'')+
+    '<small>Confirm the same work and plan version with each vendor. Subtotals exclude separate charges.</small></section>';
+}
+
+function groupedReport(matrix,scope,replies){
   const {sheets,trades}=matrix;
   const entry=(i)=>badge(i)+' · '+esc(sheets[i].contractor);
   const groups=(scope?[scope]:trades).map(trade=>{
@@ -151,6 +193,7 @@ function groupedReport(matrix,scope){
       '<p>'+(common.length?common.length+' of '+rows.length+' lines in each subtotal.':'No shared pricing across two or more vendors.')+'</p>'+
       '<div class="qc-matrix" role="table" aria-label="'+esc(tradeLabels[trade])+' bid comparison">'+
       '<div class="qc-matrix-row" role="row"><span role="columnheader">Vendor</span><span role="columnheader">Priced</span><span role="columnheader">Shared subtotal</span></div>'+table+'</div>'+
+      scopeChecks(replies,trade,coverage)+
       (missing.length?'<details class="qc-gaps"><summary>Outside subtotals · '+missing.length+'</summary>'+explain(missing)+'</details>':'')+
       (common.length?'<details class="qc-gaps"><summary>Shared lines · '+common.length+'</summary>'+explain(common)+'</details>':'')+'</section>';
   }).join('');
@@ -185,7 +228,7 @@ export function bindQuotePanel(root,ctx,model){
     if(!matrix)return;
     if(matrix.sheets.length>2){
       status.textContent=count(matrix.sheets.length,'bid')+' loaded';
-      out.innerHTML=groupedReport(matrix,scope.value);
+      out.innerHTML=groupedReport(matrix,scope.value,[...cards,...extras]);
       return;
     }
     const rows=scope.value?matrix.current.filter(row=>row.trade===scope.value):matrix.current;
@@ -196,7 +239,9 @@ export function bindQuotePanel(root,ctx,model){
       result.unused=result.unused.map(list=>list.filter(r=>r.scope===scope.value));
     }
     status.textContent=result.matched.length+' of '+rows.length+' items compared';
-    out.innerHTML=report(result,cards[0].sheet.contractor.toLowerCase()===cards[1].sheet.contractor.toLowerCase());
+    const checks=(scope.value?[scope.value]:matrix.trades).map(trade=>
+      scopeChecks(cards,trade,scopeComparison(matrix,trade).coverage)).join('');
+    out.innerHTML=report(result,cards[0].sheet.contractor.toLowerCase()===cards[1].sheet.contractor.toLowerCase(),checks);
   }
   function update(){
     matrix=null;out.replaceChildren();

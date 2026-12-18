@@ -1,6 +1,6 @@
 // Contractors' rate sheets transfer installed unit prices without project geometry or item IDs.
-import {rateBook} from './takeoff-rate-book.mjs?v=r41';
-import {tradeOf} from './takeoff-vendor-scope.mjs?v=r41';
+import {rateBook} from './takeoff-rate-book.mjs?v=r42';
+import {tradeOf,tradeLabels as tradeLabelsForBid} from './takeoff-vendor-scope.mjs?v=r42';
 
 const format='AcornDoor contractor rates', version=1, maxRows=600, maxBytes=320*1024;
 const scopes={site:'Earthwork & site',other:'Other work',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control'};
@@ -90,7 +90,7 @@ export async function readContractorFile(file,model){
     if(file.size>maxBytes)throw Error('Use a JSON rate sheet of 320 KB or less.');
     return {sheet:validateQuoteSheet(JSON.parse(await file.text())),details:null};
   }
-  const {readBid}=await import('./takeoff-vendor-pdf.mjs?v=r41');
+  const {readBid}=await import('./takeoff-vendor-pdf.mjs?v=r42');
   const {raw,lines,details}=await readBid(file);
   const sheet=validateQuoteSheet(raw);
   const candidates=model.items.map(item=>({...item,override:null}));
@@ -108,11 +108,18 @@ export async function readContractorFile(file,model){
 }
 export function returnSummary(details){
   if(!details)return '';
-  const {ref,contact,validity,terms,quoteDate}=details;
-  const meta=[ref,quoteDate,validity&&'Valid for '+validity+' days'].filter(Boolean).map(escape).join(' · ');
-  return '<div class="qr-received"><b>'+meta+'</b>'+escape(contact)+
-    terms.map(t=>'<span class="qr-terms"><strong>'+escape(t.label)+'</strong> · '+escape(t.answer)+'</span>').join('')+
-    (terms.length?'<span class="qr-terms">Review these qualifications. Only unit rates transfer to the estimate.</span>':'')+
+  const {ref,contact,validity,terms,quoteDate,plan,conditions=[]}=details;
+  const meta=[ref,quoteDate,validity&&'Valid for '+validity+' days',plan&&'Plans · '+plan].filter(Boolean).map(escape).join(' · ');
+  const responses=conditions.map(({trade,start,duration,items})=>{
+    const timing=[start&&'Start '+start,duration&&'Workdays · '+duration].filter(Boolean);
+    const list=items.map(({label,choice,note})=>[label,choice||'Unanswered',note].filter(Boolean).join(' · '));
+    const body=[timing.join(' / '),...list].filter(Boolean);
+    if(!body.length)return '';
+    return '<span class="qr-terms"><strong>'+escape(tradeLabelsForBid[trade])+'</strong>\n'+body.map(escape).join('\n')+'</span>';
+  }).join('');
+  return '<div class="qr-received"><b>'+meta+'</b>'+escape(contact)+responses+
+    terms.map(t=>'<span class="qr-terms"><strong>'+escape(t.label)+' · Qualifications</strong>\n'+escape(t.answer)+'</span>').join('')+
+    (terms.length||responses?'<span class="qr-terms">Only unit rates transfer. Review separate charges and exclusions.</span>':'')+
     '</div>';
 }
 

@@ -1,8 +1,8 @@
-import {lotDocuments} from './takeoff-lot-documents.mjs?v=r41';
+import {lotDocuments} from './takeoff-lot-documents.mjs?v=r42';
 import {applyYardTurn,yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
-import {softenReviews} from './takeoff-sheet-fits.mjs?v=r41';
+import {softenReviews} from './takeoff-sheet-fits.mjs?v=r42';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
-import {modelsOf,size,reviewLot,lotRows,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=r41';
+import {modelsOf,size,reviewLot,lotRows,resolveChoice,setApproval,confirmApproval,declineDeeper,choiceTitle,largestLabel,largestClear,clearanceSummary} from './takeoff-fit-models.mjs?v=r42';
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!=null)node.textContent=content;return node;}
 function button(label,action){const b=el('button',label);b.type='button';b.onclick=action;return b;}
@@ -15,7 +15,7 @@ function calculate(rows,models,allowTurns,progress){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
    }if(allowTurns)softenReviews(rows,result);resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r41',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r42',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}

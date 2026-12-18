@@ -1,9 +1,9 @@
-import {resizeBox,typedSize,trialHome,sameSize} from './takeoff-custom-size.mjs?v=r41';
+import {resizeBox,typedSize,trialHome,sameSize} from './takeoff-custom-size.mjs?v=r42';
 import {turnAtFront} from './takeoff-yard-turns.mjs?v=yardsense18';
 export {turnAtFront};
 import {lotFocus} from './takeoff-lot-focus.mjs?v=steady26';
-import {lotTouch} from './takeoff-lot-touch.mjs?v=r41';
-import {placementEntry,confirmApproval,setApproval} from './takeoff-fit-models.mjs?v=r41';
+import {lotTouch} from './takeoff-lot-touch.mjs?v=r42';
+import {placementEntry,confirmApproval,setApproval} from './takeoff-fit-models.mjs?v=r42';
 import {frontClearance,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);

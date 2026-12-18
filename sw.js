@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.235';
-const RELEASE_SEAL='lotdesk-8820235';
+const RELEASE_BUILD='8.8.20.236';
+const RELEASE_SEAL='bidstudio-8820236';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

@@ -58,7 +58,17 @@
   box-sizing:border-box;min-height:44px;min-width:0;max-width:100%;width:100%;font-size:16px
 }
 #qaEstimate .qr-panel .qr-wide{grid-column:1/-1}
+#qaEstimate .qr-panel .qr-topline{grid-template-columns:minmax(0,36%) minmax(0,1fr)}
+#qaEstimate .qr-panel .qr-public{display:flex;align-items:flex-end;gap:8px;min-width:0}
+#qaEstimate .qr-panel .qr-public label{flex:1}
+#appContent #qaAtlas #qaEstimate .qr-public [data-qr-project]{
+  flex:none;margin:0;color:#314d8d;background:linear-gradient(#f6f8ff,#edf2fc);border:1px solid #c1cde7;
+  box-shadow:0 1px 2px #20397f14;min-height:44px;border-radius:10px;font-size:14px;font-weight:600;
+  padding:8px 12px;cursor:pointer;touch-action:manipulation
+}
+#appContent #qaAtlas #qaEstimate .qr-public [data-qr-project]:active{background:#dce6ff}
 #qaEstimate .qr-panel .qr-address summary,#qaEstimate .qr-panel .qr-alternatives summary{color:#3b558e;font-size:14px;min-height:44px;display:flex;align-items:center}
+#qaEstimate .qr-address summary span{flex-shrink:0}
 #qaEstimate .qr-address summary small{margin-left:8px}
 #qaEstimate .qr-panel .qr-address[open]{padding:0 12px 10px;background:#f6f8fc;border:1px solid #dde5f1;border-radius:12px;margin-top:8px}
 #qaEstimate .qr-panel .qr-address[open] .qr-fields{margin:0 0 6px}
@@ -90,6 +100,14 @@
 #qaEstimate .qr-received b{display:block;color:#233c64;margin-bottom:4px}
 #qaEstimate .qr-received .qr-terms{color:#71430c;display:block;padding:7px 0 0}
 #qaEstimate .qr-received[hidden]{display:none!important}
+@container request (max-width:600px){
+ #qaEstimate .qr-panel .qr-topline{grid-template-columns:minmax(0,1fr);gap:9px}
+}
+@container request (max-width:390px){
+ #qaEstimate .qr-panel .qr-public{display:grid;grid-template-columns:minmax(0,1fr)}
+ #qaEstimate .qr-panel .qr-address summary{display:grid;grid-template-columns:auto 1fr}
+ #qaEstimate .qr-panel .qr-address summary small{grid-column:2;margin:2px 0 0}
+}
 @container request (max-width:470px){
  #qaEstimate .qr-panel .qr-fields{grid-template-columns:minmax(0,1fr);gap:9px}
  #qaEstimate .qr-panel .qr-actions strong{width:100%}
@@ -125,3 +143,11 @@
 #qaEstimate .qr-ready{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
 #qaEstimate .qr-ready[hidden],#qaEstimate .qr-ready button[hidden]{display:none!important}
 #qaEstimate .qr-ready button{flex:1 1 auto;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid #c8d4e8;color:#324d91;background:#f4f7ff;touch-action:manipulation}
+
+/* Signal expandable PDF details, including in WebKit without a native marker. */
+#qaEstimate .qr-panel :is(.qr-address,.qr-alternatives)>summary::before{
+ content:"";width:6px;height:6px;margin:0 11px 0 3px;border:solid currentColor;
+ border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);flex:none
+}
+#qaEstimate .qr-panel :is(.qr-address,.qr-alternatives)[open]>summary::before{transform:rotate(45deg)}
+#qaEstimate .qr-panel :is(.qr-address,.qr-alternatives)>summary::-webkit-details-marker{display:none}

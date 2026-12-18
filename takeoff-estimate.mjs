@@ -1,14 +1,14 @@
-import {pavingSplit} from './takeoff-boundaries.mjs?v=r41';
-import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r41';
-import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r41';
-import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r41';
-import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r41';
-import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r41';
-import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r41';
-import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=r41';
-import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=r41';
-import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r41';
-import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r41';
+import {pavingSplit} from './takeoff-boundaries.mjs?v=r42';
+import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r42';
+import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r42';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r42';
+import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r42';
+import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r42';
+import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r42';
+import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=r42';
+import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=r42';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r42';
+import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r42';
 
 const job = 'Job-wide';
 const pendingStreet = 'Street to verify';

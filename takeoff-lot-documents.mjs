@@ -1,5 +1,5 @@
-import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r41';
-import {pdfZip} from './takeoff-pdf-zip.mjs?v=r41';
+import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r42';
+import {pdfZip} from './takeoff-pdf-zip.mjs?v=r42';
 
 const el=id=>document.getElementById(id);
 const safe=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'-').replace(/\s+/g,' ').trim().slice(0,96)||'Community';
@@ -81,7 +81,7 @@ export function lotDocuments({host,printRows,commit,count,working}){
   function check(){if(signal.aborted||host.project()!==p||!dlg.open)throw new DOMException('Canceled','AbortError');}
   try{
    await tick();
-   const [{lotPrint},rows]=await Promise.all([import('./takeoff-lot-print.mjs?v=r41'),printRows(mode==='one',signal)]);
+   const [{lotPrint},rows]=await Promise.all([import('./takeoff-lot-print.mjs?v=r42'),printRows(mode==='one',signal)]);
    check();if(!rows.length)throw Error('Select an available lot and try again.');
    const pack=mode==='split'?pdfZip():null;
    const stem=safe(p.name);

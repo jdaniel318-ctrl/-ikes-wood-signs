@@ -1,5 +1,5 @@
 // Manual quantities belong to one project. A Virginia rate is used only by explicit selection.
-import {rateBook} from './takeoff-rate-book.mjs?v=r41';
+import {rateBook} from './takeoff-rate-book.mjs?v=r42';
 
 const scopes = {other:'Other work', walk:'Sidewalks & ramps', pave:'Asphalt', curb:'Curb & gutter',
   water:'Water', sanitary:'Sanitary', storm:'Storm', erosion:'Erosion control'};

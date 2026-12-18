@@ -1,13 +1,14 @@
-import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r41';
+import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r42';
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
-import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r41';
-import {tradeLabels,tradeNotes,tradeOf,lineUnit,siteUnits,splitTrades,plainText,validDate} from './takeoff-vendor-scope.mjs?v=r41';
+import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r42';
+import {tradeLabels,tradeNotes,tradeOf,lineUnit,siteUnits,splitTrades,plainText,validDate} from './takeoff-vendor-scope.mjs?v=r42';
 
 const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',site:'Earthwork & site',other:'Other work'};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
 const unitHint = lineUnit;
+const concreteTrades=['curb','walk'];
 const badge = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 6l8 7 8-7"/></svg>';
 const validate = rows => validateQuoteSheet({
   format:'AcornDoor contractor rates',version:1,contractor:'X'.repeat(90),
@@ -31,8 +32,8 @@ function publicNotes(item, flags) {
     Number.isSafeInteger(item.haulLoads)&&item.haulLoads>0&&Number.isFinite(item.haulCapacity)&&item.haulCapacity>0){
     notes.push('Allow '+amount(item.haulLoads)+(item.haulLoads===1?' load':' loads')+' at up to '+item.haulCapacity+' LCY each. Verify truck size and conversion.');
   }
-  if(item.key==='ramp') notes.push('Additional work beyond the sidewalk footprint, including forming and detectable warnings.');
-  if(item.key==='sidewalk') notes.push('Sidewalk footprint only. State preparation and stone inclusions separately.');
+  if(item.key==='ramp') notes.push('Include extra forming and detectable warnings. Exclude concrete already counted in the sidewalk.');
+  if(item.key==='sidewalk') notes.push('Price the sidewalk footprint once. State whether subgrade preparation and stone base are included.');
   if(item.key==='asphalt') notes.push('Complete installed section including stone. Confirm street sections and turnaround.');
   if(item.scope==='pave'&&item.unit==='TON') notes.push('US short tons before waste. Confirm section and compacted density.');
   if(item.scope==='curb') notes.push('Confirm section, bedding and openings.');
@@ -79,23 +80,29 @@ export function requestRows(items) {
 }
 
 export function renderQuoteRequest(ctx,model){
-  const options=Object.entries(tradeLabels).filter(([trade])=>model.items.some(i=>tradeOf(i)===trade))
+  const trades=new Set(model.items.map(tradeOf));
+  const concrete=concreteTrades.every(t=>trades.has(t))?'<option value="concrete">Concrete package</option>':'';
+  const options=Object.entries(tradeLabels).filter(([trade])=>trades.has(trade))
     .map(([key,title])=>'<option value="'+key+'">'+esc(title)+'</option>').join('');
   return `<details class="qa-card" data-est-section="request"><summary>Bid sheets</summary>
   <div class="qr-panel">
     <div class="qr-intro">${badge}<div><strong>Request vendor pricing</strong>
       <p>Each scope starts on its own page. Your estimate, internal notes and saved rates stay private.</p></div></div>
-    <div class="qr-fields">
-      <label>Scope<select data-qr-scope><option value="">All scopes</option>${options}</select></label>
-      <label>Public bid reference<input data-qr-ref type="text" maxlength="60" placeholder="Project name or bid number" autocomplete="off"></label>
+    <div class="qr-fields qr-topline">
+      <label>Scope<select data-qr-scope><option value="">All scopes</option>${concrete}${options}</select></label>
+      <div class="qr-public">
+        <label>Public bid reference<input data-qr-ref type="text" maxlength="60" placeholder="Name or bid number" autocomplete="off"></label>
+        <button type="button" data-qr-project hidden>Use project name</button>
+      </div>
     </div>
-    <details class="qr-address"><summary>PDF details <small>Optional</small></summary>
+    <details class="qr-address"><summary><span>PDF details</span><small>Vendor, due date, return contact and plan revision</small></summary>
       <div class="qr-fields">
         <label>Vendor<input data-qr-vendor type="text" maxlength="90" placeholder="Leave blank to reuse" autocomplete="off"></label>
         <label>Due date<input data-qr-due type="date" max="9999-12-31"></label>
         <label class="qr-wide">Return bids to<input data-qr-return type="text" maxlength="96" placeholder="Name and email or phone" autocomplete="off"></label>
+        <label class="qr-wide">Public plan reference or revision<input data-qr-plan type="text" maxlength="70" placeholder="Sheet numbers, revision or plan date" autocomplete="off"></label>
       </div>
-      <p>Only the details you enter here and the public reference are added to the selected work.</p>
+      <p>These details are optional. Contractors will see them in the PDF.</p>
     </details>
     <label class="qr-check"><input type="checkbox" data-qr-priced checked> Include items that already have a price</label>
     <div class="qr-actions">
@@ -171,7 +178,9 @@ export function bindQuoteRequest(root,ctx,model){
     for(const id of ['pdf','zip','html','csv'])el(id).disabled=!n||busy||!!ctx.checkingPlan;
     el('zip').hidden=trades<2;
     el('zip').textContent='Separate PDFs ('+trades+')';
-    el('hint').textContent=trades>1?'Bid PDF combines the selected scopes. Choose Separate PDFs for a ZIP with one file per scope.':
+    el('hint').textContent=scope.value==='concrete'&&trades===2?'Bid PDF combines curb & gutter with sidewalks & ramps. Each scope has its own subtotal.':
+      scope.value==='concrete'&&trades===1?'Only '+groups[0].title+' is selected. Check the price filter and available items below.':
+      trades>1?'Bid PDF combines the selected scopes. Choose Separate PDFs for a ZIP with one file per scope.':
       !n?'Choose the work to include on your bid sheet.':
       (el('vendor').value.trim()?'Clear the vendor name to reuse this sheet. ':'Send the same blank sheet to each vendor. ')+
       'Ask for a saved copy with the fields still editable.';
@@ -191,7 +200,8 @@ export function bindQuoteRequest(root,ctx,model){
       if(d.open)openTrades.add(d.dataset.qrGroup);else openTrades.delete(d.dataset.qrGroup);
     }
     records??=requestRows(model.items);
-    const visible=records.filter(r=>(!scope.value||scope.value===r.trade)&&(!r.priced||priced.checked));
+    const inScope=trade=>scope.value==='concrete'?concreteTrades.includes(trade):!scope.value||scope.value===trade;
+    const visible=records.filter(r=>inScope(r.trade)&&(!r.priced||priced.checked));
     active=visible.filter(r=>!r.reason);
     const blocked=visible.filter(r=>r.reason);
     const trades=Object.keys(tradeLabels).filter(k=>active.some(r=>r.trade===k));
@@ -218,7 +228,19 @@ export function bindQuoteRequest(root,ctx,model){
   panel.addEventListener('toggle',()=>{if(panel.open&&!records)draw();});
   if(panel.open)draw();
   scope.onchange=priced.onchange=draw;
-  for(const id of ['ref','return','vendor','due'])el(id).oninput=summary;
+  for(const id of ['ref','return','vendor','due','plan'])el(id).oninput=summary;
+  // Project names can be private. Only copy one into the export on explicit request.
+  el('project').hidden=!ctx.project?.name?.trim();
+  el('project').onclick=()=>{
+    if(busy||!live())return;
+    const name=ctx.project?.name?.trim();
+    if(!name||!plainText(name,60)){
+      status.textContent='Enter a public bid reference of up to 60 characters for this project.';
+      return;
+    }
+    el('ref').value=name;
+    el('ref').dispatchEvent(new Event('input',{bubbles:true}));
+  };
   preview.onchange=e=>{
     const box=e.target,all=box===el('all'),trade=box.hasAttribute('data-qr-trade');
     if(!all&&!trade&&!box.hasAttribute('data-qr-id'))return;
@@ -234,7 +256,7 @@ export function bindQuoteRequest(root,ctx,model){
   const lineTitle=group=>safe(group.title)||(group.trade||'items');
   function working(value){
     busy=value;panel.setAttribute('aria-busy',String(value));
-    for(const node of panel.querySelectorAll('input,select'))node.disabled=value;
+    for(const node of panel.querySelectorAll('input,select,[data-qr-project]'))node.disabled=value;
     summary();
   }
   async function download(type){
@@ -242,6 +264,7 @@ export function bindQuoteRequest(root,ctx,model){
     resetDownload();
     const rows=selected(),ref=el('ref').value.trim();
     const vendor=el('vendor').value.trim(),due=el('due').value,reply=el('return').value.trim();
+    const plan=el('plan').value.trim();
     let message='';
     try{
       if(ctx.checkingPlan)throw Error('Wait for the plan to finish loading.');
@@ -250,17 +273,18 @@ export function bindQuoteRequest(root,ctx,model){
       validate(rows);
       const groups=splitTrades(rows),isPDF=type==='pdf'||type==='zip';
       if(isPDF&&(!el('due').validity.valid||due&&!validDate(due)))throw Error('Check the bid due date.');
+      if(isPDF&&!plainText(plan,70))throw Error('Use a plain-text plan reference of up to 70 characters.');
       const shared=[safe(ref),isPDF?safe(vendor).slice(0,42):''].filter(Boolean);
       const filename=title=>['AcornDoor','Bid',title,...shared].join('-');
-      const name=filename(groups.length===1?lineTitle(groups[0]):'Scopes')+'.'+type;
+      const name=filename(groups.length===1?lineTitle(groups[0]):scope.value==='concrete'?'Concrete':'Scopes')+'.'+type;
       let blob;
       working(true);
       if(isPDF){
         status.textContent='Preparing your bid sheets…';
-        const {bidPDF}=await import('./takeoff-vendor-pdf.mjs?v=r41');
-        const options={ref,due,vendor,reply};
+        const {bidPDF}=await import('./takeoff-vendor-pdf.mjs?v=r42');
+        const options={ref,due,vendor,reply,plan};
         if(type==='zip'){
-          const {pdfZip}=await import('./takeoff-pdf-zip.mjs?v=r41');
+          const {pdfZip}=await import('./takeoff-pdf-zip.mjs?v=r42');
           const pack=pdfZip();
           for(const [i,group] of groups.entries()){
             if(!live())return;

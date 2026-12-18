@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.235",
-  "release": "Lot Desk",
-  "seal": "lotdesk-8820235",
+  "build": "8.8.20.236",
+  "release": "Bid Studio",
+  "seal": "bidstudio-8820236",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Lot Desk",
-  "name": "Lot Desk",
-  "releaseName": "Lot Desk"
+  "release_name": "Bid Studio",
+  "name": "Bid Studio",
+  "releaseName": "Bid Studio"
 }

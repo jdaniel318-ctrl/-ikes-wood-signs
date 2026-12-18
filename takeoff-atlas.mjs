@@ -1,11 +1,11 @@
-import {gradeView} from './takeoff-grade.mjs?v=r41';
-import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r41';
-import {planExplorer} from './takeoff-map.mjs?v=r41';
-import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r41';
-import {el,sheetDescription} from './takeoff-drawings.mjs?v=r41';
-import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r41';
-import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=r41';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r41';
+import {gradeView} from './takeoff-grade.mjs?v=r42';
+import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r42';
+import {planExplorer} from './takeoff-map.mjs?v=r42';
+import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r42';
+import {el,sheetDescription} from './takeoff-drawings.mjs?v=r42';
+import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r42';
+import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=r42';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r42';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -45,7 +45,7 @@ export function quantitiesAtlas(host){
   const form=estimate.querySelector('[data-site-edits]');
   const values={cut:m.cut.toFixed(4),fill:m.fill.toFixed(4),method:'direct',usable:o.usable,yield:o.yield,
    looseIn:o.looseIn,looseOut:o.looseOut,loadIn:o.loadIn,loadOut:o.loadOut,
-   source:'Berkley R41 · '+(o.subgrade?'Road + walk subgrade':'Finish grade')+' · '+(m.area/43560).toFixed(2)+' ac · '+o.strip+' in net strip · C-8–10, 13–14, 17, 21–23 · Planning only'};
+   source:'Berkley R42 · '+(o.subgrade?'Road + walk subgrade':'Finish grade')+' · '+(m.area/43560).toFixed(2)+' ac · '+o.strip+' in net strip · C-8–10, 13–14, 17, 21–23 · Planning only'};
   form.gradeComparison={plan:basis.gradeHash,cut:Number(values.cut),fill:Number(values.fill),strip:o.strip,subgrade:o.subgrade,dense:o.dense};
   for(const [k,v] of Object.entries(values))form.elements.namedItem(k).value=v;
   form.elements.namedItem('edits').dispatchEvent(new Event('input',{bubbles:true}));

@@ -1,8 +1,8 @@
-import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r41';
-import {checkLand} from './takeoff-lot-balance.mjs?v=r41';
-import {bindLots} from './takeoff-lot-view.mjs?v=r41';
-import {planId,verifyGrid,gradeMatch,defaults,compare,gradeCSV} from './takeoff-grade-model.mjs?v=r41';
-import {gradeMap} from './takeoff-grade-map.mjs?v=r41';
+import {haulDefaults,haulKeys,haulVolumes,exampleHaul} from './takeoff-haul.mjs?v=r42';
+import {checkLand} from './takeoff-lot-balance.mjs?v=r42';
+import {bindLots} from './takeoff-lot-view.mjs?v=r42';
+import {planId,verifyGrid,gradeMatch,defaults,compare,gradeCSV} from './takeoff-grade-model.mjs?v=r42';
+import {gradeMap} from './takeoff-grade-map.mjs?v=r42';
 const n=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
 const cy=x=>n(x)+' CY';
 const acres=x=>n(x/43560,2)+' ac';
@@ -197,7 +197,7 @@ function show(root,g,state,apply,download){
   const b=e.target.closest('button');if(!b||root.hidden)return;
   if(b.hasAttribute('data-g-reset')){Object.assign(state,defaults());populate();paint();}
   if(b.hasAttribute('data-g-apply')&&last)apply({...state},last);
-  if(b.hasAttribute('data-g-export')&&last)download('Berkley-LooseHaul-R41.csv',new Blob([gradeCSV(g,state,last)],{type:'text/csv;charset=utf-8'}));
+  if(b.hasAttribute('data-g-export')&&last)download('Berkley-LooseHaul-R42.csv',new Blob([gradeCSV(g,state,last)],{type:'text/csv;charset=utf-8'}));
   if(!last)return;
   if(b.dataset.gLayer)map.layer(b.dataset.gLayer);
   if(b.dataset.gScale){map.scale(b.dataset.gScale);if(b.closest('.gb-breakdown'))lots.zone(-1);}
@@ -207,7 +207,7 @@ function show(root,g,state,apply,download){
 }
 let grid;
 async function load(){
- return grid??=fetch(new URL('./takeoff-berkley-grades.json?v=r41',import.meta.url)).then(r=>{
+ return grid??=fetch(new URL('./takeoff-berkley-grades.json?v=r42',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('Grid unavailable');return r.json();
  }).then(verifyGrid).then(checkLand).catch(e=>{grid=null;throw e;});
 }
@@ -245,7 +245,7 @@ export function gradeView(root,host,apply){
    if(id!==token||host.project()!==project||root.hidden)return;
    map=show(root,g,state,apply,host.download);
   }catch(e){
-   if(id===token)root.innerHTML='<section class="qa-card gb-basis"><h3>Grade comparison could not load</h3><p>Check that the complete R41 update is available.</p>'+btn('id="gbRetry"','Retry')+'</section>';
+   if(id===token)root.innerHTML='<section class="qa-card gb-basis"><h3>Grade comparison could not load</h3><p>Check that the complete R42 update is available.</p>'+btn('id="gbRetry"','Retry')+'</section>';
    root.querySelector('#gbRetry')?.addEventListener('click',()=>open(project,basis,false,ticket));
   }
  }

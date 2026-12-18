@@ -1,10 +1,10 @@
 import {sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 import {strokes} from './takeoff-plan-reader.mjs?v=planview11';
-import {modelsOf} from './takeoff-fit-models.mjs?v=r41';
+import {modelsOf} from './takeoff-fit-models.mjs?v=r42';
 
 import {readFits,writeFits} from './takeoff-home-cache.mjs?v=perch19';
 
-import {screenLot} from './takeoff-overview-worker.mjs?v=r41';
+import {screenLot} from './takeoff-overview-worker.mjs?v=r42';
 export function communityOverview(host) {
   const linework=new WeakMap(), finished=new WeakMap();
   let job=null,worker=null,rows=[],frame=0,phase='';
@@ -93,12 +93,12 @@ export function communityOverview(host) {
     async function locally() {
       worker?.terminate();worker=null;
       try {
-        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=r41');
+        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=r42');
         if(job===key) await overviewResults(data,receive,()=>job===key);
       } catch {receive({phase:'error'});}
     }
     try {
-      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=r41',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=r42',import.meta.url),{type:'module'});
       worker.onmessage=e=>receive(e.data);
       worker.onerror=e=>{e.preventDefault();if(job===key)locally();};
       worker.postMessage(data);

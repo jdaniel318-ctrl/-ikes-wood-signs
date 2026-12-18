@@ -1,4 +1,4 @@
-import {fitRatio,trackPlan,viewMatrix,anchored,sourcePoint,angleKey} from './takeoff-turn.mjs?v=r41';
+import {fitRatio,trackPlan,viewMatrix,anchored,sourcePoint,angleKey} from './takeoff-turn.mjs?v=r42';
 // Controls alter the visible plan only. Prices always come from the same street
 // allocations as the estimate, never from measuring rendered pixels.
 const create=(tag,cls='',text='')=>{
