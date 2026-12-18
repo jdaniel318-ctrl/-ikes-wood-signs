@@ -2,9 +2,9 @@
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r46';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r46';
-import {openFoundation,pinecrest} from './takeoff-custom-foundation.mjs?v=r46';
+import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r47';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r47';
+import {openFoundation,pinecrest,attached} from './takeoff-custom-foundation.mjs?v=r47';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -40,6 +40,14 @@ async function reference(lot,scale,model){
  return {labels:{front:'Hackberry Drive',street:'Normandy Drive',a:'Lot 2'},
   sight:[[2219.383,164.3215],...p.slice(5,11),[2253.943,222.581]],
   poses:standard&&shapeKey(model)===shapeKey(pinecrest())?[anchor(21.10365183,32.23311966,-9),anchor(14,36.845873406,4)]:null};
+}
+function basePlan(source){
+ const parts=source.parts.filter(p=>p.kind!=='porch');
+ if(!attached(parts))return null;
+ // The porch can project past the left wall or the front. Rebase the whole
+ // remaining group before mirroring so an omitted porch adds no empty offset.
+ const x=Math.min(...parts.map(p=>p.x)),y=Math.min(...parts.map(p=>p.y));
+ return {...source,parts:parts.map(p=>({...p,x:+(p.x-x).toFixed(9),y:+(p.y-y).toFixed(9)}))};
 }
 function bearing(model,rev){
  const g=model.parts.find(p=>p.kind==='garage');
@@ -104,6 +112,9 @@ function markup(project){
    <div class="cf-switch" role="group" aria-label="House orientation">
    ${['Per plan','Reverse'].map((t,i)=>`<button data-cf="option${i}"><span class="cf-modelIcon"></span><span><b>${t}</b><span></span><small></small></span></button>`).join('')}
    </div>
+   <label class="cf-porch ac-surface" data-cf="porchRow" hidden>
+    <input type="checkbox" data-cf="porch"><span>Include covered porch</span><small data-cf="porchSize"></small>
+   </label>
    <div class="cf-check ac-surface">
     <div data-cf="verdict" role="status"><b></b><span></span></div>
     <table><thead><tr><th>Lot line</th><th>Distance</th><th>Setback</th><th>Clearance</th></tr></thead><tbody data-cf="rows"></tbody></table>
@@ -236,7 +247,8 @@ export function customFits(root,host){
    const modelIndex=models.findIndex(m=>m.id===v.model);
    const n=options.findIndex(q=>q.sheetIndex===v.sheet&&q.lot.name===v.lot&&q.lotIndex===v.index);
    const b=document.createElement('button');b.disabled=n<0||modelIndex<0;
-   b.innerHTML='<span><b>'+esc(v.lot)+' · '+esc(models[modelIndex]?.model.name||'Foundation')+'</b><small>'+esc(options[n]?.code||'Lot unavailable')+' · '+(v.reverse?'Reverse':'Per plan')+'</small></span>'+forward;
+   const porchLabel=models[modelIndex]?.model.parts.some(p=>p.kind==='porch')?(v.omitPorch===true?' · No porch':' · With porch'):'';
+   b.innerHTML='<span><b>'+esc(v.lot)+' · '+esc(models[modelIndex]?.model.name||'Foundation')+'</b><small>'+esc(options[n]?.code||'Lot unavailable')+' · '+(v.reverse?'Reverse':'Per plan')+porchLabel+'</small></span>'+forward;
    b.onclick=()=>{if(!discard())return;dialog.close();pos=n;mi=modelIndex;desk(v);};
    dialog.append(b);
   }
@@ -263,6 +275,11 @@ export function customFits(root,host){
   $('ccw').onclick=()=>rotate(-1);$('cw').onclick=()=>rotate(1);
   [[-1,0],[0,-1],[0,1],[1,0]].forEach(([x,y],i)=>$('move'+i).onclick=()=>move(x,y));
   for(const i of [0,1])$('option'+i).onclick=()=>{turn=i;message('');recalc();};
+  $('porch').onchange=e=>{
+   const included=e.target.checked;
+   if(!view||!discard()){e.target.checked=!included;return;}
+   test(null,!included,turn);
+  };
   canvas=$('map');attachGestures();
   observer=new ResizeObserver(()=>{if(view)draw();});observer.observe(canvas);
   saveStatus();test(preferred);window.scrollTo(0,0);
@@ -277,7 +294,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r46',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r47',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -285,7 +302,7 @@ export function customFits(root,host){
    worker.postMessage({lot,scale,model});
   }catch{local();}
  }
- async function test(preferred){
+ async function test(preferred,omitOverride,retainTurn){
   settle();const ticket=serial,q=options[pos],entry=models[mi];
   $('fit').hidden=true;$('pdf').disabled=true;$('lot').disabled=!q;
   $('lot').value=String(pos);$('prev').disabled=pos<=0;$('next').disabled=pos>=options.length-1;
@@ -294,7 +311,8 @@ export function customFits(root,host){
   if(!entry)return empty('Add a foundation plan to compare both orientations.','New foundation',()=>foundation());
   empty('Checking both orientations…');
   const fail=e=>{
-   if(!active(ticket))return;view=null;$('fit').hidden=true;$('pdf').disabled=true;
+   if(!active(ticket))return;view=null;$('fit').hidden=true;
+   if($('fit').classList.contains('cf-wide'))$('wide').click();$('pdf').disabled=true;
    empty(e.message||'Check the lot and its yard edges.','Open Lot fit',()=>host.navigate('lot'));
   };
   try{
@@ -305,7 +323,19 @@ export function customFits(root,host){
    const raw=row.lot;
    const lot=clone({name:raw.name,points:raw.points,roles:raw.roles,rules:raw.rules,apex:raw.apex,through:raw.through,preset:raw.preset,needsPlanReview:raw.needsPlanReview,yardEdgesUncertain:raw.yardEdgesUncertain});
    const issue=ready(lot);if(issue)throw Error(issue);
-   const model=entry.model;
+   const porch=entry.model.parts.find(p=>p.kind==='porch');
+   const prior=preferred||placed.find(f=>f.model===entry.id&&f.sheet===q.sheetIndex&&f.index===q.lotIndex&&f.lot===q.lot.name);
+   const plain=porch?basePlan(entry.model):null;
+   const omitPorch=!!(porch&&plain&&(omitOverride??(prior?.omitPorch===true)));
+   const model=omitPorch?plain:entry.model;
+   $('porchRow').hidden=!porch;
+   $('porch').checked=!omitPorch;
+   $('porch').disabled=!plain;
+   $('porchSize').textContent=porch?(plain?decimal(porch.w)+' × '+decimal(porch.d)+' ft':'Connects sections'):'';
+   for(const [i,opt] of Array.from($('model').options).entries()){
+    const source=models[i].model;
+    opt.textContent=source.name+' · '+size(i===mi?model:source)+(i===mi&&omitPorch?' · No porch':'');
+   }
    const [sig,ref]=await Promise.all([fingerprint(JSON.stringify([q.sheetIndex,q.s.source,q.s.page,lot.name,lot.points,lot.roles,lot.rules,lot.apex,lot.through,scale,entry.id,shapeKey(model)])),reference(lot,scale,model)]);
    if(!active(ticket))return;
    const finish=({poses:found,lines})=>{
@@ -321,10 +351,10 @@ export function customFits(root,host){
      for(const r of ['front','rear','a','b','street','other','apex']){
       if(typeof savedFit?.labels?.[r]==='string')defaultLabels[r]=clean(savedFit.labels[r]);
      }
-     view={lot,scale,model,projectName:clean(savedFit?.projectName)||defaults,labels:defaultLabels,sight:ref?.sight,contours:lines};
+     view={lot,scale,model,omitPorch,projectName:clean(savedFit?.projectName)||defaults,labels:defaultLabels,sight:ref?.sight,contours:lines};
      results=poses.map((a,i)=>evaluateFit(lot,scale,model,!!i,a));
-     turn=savedFit?+savedFit.reverse:ref?.poses?1:results[0].fits?0:results[1].fits?1:0;
-     $('loading').hidden=true;$('fit').hidden=false;$('sheet').textContent=q.code+' · '+model.name;
+     turn=retainTurn!==undefined?retainTurn:savedFit?+savedFit.reverse:ref?.poses?1:results[0].fits?0:results[1].fits?1:0;
+     $('loading').hidden=true;$('fit').hidden=false;$('sheet').textContent=q.code+' · '+model.name+(porch?(omitPorch?' · No covered porch':' · With covered porch'):'');
      $('measure').textContent=size(model);$('sight').hidden=!ref?.sight;
      for(const i of [0,1]){
       const btn=$('option'+i);btn.firstElementChild.innerHTML=outline(model,!!i);
@@ -475,7 +505,7 @@ export function customFits(root,host){
   // Share address labels for this house and parcel, preserving the other pose.
   for(const [i,v] of placed.entries())if(v.key===key)placed[i]={...v,projectName:view.projectName,labels:{...view.labels}};
   const q=options[pos];
-  placed.unshift({key,reverse:!!turn,pose:clone(poses[turn]),model:models[mi].id,sheet:q.sheetIndex,index:q.lotIndex,
+  placed.unshift({key,omitPorch:view.omitPorch,reverse:!!turn,pose:clone(poses[turn]),model:models[mi].id,sheet:q.sheetIndex,index:q.lotIndex,
    lot:q.lot.name,projectName:view.projectName,labels:{...view.labels}});
   base[turn]=clone(poses[turn]);draftLabel=false;
   $('book').disabled=false;$('count').textContent=placed.length;persist();recalc();
@@ -488,7 +518,7 @@ export function customFits(root,host){
   try{
    const bytes=await makeLotPDF(snapshot);
    if(!active(ticket))return;
-   const name=[snapshot.projectName,snapshot.lot.name,snapshot.model.name,snapshot.reverse?'Option-B':'Option-A'].map(safeName).filter(Boolean).join('-');
+   const name=[snapshot.projectName,snapshot.lot.name,snapshot.model.name,snapshot.omitPorch?'No-porch':snapshot.model.parts.some(p=>p.kind==='porch')?'With-porch':'',snapshot.reverse?'Option-B':'Option-A'].map(safeName).filter(Boolean).join('-');
    host.download(name+'.pdf',new Blob([bytes],{type:'application/pdf'}));message('One-page PDF ready. Check Downloads.');
   }catch(e){if(active(ticket))message(e.message||'Unable to create this PDF.',true);}
   finally{if(active(ticket)){printing=false;$('pdf').disabled=!results[turn].fits;}}

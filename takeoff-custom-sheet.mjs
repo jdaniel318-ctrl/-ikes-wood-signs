@@ -413,6 +413,7 @@ function caption(data,dimensions){
     fields.push(Math.abs(offset)<.01?'Center garage':offset<0?'Garage left':'Garage right');
   }else fields.push(data.reverse?'Reverse':'Per plan');
   if(porch)fields.push(porch.y+porch.d/2>d/2?'Covered rear porch':'Covered porch');
+  if(!porch&&data.omitPorch)fields.push('No covered porch');
   return fields.join('   ·   ');
 }
 export async function makeLotPDF(data){

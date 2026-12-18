@@ -7,7 +7,7 @@ import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=cur
 import {screenLot} from './takeoff-overview-worker.mjs?v=r42';
 import {communityOverview} from './takeoff-overview.mjs?v=r42';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
-import {housePlans} from './takeoff-house-plans.mjs?v=r42';
+import {housePlans} from './takeoff-house-plans.mjs?v=r47';
 import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=r42';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};

@@ -1,5 +1,5 @@
 // A replaceable worker keeps the lot picker responsive on slower tablets.
-import {searchFit} from './takeoff-custom-geometry.mjs?v=r46';
+import {searchFit} from './takeoff-custom-geometry.mjs?v=r47';
 import {contours} from './takeoff-setbacks.mjs?v=lotgauge13';
 self.onmessage=({data:{lot,scale,model}})=>{
  try{

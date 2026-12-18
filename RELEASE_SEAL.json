@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.240",
-  "release": "Foundation Reader",
-  "seal": "foundationreader-8820240",
+  "build": "8.8.20.241",
+  "release": "Lot Capacity",
+  "seal": "lotcapacity-8820241",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Foundation Reader",
-  "name": "Foundation Reader",
-  "releaseName": "Foundation Reader"
+  "release_name": "Lot Capacity",
+  "name": "Lot Capacity",
+  "releaseName": "Lot Capacity"
 }

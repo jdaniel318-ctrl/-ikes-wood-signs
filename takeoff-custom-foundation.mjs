@@ -197,7 +197,7 @@ function draft(model){
  });
 }
 // A shared edge or a positive overlap connects a projection. Corner-only contact does not.
-function attached(parts){
+export function attached(parts){
  const seen=new Set([0]);
  for(const i of seen){
   const a=parts[i];
