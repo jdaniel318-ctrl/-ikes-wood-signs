@@ -1,13 +1,13 @@
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r45';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r46';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r45';
+import {projectHome} from './takeoff-home.mjs?v=r46';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r42';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=r45';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r45';
+import {communityStore} from './takeoff-communities.mjs?v=r46';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r46';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -639,7 +639,7 @@ async function customPage(page){
  root.textContent='Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r45');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r46');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    project:p,selected:lots.selected(),sheet:sheet(),screen:lots.screenRows,download,

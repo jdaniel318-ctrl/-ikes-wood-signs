@@ -1,8 +1,8 @@
 {
-  "release": "Custom Lot Fits",
-  "name": "Custom Lot Fits",
-  "build": "8.8.20.239",
-  "seal": "customlotfits-8820239",
+  "release": "Foundation Reader",
+  "name": "Foundation Reader",
+  "build": "8.8.20.240",
+  "seal": "foundationreader-8820240",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

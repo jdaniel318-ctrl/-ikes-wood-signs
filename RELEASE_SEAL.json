@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.239",
-  "release": "Custom Lot Fits",
-  "seal": "customlotfits-8820239",
+  "build": "8.8.20.240",
+  "release": "Foundation Reader",
+  "seal": "foundationreader-8820240",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Custom Lot Fits",
-  "name": "Custom Lot Fits",
-  "releaseName": "Custom Lot Fits"
+  "release_name": "Foundation Reader",
+  "name": "Foundation Reader",
+  "releaseName": "Foundation Reader"
 }

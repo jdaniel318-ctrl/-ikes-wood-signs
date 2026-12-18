@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.239';
-const RELEASE_SEAL='customlotfits-8820239';
+const RELEASE_BUILD='8.8.20.240';
+const RELEASE_SEAL='foundationreader-8820240';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

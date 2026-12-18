@@ -67,6 +67,8 @@
 .acf-fields summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 0;list-style:none;cursor:pointer;color:var(--fd-ink);font-size:15px}
 .acf-fields summary::-webkit-details-marker{display:none}
 .acf-fields summary span{font-size:13px;color:var(--fd-muted);font-weight:550;margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.acf-fields .acf-imperial{display:block;color:#324e80;font-size:13px;font-weight:630;line-height:1.35;font-variant-numeric:tabular-nums}
+.acf-fields .acf-imperial:empty{display:none}
 .acf-fields summary:after{content:"";flex:none;width:7px;height:7px;border-right:1.6px solid #7183a3;border-bottom:1.6px solid #7183a3;transform:rotate(-45deg);margin-right:5px}
 .acf-fields details[open] summary:after{transform:rotate(45deg) translateY(-2px)}
 .acf-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -99,3 +101,58 @@
  .acf-thumb{width:74px;height:82px}
  .acf-prompt{flex-wrap:wrap}
 }
+
+/* The editable draft, source drawing and assembled footprint share one scale. */
+.acf-tools,.acf-mode,.acf-tools-right,.acf-ruler-top,.acf-ruler label>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.acf-tools{padding:7px 13px;justify-content:space-between;background:#fbfcff;border-top:1px solid var(--fd-line)}
+.acf-mode{background:#ebeff8;border:1px solid #dae1ef;border-radius:12px;padding:2px;gap:2px}
+.acf-foundation .acf-tools button,.acf-foundation .acf-ruler button,.acf-prompt button,.acf-prompt select{font-size:13px;padding:8px 10px;min-height:42px}
+.acf-mode button{border:1px solid transparent;box-shadow:none;background:none;color:#4e5e76;border-radius:9px}
+.acf-mode button[aria-pressed=true]{color:#2c488f;background:white;border-color:#c8d3e8;box-shadow:0 1px 3px #1e33541f}
+.acf-prompt{background:#ecf1fd;color:#254280;border-color:#cbd6f4;gap:8px}
+.acf-prompt span{color:#435b81;margin-top:3px;line-height:1.32}
+.acf-prompt>div{flex:1 1 190px}
+.acf-prompt select{max-width:145px}
+.acf-plan .acf-prompt{flex-wrap:wrap}
+.acf-prompt b{font-size:14px;line-height:1.35}
+.acf-annotation{font-size:12px;text-align:center;color:#465a76;padding:0 12px 11px}
+.acf-ruler{margin-top:12px;border:1px solid #d3dfee;border-radius:12px;background:#f8fafc;color:#3c5375;font-size:13px;padding:6px 10px}
+.acf-ruler-top{justify-content:space-between;min-height:34px;flex-wrap:nowrap}
+.acf-ruler button{flex:none}
+.acf-ruler small{font-size:12px;display:block;margin-top:6px}
+.acf-ruler label>span input{flex:1}
+.acf-ruler [data-fd=calibration]{border-top:1px solid var(--fd-line);padding:9px 0 7px;margin-top:5px}
+.acf-fields label.acf-verify{display:flex;gap:11px;align-items:center;line-height:1.38;margin:14px 0 5px;background:#fff7e8;color:#76511c;padding:13px 12px;cursor:pointer;border:1px solid #eedbb7;border-radius:12px}
+.acf-fields .acf-verify input{appearance:auto;-webkit-appearance:checkbox;min-height:23px;width:23px;height:23px;accent-color:#116e5c;box-shadow:none;flex:none;cursor:pointer}
+.acf-fields label.acf-confirmed{background:#ecf7f3;border-color:#badacf;color:#115d51}
+.acf-fields .acf-category{display:flex;align-items:center;gap:10px;margin:10px 0}
+.acf-category select{flex:1}
+.acf-fields .acf-bottom{margin-top:6px}
+.acf-fields .acf-bottom button{flex:1}
+.acf-foundation .acf-legend{padding:10px 10px}
+.acf-foundation .acf-tally{margin-top:12px;padding:10px 12px}
+.acf-thumb{height:83px}
+.acf-reader .acf-actions button,.acf-reader select{font-size:13px;padding-inline:10px}
+.acf-plan:has(.acf-tools:not([hidden])) .acf-view{height:clamp(310px,calc(100dvh - 410px),720px);min-height:310px}
+.acf-foundation .acf-stage[hidden]{display:none!important}
+.acf-foundation .acf-shape:not([hidden]){background-color:#f4f7fc}
+@container(max-width:1050px){
+ .acf-tools button,.acf-foundation .acf-tools button{font-size:12px;padding-inline:7px}
+ .acf-tools{padding:7px 9px}
+ .acf-foundation .acf-legend{gap:10px;font-size:12px}
+ .acf-fields summary{font-size:14px}
+ .acf-reader>.acf-actions{padding:8px 10px}
+ .acf-reader .acf-actions button,.acf-reader select{padding-inline:7px}
+}
+@container(max-width:800px){
+ .acf-plan:has(.acf-tools:not([hidden])) .acf-view{height:40dvh}
+ .acf-plan{position:relative}
+}
+@container(max-width:540px){
+ .acf-foundation .acf-tools{justify-content:center}
+ .acf-mode,.acf-tools-right{flex:auto;justify-content:center}
+ .acf-mode button,.acf-tools-right button{flex:1}
+ .acf-reader select{max-width:100%}
+ .acf-fields label.acf-verify{font-size:14px}
+}
+
