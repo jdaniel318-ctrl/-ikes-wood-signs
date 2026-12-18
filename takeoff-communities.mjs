@@ -54,6 +54,25 @@ export function communityStore(host, progress) {
       if(page.length<200)return rows;
     }
   }
+  // Foundation PDFs use the same private file service as plans, in a separate
+  // list. Download on demand so a missing foundation cannot block Project home.
+  const foundationLinks=new WeakMap();
+  async function readFoundation(src){
+    if(typeof src?.data==='string')return src;
+    const link=foundationLinks.get(src);
+    if(!link)throw Error('Choose the foundation PDF again.');
+    const opened=await files.open(link.id,link.ref);
+    checkSession();
+    src.data=opened.data;
+    return src;
+  }
+  async function saveFoundation(id,src){
+    const link=foundationLinks.get(src);
+    if(link?.id===id)return link.ref;
+    const ref=await files.save(id,await readFoundation(src));
+    foundationLinks.set(src,{id,ref});
+    return ref;
+  }
   async function open(id) {
     const [row] = await request({select:fields+',sources,project_data',id:'eq.'+id});
     if (!row) throw Error('This community is no longer available to this account.');
@@ -61,7 +80,12 @@ export function communityStore(host, progress) {
     for (const ref of row.sources) sources.push(await files.open(id, ref));
     checkSession();
     if (sources.length) progress?.('Opening saved sheets…');
-    return {row,project:{...row.project_data,name:row.name,sources}};
+    const project={...row.project_data,name:row.name,sources};
+    if(Array.isArray(project.foundationFiles))project.foundationFiles=project.foundationFiles.map(ref=>{
+      const src={type:'pdf',name:ref?.name||'Foundation.pdf'};
+      foundationLinks.set(src,{id,ref});return src;
+    });
+    return {row,project};
   }
   async function save(write) {
     const {id,revision,token}=write;
@@ -69,6 +93,11 @@ export function communityStore(host, progress) {
     if (write.sources) {
       payload.sources = [];
       for (const source of write.sources) payload.sources.push(await files.save(id, source));
+    }
+    if(write.foundationFiles){
+      const refs=[];
+      for(const src of write.foundationFiles)refs.push(await saveFoundation(id,src));
+      payload.project_data={...payload.project_data,foundationFiles:refs};
     }
     const body = JSON.stringify(payload);
     let rows;
@@ -106,5 +135,5 @@ export function communityStore(host, progress) {
       return JSON.parse(localStorage.getItem(key));
     }catch{return null;}
   }
-  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,trackSource:files.track};
+  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,readFoundation,trackSource:files.track};
 }

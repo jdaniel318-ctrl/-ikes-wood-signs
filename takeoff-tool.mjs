@@ -1,13 +1,13 @@
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r42';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r45';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r42';
+import {projectHome} from './takeoff-home.mjs?v=r45';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r42';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r42';
+import {communityStore} from './takeoff-communities.mjs?v=r45';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r45';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -422,7 +422,20 @@ function download(name,blob){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 const filename=()=>(project.name.trim()||'Community').replace(/[^\w -]/g,'_').slice(0,100);
-$('save').onclick=()=>{if(!lots.commitCatalog())return;download(filename()+'-takeoff.json',new Blob([JSON.stringify(project)],{type:'application/json'}));say('Project backup prepared for download.');};
+$('save').onclick=async()=>{
+ if(!lots.commitCatalog())return;
+ const p=project,button=$('save');
+ try{
+  button.disabled=true;
+  for(const file of p.foundationFiles||[]){
+   if(!file.data)await store.readFoundation(file);
+   if(p!==project)return;
+  }
+  download(filename()+'-takeoff.json',new Blob([JSON.stringify(p)],{type:'application/json'}));
+  say('Project backup prepared for download.');
+ }catch(error){saveMessage('Backup incomplete. '+error.message,true);}
+ finally{controls();}
+};
 function valid(p){
  if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!Array.isArray(p.sheets)||!Array.isArray(p.items)||!p.items.length)return false;
  if(Boolean(p.sources.length)!==Boolean(p.sheets.length))return false;
@@ -436,7 +449,7 @@ function planCount(p) {
  return p.sources.length+' plan file'+(p.sources.length===1?'':'s')+' · '+p.sheets.length+' sheet'+(p.sheets.length===1?'':'s');
 }
 function saveMessage(message,warning=false) {
- $('saveStatus').textContent=message;home?.setStatus(message,warning);
+ $('saveStatus').textContent=message;home?.setStatus(message,warning);customDesk?.saveStatus(warning);
  $('fbSaveIssue').hidden=!(warning&&dirty);$('fbSaveIssue').textContent=warning&&dirty?message:'';
  $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
 }
@@ -468,12 +481,12 @@ async function flush(){
   try{
    while(dirty){
     if(!pendingWrite){
-     const {name,sources,...data}=project;
+     const {name,sources,foundationFiles,...data}=project;
      const token=crypto.randomUUID();
      const payload={name,project_data:structuredClone(data),write_id:token};
      if(!revision)payload.id=activeId;
      const sourceSnapshot = !revision || syncedSources !== sources.length ? sources.slice() : null;
-     pendingWrite={id:activeId,revision,token,payload,sources:sourceSnapshot,edit:edits,sourceCount:sources.length};
+     pendingWrite={id:activeId,revision,token,payload,foundationFiles:foundationFiles?.slice(),sources:sourceSnapshot,edit:edits,sourceCount:sources.length};
     }
     const row=await store.save(pendingWrite);
     revision=row.revision;if(sheet())lots.persistFits(sheet());syncedSources=pendingWrite.sourceCount;dirty=edits!==pendingWrite.edit;
@@ -575,6 +588,7 @@ $('restore').onchange=()=>run(async()=>{
  const f=$('restore').files[0];$('restore').value='';if(!f)return;
  const p=JSON.parse(await f.text());
  if(!valid(p))throw Error('Choose a Community takeoffs project backup.');
+ if(p.foundationFiles!==undefined&&(!Array.isArray(p.foundationFiles)||!p.foundationFiles.every(f=>f?.type==='pdf'&&typeof f.name==='string'&&typeof f.data==='string'&&/^data:application\/pdf;base64,[a-zA-Z0-9+/=]+$/.test(f.data))))throw Error('Invalid custom foundation data in the backup.');
  if(!await beforeSwitch())return;
  await activate(p);$('projectTools').open=false;touch();if(store)await flush();
 });
@@ -606,6 +620,7 @@ function exportQuantities(totals,records,suffix,concrete=null){
  download(filename()+'-'+suffix+'.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
 async function leave(){
+ if(customDesk&&!customDesk.canLeave())return;
  if(document.body.dataset.acornPage==='quantity'&&document.querySelector('#qaEstimate .ed-dashboard[data-draft]')?.guardDraft?.())return;
  if(busy)return;
  if((draft||lots.locked())&&!confirm(lots.editing()?'Leave and discard this placement edit?':'Leave with an unfinished trace? Its points will be discarded.'))return;
@@ -616,8 +631,40 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
+let customDesk=null,customRun=0;
+async function customPage(page){
+ const ticket=++customRun,root=$('acCustom'),p=project;
+ customDesk?.destroy();customDesk=null;root.replaceChildren();
+ if(page!=='custom')return;
+ root.textContent='Opening custom lot fits…';
+ try{
+  // A separate entry point keeps PDF and solver code off the automatic path.
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r45');
+  if(ticket!==customRun||p!==project)return;
+  customDesk=customFits(root,{
+   project:p,selected:lots.selected(),sheet:sheet(),screen:lots.screenRows,download,
+   navigate:route=>home.navigate(route),active:()=>ticket===customRun&&project===p,
+   source:async src=>{
+    if(!src.data)await store.readFoundation(src);
+    if(!src.data?.startsWith('data:application/pdf;base64,'))throw Error('Invalid foundation file.');
+    return (await fetch(src.data)).blob();
+   },
+   async attach(file,name){
+    const pdf=file.slice(0,file.size,'application/pdf');
+    const src={name,type:'pdf',data:await blobData(pdf)};
+    store?.trackSource(src,pdf);return src;
+   },
+   modified(){if(ticket===customRun&&p===project)recordEdit();},
+   saved:()=>store?$('saveStatus').textContent:'This session only · Export a backup from Projects to keep changes.',
+   exportBackup:()=>$('save').click()
+  });
+ }catch(error){
+  if(ticket===customRun)root.textContent='Custom lot fits could not open. Refresh AcornDoor and try again. '+error.message;
+ }
+}
 home=projectHome({
- pageChanged(page){if(page==='quantity')scopeReport();if(page==='sheets')directory?.openIndex();else directory?.hide();if(page!=='lot'){studio.show(null);refs.update(null);}},
+ canLeaveCustom:()=>!customDesk||customDesk.canLeave(),
+ pageChanged(page){customPage(page);if(page==='quantity')scopeReport();if(page==='sheets')directory?.openIndex();else directory?.hide();if(page!=='lot'){studio.show(null);refs.update(null);}},
  project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
  loading:()=>busy&&!draft&&!lots.locked(),editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
  opening:()=>openingName||(initialOpen?'Opening project':''),

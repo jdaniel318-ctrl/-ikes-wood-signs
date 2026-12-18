@@ -4,6 +4,7 @@ import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);
 const icons={
+ custom:'M4 5h8v4h7v11H4z M15 5h5 M17.5 2.5v5 M8 13h7v7',
  drain:'M3 7h18v10H3z M7 9v6m4-6v6m4-6v6m3-6v6',
  spin:'M4 12a8 8 0 1 1 4 7 M4 6v6h6',
  expand:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5',
@@ -40,9 +41,10 @@ export function projectHome(host){
  app.insertAdjacentHTML('afterbegin',`
  <nav id="acRail" aria-label="AcornDoor">
  <button class="ac-brand" data-route="home" aria-label="AcornDoor project home"><span class="ac-mark" aria-hidden="true"><svg viewBox="0 0 38 38"><path d="M8 28l8-19h6l8 19" stroke="#fff" stroke-width="2.7" fill="none"/><path d="M13.7 22h11" stroke="#cbe5ff" stroke-width="2"/></svg></span><b>AcornDoor</b></button>
- <div class="ac-navgroup"><p>Workspace</p>${navButton('home','Project home','home')}${navButton('lot','Lot fit','lot')}${navButton('quantity','Quantities','quantities')}</div>
+ <div class="ac-navgroup"><p>Workspace</p>${navButton('home','Project home','home')}${navButton('lot','Lot fit','lot')}${navButton('custom','Custom lot fits','custom')}${navButton('quantity','Quantities','quantities')}</div>
  <div class="ac-navgroup"><p>Library</p>${navButton('sheets','Plan sheets','sheets','acSheetCount')}${navButton('catalog','House types','houses','acModelCount')}</div>
  <button id="acExit" title="Back to Engine Room">Black Flag ${icon('exit')}</button></nav>
+ <section id="acCustom" aria-label="Custom lot fits" hidden></section>
  <section id="acHome" aria-labelledby="acTitle">
  <button class="ac-crumb" data-route="projects">${icon('back')} Projects</button>
  <div class="ac-heading"><div><h1 id="acTitle">Project home</h1><p id="acSubtitle"></p><label id="acLocationLabel" hidden>Project location<input id="acLocation" maxlength="120" placeholder="City, state"></label></div><button id="acCustomize" class="ac-pill"></button></div>
@@ -78,6 +80,7 @@ export function projectHome(host){
    }
  }
  function showPage(next){
+   $('acCustom').hidden=next!=='custom';
    page=next;document.body.dataset.acornPage=next;host.pageChanged?.(next);
    $('acHome').hidden=page!=='home';$('acDirectory').hidden=!['projects','sheets'].includes(page);
    for(const el of $('acRail').querySelectorAll('[data-route]')){
@@ -96,12 +99,13 @@ export function projectHome(host){
      if(host.loading())pendingPage=next;
      return;
    }
+   if(page==='custom'&&(next==='custom'||!host.canLeaveCustom()))return;
    pendingPage=null;if(!host.commitCatalog())return;
    if(editing)finish();
    if(next==='home'){
      showPage('home');await host.overall();schedule();return;
    }
-   if(next==='projects'||next==='sheets'){showPage(next);return;}
+   if(next==='projects'||next==='sheets'||next==='custom'){showPage(next);return;}
    showPage(next);
    if(next==='catalog')$('plansMode').click();
    else{await host.openTask(next);host.paint();}
@@ -349,5 +353,5 @@ export function projectHome(host){
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
  reset();return {reset,schedule,openLot,homeView:turn.pose,lotPreviews(s){
    return showsMap()&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
- },outsideWorkspace:()=>['home','sheets','projects'].includes(page),setStatus};
+ },navigate,outsideWorkspace:()=>['home','sheets','projects','custom'].includes(page),setStatus};
 }

@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.238';
-const RELEASE_SEAL='bidleveling-8820238';
+const RELEASE_BUILD='8.8.20.239';
+const RELEASE_SEAL='customlotfits-8820239';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

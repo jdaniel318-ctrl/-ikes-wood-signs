@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.238",
-  "release": "Bid Leveling",
-  "seal": "bidleveling-8820238",
+  "build": "8.8.20.239",
+  "release": "Custom Lot Fits",
+  "seal": "customlotfits-8820239",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Bid Leveling",
-  "name": "Bid Leveling",
-  "releaseName": "Bid Leveling"
+  "release_name": "Custom Lot Fits",
+  "name": "Custom Lot Fits",
+  "releaseName": "Custom Lot Fits"
 }
