@@ -1,4 +1,4 @@
-import {fitRatio,trackPlan,viewMatrix,toMatrix,clamp,anchored,angleKey} from './takeoff-turn.mjs?v=r40';
+import {fitRatio,trackPlan,viewMatrix,toMatrix,clamp,anchored,angleKey} from './takeoff-turn.mjs?v=r41';
 
 // Pan the two home layers together. Their original viewBox is still in sheet units.
 export function communityTurn(enabled){

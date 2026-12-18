@@ -1,5 +1,5 @@
-import {softenReviews} from './takeoff-sheet-fits.mjs?v=yardsense18';
-import {reviewLot} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {softenReviews} from './takeoff-sheet-fits.mjs?v=r41';
+import {reviewLot} from './takeoff-fit-models.mjs?v=r41';
 self.onmessage=({data:{rows,models,allowTurns}})=>{
  try{
   const results=[];

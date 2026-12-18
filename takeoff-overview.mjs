@@ -1,9 +1,10 @@
 import {sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 import {strokes} from './takeoff-plan-reader.mjs?v=planview11';
-import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {modelsOf} from './takeoff-fit-models.mjs?v=r41';
 
 import {readFits,writeFits} from './takeoff-home-cache.mjs?v=perch19';
 
+import {screenLot} from './takeoff-overview-worker.mjs?v=r41';
 export function communityOverview(host) {
   const linework=new WeakMap(), finished=new WeakMap();
   let job=null,worker=null,rows=[],frame=0,phase='';
@@ -50,7 +51,6 @@ export function communityOverview(host) {
   }
   async function screenRows(input){
     const {inferFrontages}=await import('./takeoff-frontage.mjs?v=yardsense18');
-    const {screenLot}=await import('./takeoff-overview-worker.mjs?v=yardsense18');
     const grouped=new Map(),project=host.project();
     for(const row of input){
       const s=project.sheets[row.sheetIndex];
@@ -93,12 +93,12 @@ export function communityOverview(host) {
     async function locally() {
       worker?.terminate();worker=null;
       try {
-        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=yardsense18');
+        const {overviewResults}=await import('./takeoff-overview-worker.mjs?v=r41');
         if(job===key) await overviewResults(data,receive,()=>job===key);
       } catch {receive({phase:'error'});}
     }
     try {
-      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=yardsense18',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./takeoff-overview-worker.mjs?v=r41',import.meta.url),{type:'module'});
       worker.onmessage=e=>receive(e.data);
       worker.onerror=e=>{e.preventDefault();if(job===key)locally();};
       worker.postMessage(data);
@@ -180,7 +180,7 @@ export function communityOverview(host) {
     }
     const h=row.house;
     if(h&&!detail){
-      const color=modelColors.get(h.id)||'#185f93';
+      const color=h.label==='Custom'?'#4661bb':modelColors.get(h.id)||'#185f93';
       const box=element('polygon',{points:h.points,fill:color,'fill-opacity':.29,stroke:color,'stroke-width':thin,
         'data-overview-house':l.name});
       const title=document.createElementNS('http://www.w3.org/2000/svg','title');
@@ -192,5 +192,11 @@ export function communityOverview(host) {
       element('circle',{cx:x,cy:y,r:2.3*unit,fill:'#a96512',stroke:'white','stroke-width':.6*unit,'data-placement-warning':l.name});
     }
   }
-  return {persistCompleted,snapshot:()=>({rows,phase,signature:job?.signature}),update,draw,stop,screenRows,stagePlacement,placementsReady:()=>phase==='done',color:id=>modelColors.get(id)||'#185f93',row:displayRow};
+  function finishedHouses(s){
+    if(job?.s!==s||phase!=='done'||!s.lots?.length||!s.lots.every((_,i)=>rows[i]))return null;
+    const p=host.project();
+    if(job.signature!==JSON.stringify([s.scale,s.lots,modelsOf(p),p.allowSmallTurns!==false]))return null;
+    return s.lots.map((lot,i)=>({sheet:s,index:i,yards:screenLot(lot,rows[i].proposal),house:rows[i].house||null}));
+  }
+  return {finishedHouses,persistCompleted,snapshot:()=>({rows,phase,signature:job?.signature}),update,draw,stop,screenRows,stagePlacement,placementsReady:()=>phase==='done',color:id=>modelColors.get(id)||'#185f93',row:displayRow};
 }

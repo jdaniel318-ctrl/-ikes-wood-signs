@@ -1,15 +1,13 @@
+import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r41';
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
-import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r40';
+import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r41';
+import {tradeLabels,tradeNotes,tradeOf,lineUnit,siteUnits,splitTrades,plainText,validDate} from './takeoff-vendor-scope.mjs?v=r41';
 
 const scopes = {walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control',site:'Earthwork & site',other:'Other work'};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
-// The rate-sheet schema stores CY. Show the specific basis beside every
-// quantity and price field and retain it in the returned specification.
-const siteUnits={'site:cut':'bank CY','site:fill':'compacted CY','site:import':'compacted CY','site:export':'bank CY',
-  'site:importLoose':'loose CY','site:exportLoose':'loose CY'};
-const unitHint = row => row.basis||(row.unit==='TON'?'US ton':row.unit);
+const unitHint = lineUnit;
 const badge = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 6l8 7 8-7"/></svg>';
 const validate = rows => validateQuoteSheet({
   format:'AcornDoor contractor rates',version:1,contractor:'X'.repeat(90),
@@ -20,26 +18,27 @@ const validate = rows => validateQuoteSheet({
 function publicNotes(item, flags) {
   const notes=[];
   const siteNotes={
-    'site:cut':'Excavation per bank CY. Exclude off-site haul and placement.',
-    'site:fill':'Place and compact reused soil and imported fill after delivery. Price per compacted CY. Exclude material purchase and delivery.',
-    'site:import':'Legacy basis. Delivered material per compacted CY. Exclude placement.',
-    'site:export':'Legacy basis. Haul and disposal per bank CY. Exclude excavation.',
-    'site:importLoose':'Material and delivery per loose CY (LCY). Exclude placement and compaction.',
-    'site:exportLoose':'Haul and disposal per loose CY (LCY). Exclude excavation.',
+    'site:cut':'Exclude off-site haul and fill placement.',
+    'site:fill':'Place and compact on site. Exclude material purchase and delivery.',
+    'site:importLoose':'Material and delivery only. Exclude placement and compaction.',
+    'site:exportLoose':'Haul and disposal only. Exclude excavation.',
     'site:trench':'Excavation only. Confirm exclusions in installed utility rates.',
+    'site:silt':'Confirm any fence carried over between phases.',
+    'site:clear':'Verify clearing limits and exclude prior work.',
     'site:bed':'Confirm installed pipe quote excludes this work.'};
   if(Object.hasOwn(siteNotes,item.key))notes.push(siteNotes[item.key]);
   if((item.key==='site:importLoose'||item.key==='site:exportLoose')&&
     Number.isSafeInteger(item.haulLoads)&&item.haulLoads>0&&Number.isFinite(item.haulCapacity)&&item.haulCapacity>0){
-    notes.push('Estimate assumes '+amount(item.haulLoads)+(item.haulLoads===1?' load':' loads')+' at up to '+item.haulCapacity+' LCY each. Confirm the conversion and truck capacity. Price by loose volume.');
+    notes.push('Allow '+amount(item.haulLoads)+(item.haulLoads===1?' load':' loads')+' at up to '+item.haulCapacity+' LCY each. Verify truck size and conversion.');
   }
   if(item.key==='ramp') notes.push('Additional work beyond the sidewalk footprint, including forming and detectable warnings.');
   if(item.key==='sidewalk') notes.push('Sidewalk footprint only. State preparation and stone inclusions separately.');
   if(item.key==='asphalt') notes.push('Complete installed section including stone. Confirm street sections and turnaround.');
   if(item.scope==='pave'&&item.unit==='TON') notes.push('US short tons before waste. Confirm section and compacted density.');
   if(item.scope==='curb') notes.push('Confirm section, bedding and openings.');
-  if(item.scope==='water') notes.push('Confirm fittings and connections covered to avoid overlap.');
+  if(tradeNotes[item.scope]) notes.push(tradeNotes[item.scope]);
   if(item.key==='storm8'&&flags.length) notes.push('Plan flag · confirm elliptical pipe size and class against the profile. Quote scheduled section provisionally.');
+  else if(flags.length&&item.scope==='site')notes.push('Preliminary quantity. Verify before pricing.');
   else if(flags.length) {
     const f=flags.join(' ');
     if(/street|allocation/i.test(f)) notes.push('Plan flag · confirm street assignment.');
@@ -50,22 +49,24 @@ function publicNotes(item, flags) {
   return notes.join(' ');
 }
 
-function requestRows(items) {
+export function requestRows(items) {
   const candidates=items.map(i=>({...i,override:null}));
-  return items.map((item,id)=>{
+  const resultList=items.map((item,id)=>{
     const {scope,unit,quantity}=item;
     const spec=String(item.label??'').trim().replace(/^run\s+\d+\s*[·:-]\s*/i,'');
     const reason=item.included?'Included elsewhere':
+      item.key==='site:import'||item.key==='site:export'?'Review and save loose CY for hauling in Earthwork & site':
       item.requireSpec||item.referenceMismatch?'Confirm the specification':
       item.manual||item.key?.startsWith('manual:')?'Custom item · price separately to keep project text private':
       item.partial?'Incomplete takeoff':
       !Number.isFinite(quantity)?'Quantity pending':
       quantity<=0||!Number.isSafeInteger(Math.round(quantity*100))||Math.abs(quantity-Math.round(quantity*100)/100)>1e-8?'Check quantity':
       /[$@<>]|\bhttps?:|[\u202a-\u202e\u2066-\u2069]/i.test(spec)?'Review description before sharing':'';
-    const result={scope,id,label:item.label,priced:item.rate!=null,reason};
+    const trade=tradeOf(item);
+    const result={scope,trade,id,label:item.label,priced:item.rate!=null,reason};
     if(reason) return result;
     const flags=[...new Set((item.parts||[]).map(p=>p.flag).filter(Boolean))];
-    const row={scope,unit,spec,quantity,notes:publicNotes(item,flags),basis:Object.hasOwn(siteUnits,item.key)?siteUnits[item.key]:null};
+    const row={scope,trade,unit,spec,quantity,notes:publicNotes(item,flags),basis:Object.hasOwn(siteUnits,item.key)?siteUnits[item.key]:null};
     try { validate([row]); }
     catch { return {...result,reason:'Check description, unit and scope'}; }
     if(quoteMatch(row,candidates[id])!=='same') return {...result,reason:'Specification needs review'};
@@ -73,61 +74,142 @@ function requestRows(items) {
       return {...result,reason:'Duplicate specification · distinguish the items before requesting prices'};
     return {...result,row,flags};
   });
+  const order=Object.keys(tradeLabels);
+  return resultList.sort((a,b)=>order.indexOf(a.trade)-order.indexOf(b.trade)||a.id-b.id);
 }
 
 export function renderQuoteRequest(ctx,model){
-  const options=Object.entries(scopes).filter(([scope])=>model.items.some(i=>i.scope===scope))
-    .map(([scope,title])=>'<option value="'+scope+'">'+esc(title)+'</option>').join('');
-  return `<details class="qa-card" data-est-section="request"><summary>Request prices</summary>
+  const options=Object.entries(tradeLabels).filter(([trade])=>model.items.some(i=>tradeOf(i)===trade))
+    .map(([key,title])=>'<option value="'+key+'">'+esc(title)+'</option>').join('');
+  return `<details class="qa-card" data-est-section="request"><summary>Bid sheets</summary>
   <div class="qr-panel">
-    <div class="qr-intro">${badge}<div><strong>Contractor quote form</strong>
-      <p>Choose the work to share. The offline form leaves out your prices, project name and private notes.</p></div></div>
-    <div class="qr-fields"><label>Scope<select data-qr-scope><option value="">All scopes</option>${options}</select></label>
-      <label>Shareable reference <small>Optional</small><input data-qr-ref type="text" maxlength="60" placeholder="e.g. Bid 04" autocomplete="off"></label>
+    <div class="qr-intro">${badge}<div><strong>Request vendor pricing</strong>
+      <p>Each scope starts on its own page. Your estimate, internal notes and saved rates stay private.</p></div></div>
+    <div class="qr-fields">
+      <label>Scope<select data-qr-scope><option value="">All scopes</option>${options}</select></label>
+      <label>Public bid reference<input data-qr-ref type="text" maxlength="60" placeholder="Project name or bid number" autocomplete="off"></label>
     </div>
-    <label class="qr-check"><input type="checkbox" data-qr-priced> Include priced items for a second quote</label>
+    <details class="qr-address"><summary>PDF details <small>Optional</small></summary>
+      <div class="qr-fields">
+        <label>Vendor<input data-qr-vendor type="text" maxlength="90" placeholder="Leave blank to reuse" autocomplete="off"></label>
+        <label>Due date<input data-qr-due type="date" max="9999-12-31"></label>
+        <label class="qr-wide">Return bids to<input data-qr-return type="text" maxlength="96" placeholder="Name and email or phone" autocomplete="off"></label>
+      </div>
+      <p>Only the details you enter here and the public reference are added to the selected work.</p>
+    </details>
+    <label class="qr-check"><input type="checkbox" data-qr-priced checked> Include items that already have a price</label>
     <div class="qr-actions">
       <strong data-qr-count aria-live="polite"></strong>
-      <button type="button" data-qr-html>Download quote form</button>
-      <button type="button" data-qr-csv>Blank CSV</button>
+      <button type="button" data-qr-pdf>Bid PDF</button>
+      <button type="button" data-qr-zip hidden>PDFs by scope</button>
     </div>
     <div data-qr-status role="status"></div>
-    <div class="qr-return"><p>Share the HTML form for a contractor to fill in and return as JSON. The CSV is for manual entry.</p>
-      <button type="button" data-ed-tool="quotes">Import returned rates →</button></div>
+    <div data-qr-ready class="qr-ready" hidden>
+      <button type="button" data-qr-open>Preview PDF</button>
+      <button type="button" data-qr-retry>Save a copy</button>
+      <button type="button" data-qr-share hidden>Share…</button>
+    </div>
+    <p class="qr-hint" data-qr-hint></p>
+    <div class="qr-return">
+      <button type="button" data-ed-tool="compare">Compare bids</button>
+      <button type="button" data-ed-tool="quotes">Import rates</button>
+    </div>
+    <details class="qr-alternatives"><summary>Other formats</summary>
+      <p>The offline HTML form calculates totals and returns rates as JSON. CSV is for manual entry. Both use the public reference and selected work.</p>
+      <div class="qr-actions"><button type="button" data-qr-html>HTML quote form</button><button type="button" data-qr-csv>Blank CSV</button></div>
+    </details>
     <div data-qr-preview></div>
   </div></details>`;
 }
 
 export function bindQuoteRequest(root,ctx,model){
   const panel=root.querySelector('[data-est-section="request"]');
-  if(!panel) return;
+  if(!panel)return;
   const el=name=>panel.querySelector('[data-qr-'+name+']');
   const preview=el('preview'),status=el('status'),scope=el('scope'),priced=el('priced');
-  const excluded=new Set();
-  let records,active=[];
+  const excluded=new Set(),openTrades=new Set();
+  let records,active=[],busy=false;
   const selected=()=>active.filter(r=>!excluded.has(r.id)).map(r=>r.row);
+  const live=()=>root.contains(panel)&&ctx.isCurrent?.()!==false;
+  // Keep the last output in memory for a deliberate second tap in Safari.
+  // Never let a changed selection or vendor reuse the previous document.
+  let prepared=null;
+  function resetDownload(){
+    prepared=null;el('ready').hidden=true;
+  }
+  panel.addEventListener('input',resetDownload,true);
+  panel.addEventListener('change',resetDownload,true);
+  function offerFile(name,blob){
+    let file=null;
+    try{
+      const candidate=new File([blob],name,{type:blob.type});
+      if(navigator.share&&navigator.canShare?.({files:[candidate]}))file=candidate;
+    }catch{}
+    prepared={name,blob,file};
+    el('open').hidden=blob.type!=='application/pdf';
+    el('share').hidden=!file;
+    el('ready').hidden=false;
+  }
+  el('retry').onclick=()=>{
+    if(prepared&&live())ctx.download(prepared.name,prepared.blob);
+  };
+  el('open').onclick=()=>{
+    if(!prepared||!live()||prepared.blob.type!=='application/pdf')return;
+    const current=prepared;
+    drawingPreview(current.blob,current.name,el('open'),()=>current===prepared&&live());
+  };
+  el('share').onclick=async()=>{
+    const current=prepared;
+    if(!current?.file||!live())return;
+    try{await navigator.share({files:[current.file]});}
+    catch(e){if(current===prepared&&e.name!=='AbortError')status.textContent='Use Save a copy to save this file first.';}
+  };
   function summary(){
-    const n=selected().length;
-    el('count').textContent=n+' of '+active.length+' selected';
-    el('html').disabled=el('csv').disabled=!n||!!ctx.checkingPlan;
-    status.textContent=ctx.checkingPlan?'Wait for plan quantities to finish loading.':'';
+    const rows=selected(),n=rows.length,groups=splitTrades(rows),trades=groups.length;
+    const count=n+' of '+active.length+' items';
+    el('count').textContent=count+' · '+trades+' scope'+(trades===1?'':'s');
+    for(const id of ['pdf','zip','html','csv'])el(id).disabled=!n||busy||!!ctx.checkingPlan;
+    el('zip').hidden=trades<2;
+    el('zip').textContent='Separate PDFs ('+trades+')';
+    el('hint').textContent=trades>1?'Bid PDF combines the selected scopes. Choose Separate PDFs for a ZIP with one file per scope.':
+      !n?'Choose the work to include on your bid sheet.':
+      (el('vendor').value.trim()?'Clear the vendor name to reuse this sheet. ':'Send the same blank sheet to each vendor. ')+
+      'Ask for a saved copy with the fields still editable.';
+    if(!busy)status.textContent=ctx.checkingPlan?'Wait for plan quantities to finish loading.':'';
     const box=el('all');
     if(box){box.checked=n===active.length;box.indeterminate=n>0&&n<active.length;}
+    for(const toggle of preview.querySelectorAll('[data-qr-trade]')){
+      const trade=toggle.dataset.qrTrade;
+      const total=active.filter(r=>r.row.trade===trade).length;
+      const current=groups.find(g=>g.trade===trade)?.rows.length||0;
+      toggle.checked=current===total;toggle.indeterminate=current>0&&current<total;
+      toggle.closest('.qr-trade').querySelector('.qr-tally').textContent=current+' / '+total;
+    }
   }
   function draw(){
+    for(const d of preview.querySelectorAll('[data-qr-group]')){
+      if(d.open)openTrades.add(d.dataset.qrGroup);else openTrades.delete(d.dataset.qrGroup);
+    }
     records??=requestRows(model.items);
-    const visible=records.filter(r=>(!scope.value||scope.value===r.scope)&&(!r.priced||priced.checked));
+    const visible=records.filter(r=>(!scope.value||scope.value===r.trade)&&(!r.priced||priced.checked));
     active=visible.filter(r=>!r.reason);
     const blocked=visible.filter(r=>r.reason);
+    const trades=Object.keys(tradeLabels).filter(k=>active.some(r=>r.trade===k));
+    const rowMarkup=({id,row,flags,priced})=>`<div class="qr-row">
+      <label><input type="checkbox" data-qr-id="${id}" ${excluded.has(id)?'':'checked'}>
+        <span><b>${esc(row.spec)}</b>${priced?'<small>Already priced</small>':''}</span>
+        <strong>${amount(row.quantity)} ${esc(unitHint(row))}</strong></label>
+      ${row.notes?'<p>'+esc(row.notes)+'</p>':''}
+      ${flags.length?'<details><summary>Private plan flags ('+flags.length+')</summary><p>'+flags.map(esc).join('<br>')+'</p></details>':''}
+    </div>`;
     preview.innerHTML=(active.length?`<label class="qr-check qr-heading"><input type="checkbox" data-qr-all>Select all in view</label>`:
       '<p class="qr-empty">No eligible '+(priced.checked?'':'unpriced ')+'items in this view.</p>')+
-      active.map(({id,row,flags,priced})=>`<div class="qr-row">
-        <label><input type="checkbox" data-qr-id="${id}" ${excluded.has(id)?'':'checked'}>
-          <span><small>${esc(scopes[row.scope])}${priced?' · Requote':''}</small><b>${esc(row.spec)}</b></span>
-          <strong>${amount(row.quantity)} ${esc(unitHint(row))}</strong></label>
-        ${row.notes?'<p>'+esc(row.notes)+'</p>':''}
-        ${flags.length?'<details><summary>Plan flags · private ('+flags.length+')</summary><p>'+flags.map(esc).join('<br>')+'</p></details>':''}
-      </div>`).join('')+
+      trades.map(k=>`<div class="qr-trade">
+        <label class="qr-trade-check"><input type="checkbox" data-qr-trade="${k}" aria-label="Include ${esc(tradeLabels[k])}"></label>
+        <details data-qr-group="${k}" ${trades.length===1||openTrades.has(k)?'open':''}>
+          <summary>${esc(tradeLabels[k])}<span class="qr-tally"></span></summary>
+          ${active.filter(r=>r.trade===k).map(rowMarkup).join('')}
+        </details></div>`).join('')+
       (blocked.length?`<details class="qr-blocked"><summary>Excluded from request · ${blocked.length}</summary>
         ${blocked.map(r=>'<p><b>'+esc(r.label)+'</b> · '+esc(r.reason)+'</p>').join('')}</details>`:'')+
       (model.allowances?.enabled?'<p>Job allowances stay in the estimate.</p>':'');
@@ -136,35 +218,69 @@ export function bindQuoteRequest(root,ctx,model){
   panel.addEventListener('toggle',()=>{if(panel.open&&!records)draw();});
   if(panel.open)draw();
   scope.onchange=priced.onchange=draw;
-  el('ref').oninput=summary;
+  for(const id of ['ref','return','vendor','due'])el(id).oninput=summary;
   preview.onchange=e=>{
-    const box=e.target;
-    const all=box===el('all');
-    if(!all&&!box.hasAttribute('data-qr-id'))return;
-    for(const input of all?preview.querySelectorAll('[data-qr-id]'):[box]){
+    const box=e.target,all=box===el('all'),trade=box.hasAttribute('data-qr-trade');
+    if(!all&&!trade&&!box.hasAttribute('data-qr-id'))return;
+    const targets=trade?box.closest('.qr-trade'):all?preview:null;
+    for(const input of targets?targets.querySelectorAll('[data-qr-id]'):[box]){
       input.checked=box.checked;
       const id=Number(input.dataset.qrId);
       if(input.checked)excluded.delete(id);else excluded.add(id);
     }
     summary();
   };
-  function download(type){
-    if(ctx.isCurrent?.()===false||root.querySelector('.ed-dashboard')?.guardDraft?.())return;
+  const safe=v=>v.normalize('NFKD').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'');
+  const lineTitle=group=>safe(group.title)||(group.trade||'items');
+  function working(value){
+    busy=value;panel.setAttribute('aria-busy',String(value));
+    for(const node of panel.querySelectorAll('input,select'))node.disabled=value;
+    summary();
+  }
+  async function download(type){
+    if(busy||!live()||root.querySelector('.ed-dashboard')?.guardDraft?.())return;
+    resetDownload();
     const rows=selected(),ref=el('ref').value.trim();
+    const vendor=el('vendor').value.trim(),due=el('due').value,reply=el('return').value.trim();
+    let message='';
     try{
       if(ctx.checkingPlan)throw Error('Wait for the plan to finish loading.');
       if(!rows.length)throw Error('Choose at least one line.');
-      if(ref.length>60||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(ref))throw Error('Use a short, plain-text reference.');
+      if(!plainText(ref,60))throw Error('Use a short, plain-text reference.');
       validate(rows);
-      const suffix=ref.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'');
-      const filename='AcornDoor-request-'+(scope.value||'all')+(suffix?'-'+suffix:'')+'.'+type;
-      const csv=type==='csv';
-      ctx.download(filename,new Blob([csv?worksheet(rows,ref):quoteForm(rows,ref)],{type:'text/'+type+';charset=utf-8'}));
-      status.textContent='Prepared '+filename+'. Nothing was sent.';
-    }catch(e){status.textContent=e.message;}
+      const groups=splitTrades(rows),isPDF=type==='pdf'||type==='zip';
+      if(isPDF&&(!el('due').validity.valid||due&&!validDate(due)))throw Error('Check the bid due date.');
+      const shared=[safe(ref),isPDF?safe(vendor).slice(0,42):''].filter(Boolean);
+      const filename=title=>['AcornDoor','Bid',title,...shared].join('-');
+      const name=filename(groups.length===1?lineTitle(groups[0]):'Scopes')+'.'+type;
+      let blob;
+      working(true);
+      if(isPDF){
+        status.textContent='Preparing your bid sheets…';
+        const {bidPDF}=await import('./takeoff-vendor-pdf.mjs?v=r41');
+        const options={ref,due,vendor,reply};
+        if(type==='zip'){
+          const {pdfZip}=await import('./takeoff-pdf-zip.mjs?v=r41');
+          const pack=pdfZip();
+          for(const [i,group] of groups.entries()){
+            if(!live())return;
+            status.textContent='Preparing '+group.title+' · '+(i+1)+' of '+groups.length;
+            pack.add(filename(lineTitle(group))+'.pdf',await bidPDF(group.rows,options));
+          }
+          blob=pack.finish();
+        }else blob=new Blob([await bidPDF(rows,options)],{type:'application/pdf'});
+      }else{
+        const csv=type==='csv';
+        blob=new Blob([csv?worksheet(rows,ref):quoteForm(rows,ref)],{type:'text/'+type+';charset=utf-8'});
+      }
+      if(!live())return;
+      if(isPDF)offerFile(name,blob);
+      ctx.download(name,blob);
+      message='Prepared '+name+'. Nothing was sent.';
+    }catch(e){message=e.message||'Unable to create the bid sheet. Please retry.';}
+    finally{working(false);status.textContent=message;}
   }
-  el('html').onclick=()=>download('html');
-  el('csv').onclick=()=>download('csv');
+  for(const type of ['pdf','zip','html','csv'])el(type).onclick=()=>download(type);
 }
 
 function worksheet(rows,ref){
@@ -174,7 +290,7 @@ function worksheet(rows,ref){
     return '"'+t.replaceAll('"','""')+'"';
   };
   const data=[['Reference','Scope','Specification','Quantity','Unit','Work notes',rows.some(r=>r.basis)?'Unit rate USD':'Installed unit rate USD','Contractor','Quote date YYYY-MM-DD'],
-    ...rows.map(r=>[ref,scopes[r.scope],r.spec,r.quantity,unitHint(r),r.notes,'','',''])];
+    ...rows.map(r=>[ref,tradeLabels[r.trade]||scopes[r.scope],r.spec,r.quantity,unitHint(r),r.notes,'','',''])];
   return '\ufeff'+data.map(r=>r.map(field).join(',')).join('\r\n');
 }
 
@@ -297,7 +413,7 @@ ${ref?'<p>'+esc(ref)+'</p>':''}</header>
 <p>${earthwork?'Quote each line in US dollars per unit shown. Follow the earthwork exclusions and use installed prices for other work.':'Enter installed prices in US dollars per unit, including labor, materials and equipment.'} Leave a line blank for no bid. Enter 0 only for free work. Send exclusions and clarifications separately.</p>
 <p class="return">This file works offline. Download the rates before closing. Entries are temporary.</p></section>
 <section>${rows.map((r,n)=>`<article data-scope="${r.scope}" data-unit="${r.unit}" data-qty="${Math.round((r.quantity+Number.EPSILON)*100)}">
-<div><small>${esc(scopes[r.scope])} · ${amount(r.quantity)} ${esc(unitHint(r))}</small>
+<div><small>${esc(tradeLabels[r.trade]||scopes[r.scope])} · ${amount(r.quantity)} ${esc(unitHint(r))}</small>
 <h2 id="item${n}">${esc(r.spec)}</h2>${r.notes?'<p>'+esc(r.notes)+'</p>':''}</div>
 <label><span id="label${n}">USD / ${esc(unitHint(r))}</span><input type="text" inputmode="decimal" aria-labelledby="item${n} label${n}" maxlength="20"></label>
 <output aria-label="Line amount">No bid</output></article>`).join('')}</section>

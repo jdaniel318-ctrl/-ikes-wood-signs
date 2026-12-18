@@ -1,5 +1,5 @@
-import {communityTurn} from './takeoff-community-turn.mjs?v=r40';
-import {modelsOf} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {communityTurn} from './takeoff-community-turn.mjs?v=r41';
+import {modelsOf} from './takeoff-fit-models.mjs?v=r41';
 import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);
@@ -202,7 +202,7 @@ export function projectHome(host){
    let homes=0;
    rows.forEach((r,i)=>{
      const h=r?.house;
-     if(h){homes++;if(!counts.has(h.id))counts.set(h.id,{label:nameOf(h.label),n:0,color:'#819aa3'});counts.get(h.id).n++;}
+     if(h){const key=h.id??('local:'+h.label);homes++;if(!counts.has(key))counts.set(key,{label:nameOf(h.label),n:0,color:h.label==='Custom'?'#4661bb':'#819aa3'});counts.get(key).n++;}
      const group=reviewGroup(r);if(group)reviewSets.get(group).push(i);
    });
    const values=[...counts.values()].sort((a,b)=>b.n-a.n),sig=JSON.stringify(values);
@@ -292,7 +292,7 @@ export function projectHome(host){
    const selected=svg.contains(document.activeElement)?document.activeElement?.dataset?.lot:null;
    const unit=svg.viewBox.baseVal.width/width,layer=document.createDocumentFragment();
    for(const [i,lot] of lots.entries()){
-     const row=rows[i],h=row?.house,fill=counts.get(h?.id)?.color||'#819aa3';
+     const row=rows[i],h=row?.house,fill=counts.get(h?.id??('local:'+h?.label))?.color||'#819aa3';
      const g=mark(layer,'g',{'data-lot':i,role:'button',tabindex:editing?-1:0,'aria-label':lot.name+(h?' · '+nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':'')});
      mark(g,'title',{},g.getAttribute('aria-label'));
      mark(g,'polygon',{points:lot.points.map(p=>p.join(',')).join(' '),fill:'#f3f3e7','fill-opacity':.87,stroke:'#8a9c8e','stroke-width':.65*unit,'stroke-opacity':.65});

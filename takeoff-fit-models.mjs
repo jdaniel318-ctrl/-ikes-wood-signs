@@ -120,7 +120,7 @@ export function reviewLot(lot,scale,models,allowTurns=true){
  const kept=lot.keptPlacement,model=kept&&models.find(m=>m.id===kept.modelId);
  const sameSize=model&&model.width===kept.home.width&&model.depth===kept.home.depth;
  const keptEntry=kept&&!reason&&(sameSize||kept.modelId===null)
-  ?placementEntry(lot,scale,kept.home,kept.modelId,model?.name||'Saved footprint'):null;
+  ?placementEntry(lot,scale,kept.home,kept.modelId,kept.modelId===null&&kept.custom?'Custom':model?.name||'Saved footprint'):null;
  const keptFlag=kept&&(!keptEntry||keptEntry.status==='unplaced')?'Saved adjustment needs review after changes to the lot or house type.':'';
  return {results,reason,saved,savedCheck,savedOption,approvedChoice,angle,keptEntry,keptFlag};
 }

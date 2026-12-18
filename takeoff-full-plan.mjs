@@ -1,6 +1,6 @@
-import {angleKey,screenPoint,toMatrix} from './takeoff-turn.mjs?v=r40';
+import {angleKey,screenPoint,toMatrix} from './takeoff-turn.mjs?v=r41';
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-import {sheetWindow} from './takeoff-sheet-window.mjs?v=r40';
+import {sheetWindow} from './takeoff-sheet-window.mjs?v=r41';
 import {quantities,simplePolygon,distance} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>n.toLocaleString('en-US',{maximumFractionDigits:d});

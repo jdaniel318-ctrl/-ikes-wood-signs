@@ -1,14 +1,14 @@
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r40';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=curbrelief23';
-import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=steady26';
-import {projectHome} from './takeoff-home.mjs?v=r40';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r40';
-import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r40';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r41';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r41';
+import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r41';
+import {projectHome} from './takeoff-home.mjs?v=r41';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r41';
+import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r41';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
 import {communityStore} from './takeoff-communities.mjs?v=perch19';
-import {lotWorkspace} from './takeoff-lots.mjs?v=steady26';
-import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r41';
+import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r41';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
@@ -53,7 +53,7 @@ const cacheKey=s=>{
  return scope ? JSON.stringify([...scope,s.page]) : null;
 };
 const studio=lotStudio();
-const lots=lotWorkspace({studio,labelsChanged:()=>refs.refreshLabels(),cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
+const lots=lotWorkspace({studio,printInlets:(...args)=>refs.printInlets(...args),labelsChanged:()=>refs.refreshLabels(),cacheKey,sheet, project:()=>project, sourceDoc,pdfLib:()=>pdfLib,goToLot,rememberLot,switchTask, shape:()=>shape, say, touch, paint, controls, setZoom,
  zoom:()=>zoom, syncPlan:()=>planInk.flush(), busy:()=>busy||!!draft, svg, simplePolygon});
 const planInk=planWindow(ctx.canvas);
 const refs=planReferences(sourceDoc,()=>pdfLib,studio.drainage);

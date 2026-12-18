@@ -1,4 +1,4 @@
-import {quotePanel,bindQuotePanel} from './takeoff-quote-compare.mjs?v=r40';
+import {quotePanel,bindQuotePanel} from './takeoff-quote-compare.mjs?v=r41';
 
 const escapeText=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});

@@ -1,6 +1,6 @@
-import {analyze,trial,exportBalance,surfaceNames} from './takeoff-lot-balance.mjs?v=r40';
-import {included,delta} from './takeoff-grade-model.mjs?v=r40';
-import {bindProfile} from './takeoff-profile.mjs?v=r40';
+import {analyze,trial,exportBalance,surfaceNames} from './takeoff-lot-balance.mjs?v=r41';
+import {included,delta} from './takeoff-grade-model.mjs?v=r41';
+import {bindProfile} from './takeoff-profile.mjs?v=r41';
 const fmt=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const net=v=>Math.abs(v)<.5?'Balanced':fmt(Math.abs(v))+' CY '+(v>0?'fill':'cut');
 const label=v=>Math.abs(v)<.5?'Balanced':fmt(Math.abs(v))+(v>0?' fill':' cut');
@@ -180,7 +180,7 @@ export function bindLots(el,profileSection,g,download){
    choose(d.byLot[(ix+Number(lbStep)+d.byLot.length)%d.byLot.length].id,true);
   }
   if(lbId){choose(+lbId,true);$('.lb-focus').scrollIntoView({block:'center'});}
-  if(lbExport!==undefined)download('Berkley-LotBalance-R40.csv',new Blob([exportBalance(g,o,m)],{type:'text/csv;charset=utf-8'}));
+  if(lbExport!==undefined)download('Berkley-LotBalance-R41.csv',new Blob([exportBalance(g,o,m)],{type:'text/csv;charset=utf-8'}));
  };
  return {refresh,zone:changeZone,close(){art.disconnect();}};
 }

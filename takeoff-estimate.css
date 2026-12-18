@@ -428,7 +428,7 @@ body[data-acorn-page=quantity] #appContent #quantityReport:has(#qaAtlas[data-tab
 #qaEstimate .ed-review-hint .ed-icon{width:14px;height:14px}
 #qaEstimate .est-item[open]>summary .ed-review-hint{display:none}
 
-/* AcornDoor R40 • task groups, cost attribution and review amounts */
+/* AcornDoor R41 • task groups, cost attribution and review amounts */
 #qaEstimate .ed-site{--ed-bar:#627c56}
 #qaEstimate .ed-tile.ed-site{background:#edf4e6;color:#507048}
 #qaEstimate .ed-share{flex-direction:column;align-items:stretch;gap:4px}

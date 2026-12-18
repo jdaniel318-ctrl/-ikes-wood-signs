@@ -1,5 +1,6 @@
 // Contractors' rate sheets transfer installed unit prices without project geometry or item IDs.
-import {rateBook} from './takeoff-rate-book.mjs?v=r40';
+import {rateBook} from './takeoff-rate-book.mjs?v=r41';
+import {tradeOf} from './takeoff-vendor-scope.mjs?v=r41';
 
 const format='AcornDoor contractor rates', version=1, maxRows=600, maxBytes=320*1024;
 const scopes={site:'Earthwork & site',other:'Other work',walk:'Sidewalks & ramps',pave:'Asphalt',curb:'Curb & gutter',water:'Water',sanitary:'Sanitary',storm:'Storm',erosion:'Erosion control'};
@@ -79,6 +80,42 @@ export function quoteMatch(row,item){
   return specs.includes(original)?'same':'review';
 }
 
+
+// A returned PDF carries an unpriced schedule from the original request.
+// Require the same work, units and quantities before handing the response to
+// the existing JSON comparator or rate editor. Never run PDF scripts.
+export async function readContractorFile(file,model){
+  const isPDF=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
+  if(!isPDF){
+    if(file.size>maxBytes)throw Error('Use a JSON rate sheet of 320 KB or less.');
+    return {sheet:validateQuoteSheet(JSON.parse(await file.text())),details:null};
+  }
+  const {readBid}=await import('./takeoff-vendor-pdf.mjs?v=r41');
+  const {raw,lines,details}=await readBid(file);
+  const sheet=validateQuoteSheet(raw);
+  const candidates=model.items.map(item=>({...item,override:null}));
+  const seen=new Set();
+  for(const [i,row] of lines.entries()){
+    const exact=candidates.filter(t=>quoteMatch(row,t)==='same');
+    const target=exact[0];
+    if(exact.length!==1||target.manual||target.included||target.partial||target.referenceMismatch||
+      !Number.isFinite(target.quantity)||Math.round(target.quantity*100)!==Math.round(row.quantity*100)||
+      tradeOf(target)!==row.trade||seen.has(target))
+      throw Error('Line '+String(i+1).padStart(3,'0')+' differs from this estimate. Check the project, specification and quantity before requesting an updated bid.');
+    seen.add(target);
+  }
+  return {sheet,details,requested:[...seen].map(item=>item.key)};
+}
+export function returnSummary(details){
+  if(!details)return '';
+  const {ref,contact,validity,terms,quoteDate}=details;
+  const meta=[ref,quoteDate,validity&&'Valid for '+validity+' days'].filter(Boolean).map(escape).join(' · ');
+  return '<div class="qr-received"><b>'+meta+'</b>'+escape(contact)+
+    terms.map(t=>'<span class="qr-terms"><strong>'+escape(t.label)+'</strong> · '+escape(t.answer)+'</span>').join('')+
+    (terms.length?'<span class="qr-terms">Review these qualifications. Only unit rates transfer to the estimate.</span>':'')+
+    '</div>';
+}
+
 export function renderQuoteLibrary(ctx,model){
   let saved=null;
   try {saved=validateQuoteSheet(ctx.project.estimatePricing?.savedRateSheet);}catch{}
@@ -89,7 +126,7 @@ export function renderQuoteLibrary(ctx,model){
       '<label>Shareable specification<input maxlength="160" data-quote-spec value="'+escape(standardSpec(item))+'" placeholder="e.g. 8-inch PVC water main"></label></div>';
   }).join('');
   return '<details class="qa-card" data-quote-library data-est-section="quotes"><summary>Contractor rate sheets</summary>'+
-    '<label>Import a rate sheet<input data-quote-file type="file" accept=".json,application/json"></label>'+
+    '<label>Import a completed bid PDF or rate sheet<input data-quote-file type="file" accept=".pdf,application/pdf,.json,application/json"></label>'+
     (saved?'<div class="est-actions"><button type="button" data-quote-reopen>Open '+escape(saved.contractor)+' rates</button><button type="button" data-quote-forget>Forget saved sheet</button></div>':'')+
     '<div data-quote-preview></div><p class="qa-note" data-quote-status role="status"></p>'+
     '<details><summary>Export project rates</summary>'+(rows.length?'<form data-quote-export-form class="est-editor"><label>Contractor or cost source<input name="contractor" required maxlength="90"></label>'+
@@ -133,8 +170,8 @@ export function bindQuoteLibrary(root,ctx,model){
     const next=root.querySelector('[data-quote-library]');
     if(next){next.open=true;next.querySelector('[data-quote-status]').textContent=msg;}
   }
-  function show(sheet){
-    status.textContent='';preview.innerHTML=renderPreview(sheet,model,Boolean(settings().savedRateSheet));
+  function show(sheet,details=null){
+    status.textContent='';preview.innerHTML=returnSummary(details)+renderPreview(sheet,model,Boolean(settings().savedRateSheet));
     const list=[...preview.querySelectorAll('[data-quote-row]')];
     for(const line of list){
       const source=sheet.rates[Number(line.dataset.quoteRow)];
@@ -184,10 +221,10 @@ export function bindQuoteLibrary(root,ctx,model){
     const seq=++sequence,file=fileInput.files[0];preview.replaceChildren();status.textContent='';
     if(!file)return;
     try{
-      if(file.size>maxBytes)throw new Error('Rate sheets can be up to 320 KB.');
-      const sheet=validateQuoteSheet(JSON.parse(await file.text()));
-      if(seq===sequence&&live())show(sheet);
-    }catch(error){if(seq===sequence&&live())status.textContent=error instanceof SyntaxError?'This file is not valid rate-sheet JSON.':error.message;}
+      status.textContent='Checking the contractor response…';
+      const {sheet,details}=await readContractorFile(file,model);
+      if(seq===sequence&&live())show(sheet,details);
+    }catch(error){if(seq===sequence&&live()){fileInput.value='';status.textContent=error instanceof SyntaxError?'Choose an AcornDoor PDF or a valid JSON rate sheet.':error.message;}}
   };
   const reopened=panel.querySelector('[data-quote-reopen]');
   if(reopened)reopened.onclick=()=>{close();try{show(validateQuoteSheet(settings().savedRateSheet));}catch(e){status.textContent=e.message;}};

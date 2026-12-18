@@ -1,4 +1,4 @@
-import {icon} from './takeoff-home.mjs?v=curbrelief23';
+import {icon} from './takeoff-home.mjs?v=r41';
 import {propertyMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {checkHome} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
@@ -21,7 +21,7 @@ export function lotStudio(){
   <div class="ls-heading"><div>
    <div id="lsSelector"><h1 id="lsTitle"></h1></div>
    <div class="ls-sub"><span id="lsHouse"></span><strong id="lsSize"></strong><span id="lsYards" class="ls-badge"></span></div>
-  </div><div id="lsActions"></div></div>
+  </div><div id="lsActions"><button type="button" id="lsCustom" aria-haspopup="dialog" disabled>${icon('adjust')} Custom size</button><button type="button" id="lsPDF" aria-haspopup="dialog">${icon('layers')} Lot PDF</button></div></div>
   <div class="ls-board">
    <section class="ac-surface ls-map">
     <div class="ls-maphead">${cardTitle('layers','Lot plan')}<span class="ls-badge" id="lsSheet"></span></div>
@@ -36,7 +36,7 @@ export function lotStudio(){
   </div>
   <div id="lsMessage"></div><button type="button" class="ls-tools" id="lsTools" aria-controls="planGrid" aria-expanded="false">${icon('adjust')} Plan &amp; lot tools</button>
  </section>`);
- let selected=null,metricsKey='';
+ let selected=null,metricsKey='',curbList=[];
  const slots=[];
  for(const [id,to,parent] of [['lotSelect','lsSelector'],['gaugeTools','lsActions'],['planStage','lsViewport'],['streetLayer','lsCivil'],['civilStatus','lsLayerStatus'],['showSetbacks','lsSetbacks',true],['lotReviewFlags','lsNotes'],['status','lsMessage']]){
   const node=parent?$(id).parentElement:$(id);
@@ -64,7 +64,7 @@ export function lotStudio(){
   if(selected===lot)return;
   const entering=!selected&&!!lot;
   const leaving=!!selected&&!lot;
-  selected=lot;metricsKey='';delete $('civilMarks').dataset.locatedId;more(false);setInlets(true);
+  selected=lot;curbList=[];metricsKey='';delete $('civilMarks').dataset.locatedId;more(false);setInlets(true);
   $('lotStudio').hidden=!lot;document.body.toggleAttribute('data-lot-studio',!!lot);
   if(entering){
    for(const s of slots)s.to.prepend(s.node);
@@ -85,7 +85,7 @@ export function lotStudio(){
  }
  function drainage(lot,plan,message){
   if(!lot||lot!==selected)return;
-  const all=plan?.inlets||[],matched=all.filter(f=>f.curb);
+  const all=plan?.inlets||[],matched=all.filter(f=>f.curb);curbList=matched;
   const list=$('lsInletList'),badge=$('lsInletSheet');
   toggle.hidden=!all.length;
   list.replaceChildren();
@@ -160,7 +160,7 @@ export function lotStudio(){
   if(Number.isFinite(result.frontMargin)){
    front.hidden=false;front.lastElementChild.textContent=result.frontMargin.toFixed(2)+' ft';
   }
-  let reason=adjusted?'Saved adjustment':'House placement';
+  let reason=h&&adjusted&&lot.keptPlacement?.custom?'Custom footprint · this lot only':adjusted?'Saved adjustment':'House placement';
   let desc=house?.front?.split(' · ').slice(1).join(' · ')||'';
   if(turn&&!adjusted){
    reason=Math.abs(turn.turn)+'° '+(turn.turn>0?'clockwise':'counterclockwise')+' turn';
@@ -173,5 +173,5 @@ export function lotStudio(){
   }
   put('lsReason',reason);put('lsExplanation',desc);
  }
- return {show,drainage,placement,active:()=>!!selected};
+ return {inlets:lot=>lot===selected?curbList:[],show,drainage,placement,active:()=>!!selected};
 }

@@ -1,6 +1,6 @@
 // Keep one modest overview per open sheet. Render only the screen-sized PDF
 // crop at high zoom. Coordinates and distances always refer to the source.
-import {fitRatio,viewMatrix,clamp,sourcePoint,anchored,toMatrix,trackPlan} from './takeoff-turn.mjs?v=r40';
+import {fitRatio,viewMatrix,clamp,sourcePoint,anchored,toMatrix,trackPlan} from './takeoff-turn.mjs?v=r41';
 const sizeCanvas=(canvas,w,h)=>{canvas.width=Math.max(1,Math.round(w));canvas.height=Math.max(1,Math.round(h));};
 export function sheetWindow(stage,events){
  const base=stage.querySelector('.fp-sheet'),detail=stage.querySelector('.fp-sharp');

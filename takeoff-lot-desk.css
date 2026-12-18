@@ -1,0 +1,166 @@
+/* Lot-specific sizing controls */
+#lotStudio #lsActions{display:flex;flex-wrap:wrap;gap:9px;align-items:start;justify-content:end;min-width:0}
+#lotStudio #lsActions #gaugeTools{display:contents}
+#lotStudio #lsActions [hidden],#lotFocus [hidden]{display:none!important}
+#lotStudio #lsActions button{min-height:46px;min-width:44px;padding:9px 16px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border-radius:26px;font-size:15px;font-weight:620;touch-action:manipulation}
+#lotStudio #lsActions :is(#lsCustom,#lsPDF,#useAutomatic){border:1px solid #cdd5e4;color:#405590;background:linear-gradient(#fff,#f7f9fe);box-shadow:var(--ac-soft)}
+#lotStudio #lsActions #useAutomatic{order:4;font-size:13px;min-height:38px}
+#lotStudio #lsActions #placementSaveStatus{order:5;text-align:end;font-size:13px;line-height:1.3;flex:0 0 100%}
+#lotStudio #lsActions :is(#lsCustom,#lsPDF):active{background:#e6ebfa;transform:translateY(1px)}
+#lotStudio .ls-heading{flex-wrap:wrap;gap:12px}
+#lotStudio #lsActions button:disabled{opacity:.5}
+#lotFocus[open]{--dark-ink:#1d304a;--desk-line:#d0d9e7;--lot-blue:#4259ad;color:var(--dark-ink)}
+#lotFocus[open] #placementEditor{gap:10px;padding:13px;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#lotFocus[open] #placementEditor>*{flex:none;min-width:0}
+#lotFocus[open] #placementEditor #sizeSwitch{display:flex;gap:2px;padding:3px;border-radius:13px;background:#e2e7f3;box-shadow:inset 0 1px 2px #22396524;order:-5}
+#lotFocus[open] #sizeSwitch button{flex:1;padding:6px 2px;min-width:0;font-size:13px;font-weight:650;border:0;background:none;color:#4e607a;border-radius:10px;box-shadow:none}
+#lotFocus[open] #sizeSwitch button[aria-pressed=true]{color:#324e9b;box-shadow:0 1px 5px #25396734;background:#fff}
+#lotFocus[open] #customPanel{order:-4;background:#fff;border-radius:15px;border:1px solid var(--desk-line);box-shadow:0 2px 5px #34456b0d;padding:13px;display:grid;gap:12px}
+#lotFocus .cp-title,#lotFocus .cp-snap{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#lotFocus .cp-title{color:#243756;font-size:16px}
+#lotFocus .cp-title output{font-size:14px;font-weight:670;color:#235d60}
+#lotFocus .cp-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+#lotFocus[open] #customPanel label{display:block;text-align:left;min-width:0;font-size:13px;line-height:1.4;font-weight:610;color:#445775}
+#lotFocus #customPanel input,#lotFocus #customPanel select{font:600 16px/1.2 system-ui,sans-serif;min-width:0;color:#203657;background:#f8faff;border:1px solid #bfccde;border-radius:10px;box-shadow:inset 0 1px 2px #23385310;padding:8px}
+#lotFocus #customPanel input{display:block;width:100%;margin:5px 0 0}
+#lotFocus #customPanel select{width:52%;max-width:120px}
+#lotFocus #customPanel input[aria-invalid=true]{border-color:#a93036}
+#lotFocus #customPanel p{margin:0;color:#624315;line-height:1.4;font-size:13px}
+#lotFocus #customFind{color:var(--lot-blue);font-weight:640;background:#eef2ff;border:1px solid #c4d1ee;border-radius:10px;font-size:14px}
+#lotFocus[open] #placementEditor .fitFeedback{order:-3;gap:5px;line-height:1.25}
+#lotFocus[open] #placementEditor .fitFeedback[data-state=outside]{border-color:#e2afa8;border-left:4px solid #bf3434;background:#fff5f5;color:#9c2b2b}
+#lotFocus[open] #placementEditor .fitFeedback[data-state=inside]{border-left:4px solid #17806b;color:#12634e}
+#lotFocus[open] #placementEditor .fitFeedback[data-state=tight]{border-left:4px solid #b67614;color:#915307}
+#lotFocus[open] #placementEditor #touchGuide{order:5;padding:9px 12px}
+#lotFocus[open] #placementEditor #undoAdjustment{order:-2;font-size:14px;color:#3b529f}
+#lotFocus[data-mode=size] #placementEditor .focusGroup{display:none}
+#lotFocus[open] #focusHouse{font-variant-numeric:tabular-nums}
+#lotFocus[open] #keepPlacement:enabled{background:linear-gradient(#4d64b3,#394e91);border-color:#354a89;color:white}
+#lotFocus[open] #placementEditor button{touch-action:manipulation}
+#focusMap #marks [data-size-grip]{touch-action:none;pointer-events:all}
+#focusMap #marks [data-gauge-house][data-conflict=true]{stroke:#c52c32;fill:#c52c32;fill-opacity:.34}
+@media(min-width:821px) and (orientation:landscape){
+ #lotFocus[open]{grid-template-columns:minmax(0,1fr) clamp(268px,23vw,328px)}
+ #lotFocus[open] #placementEditor{flex-wrap:nowrap;align-items:stretch}
+ #lotFocus[open] #placementEditor .movePad{display:flex;justify-content:space-between}
+ #lotFocus[open] #placementEditor .movePad button{flex:1;padding:6px 3px}
+}
+@media(max-width:820px),(orientation:portrait){
+ #lotStudio #lsActions{justify-content:flex-start}
+ #lotFocus[open] #placementEditor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;align-items:start;max-height:38dvh}
+ #lotFocus[open] #placementEditor #sizeSwitch{grid-column:1;grid-row:1}
+ #lotFocus[open] #placementEditor .fitFeedback{grid-column:2;grid-row:1;align-self:stretch;justify-content:center;padding:7px 10px}
+ #lotFocus[open] #placementEditor #undoAdjustment{grid-column:2;grid-row:3;justify-self:stretch;align-self:auto}
+ #lotFocus[open] #placementEditor #touchGuide{grid-column:1;grid-row:3}
+ #lotFocus[open] #placementEditor #customPanel{grid-column:1/-1;grid-row:2;grid-template-columns:1.05fr .65fr .8fr;align-items:end;padding:9px 12px;gap:8px 15px}
+ #lotFocus[open] #customPanel .cp-title{grid-column:1/-1;font-size:14px}
+ #lotFocus[open] #customPanel .cp-snap{display:block}
+ #lotFocus[open] #customPanel select{width:100%;max-width:none;margin-top:5px}
+ #lotFocus[open] #customPanel p{grid-column:1/-1}
+ #lotFocus[open] #customPanel #customFind{grid-row:2;grid-column:3}
+ #lotFocus[open] #placementEditor .focusGroup{grid-row:2}
+}
+@media(max-width:570px){
+ #lotStudio #lsActions{gap:6px}
+ #lotStudio #lsActions button{padding:8px 10px;font-size:13px}
+ #lotStudio #lsActions .ac-icon{display:none}
+ #lotFocus[open] #placementEditor{padding:6px;gap:6px;max-height:42dvh}
+ #lotFocus[open] #placementEditor #sizeSwitch{grid-column:1/-1}
+ #lotFocus[open] #placementEditor .fitFeedback{grid-column:1/-1;grid-row:3}
+ #lotFocus[open] #placementEditor #undoAdjustment,#lotFocus[open] #placementEditor #touchGuide{grid-row:4}
+ #lotFocus[open] #placementEditor #customPanel{grid-template-columns:1.9fr 1fr;gap:6px;padding:8px}
+ #lotFocus[open] #customPanel .cp-title{display:none}
+ #lotFocus[open] #customPanel #customFind{grid-column:1/-1;grid-row:auto}
+ #lotFocus[open] #customPanel :is(input,select){padding:6px}
+}
+#lotFocus[open] #placementEditor #customPanel :is(input,select),#lotFocus[open] #placementEditor :is(#nudgeFeet,#editDegrees){
+ height:46px!important;min-height:46px!important;max-height:none!important;font:600 16px/normal system-ui,sans-serif!important;
+ padding-block:3px!important;text-align:left;letter-spacing:0
+}
+#lotFocus[open] #placementEditor #customPanel input{font-size:18px!important;padding-inline:9px!important}
+#lotFocus[open] #placementEditor #customPanel #customStep{min-width:102px}
+#lotFocus[open] #placementEditor #customPanel #customFind{border-color:#c4d1ee;background:#eef2ff;color:#364e9c}
+#lotFocus[open] #placementEditor #editDegrees{text-align:center}
+@media(max-width:570px){#lotFocus[open] #placementEditor #customPanel #customStep{min-width:0}}
+#lotFocus[open] #customPanel .cp-snap{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:13px;font-weight:610;color:#445775;line-height:1.4}
+#lotFocus[open] #customPanel #sizeSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#lotFocus[open] #placementEditor #sizeSteps button{font-size:15px;min-height:46px;min-width:0;padding:6px 0;box-shadow:none}
+#lotFocus[open] #placementEditor #sizeSteps button[aria-pressed=true]{color:#fff;background:#445da8;border-color:#3a5090}
+@media(max-width:820px),(orientation:portrait){
+ #lotFocus[open] #placementEditor #customPanel{grid-template-columns:1.1fr 1fr .8fr}
+}
+@media(max-width:570px){
+ #lotFocus[open] #placementEditor #customPanel{grid-template-columns:1fr 1fr}
+}
+/* Keep asynchronous print preparation separate from the final user tap,
+   so Safari can always open or share the completed file. */
+html:has(#lotDocuments[open]){overflow:hidden}
+#lotDocuments{box-sizing:border-box;width:min(535px,94vw);max-height:90dvh;overflow:auto;padding:0;border:1px solid #d4dce9;border-radius:23px;color:#1c2e49;background:#f6f8fc;box-shadow:0 22px 80px #172e5540}
+#lotDocuments::backdrop{background:#18274477;backdrop-filter:blur(4px)}
+#lotDocuments [hidden]{display:none!important}
+#lotDocuments .ld-head,#lotDocReady>div,#lotDocRun{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#lotDocuments .ld-head{background:white;padding:21px 22px;border-bottom:1px solid #d9dfeb}
+#lotDocuments .ld-head small{color:#4259ad;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+#lotDocuments h2{font-size:28px;line-height:1.25;margin:4px 0 0;letter-spacing:-.04em}
+#lotDocuments .ld-body{padding:18px 21px 20px}
+#lotDocuments button,#lotDocReady a{min-width:44px;min-height:46px;border-radius:12px;color:#354e90;background:#fff;border:1px solid #cad3e2;padding:9px 16px;font:620 15px/1.3 var(--studio-font,system-ui);touch-action:manipulation}
+#lotDocuments #lotDocsClose{border-radius:50%;padding:3px;font-size:25px;line-height:1}
+#lotDocuments #lotDocOptions{display:grid;gap:10px}
+#lotDocOptions button[data-lot-export]{display:grid;grid-template-columns:46px 1fr 14px;align-items:center;text-align:left;gap:12px;width:100%;padding:15px 12px;box-shadow:0 2px 4px #192a4910}
+#lotDocOptions b{font-size:16px;font-weight:660;color:#203656;overflow-wrap:anywhere}
+#lotDocOptions small{display:block;font-size:13px;line-height:1.45;font-weight:480;margin-top:3px;color:#4f627c}
+#lotDocOptions .ld-type{padding:12px 4px;font-size:12px;font-weight:720;text-align:center;background:#e8edfc;color:#3956a0;border-radius:10px}
+#lotDocOptions [data-lot-export=split] .ld-type{background:#dff3ef;color:#08695f}
+#lotDocOptions i{font-size:25px;font-style:normal;color:#536a9a}
+#lotDocuments :is(button,a):active{transform:translateY(1px)}
+#lotDocuments :is(button,a):focus-visible{outline:3px solid #b1c1f1;outline-offset:1px}
+#lotDocuments p{font-size:14px;color:#4b5c74;margin:14px 0 0;line-height:1.45}
+#lotDocuments #lotDocStatus:empty{display:none}
+#lotDocProgress{height:14px;flex:1;min-width:0;accent-color:#435ba7}
+#lotDocReady strong{display:block;padding:4px 0 16px;font-size:18px;overflow-wrap:anywhere}
+#lotDocReady>div{flex-wrap:wrap;justify-content:start}
+#lotDocReady a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#lotDocReady #lotDocSave{color:white;background:#4059a5;border-color:#4059a5}
+#lotDocuments #lotDocMore{display:block;border:none;background:none;padding:10px 0 0;font-size:14px}
+@media(max-width:820px),(orientation:portrait){
+ #lotFocus[open] #placementEditor .fitFeedback{height:76px;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:4px}
+ #lotFocus[open] #placementEditor #adjustmentNote{font-size:13px;line-height:1.3}
+ #lotFocus[open] #placementEditor #sizeSwitch{align-self:center}
+}
+
+#lotFocus #showOriginal{padding:0 13px;border-left:1px solid #c5d1c8;font-size:14px;font-weight:620;color:#36549a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lotFocus #showOriginal[aria-pressed=true]{color:#fff;background:#37539b}
+#lotFocus.lot-before #placementEditor,#lotFocus.lot-before #view,#lotFocus.lot-before .focusActions{pointer-events:none}
+#lotFocus.lot-before #placementEditor{opacity:.57}
+#lotFocus.lot-before #focusHouse{color:#204492;font-weight:650}
+@media(max-width:380px){
+ #lotFocus #showOriginal{font-size:12px;padding:0 7px}
+}
+
+html:has(#drawingProof[open]){overflow:hidden}
+#drawingProof[open]{--ink:#223859;width:100vw;max-width:100%;height:100dvh;max-height:100%;margin:0;inset:0;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:#dfe5ef;color:var(--ink);border:0;border-radius:0;font-family:var(--studio-font,system-ui)}
+#drawingProof::backdrop{background:#24344f99}
+#drawingProof [hidden]{display:none!important}
+#drawingProof :is(.proofBar,.proofFooter,.proofNav,.proofZoom){display:flex;align-items:center;gap:9px}
+#drawingProof :is(.proofBar,.proofFooter){padding:10px max(14px,env(safe-area-inset-left));background:#fbfcff;border-bottom:1px solid #bdc9db}
+#drawingProof .proofBar{padding-top:max(10px,env(safe-area-inset-top))}
+#drawingProof .proofTitle{display:grid;flex:1;min-width:0;gap:3px}
+#drawingProof small{font:630 13px/1.3 var(--studio-font,Arial,sans-serif);color:#4763a0}
+#drawingProof strong{color:#192e4b;font:660 17px/1.3 var(--studio-font,Arial,sans-serif);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#drawingProof :is(button,select,a){display:inline-flex;align-items:center;justify-content:center;border-radius:12px;min-height:44px;min-width:44px;margin:0;padding:8px 13px;border:1px solid #c0cde1;background:white;box-shadow:0 2px 4px #132b4810;color:var(--ink);text-decoration:none;font:610 15px/1.3 var(--studio-font,Arial,sans-serif);touch-action:manipulation}
+#drawingProof select{font-size:16px;max-width:min(46vw,320px)}
+#drawingProof [data-proof=close]{background:linear-gradient(#5069b4,#3d519a);color:white;border-color:#344d92}
+#drawingProof .proofFooter{border-top:1px solid #bdc9db;border-bottom:none;justify-content:space-between;flex-wrap:wrap;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#drawingProof .proofFooter button:not([data-proof=fit]){padding:0;font-size:22px}
+#drawingProof .proofZoom{margin-left:auto}
+#drawingProof button:disabled{opacity:.42}
+#drawingProof .proofStage{overflow:auto;overscroll-behavior:contain;min-height:0;min-width:0}
+#drawingProof .proofCenter{display:grid;place-items:center;min-height:100%;min-width:100%;width:max-content;padding:10px}
+#drawingProof canvas{display:block;position:static;max-width:none;box-shadow:0 3px 17px #273b5a38;background:#fff}
+#drawingProof .proofNotice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #c8d0e0;background:white;border-radius:14px;font-size:16px;padding:13px 20px;color:var(--ink);box-shadow:0 2px 5px #21375716}
+@media(max-width:540px){
+ #drawingProof .proofTitle small{display:none}
+ #drawingProof .proofTitle strong{font-size:14px}
+ #drawingProof .proofFooter{justify-content:center;gap:6px}
+ #drawingProof .proofZoom{margin-left:0}
+}

@@ -230,7 +230,7 @@ export function planReferences(sourceDoc,pdfLib,reportDrainage){
   return cached(ctx.layers,kind,async()=>{
    const options=[],base=anchors(ctx.sheet,(await metadata(ctx,ctx.sheet.page)).groups);
    for(const item of ctx.pages.filter(s=>s.kind===kind)){
-    if(current!==ctx)return null;
+    if(ctx.printing?ctx.signal?.aborted:current!==ctx)return null;
     const meta=await metadata(ctx,item.page),coarse=locate(base,ctx.lot,meta);
     if(coarse)options.push({item,meta,coarse});
    }
@@ -238,7 +238,7 @@ export function planReferences(sourceDoc,pdfLib,reportDrainage){
    let best=null;
    const found=[];
    for(const opt of options){
-    if(current!==ctx)return null;
+    if(ctx.printing?ctx.signal?.aborted:current!==ctx)return null;
     const n=opt.item.page,page=await ctx.pdf.getPage(n);
     const geometry=await cached(ctx.cache.geometry,n,()=>civilGeometry(page,pdfLib()));
     const alignment=registerLot(ctx.lot,ctx.sheet,opt.coarse,geometry);
@@ -360,7 +360,24 @@ export function planReferences(sourceDoc,pdfLib,reportDrainage){
   if(!current)return;
   current.touched=true;choose(current,current.mode===b.dataset.discipline?'':b.dataset.discipline);
  };
- return {refreshLabels,update(lot,sheet,source,allSheets,yards){
+ // Reuse the same drainage registration as the interactive lot view.
+ // No selection or plan layer changes when assembling a packet.
+ async function printInlets(lot,sheet,source,allSheets,yards,signal){
+  if(!lot||source?.type!=='pdf'||!sheet.scale)return [];
+  const pdf=await sourceDoc(source);
+  if(!documents.has(pdf))documents.set(pdf,{metadata:new Map(),geometry:new Map(),text:new Map(),symbols:new Map(),schedules:new Map(),
+   catalog:catalog(pdf,allSheets.filter(sh=>sh.source===sheet.source))});
+  const cache=documents.get(pdf);
+  const pages=(await cache.catalog).filter(p=>p.page!==sheet.page);
+  if(signal?.aborted||!pages.some(p=>p.kind==='drainage'))return [];
+  const [l,t,r,b]=bounds(lot.points);
+  const ctx={lot,sheet,source,pdf,cache,yards,center:[(l+r)/2,(t+b)/2],extent:Math.max(r-l,b-t),layers:new Map(),mode:'',pages,printing:true,signal};
+  const drain=await resolve(ctx,'drainage');
+  if(!drain||signal?.aborted)return [];
+  associateCurbs(sheet,lot,yards,drain.inlets);
+  return drain.inlets.filter(f=>f.curb);
+ }
+ return {refreshLabels,printInlets,update(lot,sheet,source,allSheets,yards){
   if(!lot&&!current)return;
   const geometryKey=lot?JSON.stringify([lot.points,sheet?.scale]):'';
   const rolesKey=lot?JSON.stringify(yards?.roles||[]):'';

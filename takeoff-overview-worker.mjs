@@ -1,6 +1,6 @@
 import {softenYards,applyYardTurn} from './takeoff-yard-turns.mjs?v=yardsense18';
 import {ready, contours, rect, frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';
-import {reviewLot, resolveChoice, clearanceSummary} from './takeoff-fit-models.mjs?v=lotgauge13';
+import {reviewLot, resolveChoice, clearanceSummary} from './takeoff-fit-models.mjs?v=r41';
 import {inferFrontages} from './takeoff-frontage.mjs?v=yardsense18';
 import {simplifyRing} from './takeoff-plan-reader.mjs?v=planview11';
 

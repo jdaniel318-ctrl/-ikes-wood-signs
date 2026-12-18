@@ -1,14 +1,14 @@
-import {pavingSplit} from './takeoff-boundaries.mjs?v=r40';
-import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r40';
-import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r40';
-import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r40';
-import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r40';
-import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r40';
-import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r40';
-import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=r40';
-import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=r40';
-import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r40';
-import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r40';
+import {pavingSplit} from './takeoff-boundaries.mjs?v=r41';
+import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r41';
+import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r41';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r41';
+import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r41';
+import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r41';
+import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r41';
+import {bidAllowances, allowancesMarkup, bindAllowances} from './takeoff-bid-allowances.mjs?v=r41';
+import {rateBook, marketSignals} from './takeoff-rate-book.mjs?v=r41';
+import {renderQuoteLibrary, bindQuoteLibrary} from './takeoff-quote-library.mjs?v=r41';
+import {renderRevisions, bindRevisions} from './takeoff-bid-revisions.mjs?v=r41';
 
 const job = 'Job-wide';
 const pendingStreet = 'Street to verify';
@@ -417,7 +417,7 @@ function priceSources(m){
 }
 const toolsList=[
   ['Quantities & review',[['review','Plan flags'],['site','Earthwork & site'],['manual','Project quantities'],['streets','Cost by street']]],
-  ['Pricing',[['request','Request prices'],['quotes','Rate sheets'],['compare','Compare quotes'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodities']]],
+  ['Pricing',[['request','Bid sheets'],['quotes','Rate sheets'],['compare','Compare quotes'],['allowances','Job allowances'],['sources','Price sources'],['benchmarks','Commodities']]],
   ['Decisions & reports',[['scenarios','Compare scenarios'],['revisions','Revisions'],['print','Print estimate'],['download','Export CSV']]]
 ];
 function adjustmentSources(settings,model,defaults){

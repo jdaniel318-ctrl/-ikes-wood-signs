@@ -1,8 +1,8 @@
-import {sheetDescription} from './takeoff-drawings.mjs?v=r40';
-import {loadConcreteBasis} from './takeoff-scope.mjs?v=r40';
+import {sheetDescription} from './takeoff-drawings.mjs?v=r41';
+import {loadConcreteBasis} from './takeoff-scope.mjs?v=r41';
 let register;
 export function loadRegister(){
- register??=fetch(new URL('./takeoff-atlas-register.json?v=r40',import.meta.url)).then(r=>{
+ register??=fetch(new URL('./takeoff-atlas-register.json?v=r41',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('The quantities register could not be loaded.');return r.json();
  }).catch(e=>{register=null;throw e;});
  return register;

@@ -7,7 +7,7 @@ const bearing=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const difference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const degrees=radians=>radians*180/Math.PI;
 
-export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,finish,screen,getZoom}) {
+export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,finish,screen,getZoom,sizeChange,sizing,beforeTouch}) {
   const fingers=new Map();
   let start=null,phase=null,frame=0,timer=0;
   function coversHouse(p) {
@@ -21,15 +21,22 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
     if(b){
       const mid=midpoint(a,b);
       phase={kind:'pair',startAngle:bearing(a,b),span:Math.max(1,distance(a,b)),mid,
-        eligible:phase?.kind==='move'||phase?.kind==='handle'||coversHouse(a)||coversHouse(b)||coversHouse(mid),
+        eligible:!sizing()&&(phase?.kind==='move'||phase?.kind==='handle'||coversHouse(a)||coversHouse(b)||coversHouse(mid)),
         base:current,anchor:screen.anchor(mid),zoom:getZoom()};
       return;
     }
     const handle=!!target.closest('[data-turn-handle]');
-    const kind=handle?'handle':coversHouse(a)?'move':'pan';
+    const grip=sizing()&&target.closest('[data-size-grip]')?.dataset.sizeGrip;
+    const kind=grip?'resize':handle?'handle':coversHouse(a)?'move':'pan';
     const box=geometry(),matrix=box?.getScreenCTM();
     const pivot=matrix&&new DOMPoint(...current.center).matrixTransform(matrix);
-    phase={kind,base:current,point:a,sheet:toSheet(a),pivot,angle:pivot?bearing(pivot,a):0,anchor:screen.anchor(a),began:performance.now()};
+    // A warning, sidebar reflow or keyboard dismissal can resize the plan.
+    // Convert all displacements with the transform from the initial contact.
+    const inverse=matrix?.inverse();
+    const project=inverse?p=>{
+     const q=new DOMPoint(p.x,p.y).matrixTransform(inverse);return [q.x,q.y];
+    }:toSheet;
+    phase={kind,project,grip:grip&&grip.split(',').map(Number),base:current,point:a,sheet:project(a),pivot,angle:pivot?bearing(pivot,a):0,anchor:screen.anchor(a),began:performance.now()};
   }
   function unschedule() {
     if(frame)cancelAnimationFrame(frame);
@@ -63,7 +70,11 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
       preview(rotated(phase.base,phase.base.angle+degrees(difference(bearing(phase.pivot,a),phase.angle))));
       return;
     }
-    const p=toSheet(a);
+    const p=phase.project(a);
+    if(phase.kind==='resize'){
+      preview(sizeChange(phase.base,phase.sheet,p,phase.grip));
+      return;
+    }
     preview({...phase.base,center:phase.base.center.map((v,i)=>v+p[i]-phase.sheet[i])});
   }
   function reset(abort) {
@@ -77,11 +88,11 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
     if(!active()||(e.pointerType!=='touch'&&e.button!==0))return;
     e.preventDefault();
     if(fingers.has(e.pointerId)||fingers.size>=2)return;
-    if(!fingers.size)start=home();
+    if(!fingers.size){beforeTouch?.();start=home();}
     else {
       if(frame)draw();
       // A first fingertip can slide slightly while the second lands for a pinch.
-      if(phase.kind==='move'&&performance.now()-phase.began<200&&distance(phase.point,[...fingers.values()][0])<12)preview(start);
+      if(['move','resize'].includes(phase.kind)&&performance.now()-phase.began<200&&distance(phase.point,[...fingers.values()][0])<12)preview(start);
     }
     fingers.set(e.pointerId,locationOf(e));
     // Programmatic pointer events, unlike hardware pointers, cannot be captured.
@@ -91,7 +102,7 @@ export function lotTouch({view,active,home,geometry,toSheet,preview,rotated,fini
   view.addEventListener('pointermove',e=>{
     if(!fingers.has(e.pointerId)||phase.kind==='wait')return;
     e.preventDefault();fingers.set(e.pointerId,locationOf(e));
-    if(fingers.size===1){draw();return;}
+    if(fingers.size===1&&phase.kind!=='resize'){draw();return;}
     if(!frame){
       // Combine both contacts for intent detection, including in throttled webviews.
       frame=requestAnimationFrame(draw);

@@ -1,5 +1,5 @@
-import {trackPlan,viewMatrix,anchored,sourcePoint,angleKey} from './takeoff-turn.mjs?v=r40';
-import {included,delta} from './takeoff-grade-model.mjs?v=r40';
+import {trackPlan,viewMatrix,anchored,sourcePoint,angleKey} from './takeoff-turn.mjs?v=r41';
+import {included,delta} from './takeoff-grade-model.mjs?v=r41';
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const colours=[[171,70,24],[248,178,96],[245,245,231],[111,203,195],[6,100,118]];
