@@ -1,4 +1,4 @@
-/* Engine Room • R42. Never restyle a dialog mounted by a workspace launcher. */
+/* Engine Room • R43. Never restyle a dialog mounted by a workspace launcher. */
 #enginePanel #clearDeckLaunchpad .clear-deck-brief:has(#fleetForwardRefresh:not([hidden])) {
   display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; align-items:center;
 }

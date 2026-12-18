@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.236",
-  "release": "Bid Studio",
-  "seal": "bidstudio-8820236",
+  "build": "8.8.20.237",
+  "release": "Project Access",
+  "seal": "projectaccess-8820237",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Bid Studio",
-  "name": "Bid Studio",
-  "releaseName": "Bid Studio"
+  "release_name": "Project Access",
+  "name": "Project Access",
+  "releaseName": "Project Access"
 }
