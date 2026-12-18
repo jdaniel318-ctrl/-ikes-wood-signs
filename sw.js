@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.237';
-const RELEASE_SEAL='projectaccess-8820237';
+const RELEASE_BUILD='8.8.20.238';
+const RELEASE_SEAL='bidleveling-8820238';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

@@ -1,4 +1,4 @@
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r42';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=r42';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
 import {projectHome} from './takeoff-home.mjs?v=r42';

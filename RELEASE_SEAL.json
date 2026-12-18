@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.237",
-  "release": "Project Access",
-  "seal": "projectaccess-8820237",
+  "build": "8.8.20.238",
+  "release": "Bid Leveling",
+  "seal": "bidleveling-8820238",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Project Access",
-  "name": "Project Access",
-  "releaseName": "Project Access"
+  "release_name": "Bid Leveling",
+  "name": "Bid Leveling",
+  "releaseName": "Bid Leveling"
 }
