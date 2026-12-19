@@ -1,8 +1,8 @@
 {
-  "release": "Foundation Review",
-  "name": "Foundation Review",
-  "build": "8.8.20.242",
-  "seal": "foundationreview-8820242",
+  "release": "Plan Reader",
+  "name": "Plan Reader",
+  "build": "8.8.20.243",
+  "seal": "planreader-8820243",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

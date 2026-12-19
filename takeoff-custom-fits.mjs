@@ -2,9 +2,9 @@
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r48';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r48';
-import {openFoundation,pinecrest,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r48';
+import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r49';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r49';
+import {openFoundation,pinecrest,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r49';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -287,7 +287,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r48',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r49',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };

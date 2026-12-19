@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.242",
-  "release": "Foundation Review",
-  "seal": "foundationreview-8820242",
+  "build": "8.8.20.243",
+  "release": "Plan Reader",
+  "seal": "planreader-8820243",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Foundation Review",
-  "name": "Foundation Review",
-  "releaseName": "Foundation Review"
+  "release_name": "Plan Reader",
+  "name": "Plan Reader",
+  "releaseName": "Plan Reader"
 }

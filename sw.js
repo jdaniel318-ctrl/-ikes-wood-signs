@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.242';
-const RELEASE_SEAL='foundationreview-8820242';
+const RELEASE_BUILD='8.8.20.243';
+const RELEASE_SEAL='planreader-8820243';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.
