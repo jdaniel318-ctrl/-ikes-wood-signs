@@ -68,6 +68,7 @@ export function projectHome(host){
  <section id="acHome" aria-labelledby="acTitle">
  <button class="ac-crumb" data-route="projects">${icon('back')} Projects</button>
  <div class="ac-heading"><div><h1 id="acTitle">Project home</h1><p id="acSubtitle"></p><label id="acLocationLabel" hidden>Project location<input id="acLocation" maxlength="120" placeholder="City, state"></label></div><button id="acCustomize" class="ac-pill"></button></div>
+ <div id="pcHomeNote" role="status" hidden><div><strong></strong><span></span></div><button id="pcHomeGo" type="button" class="ac-pill" data-route="lot">Open Lot fit</button></div>
  <div id="acBoard" data-size="standard">
  <section id="acPlan" class="ac-surface" aria-label="Community plan"><div id="acMap"><canvas id="acBasemap" aria-hidden="true"></canvas><svg id="acParcels" aria-label="Select a lot on the community plan"></svg></div>
  <div class="ac-maphead"><span class="ac-glass">${icon('layers')} Community plan</span><span id="acCode" class="ac-glass"></span><div id="acSizes" aria-label="Plan card width" hidden><button data-size="standard">Standard</button><button data-size="wide">Wide</button></div></div>
@@ -323,7 +324,10 @@ export function projectHome(host){
      $('loSelect').replaceChildren(new Option('Go to lot…',-1),...lots.map((l,i)=>new Option(l.name,i)));
    }
    const complete=phase==='done',pending=phase==='error'?'Check interrupted':'Checking placements…';
-   $('loSummary').textContent=[numberLabel(lots.length,'lot'),numberLabel(homes,'house preview'),complete?review.length+' to review':pending].join(' · ');
+   const preliminary=s?.pdfIntake?.preliminary;
+   const delta=preliminary?.coverAcres?Math.round(preliminary.outlineArea-preliminary.coverAcres*43560):0;
+   const badge=preliminary?.held?.length?'Preliminary · Held '+preliminary.held.slice(0,4).join(', ')+(preliminary.held.length>4?'…':'')+' · ':preliminary?'Preliminary · '+(delta?Math.abs(delta).toLocaleString('en-US')+' sq ft '+(delta>0?'above':'below')+' cover at import · ':'Check plat · '):'';
+   $('loSummary').textContent=badge+[numberLabel(lots.length,'lot'),numberLabel(homes,'house preview'),complete?review.length+' to review':pending].join(' · ');
    const mode=allLots||(!review.length&&complete);
    $('loReview').textContent='Review ('+review.length+')';
    $('loReview').disabled=complete&&!review.length;
@@ -473,6 +477,15 @@ export function projectHome(host){
    const title=p.name||opening||'Project home';$('acTitle').textContent=title;
    const place=layout.location||(typeof p.location==='string'?p.location.trim():null);
    $('acSubtitle').textContent=editing?'Drag the cards or tap a grip to swap their order.':place||[p.sheets.length?numberLabel(p.sheets.length,'plan sheet'):'',p.sources.length?numberLabel(p.sources.length,'plan file'):''].filter(Boolean).join(' · ')||(opening?'Opening your saved community…':'Create a community or open a saved project.');
+   if(!editing&&s?.pdfIntake?.preliminary)$('acSubtitle').textContent+=' · Preliminary lot lines · Check plat';
+   const check=$('pcHomeNote'),notice=!editing&&!opening&&host.planNotice?.();
+   check.hidden=!notice;
+   if(notice){
+    check.querySelector('strong').textContent=notice.title;
+    check.querySelector('span').textContent=notice.detail;
+    check.classList.toggle('warn',notice.warn);
+    $('pcHomeGo').disabled=!host.editable();
+   }
    $('acCustomize').disabled=!host.editable();
    $('acCode').hidden=editing||!s;$('acCode').textContent=s?.pdfIntake?.code||s&&'Sheet '+s.page||'';
    const shape=host.shape(),result=host.overview(shape?s:null);
@@ -1018,7 +1031,7 @@ function capWorkspace(root,host,back,goLot){
    if(!active())return;
    worker?.terminate();worker=null;
    try{
-    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r56');
+    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r57');
     let start=performance.now();
     for(let i=0;i<list.length;i++){
      if(!active())return;
@@ -1033,7 +1046,7 @@ function capWorkspace(root,host,back,goLot){
    }
   }
   try{
-   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r56',import.meta.url),{type:'module'});
+   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r57',import.meta.url),{type:'module'});
    w.onmessage=({data})=>{
     if(!active()||w!==worker)return;
     if(!data?.result){fallback();return;}

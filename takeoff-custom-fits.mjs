@@ -1,19 +1,19 @@
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r56";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r57";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r56";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r57";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r56";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r57";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r56";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r57";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r56";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r56";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r56";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r56";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r56";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r57";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r57";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r57";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r57";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r57";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -538,7 +538,7 @@ function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
    candidates.push({frame,x,y,yard,merit,original});
  }
  trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
- // The R56 pose stays in the pool. Each alternate must pass the regular
+ // The R57 pose stays in the pool. Each alternate must pass the regular
  // front and side buffers and every exact component and driveway check.
  const turns=new Set([wrap(initial.angle-bearing)]);
  for(let t=-50;t<=50;t+=2.5)turns.add(t);
@@ -903,7 +903,7 @@ const __acf56_18 = (() => {
 async function civilFor(project,sheet,sourceDoc,pdfLib){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r42');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r57');
   const {sources,data,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -1376,7 +1376,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R56 cell clipping and setback evaluation.
+// always gets the complete R57 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -1394,7 +1394,7 @@ function bounds(grid){
  };
 }
 
-// Three R56 straight approach rays, plus each door jamb when width is known.
+// Three R57 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -2105,7 +2105,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r56',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r57',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -3960,9 +3960,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r56';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r56';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r56';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r57';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r57';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r57';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -4002,7 +4002,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r42'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r57'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -4477,7 +4477,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r56',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r57',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };

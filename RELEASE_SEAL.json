@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.250",
-  "release": "Cul-de-sac Fit",
-  "seal": "culdesac-8820250",
+  "build": "8.8.20.251",
+  "release": "Plan Check",
+  "seal": "plancheck-8820251",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Cul-de-sac Fit",
-  "name": "Cul-de-sac Fit",
-  "releaseName": "Cul-de-sac Fit"
+  "release_name": "Plan Check",
+  "name": "Plan Check",
+  "releaseName": "Plan Check"
 }

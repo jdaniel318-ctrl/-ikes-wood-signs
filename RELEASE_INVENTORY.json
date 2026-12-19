@@ -1,8 +1,8 @@
 {
-  "release": "Cul-de-sac Fit",
-  "name": "Cul-de-sac Fit",
-  "build": "8.8.20.250",
-  "seal": "culdesac-8820250",
+  "release": "Plan Check",
+  "name": "Plan Check",
+  "build": "8.8.20.251",
+  "seal": "plancheck-8820251",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

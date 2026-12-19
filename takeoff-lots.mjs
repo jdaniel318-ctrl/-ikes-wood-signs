@@ -7,7 +7,7 @@ import {mark,sizeLabel,drawMeasures} from './takeoff-property-measures.mjs?v=cur
 import {screenLot} from './takeoff-overview-worker.mjs?v=r42';
 import {communityOverview} from './takeoff-overview.mjs?v=r42';
 import {defaultRules,edgeNames,inside,nearestEdge,ready,contours,rect,checkHome,frontClearance,frontAngle,findPlacement} from './takeoff-setbacks.mjs?v=lotgauge13';
-import {housePlans} from './takeoff-house-plans.mjs?v=r56';
+import {housePlans} from './takeoff-house-plans.mjs?v=r57';
 import {savedEntry,setApproval,confirmApproval,clearanceSummary} from './takeoff-fit-models.mjs?v=r42';
 const $=id=>document.getElementById(id);
 const palette={front:'#006d96',street:'#985700',rear:'#982f72',a:'#6f53ab',b:'#705133',unset:'#737d79'};
@@ -126,7 +126,7 @@ export function lotWorkspace(host){
   $('lotAside').hidden=!v;
   if(!v && host.zoom()>6)host.setZoom(1);
   if(v){index=-1;host.setZoom(1);$('view').scrollTo(0,0);}
-  refresh();paint();host.controls();say(!sheet()?'Open a saved community or upload its plan PDF.':v?'Tap a lot or select its number to test a home.':'Choose an item and start a measurement.');
+  refresh();paint();host.controls();say(!sheet()?'Open a saved community or upload its plan PDF.':v?(sheet().pdfIntake?.secondary&&!sheet().lots?.length?'Review the plan before adding lot boundaries.':'Tap a lot or select its number to test a home.'):'Choose an item and start a measurement.');
   return true;
  }
  function openTask(v){
