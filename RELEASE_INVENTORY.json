@@ -1,8 +1,8 @@
 {
-  "release": "Grade Fit",
-  "name": "Grade Fit",
-  "build": "8.8.20.246",
-  "seal": "gradefit-8820246",
+  "release": "Street Fit",
+  "name": "Street Fit",
+  "build": "8.8.20.247",
+  "seal": "streetfit-8820247",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

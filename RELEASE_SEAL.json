@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.246",
-  "release": "Grade Fit",
-  "seal": "gradefit-8820246",
+  "build": "8.8.20.247",
+  "release": "Street Fit",
+  "seal": "streetfit-8820247",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Grade Fit",
-  "name": "Grade Fit",
-  "releaseName": "Grade Fit"
+  "release_name": "Street Fit",
+  "name": "Street Fit",
+  "releaseName": "Street Fit"
 }

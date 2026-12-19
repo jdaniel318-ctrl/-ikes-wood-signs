@@ -1,19 +1,356 @@
-import {inside as __acf52_3} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf52_6} from "./takeoff-custom-geometry.mjs?v=r52";
-import {contours as __acf52_7} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf52_9, makeFrame as __acf52_10, exclude as __acf52_11, dist as __acf52_12, chordBearing as __acf52_13, streetBearing as __acf52_14, evaluateFit as __acf52_15} from "./takeoff-custom-geometry.mjs?v=r52";
-import {inside as __acf52_16} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf52_17, streetBearing as __acf52_18, scenario as __acf52_19} from "./takeoff-custom-geometry.mjs?v=r52";
-import {ready as __acf52_22} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {simplePolygon as __acf52_23} from "./takeoff-model.mjs";
-import {searchFit as __acf52_24} from "./takeoff-custom-geometry.mjs?v=r52";
-import {attached as __acf52_25, withoutPorch as __acf52_26} from "./takeoff-custom-foundation.mjs?v=r52";
-import {evaluateFit as __acf52_29, streetBearing as __acf52_30} from "./takeoff-custom-geometry.mjs?v=r52";
-import {drawLot as __acf52_31} from "./takeoff-custom-sheet.mjs?v=r52";
-import {pinecrest as __acf52_32, withoutPorch as __acf52_33} from "./takeoff-custom-foundation.mjs?v=r52";
-import {contours as __acf52_34} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {frontDirection as __acf53_5, inside as __acf53_6} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {inside as __acf53_8} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {streetBearing as __acf53_11} from "./takeoff-custom-geometry.mjs?v=r53";
+import {contours as __acf53_12} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {scenario as __acf53_14, makeFrame as __acf53_15, exclude as __acf53_16, dist as __acf53_17, chordBearing as __acf53_18, streetBearing as __acf53_19, evaluateFit as __acf53_20} from "./takeoff-custom-geometry.mjs?v=r53";
+import {inside as __acf53_21} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {evaluateFit as __acf53_22, streetBearing as __acf53_23, scenario as __acf53_24} from "./takeoff-custom-geometry.mjs?v=r53";
+import {ready as __acf53_27} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {simplePolygon as __acf53_28} from "./takeoff-model.mjs";
+import {searchFit as __acf53_29} from "./takeoff-custom-geometry.mjs?v=r53";
+import {attached as __acf53_30, withoutPorch as __acf53_31} from "./takeoff-custom-foundation.mjs?v=r53";
+import {evaluateFit as __acf53_34, streetBearing as __acf53_35} from "./takeoff-custom-geometry.mjs?v=r53";
+import {drawLot as __acf53_36} from "./takeoff-custom-sheet.mjs?v=r53";
+import {pinecrest as __acf53_37, withoutPorch as __acf53_38} from "./takeoff-custom-foundation.mjs?v=r53";
+import {contours as __acf53_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
+// takeoff-community-civil.mjs
+const __acf53_2 = (() => {
+
+// Registered civil vectors in C-3 sheet points at 100 ft/in. Do not apply to revisions.
+// C-4/C-5 paving and curb polylines are shared with the quantities atlas.
+// Streets are label anchors between opposing pavement edges on straight runs.
+// Inlets are closed DI structure outlines from the registered C-8/9/10 drawings,
+// matched to the structure schedule. Keep the whole polygon as well as the face.
+// Waterline polygons trace the dashed 16 ft easement boundaries on C-4.
+async function civilFor(project,sheet,sourceDoc,pdfLib){
+ if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
+ try{
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r42');
+  const {sources,data,gradeHash}=await atlasBasis(project);
+  if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
+     ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
+  const paths=scope=>data.roadFeatures.filter(f=>f.scope===scope).map(f=>f.points);
+  const curbs=paths('curb'),pavement=paths('pave');
+  if(!curbs.length||!pavement.length)return null;
+  const streets=[
+  {"name":"Hackberry Drive","points":[[632.0,730.228],[764.52,728.451]]},
+  {"name":"Hackberry Drive","points":[[1117.038,632.632],[1286.357,564.861]]},
+  {"name":"Hackberry Drive","points":[[1877.722,594.403],[1986.87,553.603]]},
+  {"name":"Catalpa Terrace","points":[[974.929,684.984],[1008.238,826.042]]},
+  {"name":"Cypress Court","points":[[1038.349,996.888],[1141.638,891.454]]},
+  {"name":"Zelkova Drive","points":[[1422.978,577.705],[1452.423,783.262]]},
+  {"name":"Roberson Street","points":[[1802.987,542.214],[1843.652,429.384]]}
+ ];
+  const inlets=[
+  {"id":"1","description":"DI-3B, L=10'","point":[822.8161,697.9625],"a":[826.8199,697.7966],"b":[819.579,701.5231],"poly":[[818.5888,699.6181],[823.363,697.1247],[823.0426,696.4875],[825.5031,695.2251],[826.8199,697.7966],[819.579,701.5231]],"sheet":"C-9"},
+  {"id":"3","description":"DI-3B, L=10'","point":[836.5832,724.613],"a":[839.0546,721.4411],"b":[831.7907,725.2032],"poly":[[832.7809,727.1083],[837.5907,724.6379],[837.911,725.275],[840.3714,724.0126],[839.0546,721.4411],[831.7907,725.2032]],"sheet":"C-9"},
+  {"id":"5","description":"DI-3B, L=6'","point":[928.4124,677.1669],"a":[925.3289,676.8548],"b":[930.0276,674.4388],"poly":[[928.884,678.2727],[928.5637,677.6356],[926.3255,678.7892],[925.3289,676.8548],[930.0276,674.4388],[931.3445,677.0103]],"sheet":"C-9"},
+  {"id":"7","description":"DI-3B, L=6'","point":[960.9731,692.1393],"a":[963.2002,694.281],"b":[962.0081,689.1365],"poly":[[959.8108,692.4901],[960.5149,692.3396],[961.1005,694.7913],[963.2002,694.281],[962.0081,689.1365],[959.2043,689.7974]],"sheet":"C-9"},
+  {"id":"9","description":"DI-4B, L=6'","point":[990.6797,685.4905],"a":[989.1322,688.153],"b":[987.9107,683.0148],"poly":[[991.2382,687.672],[989.1322,688.153],[987.9107,683.0148],[991.9991,682.0485],[992.8901,685.7848],[990.9077,686.2701]],"sheet":"C-9"},
+  {"id":"11","description":"DI-4B, L=6'","point":[1099.433,654.8061],"a":[1096.8226,653.1912],"b":[1101.9628,652.1228],"poly":[[1097.2449,655.3098],[1096.8226,653.1912],[1101.9628,652.1228],[1102.8348,656.2006],[1099.0797,657.0036],[1098.6531,655.0087]],"sheet":"C-9"},
+  {"id":"13","description":"DI-4C, L=8'","point":[1302.1855,576.6897],"a":[1298.335,575.6839],"b":[1304.7391,573.6395],"poly":[[1304.645,578.0773],[1300.9946,579.2261],[1300.3689,577.3044],[1298.9921,577.7522],[1298.335,575.6839],[1304.7391,573.6395],[1305.3961,575.7078],[1304.0131,576.1263]],"sheet":"C-10"},
+  {"id":"15","description":"DI-4B, L=8'","point":[1381.091,564.0453],"a":[1383.9587,561.4839],"b":[1377.2932,562.4492],"poly":[[1384.2637,563.6276],[1383.9587,561.4839],[1377.2932,562.4492],[1377.9075,566.6128],[1381.7128,566.0445],[1381.4098,564.0538]],"sheet":"C-10"},
+  {"id":"17","description":"DI-4B, L=8'","point":[1438.7558,580.0398],"a":[1437.1071,583.496],"b":[1436.1482,576.8598],"poly":[[1439.2508,583.191],[1437.1071,583.496],[1436.1482,576.8598],[1440.318,576.2749],[1440.8508,580.0571],[1438.8601,580.3601]],"sheet":"C-10"},
+  {"id":"19","description":"DI-4A","point":[1536.199,554.8808],"a":[1534.5531,552.5638],"b":[1538.3663,553.0368],"poly":[[1538.3663,553.0368],[1537.845,557.1978],[1534.0317,556.7248],[1534.5531,552.5638]],"sheet":"C-10"},
+  {"id":"21","description":"DI-4C, L=10'","point":[1777.6833,616.7984],"a":[1774.0824,613.9292],"b":[1782.0879,615.4998],"poly":[[1779.1655,619.1926],[1775.4194,618.4598],[1775.7869,616.4485],[1773.675,616.0411],[1774.0824,613.9292],[1782.0879,615.4998],[1781.6805,617.6117],[1779.5686,617.2043]],"sheet":"C-10"},
+  {"id":"23","description":"DI-4B, L=6'","point":[1859.2136,615.8844],"a":[1860.9639,613.3576],"b":[1855.7944,614.4324],"poly":[[1861.4156,615.4698],[1860.9639,613.3576],[1855.7944,614.4324],[1856.6727,618.5395],[1860.4278,617.7365],[1860.0074,615.7709]],"sheet":"C-10"},
+  {"id":"25","description":"DI-4C, L=8'","point":[2001.2506,564.4322],"a":[1997.3376,563.7619],"b":[2003.5345,561.1789],"poly":[[2003.805,565.6],[2000.2885,567.0883],[1999.4868,565.2043],[1998.1644,565.7632],[1997.3376,563.7619],[2003.5345,561.1789],[2004.355,563.1509],[2003.0327,563.7098]],"sheet":"C-10"},
+  {"id":"27","description":"DI-4B, L=6'","point":[2044.6004,538.479],"a":[2045.0277,535.4323],"b":[2040.9112,538.7056],"poly":[[2046.368,537.1091],[2045.0277,535.4323],[2040.9112,538.7056],[2043.5143,541.9837],[2046.5367,539.6193],[2045.2446,538.0243]],"sheet":"C-10"},
+  {"id":"29","description":"DI-4B, L=6'","point":[2074.7888,508.7639],"a":[2074.5292,505.6851],"b":[2071.242,509.824],"poly":[[2076.2006,507.0456],[2074.5292,505.6851],[2071.242,509.824],[2074.5306,512.434],[2076.9267,509.4367],[2075.3034,508.1579]],"sheet":"C-10"},
+  {"id":"31","description":"DI-3B, L=8'","point":[1021.9986,820.0466],"a":[1021.1651,823.896],"b":[1019.6426,817.3497],"poly":[[1023.0822,819.3752],[1022.3844,819.5551],[1023.2711,823.415],[1021.1651,823.896],[1019.6426,817.3497],[1022.4464,816.6888]],"sheet":"C-9"},
+  {"id":"33","description":"DI-3B, L=8'","point":[1075.883,903.4635],"a":[1077.2559,907.1581],"b":[1072.445,902.45],"poly":[[1076.4387,902.3323],[1075.9336,902.8391],[1078.7652,905.6082],[1077.2559,907.1581],[1072.445,902.45],[1074.4595,900.3933]],"sheet":"C-9"},
+  {"id":"35","description":"DI-3C, L=10'","point":[1114.5245,941.6361],"a":[1116.098,937.4457],"b":[1110.3858,943.2995],"poly":[[1114.3291,943.3767],[1116.2682,941.3975],[1115.732,940.8985],[1117.6248,938.9905],[1116.098,937.4457],[1110.3858,943.2995],[1111.9357,944.8088],[1113.8223,942.8715]],"sheet":"C-9"},
+  {"id":"37","description":"DI-3B, L=10'","point":[1024.6016,1028.6752],"a":[1026.6726,1025.2566],"b":[1019.9133,1029.8005],"poly":[[1021.1257,1031.5967],[1025.6046,1028.5835],[1026.0067,1029.1724],[1028.287,1027.6417],[1026.6726,1025.2566],[1019.9133,1029.8005]],"sheet":"C-9"},
+  {"id":"39","description":"DI-3B, L=10'","point":[1004.995,1005.6817],"a":[1008.9592,1005.1152],"b":[1002.1162,1009.5543],"poly":[[1000.9331,1007.7518],[1005.4833,1004.7848],[1005.0812,1004.1958],[1007.3972,1002.6882],[1008.9592,1005.1152],[1002.1162,1009.5543]],"sheet":"C-9"},
+  {"id":"41","description":"DI-3B, L=8'","point":[1054.8984,924.8852],"a":[1058.6205,926.1754],"b":[1053.8096,921.4672],"poly":[[1053.7744,925.463],[1054.2796,924.9561],[1057.1112,927.7252],[1058.6205,926.1754],[1053.8096,921.4672],[1051.7952,923.524]],"sheet":"C-9"},
+  {"id":"43","description":"DI-3B, L=8'","point":[992.8053,826.9436],"a":[995.2625,830.0178],"b":[993.7106,823.4777],"poly":[[991.5426,826.825],[992.2467,826.6745],[993.1628,830.5281],[995.2625,830.0178],[993.7106,823.4777],[990.9068,824.1386]],"sheet":"C-9"},
+  {"id":"45","description":"DI-3B, L=8'","point":[925.4272,644.9386],"a":[923.0407,648.077],"b":[929.0074,644.9911],"poly":[[925.2301,643.682],[925.5504,644.3191],[922.0442,646.1426],[923.0407,648.077],[929.0074,644.9911],[927.6905,642.4196]],"sheet":"C-9"},
+  {"id":"47","description":"DI-3A, L=2.5'","point":[929.5252,595.8718],"a":[930.3557,594.0529],"b":[931.3666,596.6284],"poly":[[931.3666,596.6284],[928.7093,597.6875],[927.6691,595.1182],[930.3557,594.0529]],"sheet":"C-9"},
+  {"id":"49","description":"DI-3A, L=2.5'","point":[956.9359,584.8948],"a":[958.7758,585.6441],"b":[956.1185,586.7032],"poly":[[955.0845,584.1633],[957.7649,583.0686],[958.7758,585.6441],[956.1185,586.7032]],"sheet":"C-9"},
+  {"id":"51","description":"DI-3B, L=8'","point":[1092.1502,625.2198],"a":[1088.9805,627.5644],"b":[1095.5707,626.2473],"poly":[[1092.3219,623.9662],[1092.4431,624.6765],[1088.5581,625.4459],[1088.9805,627.5644],[1095.5707,626.2473],[1095.0272,623.4184]],"sheet":"C-9"},
+  {"id":"53","description":"DI-3C, L=10'","point":[1290.8654,548.1791],"a":[1287.5356,551.1499],"b":[1295.3101,548.6283],"poly":[[1291.8369,546.7327],[1289.2238,547.5676],[1289.433,548.2591],[1286.8848,549.1109],[1287.5356,551.1499],[1295.3101,548.6283],[1294.6237,546.5662],[1292.0755,547.4179]],"sheet":"C-10"},
+  {"id":"55","description":"DI-3B, L=8'","point":[1815.0274,554.4413],"a":[1814.4283,550.5403],"b":[1812.5252,556.9909],"poly":[[1816.0607,555.1611],[1815.3757,554.9701],[1816.4961,551.1718],[1814.4283,550.5403],[1812.5252,556.9909],[1815.2781,557.8134]],"sheet":"C-10"},
+  {"id":"57","description":"DI-3B, L=8'","point":[1782.7857,557.8901],"a":[1785.3606,554.9158],"b":[1783.5518,561.3769],"poly":[[1781.5292,557.944],[1782.2143,558.135],[1783.2761,554.3492],[1785.3606,554.9158],[1783.5518,561.3769],[1780.7822,560.6194]],"sheet":"C-10"},
+  {"id":"59","description":"DI-3C, L=8'","point":[1990.4727,535.7673],"a":[1988.091,538.7424],"b":[1994.2753,536.1007],"poly":[[1991.3259,534.2158],[1988.7692,535.3147],[1989.0664,535.9875],[1987.2411,536.7766],[1988.091,538.7424],[1994.2753,536.1007],[1993.4191,534.1056],[1991.5938,534.8948]],"sheet":"C-10"},
+  {"id":"61","description":"DI-3B","point":[1466.5549,777.1446],"a":[1465.3957,780.9052],"b":[1464.4367,774.269],"poly":[[1467.6918,776.5793],[1466.9752,776.6712],[1467.5393,780.6001],[1465.3957,780.9052],[1464.4367,774.269],[1467.2907,773.8427]],"sheet":"C-10"},
+  {"id":"63","description":"DI-3B","point":[1436.8482,781.4011],"a":[1439.0207,784.6741],"b":[1438.0617,778.038],"poly":[[1435.6026,781.1715],[1436.3192,781.0796],[1436.8834,785.0085],[1439.0207,784.6741],[1438.0617,778.038],[1435.2015,778.4349]],"sheet":"C-10"},
+  {"id":"73","description":"DI-3B, L=10'","point":[2303.0207,260.2296],"a":[2306.5997,262.0464],"b":[2301.5192,255.6473],"poly":[[2299.8424,256.9876],[2303.1994,261.2089],[2302.623,261.6697],[2304.3403,263.818],[2306.5997,262.0464],[2301.5192,255.6473]],"sheet":"C-10"},
+  {"id":"75","description":"DI-3A, L=2.5'","point":[1448.9956,656.338],"a":[1450.5597,657.5911],"b":[1447.8105,657.9336],"poly":[[1447.8105,657.9336],[1447.4492,655.0964],[1450.1628,654.7309],[1450.5597,657.5911]],"sheet":"C-10"}
+ ];
+  const water=[
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[1173.82541,788.41887],[1175.5054,782.44893],[1186.60531,785.5089],[1184.14535,794.35885],[1182.1337,792.75812],[1180.07135,791.46687],[1176.4146,789.45821]]},
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[768.94836,918.25799],[765.82837,913.00799],[775.7583,907.12798],[780.49826,915.16796],[779.63428,915.24596],[776.27209,915.80499],[770.45435,917.64594]]},
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[982.54678,1012.72722],[979.42678,1005.46734],[989.98672,1000.90734],[993.01669,1007.89727],[987.47276,1010.58526]]}
+ ];
+  return {curbs,pavement,streets,inlets,water};
+ }catch{return null;}
+}
+
+return {civilFor: civilFor};
+})();
+
+// takeoff-community-access.mjs
+const __acf53_4 = (() => {
+const frontDirection = __acf53_5;
+const inside = __acf53_6;
+// Straight, centered, door-width approaches. All output vertices are in the
+// registered lot sheet. Computations along the door and out to the road use ft.
+
+
+const eps=1e-7;
+const valid=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+const apart=(a,b,x,y)=>Math.max(a,b)+eps<Math.min(x,y)||Math.max(x,y)+eps<Math.min(a,b);
+function touches(a,b,c,d){
+ if(apart(a[0],b[0],c[0],d[0])||apart(a[1],b[1],c[1],d[1]))return false;
+ const same=(u,v)=>u>eps&&v>eps||u< -eps&&v< -eps;
+ return !same(cross(a,b,c),cross(a,b,d))&&!same(cross(c,d,a),cross(c,d,b));
+}
+function overlaps(drive,feature){
+ if(!feature?.length)return false;
+ // Include tangencies, collinear contact and complete containment. Some
+ // structures span a lot division or turn a corner, so test the full symbol.
+ for(let i=0;i<feature.length;i++){
+   const a=feature[i],b=feature[(i+1)%feature.length];
+   for(let j=0;j<drive.length;j++)if(touches(a,b,drive[j],drive[(j+1)%drive.length]))return true;
+ }
+ return inside(feature[0],drive)||(feature.length>2&&inside(drive[0],feature));
+}
+// Only for disjoint shapes. In 2D the closest pair includes a vertex of at
+// least one shape. Return the true gap for the review note, in sheet units.
+function vertexGap(points,edges){
+ let best=Infinity;
+ for(const p of points){
+   for(let j=0;j<edges.length;j++){
+     const a=edges[j],b=edges[(j+1)%edges.length];
+     const dx=b[0]-a[0],dy=b[1]-a[1],x=p[0]-a[0],y=p[1]-a[1];
+     const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+     best=Math.min(best,(x-dx*t)**2+(y-dy*t)**2);
+   }
+ }
+ return Math.sqrt(best);
+}
+
+// Registered lines are read-only for the life of a sheet. Index their
+// segments once so a search can ignore distant streets in the same plan.
+// CAD arcs and adjoining tangents can end at slightly different values.
+// Weld only actual endpoints within one inch. Leave larger gaps unknown.
+const indexes=new WeakMap();
+function nearby(lines,scale,closed,world,previous,r,maxDepth){
+ if(!Array.isArray(lines)||!lines.length)return [];
+ let cache=indexes.get(lines);
+ if(!cache||cache.scale!==scale||cache.closed!==closed||cache.n!==lines.length){
+   const segments=[],ends=[];
+   const add=(a,b)=>{
+     if(valid(a)&&valid(b))segments.push({lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1]),edge:[a,b]});
+   };
+   const weld=p=>{
+     if(closed||!valid(p))return p;
+     for(const q of ends){
+       const dx=p[0]-q[0],dy=p[1]-q[1];
+       if((dx*dx+dy*dy)*scale*scale<=1/144)return q;
+     }
+     ends.push(p);return p;
+   };
+   for(const line of lines){
+     if(!Array.isArray(line)||line.length<2)continue;
+     const start=weld(line[0]),end=weld(line.at(-1));
+     for(let i=1;i<line.length;i++)add(i===1?start:line[i-1],i===line.length-1?end:line[i]);
+     if(closed)add(end,start);
+   }
+   cache={scale,closed,n:lines.length,segments};indexes.set(lines,cache);
+ }
+ const depths=previous.map(p=>p[1]),lo=Math.min(...depths),hi=Math.max(...depths)+maxDepth;
+ const points=[world([-r,lo]),world([r,lo]),world([r,hi]),world([-r,hi])];
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const l=Math.min(...xs)-eps,h=Math.max(...xs)+eps,t=Math.min(...ys)-eps,b=Math.max(...ys)+eps;
+ const out=[];
+ for(const s of cache.segments)if(s.hi>=l&&s.lo<=h&&s.bottom>=t&&s.top<=b)out.push(s.edge);
+ return out;
+}
+function along(line,x){
+ for(let i=1;i<line.length;i++){
+   const [a,b]=line[i-1],[c,d]=line[i];
+   if(x<=c+eps)return b+(x-a)*(d-b)/(c-a);
+ }
+ return Infinity;
+}
+// First intercept across the ENTIRE door. Each segment is affine between
+// its endpoints. Splitting there checks even a narrow side-line incursion
+// between rays. Reject disconnected runs or a turn onto a different curb.
+function intercept(lines,local,r,closed,front,previous,maxDepth){
+ const parts=[],cuts=[-r,r];
+ const limit=previous?Math.max(...previous.map(p=>p[1]))+maxDepth:Infinity;
+ for(const line of lines){
+   if(!line?.length)continue;
+   let last=local(line[0]);
+   for(let i=1;i<line.length+(closed?1:0);i++){
+     const end=local(line[i%line.length]);
+     let [x,y]=last,[u,v]=end;
+     last=end;
+     if(x>u){[x,u]=[u,x];[y,v]=[v,y];}
+     if(x>=r-eps||u<=-r+eps||u-x<=eps||Math.max(v,y)<0||Math.min(v,y)>limit)continue;
+     const left=Math.max(-r,x),right=Math.min(r,u);
+     parts.push({x,y,s:(v-y)/(u-x),left,right,edge:i-1});
+     cuts.push(left,right);
+   }
+ }
+ if(!parts.length)return null;
+ cuts.sort((a,b)=>a-b);
+ const path=[];
+ for(let j=1;j<cuts.length;j++){
+   const a=cuts[j-1],b=cuts[j];
+   if(b-a<=eps)continue;
+   const m=(a+b)/2;
+   let pick=null,depth=Infinity;
+   for(const s of parts){
+     if(m<s.left||m>s.right)continue;
+     const d=s.y+(m-s.x)*s.s;
+     if(d>=0&&d<depth){pick=s;depth=d;}
+   }
+   if(!pick||(front&&(!front.has(pick.edge)||depth<=5)))return null;
+   const y=pick.y+(a-pick.x)*pick.s,v=pick.y+(b-pick.x)*pick.s;
+   if(!path.length)path.push([a,y]);
+   else if(Math.abs(path.at(-1)[1]-y)>(front?eps:1/12))return null;
+   path.push([b,v]);
+ }
+ if(path.length<2)return null;
+ if(previous){
+   // The curb search band is the same 24 ft used by the lot curb reader.
+   // Never continue all the way to the far side of a street in a coverage gap.
+   for(const [x,y] of previous.concat(path)){
+     const d=along(path,x)-along(previous,x);
+     if(d< -eps||d>maxDepth+eps)return null;
+   }
+ }
+ return path;
+}
+
+function drivewayAccess(civil,lot,scale,model,fit,pose){
+ const out={drive:null,curb:null,width:null,endGap:null,hits:[],near:[],water:[],blocked:false,status:'none',reason:''};
+ const j=model?.parts?.findIndex(p=>p.kind==='garage')??-1;
+ if(!fit?.fits||j<0)return out;
+ const unknown=reason=>Object.assign(out,{status:'unknown',reason});
+ const width=model.doorWidth;
+ if(!Number.isFinite(width)||width<=0||width>model.parts[j].w+eps)return unknown('Check the garage door width.');
+ out.width=width;
+ const [a,b]=fit.rings?.[j]||[];
+ if(!valid(a)||!valid(b)||!Number.isFinite(scale)||scale<=0||!Number.isFinite(pose?.angle)||
+    !lot?.points?.length||lot.roles?.length!==lot.points.length)return unknown('Check garage and lot geometry.');
+ const angle=pose.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,r=width/2;
+ const local=p=>[(c*(p[0]-mx)+s*(p[1]-my))*scale,(c*(p[1]-my)-s*(p[0]-mx))*scale];
+ const world=([x,y])=>[mx+(x*c-y*s)/scale,my+(x*s+y*c)/scale];
+ const primary=frontDirection(lot).indices;
+ const front=intercept([lot.points],local,r,true,new Set(primary));
+ if(!front)return unknown('The full drive does not reach the primary frontage. Check access.');
+ const ends=[lot.points[primary[0]],lot.points[(primary.at(-1)+1)%lot.points.length]];
+ const exit=[world(front[0]),world(front.at(-1))];
+ out.endGap=Math.min(...exit.flatMap(p=>ends.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]))))*scale;
+ const curb=intercept(nearby(civil?.curbs,scale,false,world,front,r,24),local,r,false,null,front,24);
+ if(curb)out.curb=curb.map(world);
+ // Include the actual curb apron when the pavement boundary is registered.
+ // If the boundary is unavailable, use only the known back of curb.
+ const street=curb&&intercept(nearby(civil?.pavement,scale,true,world,curb,r,10),local,r,false,null,curb,10);
+ out.drive=[world([-r,0]),...(street||curb||front).map(world),world([r,0])];
+ out.water=(civil?.water||[]).filter(e=>e.poly?.length>2&&e.poly.every(valid)&&overlaps(out.drive,e.poly));
+ const ids=new Set();
+ // A close pass merits review because sheet registration can shift an edge.
+ // This is a warning band only. An actual touch always blocks the drive.
+ const review=.5,band=(review+eps)/scale;
+ const xs=out.drive.map(p=>p[0]),ys=out.drive.map(p=>p[1]);
+ const left=Math.min(...xs)-band,right=Math.max(...xs)+band,top=Math.min(...ys)-band,bottom=Math.max(...ys)+band;
+ let missing=!Array.isArray(civil?.inlets)||!civil.inlets.length;
+ for(const inlet of civil?.inlets||[]){
+   const feature=inlet.poly?.length>2&&inlet.poly.every(valid)?inlet.poly:
+     valid(inlet.a)&&valid(inlet.b)?[inlet.a,inlet.b]:null;
+   if(!feature){missing=true;continue;}
+   if(feature.every(p=>p[0]<left)||feature.every(p=>p[0]>right)||feature.every(p=>p[1]<top)||feature.every(p=>p[1]>bottom))continue;
+   const id=String(inlet.id??'unlabeled');
+   if(overlaps(out.drive,feature))ids.add(id);
+   else{
+     const distance=scale*Math.min(vertexGap(out.drive,feature),vertexGap(feature,out.drive));
+     if(distance<=review+eps)out.near.push({id,distance});
+   }
+ }
+ out.hits=[...ids];
+ out.near.sort((a,b)=>a.distance-b.distance);
+ if(out.hits.length){
+   out.status='blocked';out.blocked=true;
+   out.reason='Driveway hits inlet'+(out.hits.length>1?'s ':' ')+out.hits.join(', ')+'.';
+ }else if(out.near.length){
+   const {id,distance}=out.near[0];
+   return unknown('Check inlet '+id+'. Driveway passes '+(distance<.01?'under 0.01':distance.toFixed(2))+' ft away.');
+ }else if(!curb||civil?.pavement?.length&&!street)return unknown('Check access. The full drive could not be traced to the street. Inlet check incomplete.');
+ else if(missing)return unknown('Verify the driveway at the curb. Inlet check incomplete.');
+ else out.status='clear';
+ return out;
+}
+
+return {drivewayAccess: drivewayAccess};
+})();
+
+// takeoff-siting.mjs
+const __acf53_3 = (() => {
+const drivewayAccess = __acf53_4.drivewayAccess;
+// Lot-level restrictions live on the project sheet, outside the automatic
+// solver's input. Keep the same key through renaming, sorting and yard edits.
+
+const parcelKey=lot=>JSON.stringify(lot.points);
+function slabLot(sheet,lot){
+ return !!sheet?.communityNoSlab?.includes(parcelKey(lot));
+}
+function setSlabLot(sheet,lot,on){
+ const key=parcelKey(lot),keys=new Set(sheet.communityNoSlab||[]);
+ if(on)keys.add(key);else keys.delete(key);
+ if(keys.size)sheet.communityNoSlab=[...keys];else delete sheet.communityNoSlab;
+}
+function foundationFor(project,key,model,foundation){
+ const type=project.communityFoundations?.[key]||model?.foundationType||foundation;
+ if(['Slab','Basement','Crawl','Unspecified'].includes(type))return type;
+ const garage=model?.parts.find(t=>t.kind==='garage');
+ // Older plans carry a registered drawing position, without a type.
+ if(model?.sourceOutline&&Math.abs(model.sourceOutline.left-1285.59)<.02&&Math.abs(garage?.d-19-2/3)<.00001)return 'Basement';
+ if(model?.reviewedOutline&&Math.abs(model.reviewedOutline.left-275.73)<.02&&garage?.d===22.0625)return 'Slab';
+ return 'Unspecified';
+}
+function accessFor(civil,lot,scale,model,fit,pose){
+ if(!fit?.fits||!model.parts.some(p=>p.kind==='garage'))return null;
+ try{return drivewayAccess(civil,lot,scale,model,fit,pose);}
+ catch{return {status:'unknown',hits:[],water:[],drive:null,blocked:false,reason:'Check the driveway and inlet locations on the plan.'};}
+}
+function waterNote(access){
+ if(!access?.water?.length)return '';
+ return 'Driveway crosses '+access.water.map(w=>(w.id||'waterline easement')+(w.sheet?' ('+w.sheet+')':'')).join(' and ')+'.';
+}
+function inletNote(access){
+ if(!access?.blocked)return '';
+ return 'Driveway hits inlet'+(access.hits.length===1?' ':'s ')+access.hits.map(n=>'#'+n).join(', ')+'.';
+}
+function accessNote(access){
+ if(!access)return '';
+ return inletNote(access)||(access.status==='clear'?'Projected drive clears mapped inlets.':access.reason||'Check driveway access at the curb.');
+}
+function ruleStatus(noSlab,type){
+ return !noSlab?'':type==='Slab'?'No slab on this lot':type==='Unspecified'?'No slab · Set the foundation type in Community fit':'';
+}
+// Never use water crossings in this comparison. Among setback-compatible
+// placements, favor a checked entrance and reject an inlet obstruction.
+function preferAccess(pick,checks){
+ if(checks.length<2)return pick;
+ const score=c=>c?.blocked?0:c?.status==='unknown'?1:2;
+ const a=checks[pick.index],b=checks[1-pick.index];
+ if(!a||!b)return pick;
+ if(b.blocked&&a.status==='clear')return {index:pick.index,reason:'Avoids inlet '+b.hits.map(x=>'#'+x).join(', '),detail:pick.detail};
+ if(score(a)>=score(b))return pick;
+ return {index:1-pick.index,reason:a.blocked?'Avoids inlet '+a.hits.map(x=>'#'+x).join(', '):'Driveway reaches the curb',detail:accessNote(b)};
+}
+
+return {slabLot: slabLot, setSlabLot: setSlabLot, foundationFor: foundationFor, accessFor: accessFor, waterNote: waterNote, inletNote: inletNote, accessNote: accessNote, ruleStatus: ruleStatus, preferAccess: preferAccess};
+})();
+
 // takeoff-community-terrain.mjs
-const __acf52_5 = (() => {
+const __acf53_10 = (() => {
 
 // Relief over the actual placed components, including any selected porch.
 // C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
@@ -110,10 +447,10 @@ return {relief: relief};
 })();
 
 // takeoff-grade-drawing.mjs
-const __acf52_4 = (() => {
-const relief = __acf52_5.relief;
-const streetBearing = __acf52_6;
-const contours = __acf52_7;
+const __acf53_9 = (() => {
+const relief = __acf53_10.relief;
+const streetBearing = __acf53_11;
+const contours = __acf53_12;
 // Proposed surface, elevations and lot geometry share the same registered sheet coordinates.
 
 
@@ -250,8 +587,9 @@ function contoursAt({patches,sheet},screen,interval){
 function tagOverlap(rings){
  const planes=rings.map(ring=>{
    const axes=[[1,0],[0,1]];
-   for(const end of [ring[1],ring[3]]){
+   for(const end of [ring[1],ring.at(-1)]){
      const span=gap(end,ring[0]);
+     if(span<.00001)continue;
      axes.push([(end[0]-ring[0][0])/span,(end[1]-ring[0][1])/span]);
    }
    return axes.map(([u,v])=>[u,v,...range(ring.map(([x,y])=>u*x+v*y))]);
@@ -273,7 +611,7 @@ function crosses(a,b,rect){
  return hi>=lo;
 }
 
-function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels,context=false,drive=null,easement=null}){
+function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels,context=false,drive=null,easement=null,civil=null,hits=[],near=[]}){
  const ctx=canvas.getContext('2d'),unit=Math.min(canvas.width/560,canvas.height/510);
  const w=canvas.width/unit,h=canvas.height/unit;
  const {low=null,high=null,proposed=0}=relief(fit,scale,sample)||{};
@@ -282,7 +620,11 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
  const corners=outline(model.parts,reverse,pose,scale).map(point=>({point,z:terrain?.height(point)??null}));
  const bearing=streetBearing(lot,scale)*rad,c=Math.cos(bearing),s=Math.sin(bearing);
  const view=([x,y])=>[x*c+y*s,y*c-x*s];
- const [[l,r],[t,b]]=extent((context?lot.points:fit.rings.flat()).map(view));
+ // Reserve the frontage apron in fixed lot coordinates. A moving house cannot
+ // change the camera or the inverse transform used by touch gestures.
+ const [[left,right],[t,bottom]]=extent((context?lot.points:fit.rings.flat()).map(view));
+ const apron=context&&civil?1/scale:0;
+ const l=left-7*apron,r=right+7*apron,b=bottom+23*apron;
  const zoom=context?Math.min((w-90)/(r-l),(h-95)/(b-t)):Math.min((w-204)/(r-l),(h-164)/(b-t));
  const screen=p=>{
    const [x,y]=view(p);
@@ -316,6 +658,15 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
  ctx.save();ctx.setTransform(unit,0,0,unit,0,0);
  ctx.lineCap='round';ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillStyle='#e8efef';ctx.fillRect(0,0,w,h);
+ const visible=pts=>{
+   const [[x1,x2],[y1,y2]]=extent(pts);
+   return x2>=0&&y2>=0&&x1<=w&&y1<=h;
+ };
+ const nearby=paths=>(paths||[]).filter(a=>a?.length>=2).map(a=>a.map(screen)).filter(visible);
+ if(context&&civil){
+   for(const path of nearby(civil.pavement))drawLine(path,null,0,[],true,'#d2dee7');
+   for(const path of nearby(civil.curbs))drawLine(path,'#899fae',1.8);
+ }
  drawLine(boundary,null,0,[],true,'#fff');
  ctx.save();ctx.clip();
  const {levels,covered}=terrain?contoursAt(terrain,screen,interval):{levels:new Map()};
@@ -323,16 +674,17 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
  let limits=boundsCache.get(lot);
  const key=JSON.stringify([lot.points,lot.rules,lot.roles,lot.apex,scale]);
  if(limits?.key!==key){limits={key,rings:contours(lot,scale)};boundsCache.set(lot,limits);}
+ ctx.restore();
  const driveway=context&&drive?.length>=3?drive.map(screen):null;
- const water=context&&easement?.length>=3?easement.map(screen):null;
+ const waters=context?nearby(civil?.water?.length?civil.water.map(e=>e.poly):[easement]):[];
  const overDrive=driveway?tagOverlap([driveway]):()=>false;
- if(driveway)drawLine(driveway,'#72849d',1.25,[],true,'#c3cfdf');
- if(water){
-   ctx.save();drawLine(water,'#bc7623',1.4,[5,3],true,'#ffe8b5');ctx.clip();
-   if(driveway)drawLine(driveway,'#8a4312',1.6,[],true,'#ed982f');
-   for(let x=-h;x<w;x+=8)drawLine([[x,0],[x+h,h]],'rgba(153,86,19,.57)',1);
+ if(driveway)drawLine(driveway,hits.length?'#a62837':'#72849d',1.7,[],true,hits.length?'#f8d1d3':'#c3cfdf');
+ for(const water of waters){
+   ctx.save();drawLine(water,'#4879a6',1.4,[5,3],true,'rgba(174,218,254,.32)');ctx.clip();
+   for(let x=-h;x<w;x+=8)drawLine([[x,0],[x+h,h]],'rgba(46,104,162,.5)',1);
    ctx.restore();
  }
+ ctx.save();drawLine(boundary,null,0,[],true);ctx.clip();
  for(const ring of limits.rings)drawLine(ring.map(screen),'#268573',1.45,[4,3],true);
  ctx.restore();
  drawLine(boundary,'#586a75',1.5,[],true);
@@ -357,10 +709,6 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
    }
  }
  const busy=[],front=String(labels?.front||'Front').trim().toUpperCase();
- if(water){
-   const [[left,right],[top,bottom]]=extent(water);
-   busy.push(box([(left+right)/2,(top+bottom)/2],right-left,bottom-top));
- }
  textStyle(10.8,700);
  const title=front.length>25?'FRONT':front;
  const foot=box([w/2,h-18],ctx.measureText(title).width+30,22);
@@ -371,6 +719,37 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
  ctx.fillStyle=pal.ink;ctx.fillText(feet+' ft',rule.p[0],18);
  drawLine([[w-20-span,26],[w-20,26]],pal.ink,2.6);
  drawLine([[w-20-span/2,26],[w-20,26]],'#8a9daa',2.6);busy.push(rule);
+
+ const inlets=[];
+ for(const inlet of context&&civil?.inlets||[]){
+   const points=inlet.poly?.length>=3?inlet.poly:[inlet.a,inlet.b];
+   if(!points.every(p=>p?.every(finite)))continue;
+   const path=points.map(screen);
+   if(!visible(path))continue;
+   const id=String(inlet.id??'unlabeled'),hit=hits.includes(id),close=near.some(n=>n.id===id);
+   const ink=hit?'#b01c31':close?'#945014':'#1b5775';
+   const [[x1,x2],[y1,y2]]=extent(path);
+   const at=[(x1+x2)/2,(y1+y2)/2];
+   const closed=path.length>2;
+   drawLine(path,'#fff',closed?4.5:7,[],closed);
+   drawLine(path,ink,closed?2:4,[],closed,closed?ink:null);
+   if(inlet.a&&inlet.b)drawLine([screen(inlet.a),screen(inlet.b)],hit?'#fc8d86':close?'#fac56c':'#69d2ee',1.7);
+   busy.push(box(at,x2-x1+6,y2-y1+6));
+   inlets.push({id,at,ink,hit,close});
+ }
+ // Reserve inlet labels before the contour and elevation labels. A conflict
+ // gets first pick so the reason shown beside the plan stays easy to locate.
+ textStyle(11,700);
+ for(const {id,at,ink,hit,close} of inlets.sort((a,b)=>Number(b.hit)-Number(a.hit)||Number(b.close)-Number(a.close))){
+   const label='Inlet '+id,width=ctx.measureText(label).width+12;
+   for(const [dx,dy] of [[0,26],[0,-26],[width/2+19,0],[-width/2-19,0],[0,43],[0,-43]]){
+     const rect=box([at[0]+dx,at[1]+dy],width,19);
+     if(!inside(rect)||overlaps(rect)||busy.some(a=>clash(a,rect,2))||!hit&&overDrive(rect))continue;
+     drawLine([at,rect.p],ink,1);
+     badge(rect,label,hit||close?ink:'#fff',hit||close?'#fff':ink,hit||close?'#fff':ink);
+     busy.push(rect);break;
+   }
+ }
 
  const marks=corners.map(({point,z},index)=>({at:screen(point),z,index})).filter(m=>!context||m.index===focus);
  if(low&&high&&high.z-low.z>.004){
@@ -444,25 +823,29 @@ function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels
    const u=(x/unit-w/2)/zoom+(l+r)/2,v=(y/unit-h/2)/zoom+(t+b)/2;
    return [u*c-v*s,u*s+v*c];
  };
- return {corners,low,high,interval,sheet};
+ return {corners,low,high,interval,sheet,hasInlets:inlets.length>0,hasWater:waters.length>0};
 }
 
 return {drawGrades: drawGrades};
 })();
 
 // takeoff-grade-search.mjs
-const __acf52_8 = (() => {
-const scenario = __acf52_9;
-const makeFrame = __acf52_10;
-const exclude = __acf52_11;
-const dist = __acf52_12;
-const chordBearing = __acf52_13;
-const streetBearing = __acf52_14;
-const evaluateFit = __acf52_15;
-const relief = __acf52_5.relief;
-const inside = __acf52_16;
+const __acf53_13 = (() => {
+const scenario = __acf53_14;
+const makeFrame = __acf53_15;
+const exclude = __acf53_16;
+const dist = __acf53_17;
+const chordBearing = __acf53_18;
+const streetBearing = __acf53_19;
+const evaluateFit = __acf53_20;
+const relief = __acf53_10.relief;
+const drivewayAccess = __acf53_4.drivewayAccess;
+const ruleStatus = __acf53_3.ruleStatus;
+const inside = __acf53_21;
 // Explore both garage hands independently. Placement is local to this preview.
 // Depth means distance into the parcel along a rotated model axis, in feet.
+
+
 
 
 
@@ -472,7 +855,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R52 cell clipping and setback evaluation.
+// always gets the complete R53 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -490,7 +873,7 @@ function bounds(grid){
  };
 }
 
-// Three R52 straight approach rays, plus each door jamb when width is known.
+// Three R53 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -529,11 +912,11 @@ function avoidsDrive(polygon,pose,garage,door,scale){
  return true;
 }
 
-async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,approachWidth=model.doorWidth,signal,onProgress}){
+async function searchGrades({lot,scale,model,sample,poses=[],limit=3,civil,noSlab=false,type,approachWidth=model.doorWidth,signal,onProgress}){
  const hands=model.parts.length===1?[false]:[false,true];
  const check=()=>{if(signal?.aborted)throw new DOMException('Search cancelled','AbortError');};
  check();
- if(!sample?.grid?.proposed||!sample.grid.existing||typeof sample.grid.point!=='function'||typeof sample.grid.contains!=='function'||
+ if(ruleStatus(noSlab,type||'Unspecified')||!sample?.grid?.proposed||!sample.grid.existing||typeof sample.grid.point!=='function'||typeof sample.grid.contains!=='function'||
     (sample.grid.scale!=null&&Math.abs(sample.grid.scale-scale)>1e-5))
    return hands.map(()=>({pose:null,checked:0}));
  const bearing=streetBearing(lot,scale),grid=sample.grid;
@@ -558,18 +941,21 @@ async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,ap
    const rays=[-offset,0,offset];
    if(garage&&Number.isFinite(model.doorWidth)&&model.doorWidth>0)rays.push(-model.doorWidth/2,model.doorWidth/2);
    if(approachWidth>model.doorWidth)rays.push(-approachWidth/2,approachWidth/2);
-   const compareDrive=garage&&model.doorWidth>0&&Number.isFinite(model.doorWidth)&&Array.isArray(easement)&&
-     easement.length>=3&&easement.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
-   const best=[null,null,null,null,null]; // preferred, deeper, 1 ft front, clear, clear deeper
-   let driveOnly=false;
+   const driveModel=approachWidth>model.doorWidth?{...model,doorWidth:approachWidth}:model;
+   // The inlet check uses the entire approach. Waterline crossings are annotations
+   // and never influence the candidate set or its ranking.
+   const checkInlets=!!(garage&&civil&&model.doorWidth>0);
+   const best=[null,null,null]; // preferred, deeper, 1 ft front
    let aligned=null;
    const bins=best.map(()=>new Map());
    // Within a thousandth of a foot, favour street alignment and less motion.
    const cost=c=>Math.round(c.range*1000);
-   const better=(c,a)=>!a||cost(c)<cost(a)||cost(c)===cost(a)&&c.tie<a.tie;
+   const better=(c,a)=>!a||c.unverified<a.unverified||c.unverified===a.unverified&&
+     (cost(c)<cost(a)||cost(c)===cost(a)&&c.tie<a.tie);
    function closer(c,a){
-     return c.range<limit&&Number(c.range.toFixed(2))<limit&&(!a||Math.abs(c.turn-target)<Math.abs(a.turn-target)-1e-8||
-       Math.abs(c.turn-target)<=Math.abs(a.turn-target)+1e-8&&better(c,a));
+     return c.range<limit&&Number(c.range.toFixed(2))<limit&&(!a||c.unverified<a.unverified||c.unverified===a.unverified&&
+       (Math.abs(c.turn-target)<Math.abs(a.turn-target)-1e-8||
+       Math.abs(c.turn-target)<=Math.abs(a.turn-target)+1e-8&&better(c,a)));
    }
    function consider(frame,x,y,knownPose){
      if(!reachesFront(frame,x,y,garage,rays))return;
@@ -579,13 +965,13 @@ async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,ap
      const band=+(front>1.000001),bucket=Math.round(turn/7);
      const full=!band&&front>=.999999;
      const pose=knownPose||frame.pose(x,y);
-     const clear=compareDrive&&avoidsDrive(easement,pose,garage,approachWidth,scale);
-     if(driveOnly&&!clear)return;
-     const groups=driveOnly?[]:full?[0,2]:[band];
-     if(clear)groups.push(3+band);
-     const aim=!driveOnly&&!band&&(!aligned||Math.abs(turn-target)<=Math.abs(aligned.turn-target)+1e-8);
+     const groups=full?[0,2]:[band];
+     const aim=!band&&(!aligned||aligned.unverified||Math.abs(turn-target)<=Math.abs(aligned.turn-target)+1e-8);
      let ceiling=aim?limit:0;
-     for(const b of groups)ceiling=Math.max(ceiling,bins[b].get(bucket)?.range??Infinity);
+     for(const b of groups){
+       const prev=bins[b].get(bucket);
+       ceiling=Math.max(ceiling,prev&&!prev.unverified?prev.range:Infinity);
+     }
      checked++;
      const rings=boxes.map(b=>[frame.pose(x+b.x,y+b.y).origin,frame.pose(x+b.x2,y+b.y).origin,
          frame.pose(x+b.x2,y+b.y2).origin,frame.pose(x+b.x,y+b.y2).origin]);
@@ -593,10 +979,19 @@ async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,ap
      const range=relief({fits:true,rings},scale,surface)?.proposed;
      if(!Number.isFinite(range))return;
      const tie=Math.abs(turn-target)*1000+Math.abs(front-1)+(prior?Math.hypot(pose.origin[0]-prior.origin[0],pose.origin[1]-prior.origin[1])*scale*.001:0);
-     const c={pose,x,y,turn,range,tie};
+     const c={pose,x,y,turn,range,tie,unverified:0};
      if(!(aim&&closer(c,aligned))&&!groups.some(b=>better(c,bins[b].get(bucket))))return;
      const fit=evaluateFit(lot,scale,model,reverse,pose);
      if(!fit.fits||fit.rows.some(r=>r.clearance<(r.role==='front'? .500001 : .999999)))return;
+     if(checkInlets){
+       const access=drivewayAccess(civil,lot,scale,driveModel,fit,pose);
+       if(access.blocked||!access.drive)return;
+       // A wider drive is a separate sensitivity study. Only report this
+       // extra space if the entire widened apron reaches a checked curb.
+       if(approachWidth>model.doorWidth&&access.status!=='clear')return;
+       c.unverified=+(access.status!=='clear');
+       if(!(aim&&closer(c,aligned))&&!groups.some(b=>better(c,bins[b].get(bucket))))return;
+     }
      const exact=relief(fit,scale,surface);
      if(!exact)return;
      c.range=exact.proposed;
@@ -660,13 +1055,9 @@ async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,ap
    }
    // Revisit distinct angle bands. Reproject each trial's center so rotation
    // doesn't implicitly slide it around the frontage origin.
-   const seed=modes=>modes.flatMap(m=>[...m.values()].sort((a,b)=>a.range-b.range).slice(0,4).map(start=>({m,start})));
-   const seeds=seed(bins.slice(0,3));
+   const seeds=bins.flatMap(m=>[...m.values()].sort((a,b)=>a.unverified-b.unverified||a.range-b.range).slice(0,4).map(start=>({m,start})));
    if(aligned)seeds.push({start:aligned});
-   const normal=seeds.length;
-   if(compareDrive)seeds.push(...seed(bins.slice(3)));
    for(let k=0;k<seeds.length;k++){
-     driveOnly=k>=normal;
      const {m,start}=seeds[k];
      let base=start;
      for(let i=0;i<12;i++){
@@ -686,13 +1077,12 @@ async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,ap
        }
      }
    }
-   const [front,deeper,one,clear,clearDeep]=best;
+   const [front,deeper,one]=best;
    const row=front?{pose:front.pose,range:front.range,checked}:{pose:null,checked};
-   if(deeper&&(!front||deeper.range<front.range-.001))row.other={pose:deeper.pose,range:deeper.range};
+   if(deeper&&(!front||deeper.unverified<front.unverified||deeper.range<front.range-.001))row.other={pose:deeper.pose,range:deeper.range};
    if(one)row.comfortable={pose:one.pose,range:one.range};
    if(aligned)row.aligned={pose:aligned.pose,range:aligned.range};
-   if(clear)row.clear={pose:clear.pose,range:clear.range};
-   if(clearDeep)row.clearDeep={pose:clearDeep.pose,range:clearDeep.range};
+
    out.push(row);
  }
  check();onProgress?.(1);
@@ -703,16 +1093,21 @@ return {avoidsDrive: avoidsDrive, searchGrades: searchGrades};
 })();
 
 // takeoff-grade-view.mjs
-const __acf52_2 = (() => {
-const inside = __acf52_3;
-const drawGrades = __acf52_4.drawGrades;
-const searchGrades = __acf52_8.searchGrades;
-const avoidsDrive = __acf52_8.avoidsDrive;
-const relief = __acf52_5.relief;
-const evaluateFit = __acf52_17;
-const streetBearing = __acf52_18;
-const scenario = __acf52_19;
+const __acf53_7 = (() => {
+const drivewayAccess = __acf53_4.drivewayAccess;
+const ruleStatus = __acf53_3.ruleStatus;
+const waterNote = __acf53_3.waterNote;
+const inside = __acf53_8;
+const drawGrades = __acf53_9.drawGrades;
+const searchGrades = __acf53_13.searchGrades;
+const avoidsDrive = __acf53_13.avoidsDrive;
+const relief = __acf53_10.relief;
+const evaluateFit = __acf53_22;
+const streetBearing = __acf53_23;
+const scenario = __acf53_24;
 // All adjustments live here until the user previews one in Custom lot fits.
+
+
 
 
 
@@ -738,12 +1133,14 @@ function water(sample,lot){
  if(!refs.every(([i,x,y])=>Math.hypot(p[i][0]-x,p[i][1]-y)<.02))return null;
  return [[1173.82541,788.41888],[1175.5054,782.44894],[1186.60532,785.50891],[1184.14536,794.35885],p[1],p[2],p[3]];
 }
-function gradeAccess(sample,lot,scale,model,k,fit,pose,driveway){
- const easement=water(sample,lot);
- const projection=driveway(lot,scale,model,fit,pose,null,true);
- const garage=easement&&scenario(lot,scale,model,!!k).boxes.find(b=>b.kind==='garage');
- const crosses=garage&&model.doorWidth&&!avoidsDrive(easement,pose,garage,model.doorWidth,scale);
- return {crosses,drive:projection?.drive,endGap:projection?.endGap};
+function gradeAccess(sample,lot,scale,model,k,fit,pose,driveway,civil=null){
+ const access=drivewayAccess(civil,lot,scale,model,fit,pose);
+ const projection=!civil&&driveway?.(lot,scale,model,fit,pose,null,true);
+ const drive=access.drive||projection?.drive,endGap=access.endGap??projection?.endGap;
+ const easement=!civil?.water?.length&&water(sample,lot);
+ const garage=easement&&drive&&scenario(lot,scale,model,!!k).boxes.find(b=>b.kind==='garage');
+ const crosses=!!(access.water?.length||garage&&model.doorWidth&&!avoidsDrive(easement,pose,garage,model.doorWidth,scale));
+ return {...access,crosses,drive,endGap};
 }
 function markup(){
  return `<div class="gf-layout">
@@ -771,7 +1168,7 @@ function markup(){
       <p>Estimated elevations in feet from the proposed surface registered to C-9. The lines interpolate the 5 ft grid. White areas lack complete coverage.</p>
       <p>The range spans the entire selected footprint, including any high or low between corners. Separate section ranges share the same placement. Values round independently. Slab thickness and fill quantities require a separate assessment.</p>
       <p>The search samples shifts and turns up to 55° either way from the frontage chord. It checks the full outline and at least 1 ft beyond side and rear setbacks. Standard placements keep over 6 in and up to 1 ft beyond the front setback. Deeper options need review.</p>
-      <p>Garage projections test straight access at the door center and edges when width is known. The end gap is measured at the street to the nearest end of the assigned frontage. Check the plat, easements, access and final grading before siting. Results are preliminary and a search may miss a better location.</p>
+      <p>Garage projections use the door width. A driveway touching a mapped inlet blocks that placement. A waterline crossing adds a note only. The end gap is measured at the property line to the nearest end of the assigned frontage. Check the plat, easements, access and final grading before siting. Results are preliminary and a search may miss a better location.</p>
      </details>
     </div>
     <div class="gf-foot"><button class="gf-primary" data-g="apply"></button><small data-g="hint"></small></div>
@@ -779,17 +1176,18 @@ function markup(){
   </div>
  </div>`;
 }
-function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,omitPorch,driveway,apply,fromCommunity=false}){
+function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,civil=null,noSlab=false,omitPorch,driveway,apply,fromCommunity=false}){
  const d=document.createElement('dialog');
  d.className='gf-view';d.setAttribute('aria-labelledby','gf-title');d.innerHTML=markup();
  document.body.appendChild(d);
  const $=key=>d.querySelector('[data-g="'+key+'"]');
  const canvas=d.querySelector('canvas'),stage=d.querySelector('.gf-stage');
  const hasPorch=model.parts.some(p=>p.kind==='porch'),hasGarage=model.parts.some(p=>p.kind==='garage');
- const easement=water(sample,lot),bearing=streetBearing(lot,scale);
+ const restriction=ruleStatus(noSlab,type||'Unspecified'),restricted=!!restriction;
+ const easement=!civil?.water?.length&&water(sample,lot),bearing=streetBearing(lot,scale);
  const limit=type==='Slab'&&Number.isFinite(project.communitySlabLimit)&&project.communitySlabLimit>0?project.communitySlabLimit:0;
  const names=poses.length>1?['Per plan','Reverse']:['Box'];
- const groups={manual:'Adjusted',start:'Current',comfortable:'1 ft front',best:'6–12 in front',aligned:'Smaller angle',other:'Deeper',clear:'Avoid strip',clearDeep:'Avoid · deeper',room:'Drive space'};
+ const groups={manual:'Adjusted',start:'Current',comfortable:'1 ft front',best:'6–12 in front',aligned:'Smaller angle',other:'Deeper',room:'Drive space'};
  let context=false,focus=-1,chosen='start',hand=turn,current,controller=null,done=false;
  const obs=new ResizeObserver(paint);
  let screenPoint=null,action=null,raf=0;
@@ -803,10 +1201,11 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
  function measure(pose,k){
   const fit=evaluateFit(lot,scale,model,!!k,pose),terrain=relief(fit,scale,sample);
   const front=fit.rows.find(y=>y.role==='front')?.clearance;
-  const {drive,crosses,endGap}=gradeAccess(sample,lot,scale,model,k,fit,pose,driveway);
+  const access=gradeAccess(sample,lot,scale,model,k,fit,pose,driveway,civil);
+  const review=hasGarage&&fit.fits&&access.status!=='clear'&&!access.blocked;
   const other=fit.rows.filter(y=>y.role!=='front').map(y=>y.clearance);
   const standard=fit.fits&&front>.500001&&front<=1.000001&&other.every(n=>n>=.999999);
-  return {fit,pose,k,terrain,range:terrain?.proposed,front,standard,drive,crosses,endGap,offset:arc(pose.angle-bearing)};
+  return {fit,pose,k,terrain,range:terrain?.proposed,front,standard,...access,review,offset:arc(pose.angle-bearing)};
  }
  const data={start:poses.map(measure)};
  const position=e=>{
@@ -869,6 +1268,9 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
 
  const big=n=>limit&&+n.toFixed(2)>=limit;
  const value=v=>v?.range!=null?feet(v.range):v?.fit.fits?'No data':v?'Conflict':'—';
+ const usable=v=>!!(apply&&v.fit.fits&&!restricted&&!v.blocked);
+ const rank=v=>(v.review?2:0)+(v.standard?0:1);
+ const inletNames=v=>(v.hits.length>1?'Inlets ':'Inlet ')+v.hits.join(', ');
  const fmtClear=n=>Math.abs(n-.5)<.005&&Math.abs(n-.5)>1e-6?n.toFixed(3)+' ft':feet(n);
  function matrix(){
   const table=$('matrix');
@@ -876,7 +1278,10 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
   table.innerHTML='<span>Range</span>'+names.map(n=>'<b>'+n+'</b>').join('')+
    Object.entries(data).map(([name,items])=>'<span>'+groups[name]+'</span>'+names.map((n,i)=>{
     const v=items[i],current=chosen===name&&hand===i;
-    return v?'<button data-choice="'+name+'" data-hand="'+i+'" aria-label="'+groups[name]+', '+n+', '+value(v)+'" aria-pressed="'+current+'" class="'+(v.range!=null&&big(v.range)?'gf-over':'')+'">'+value(v)+'</button>':'<b>—</b>';
+    if(!v)return '<b>—</b>';
+    const status=restricted?'No slab':v.blocked?'Inlet conflict':v.review?'Check drive':'';
+    const tone=restricted||v.blocked||!v.fit.fits?'gf-blocked-choice':v.review||v.range==null||big(v.range)?'gf-over':'';
+    return '<button data-choice="'+name+'" data-hand="'+i+'" aria-label="'+groups[name]+', '+n+', '+value(v)+(status?', '+status:'')+'" aria-pressed="'+current+'" class="'+tone+'">'+value(v)+(status?'<small>'+status+'</small>':'')+'</button>';
    }).join('')).join('');
  }
  function paint(){
@@ -887,15 +1292,16 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
   const W=Math.round(w*density),H=Math.round(h*density);
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const {pose,fit,drive}=current;
-  const drawn=drawGrades(canvas,{lot,scale,model,pose,fit,reverse:!!hand,sample,focus,labels,context,drive:model.doorWidth?drive:null,easement});
+  const drawn=drawGrades(canvas,{lot,scale,model,pose,fit,reverse:!!hand,sample,focus,labels,context,drive:model.doorWidth?drive:null,easement,civil,hits:current.hits,near:current.near});
   screenPoint=drawn.sheet;
   const link=$('report').querySelector('[data-access]');if(link)link.textContent=context?'See footprint':'See full lot';
   $('move').hidden=!context;
   canvas.classList.toggle('gf-live',context);
   $('detail').setAttribute('aria-pressed',String(!context));$('context').setAttribute('aria-pressed',String(context));
   $('key').innerHTML='<span>'+drawn.interval+' ft contours</span><span>Buildable limit</span>'+
-   (context&&drive&&model.doorWidth?'<span class="gf-drive">'+esc(model.doorWidth)+' ft drive study</span>':'')+
-   (context&&easement?'<span class="gf-water">Waterline easement</span>':'')+
+   (context&&drive&&model.doorWidth?'<span class="gf-drive'+(current.blocked?' gf-hit':'')+'">'+esc(model.doorWidth)+' ft drive study</span>':'')+
+   (context&&drawn.hasInlets?'<span class="gf-inlet'+(current.blocked?' gf-hit':current.near?.length?' gf-near':'')+'">'+(current.blocked?'Inlet conflict':current.near?.length?'Check inlet':'Inlet')+'</span>':'')+
+   (context&&drawn.hasWater?'<span class="gf-water">Waterline easement</span>':'')+
    (!context?'<span class="gf-node">Corners · ft</span>':'');
   $('count').textContent='Corner elevations ('+drawn.corners.length+')';
   const html=drawn.corners.map(({z},i)=>'<button data-corner="'+i+'" aria-pressed="'+(i===focus)+'"><small>'+(i+1)+'</small>'+feet(z)+'</button>').join('');
@@ -905,7 +1311,7 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
   chosen=group;hand=k;focus=-1;current=data[group][k];
   const {fit,pose,terrain,range,front,standard,offset,drive,crosses,endGap}=current;
   $('undo').disabled=group!=='manual'||!undo.length;
-  d.classList.toggle('gf-invalid',!fit.fits);
+  d.classList.toggle('gf-invalid',!fit.fits||restricted||current.blocked);
   const start=data.start[k],diff=start.range-range;
   $('caption').textContent=names[k]+' · '+angle(offset)+' from street';
   $('low').textContent=feet(terrain?.low?.z);$('high').textContent=feet(terrain?.high?.z);$('range').textContent=feet(range);
@@ -913,78 +1319,89 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
   const issues=[];
   if(!fit.fits)issues.push('The footprint crosses a lot line or setback.');
   else if(!terrain)issues.push('Incomplete coverage. The full range is unknown.');
-  if(group==='room')issues.push('Drive study with 2 ft of extra room on each side.');
   if(fit.fits&&!standard)issues.push(front>1.000001?feet(front)+' past the front setback. Review the deeper placement.':'Check the clearance buffers.');
   if(front>.500001&&front<.6)issues.push('Front buffer is close to 6 in.');
-  if(fit.fits&&hasGarage&&!drive)issues.push('Straight garage access misses the assigned frontage.');
-  else if(hasGarage&&!model.doorWidth)issues.push('Garage door width is unknown.');
-  else if(drive&&crosses)issues.push('The straight drive overlaps the 16 ft waterline easement on C-4.');
-  else if(easement&&drive)issues.push('The straight drive clears the mapped waterline strip. Verify side clearance.');
+  const warning=restricted?restriction:current.blocked?inletNames(current)+' · Driveway blocked. Move the house or try the other orientation.':'';
+  const waterText=waterNote(current)||'Driveway crosses the 16 ft waterline easement (C-4).';
+  const showAccess='<button data-access>'+(context?'See footprint':'See full lot')+'</button>';
   if(lot.yardEdgesUncertain)issues.push('Confirm inferred yards on the plat.');
   if(lot.roles.includes('street'))issues.push('Check the corner sight easement.');
-  if(drive&&model.doorWidth&&Number.isFinite(endGap)&&(easement||endGap<2))issues.push('Drive edge at the street is '+feet(endGap)+' from the nearest frontage end.');
+  if(drive&&model.doorWidth&&Number.isFinite(endGap)&&endGap<2)issues.push('Drive edge at the property line is '+feet(endGap)+' from the nearest frontage end.');
   const [a,b]=center(model,start.pose,scale),[x,y]=center(model,pose,scale);
   const delta=arc(pose.angle-start.pose.angle);
   const comparison=Number.isFinite(diff)&&group!=='start'?Math.abs(diff)<.005?'Same range':feet(Math.abs(diff))+(diff>0?' less':' more')+' than starting '+names[k].toLowerCase():'';
   const near=limit&&terrain&&!big(range)&&limit-range<.1;
   const flag=terrain&&limit?(big(range)?'Slab cost review · '+limit+' ft trigger':near?'Only '+feet(limit-range)+' below '+limit+' ft · Check grades':'Below '+limit+' ft · '+feet(limit-range)+' margin'):'';
   const callout=flag||comparison;
-  $('report').innerHTML=(callout?'<div class="gf-result'+(terrain&&(big(range)||near)?' gf-warn':'')+'"><strong>'+callout+'</strong>'+(flag&&comparison?'<p>'+comparison+'</p>':'')+'</div>':'')+
-   (issues.length?'<div class="gf-note">'+issues.join(' ')+(easement&&drive?'<button data-access>'+(context?'See footprint':'See full lot')+'</button>':'')+'</div>':'')+
+  const blocked=restricted||current.blocked||!fit.fits,check=current.review&&!restricted;
+  const accessLink=!!(drive&&model.doorWidth);
+  $('report').innerHTML=(restricted?'<div class="gf-note gf-blocked" data-reason="noslab">'+esc(restriction)+'</div>':'')+
+   (current.blocked?'<div class="gf-note gf-blocked" data-reason="inlet"><strong>'+esc(inletNames(current))+' · Driveway blocked</strong><br>Move the house or try the other orientation.'+showAccess+'</div>':'')+
+   (check?'<div class="gf-note gf-check"><strong>Review driveway access</strong><br>'+esc(current.reason||'The inlet check is incomplete.')+(crosses?'':showAccess)+'</div>':'')+
+   (callout?'<div class="gf-result'+(blocked||check?' gf-neutral':terrain&&(big(range)||near)?' gf-warn':'')+'"><strong>'+callout+'</strong>'+(flag&&comparison?'<p>'+comparison+'</p>':'')+'</div>':'')+
+   (crosses?'<div class="gf-note gf-water-note">'+esc(waterText)+(current.blocked?'':showAccess)+'</div>':'')+
+   (issues.length?'<div class="gf-note">'+issues.join(' ')+'</div>':'')+
+   (group==='room'?'<p class="gf-shift">Also checked 2 ft of extra room on each side of the drive.</p>':'')+
+   (accessLink&&Number.isFinite(endGap)&&endGap>=2?'<p class="gf-shift">Drive edge · '+feet(endGap)+' from the nearest frontage end.</p>':'')+
    (group!=='start'?'<p class="gf-shift">Center shifted '+feet(Math.hypot(x-a,y-b)*scale)+' · '+angle(delta)+' turn from '+names[k].toLowerCase()+'</p>':'')+
    (hasPorch&&terrain?'<div class="gf-break"><span>'+(hasGarage?'House + garage':'Without porch')+'<b>'+feet(section(false))+'</b></span><span>Porch alone<b>'+feet(section(true))+'</b></span></div>':'')+
    '<h4>Clearance beyond setbacks</h4><div class="gf-gaps">'+fit.rows.map(r=>'<span>'+esc(r.label)+'<b>'+(fit.inLot?fmtClear(r.clearance):'—')+'</b></span>').join('')+'</div>';
-  $('apply').disabled=!fit.fits||!!controller||!apply;
-  $('hint').textContent=apply?'Preview only until you save the fit.':'Save a foundation in Custom lot fits to adjust it.';
+  $('apply').disabled=!usable(current)||!!controller;
+  $('hint').textContent=warning||(check?'Review driveway access before saving.':apply?'Preview only until you save the fit.':'Save a foundation in Custom lot fits to adjust it.');
   $('apply').hidden=!apply;
   matrix();paint();
  }
  function useResults(rows){
-  for(const key of ['comfortable','best','aligned','other','clear','clearDeep','room']){
+  for(const key of ['comfortable','best','aligned','other','room']){
    if(key==='aligned'&&!limit)continue;
    const line=rows.map((row,k)=>{
     const item=key==='best'?row:row[key];
     if(!item?.pose)return null;
     const v=measure(item.pose,k);
-    if(v.range==null||!v.fit.fits||Math.abs(item.range-v.range)>1e-5||hasGarage&&!v.drive)return null;
-    if(!['other','clearDeep','room'].includes(key)&&!v.standard)return null;
+    if(v.range==null||v.blocked||!v.fit.fits||Math.abs(item.range-v.range)>1e-5||hasGarage&&!v.drive)return null;
+    if(!['other','room'].includes(key)&&!v.standard)return null;
     return v;
    });
-   if(line.some(Boolean)&&!Object.values(data).some(prev=>line.every((t,i)=>!t||prev[i]&&Math.abs(t.range-prev[i].range)<.0001&&Math.abs(t.offset-prev[i].offset)<.001&&Math.abs(t.front-prev[i].front)<.001)))data[key]=line;
+   if(line.some(Boolean)&&!Object.values(data).some(prev=>line.every((t,i)=>!t||prev[i]&&!prev[i].blocked&&prev[i].review===t.review&&Math.abs(t.range-prev[i].range)<.0001&&Math.abs(t.offset-prev[i].offset)<.001&&Math.abs(t.front-prev[i].front)<.001)))data[key]=line;
   }
   let pick=null;
-  for(const key of ['comfortable','best','clear','aligned','other','clearDeep']){
+  for(const key of ['comfortable','best','aligned','other','room']){
    for(const v of data[key]||[]){
     if(!v)continue;
-    const rank=(v.standard?0:1);
-    if(!pick||rank<pick.rank||rank===pick.rank&&v.range<pick.v.range-.005)pick={key,v,rank};
+    const score=rank(v);
+    if(!pick||score<pick.score||score===pick.score&&v.range<pick.v.range-.005)pick={key,v,score};
    }
   }
+  const prior=data.start.filter(t=>t.range!=null&&t.standard&&!t.blocked&&(!hasGarage||t.drive)).sort((a,b)=>rank(a)-rank(b)||a.range-b.range)[0];
   if(pick){
    const {key,v}=pick;
-   const prior=data.start.filter(t=>t.range!=null&&t.standard&&(!hasGarage||t.drive)).sort((a,b)=>a.range-b.range)[0];
-   const keep=prior&&prior.range<v.range-.00001;
-   $('status').textContent=(keep?'Current range is lower. ':!v.standard?'Only deeper options found. ':'')+'Front buffer over 6 in to 1 ft · Other buffers ≥ 1 ft.';
+   const keep=prior&&(rank(prior)<rank(v)||rank(prior)===rank(v)&&prior.range<v.range-.00001);
+   const shown=keep?prior:v;
+   $('status').textContent=(keep?'Kept the current position. ':'')+(shown.review?'Review driveway access. ':'')+(shown.standard?'Front buffer over 6 in to 1 ft':'Deeper placement')+' · Other buffers ≥ 1 ft.';
    select(keep?'start':key,keep?prior.k:v.k);
+  }else if(prior&&!prior.review&&(current.blocked||current.review)){
+   $('status').textContent='The other orientation clears the mapped inlets.';
+   select('start',prior.k);
   }else $('status').textContent='No alternative found with verified grades, clearance and frontage. Try another lot or footprint.';
   d.querySelector('.gf-scroll').scrollTop=0;
  }
  async function find(){
-  if(controller||done)return;
+  if(controller||done||restricted)return;
   halt();controller=new AbortController();
   const signal=controller.signal;
   $('find').hidden=true;$('progress').hidden=false;$('apply').disabled=true;
   $('status').textContent='Testing shifts and rotations…';
   const bar=d.querySelector('progress');bar.value=0;
   try{
-   const space=easement&&model.doorWidth&&hasGarage;
-   const rows=await searchGrades({lot,scale,model,sample,poses,easement,limit,signal,onProgress:v=>bar.value=space?v*.5:v});
+   const space=!!(civil&&model.doorWidth>0&&model.parts.some(p=>p.kind==='garage'&&p.w>=model.doorWidth+4));
+   const rows=await searchGrades({lot,scale,model,sample,poses,civil,noSlab,type,limit,signal,onProgress:v=>bar.value=space?v*.5:v});
    if(space&&!signal.aborted){
     // Extra access sensitivity only. The garage, door and search clearances stay unchanged.
-    const wider=await searchGrades({lot,scale,model,sample,poses,easement,limit,signal,
+    const wider=await searchGrades({lot,scale,model,sample,poses,civil,noSlab,type,limit,signal,
      approachWidth:model.doorWidth+4,onProgress:v=>bar.value=.5+v*.5});
     wider.forEach((row,i)=>{
-     const options=[row.clear,row.clearDeep].filter(Boolean).sort((a,b)=>a.range-b.range);
+     const options=[row,row.other].filter(t=>t?.pose).map(t=>measure(t.pose,i)).filter(t=>!t.blocked);
+     options.sort((a,b)=>Number(a.review)-Number(b.review)||a.range-b.range);
      if(options.length)rows[i].room=options[0];
     });
    }
@@ -994,13 +1411,14 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
    if(!done){$('find').hidden=false;$('status').textContent=signal.aborted?'Search stopped.':'Unable to finish. Verify the lot and grade coverage.';}
   }finally{
    controller=null;
-   if(!done){$('progress').hidden=true;$('apply').disabled=!current.fit.fits||!apply;}
+   if(!done){$('progress').hidden=true;$('apply').disabled=!usable(current);}
   }
  }
  d.querySelector('#gf-title').textContent=lot.name+' · '+model.name;
  $('project').textContent=project.name+'  /  Proposed grades';
  $('dim').textContent=[type==='Unspecified'?'':type,hasPorch?'With covered porch':omitPorch?'Without porch':'',+width(model).toFixed(4)+' × '+(+depth(model).toFixed(4))+' ft'].filter(Boolean).join(' · ');
  $('status').textContent='C-9 · Estimated from the 5 ft grid. Search keeps this footprint.';
+ $('find').disabled=restricted;
  $('apply').textContent=fromCommunity?'Preview in custom fits':'Use this placement';
  $('matrix').onclick=e=>{
   const b=e.target.closest('[data-choice]');if(!b)return;
@@ -1014,7 +1432,7 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,om
  $('context').onclick=()=>{context=true;paint();};
  $('report').onclick=e=>{if(e.target.closest('[data-access]'))$(context?'detail':'context').click();};
  $('cancel').onclick=()=>controller?.abort();$('find').onclick=find;
- $('apply').onclick=()=>{if(!controller&&current.fit.fits&&apply){close();apply(hand,structuredClone(current.pose));}};
+ $('apply').onclick=()=>{if(!controller&&usable(current)){close();apply(hand,structuredClone(current.pose));}};
  $('done').onclick=close;d.onclose=close;
  document.body.classList.add('gf-lock');
  d.showModal();obs.observe(stage);select('start',turn);
@@ -1025,12 +1443,12 @@ return {gradeAccess: gradeAccess, openGradeView: openGradeView};
 })();
 
 // takeoff-community-engine.mjs
-const __acf52_21 = (() => {
-const ready = __acf52_22;
-const simplePolygon = __acf52_23;
-const searchFit = __acf52_24;
-const attached = __acf52_25;
-const basePlan = __acf52_26;
+const __acf53_26 = (() => {
+const ready = __acf53_27;
+const simplePolygon = __acf53_28;
+const searchFit = __acf53_29;
+const attached = __acf53_30;
+const basePlan = __acf53_31;
 // Stream one lot and option at a time. Only the checked geometry goes to the
 // workers. A proposal may be a near miss; the caller must evaluate every pose.
 
@@ -1076,7 +1494,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r52',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r53',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -1148,7 +1566,7 @@ return {runFits: runFits};
 })();
 
 // takeoff-community-map.mjs
-const __acf52_27 = (() => {
+const __acf53_32 = (() => {
 
 // All polygons and building outlines use the source sheet's own coordinates.
 // Updating results never moves the sheet under the user's fingers.
@@ -1157,6 +1575,8 @@ function communityMap(root,onPick){
   fits:['#cdebe2','#207967','Fits'],
   review:['#fae4b9','#B5741D','Review'],
   no:['#f8c9ca','#B44F52','No fit found'],
+  blocked:['#ffdacf','#aa392b','Inlet conflict'],
+  excluded:['#dedcf0','#66588e','No slab'],
   waiting:['#e6ebf3','#8795a9','Checking']
  };
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -1170,15 +1590,148 @@ function communityMap(root,onPick){
  const pane=document.createElement('div');pane.className='cm-map-pane';
  pane.innerHTML='<svg role="group" aria-label="Community lot map" class="cm-map-sheet"></svg>'+
   '<span class="cm-map-empty" hidden>No lot outlines on this sheet</span>'+
+  '<div class="cm-map-controls"><button type="button" data-layers aria-expanded="false"><svg class="cm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5z M2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>'+
+  '<button type="button" data-next-hit hidden></button></div>'+
+  '<div class="cm-map-menu" role="group" aria-label="Map layers" hidden></div>'+
   '<div class="cm-map-tools" role="group" aria-label="Map zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Fit community to map">Fit map</button><button type="button" aria-label="Zoom in">+</button></div>';
  root.replaceChildren(pane);
  const svg=pane.firstElementChild,empty=svg.nextElementSibling,tools=pane.lastElementChild,[minus,fit,plus]=tools.children;
+ const menu=pane.querySelector('.cm-map-menu'),toggle=pane.querySelector('[data-layers]'),nextHit=pane.querySelector('[data-next-hit]');
+ const layers={},switches={};
+ const highlightGroup=()=>make('g',{'aria-hidden':true,'pointer-events':'none'},svg);
+ const roads=highlightGroup(),streetNames=highlightGroup(),water=highlightGroup(),grates=highlightGroup();
  const focusLine=make('path',{class:'cm-map-pick','aria-hidden':true},svg);
  const highlight=make('path',{class:'cm-map-pick cm-map-ink','aria-hidden':true},svg);
  const pointers=new Map();
  let width=0,height=0,left,top,right,bottom,unit=1,zoom=1,cx=0,cy=0,gesture=null,queued=0;
  let parcels=new Map(),key='',chosen=null,rover=null,dead=false,offset=0;
-
+ let civil=null,markers=[],streetText=[],conflicts=[],jumped=-1;
+ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+ const line=p=>Array.isArray(p)&&p.length>=2&&p.every(point);
+ const polyline=p=>'M'+p.map(q=>q.join(',')).join('L');
+ const visible=(node,show)=>{
+  if(show){if(node.hasAttribute('display'))node.removeAttribute('display');}
+  else if(!node.hasAttribute('display'))node.setAttribute('display','none');
+ };
+ const fitLegend=[
+  ['streets','Streets'],['inlets','Inlets'],['drives','Driveways'],['water','Waterline easements']
+ ];
+ function setLayer(id,show){
+  layers[id]=show;
+  switches[id].setAttribute('aria-pressed',String(show));
+  pane.classList.toggle('cm-map-hide-'+id,!show);
+ }
+ for(const [id,title] of fitLegend){
+  const b=document.createElement('button');
+  b.type='button';b.dataset.layer=id;
+  b.innerHTML='<i aria-hidden="true"></i><span>'+title+'</span><small></small><b aria-hidden="true">✓</b>';
+  b.onclick=()=>{setLayer(id,!layers[id]);renderLabels();};
+  switches[id]=b;menu.append(b);setLayer(id,true);
+ }
+ const note=document.createElement('p');menu.append(note);
+ const showMenu=open=>{
+  toggle.setAttribute('aria-expanded',String(open));menu.hidden=!open;
+ };
+ toggle.onclick=()=>showMenu(menu.hidden);
+ pane.onkeydown=e=>{
+  if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();showMenu(false);toggle.focus({preventScroll:true});}
+ };
+ pane.addEventListener('focusout',e=>{if(e.relatedTarget&&!pane.contains(e.relatedTarget))showMenu(false);});
+ function layerNote(id,n,off='Unavailable'){
+  const b=switches[id],node=b.querySelector('small');
+  b.disabled=!n;
+  const text=n?(typeof n==='number'?String(n):''):off;
+  if(node.textContent!==text)node.textContent=text;
+ }
+ function updateCivil(data){
+  if(data===civil)return;
+  civil=data;markers=[];streetText=[];
+  for(const el of [roads,streetNames,grates,water])el.replaceChildren();
+  roads.setAttribute('class','cm-map-roads');
+  streetNames.setAttribute('class','cm-map-streets');
+  grates.setAttribute('class','cm-map-grates');
+  water.setAttribute('class','cm-map-water');
+  for(const shape of civil?.pavement||[])if(ring(shape))make('path',{d:path(shape),class:'cm-map-pavement'},roads);
+  const curbs=(civil?.curbs||[]).filter(line).map(polyline).join('');
+  if(curbs)make('path',{d:curbs,class:'cm-map-curb'},roads);
+  for(const {name,points} of civil?.streets||[]){
+   if(!name||!line(points))continue;
+   const first=points[0],last=points.at(-1);
+   const dx=last[0]-first[0],dy=last[1]-first[1];
+   const len=Math.hypot(dx,dy);if(!len)continue;
+   const angle=(Math.atan2(dy,dx)*180/Math.PI+270)%180-90;
+   const x=(first[0]+last[0])/2,y=(first[1]+last[1])/2;
+   const label=make('text',{'data-street':name,transform:'translate('+x+' '+y+') rotate('+angle+')',
+    'text-anchor':'middle',dy:'.35em','paint-order':'stroke fill'},streetNames);
+   label.textContent=name;
+   const short=name.replace(/ Drive$/i,' Dr').replace(/ Court$/i,' Ct').replace(/ Terrace$/i,' Ter').replace(/ Street$/i,' St');
+   streetText.push({label,x,y,len,angle,name,short});
+  }
+  for(const opening of civil?.inlets||[]){
+   if(!point(opening.point))continue;
+   const id=String(opening.id),[x,y]=opening.point;
+   const g=make('g',{'data-inlet':id},grates);
+   make('title',{},g).textContent='Inlet '+id;
+   if(ring(opening.poly))make('path',{d:path(opening.poly),class:'cm-map-mouth'},g);
+   else if(line([opening.a,opening.b]))make('path',{d:polyline([opening.a,opening.b]),class:'cm-map-lip'},g);
+   const flag=make('g',{},g);
+   const leader=make('path',{class:'cm-map-stem'},flag);
+   // From the registered inlet center out toward the street face.
+   const direction=line([opening.a,opening.b])?
+    [(opening.a[0]+opening.b[0])/2-x,(opening.a[1]+opening.b[1])/2-y]:[0,0];
+   const block=make('rect',{class:'cm-map-pin',rx:2},flag);
+   const text=make('text',{dy:'.35em','text-anchor':'middle'},flag);
+   text.textContent=id;
+   markers.push({g,id,x,y,flag,block,text,leader,direction});
+  }
+  for(const e of civil?.water||[]){
+   if(!ring(e.poly))continue;
+   const shape=make('path',{d:path(e.poly)},water);
+   make('title',{},shape).textContent='Waterline easement'+(e.sheet?' · '+e.sheet:'');
+  }
+ }
+ function updateLayers(rows){
+  const hits=new Set(),blocked=[];
+  let drives=0,unchecked=0;
+  for(const row of rows){
+   if(row.muted)continue;
+   const a=row.access;
+   if(ring(a?.drive))drives++;
+   if(a?.status==='unknown')unchecked++;
+   if(a?.blocked){
+    for(const id of a.hits||[])hits.add(String(id));
+    blocked.push(row.rowIndex);
+   }
+  }
+  for(const marker of markers){
+   marker.hit=hits.has(marker.id);marker.g.setAttribute('data-conflict',String(marker.hit));
+  }
+  if(blocked.join(',')!==conflicts.join(','))jumped=-1;
+  conflicts=blocked;nextHit.hidden=!blocked.length;
+  if(blocked.length){
+   nextHit.textContent=blocked.length+' inlet conflict'+(blocked.length===1?'':'s')+' ›';
+   nextHit.title='Zoom to next driveway with an inlet conflict';
+  }
+  layerNote('streets',!!roads.childElementCount||!!streetText.length);
+  layerNote('inlets',markers.length);
+  layerNote('drives',drives,'None shown');
+  layerNote('water',water.childElementCount);
+  const info=[markers.length?'Zoom for inlet numbers.':'No registered inlets on this sheet.',
+   drives?'Driveways are projections.':'',unchecked?'Dashed drives need review.':'',
+   water.childElementCount?'Waterline crossings are notes only.':'',
+   'Hiding layers keeps checks active.'].filter(Boolean).join(' ');
+  if(note.textContent!==info)note.textContent=info;
+ }
+ nextHit.onclick=()=>{
+  if(!conflicts.length)return;
+  reset();showMenu(false);setLayer('drives',true);setLayer('inlets',true);
+  jumped=(jumped+1)%conflicts.length;
+  const p=parcels.get(conflicts[jumped]);if(!p)return;
+  const {x,y,x0,y0,x1,y1}=p.loc;
+  zoom=clamp(.63*Math.min(width/(x1-x0),height/(y1-y0))/unit,1,14);
+  cx=x;cy=y;draw();
+  p.g.focus({preventScroll:true});
+ };
  // Interior label anchors, also for triangular and concave parcels. Prefer
  // the center of the front yard once zoomed in enough to show the footprint.
  function anchor(ps,roles){
@@ -1225,9 +1778,66 @@ function communityMap(root,onPick){
   const front=length?[x*.34+fx*.66/length,y*.34+fy*.66/length]:[x,y];
   return {x0,y0,x1,y1,x,y,room,front,near:clearance(...front)};
  }
+ function annotate(scale){
+  // Keep labels legible in pixels while pavement, inlet extents and drive
+  // widths remain in sheet units all the way through a pinch gesture.
+  const occupied=[],ids=scale>.89;
+  if(layers.inlets)for(const m of markers){
+   const show=ids||m.hit&&scale>.65;
+   const w=show?Math.max(14,7*m.id.length+6):m.hit?10:clamp(4+scale*5,5,8);
+   const h=show?16:w;
+   // At close zoom put the number beside the actual inlet shape, so the
+   // intersection between the projected driveway and grate stays visible.
+   const [dx,dy]=m.direction,len=Math.hypot(dx,dy);
+   const lead=scale>=2&&len>.1?scale+16/len:0;
+   const x=dx*lead,y=dy*lead,key=[w,h,scale].join('/');
+   if(key!==m.key){
+    m.flag.setAttribute('transform','translate('+m.x+' '+m.y+') scale('+(1/scale)+')');
+    if(lead)m.leader.setAttribute('d','M0 0L'+x+','+y);else m.leader.removeAttribute('d');
+    for(const [k,v] of Object.entries({x:x-w/2,y:y-h/2,width:w,height:h,rx:show?4:1.8}))m.block.setAttribute(k,v);
+    m.text.setAttribute('x',x);m.text.setAttribute('y',y);
+    visible(m.text,show);m.key=key;
+   }
+   occupied.push([m.x*scale+x,m.y*scale+y,w/2+1,h/2+1]);
+  }
+  if(!layers.streets)return;
+  for(const m of streetText){
+   const {label,x,y,len,angle,name,short}=m;
+   const content=len*scale>=name.length*6?name:short,chars=content.length;
+   const size=Math.min(14,Math.max(9,scale*11),len*scale/(chars*.6));
+   const width=chars*size*.289,h=size*.55;
+   const cos=Math.cos(angle*Math.PI/180),sin=Math.sin(angle*Math.PI/180);
+   const canRead=size>=8.25&&!occupied.some(([u,v,b,c])=>{
+    const dx=u-x*scale,dy=v-y*scale;
+    return Math.abs(dx*cos+dy*sin)<width+b&&Math.abs(-dx*sin+dy*cos)<h+c;
+   });
+   visible(label,canRead);
+   if(canRead){
+    if(label.textContent!==content)label.textContent=content;
+    label.setAttribute('font-size',size/scale);
+   }
+  }
+ }
+ function slabBadge(p,scale){
+  if(!p.noSlab)return;
+  const {x,y,room}=p.loc,px=room*scale;
+  const large=px>=33;
+  const size=large?1:clamp(px/14,.45,.86);
+  const anchor=large?[x,y-14/scale]:[x+room*.58,y-room*.68];
+  p.badge.setAttribute('transform','translate('+anchor.join(' ')+') scale('+(size/scale)+')');
+  visible(p.tag,large);visible(p.symbol,!large);
+ }
+ function addBadge(p){
+  p.badge=make('g',{class:'cm-map-slab','aria-hidden':true,'pointer-events':'none'},p.g);
+  p.symbol=make('path',{d:'M0 -6A6 6 0 1 0 0 6A6 6 0 1 0 0 -6M-4 4L4 -4'},p.badge);
+  p.tag=make('g',{},p.badge);
+  make('rect',{x:-29,y:-8,rx:4,width:58,height:16},p.tag);
+  make('text',{'text-anchor':'middle',dy:'.35em'},p.tag).textContent='No slab';
+ }
  function renderLabels(){
   const scale=unit*zoom;
   for(const p of parcels.values()){
+   slabBadge(p,scale);
    const {x,y,room,front,near}=p.loc;
    const chars=Math.max(1,Array.from(p.short).length)*.66;
    const fx=near*scale>Math.max(10,10*chars)&&p.house;
@@ -1242,6 +1852,7 @@ function communityMap(root,onPick){
    }
    if(p.size!==sz){p.size=sz;label.setAttribute('font-size',sz);}
   }
+  annotate(scale);
  }
  function pickLine(){
   const current=parcels.get(rover);
@@ -1283,6 +1894,8 @@ function communityMap(root,onPick){
  function update(rows,selectedIndex){
   if(dead)return;
   const valid=rows.filter(r=>Number.isInteger(r.rowIndex)&&ring(r.lot?.points));
+  updateCivil(valid[0]?.civil||null);
+  updateLayers(valid);
   const next=valid.map(r=>r.rowIndex+'/'+path(r.lot.points)).join('|');
   const changed=next!==key;
   if(changed){
@@ -1297,11 +1910,12 @@ function communityMap(root,onPick){
     const g=make('g',{'data-lot-index':id,role:'button'},svg);
     const title=make('title',{},g);
     const parcel=make('path',{d,class:'cm-map-area'},g);
+    const drive=make('path',{class:'cm-map-drive'},g);
     const building=make('path',{class:'cm-map-house'},g);
     const label=make('text',{'text-anchor':'middle',dy:'.35em','paint-order':'stroke fill','stroke-width':'.21em'},g);
-    parcels.set(id,{g,title,d,parcel,building,label,loc});
+    parcels.set(id,{g,title,d,parcel,drive,building,label,loc});
    }
-   svg.append(focusLine,highlight);
+   svg.append(water,streetNames,focusLine,highlight,grates);
   }
   chosen=selectedIndex;
   for(const row of valid){
@@ -1310,10 +1924,22 @@ function communityMap(root,onPick){
    const name=String(row.lot.name||'Lot '+(row.rowIndex+1));
    const shape=Array.isArray(row.footprint)?row.footprint.filter(ring).map(path).join(''):'';
    const muted=!!row.muted,selected=chosen===row.rowIndex&&!muted;
-   if(p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
+   const drive=ring(row.access?.drive)?path(row.access.drive):'';
+   const status=row.access?.status||'none',noSlab=!!row.noSlab;
+   const inletIds=(row.access?.hits||[]).join(', '),crossing=!!row.access?.water?.length;
+   if(p.status===status&&p.drivePath===drive&&p.noSlab===noSlab&&p.inletIds===inletIds&&p.crossing===crossing&&p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
    p.short=name.replace(/^\s*lot\s*#?\s*/i,'').trim()||name;
    Object.assign(p,{name,muted,selected,shape,color,house:!!shape,front:null});
-   const caption=name+' · '+state;
+   Object.assign(p,{status,noSlab,inletIds,crossing,drivePath:drive});
+   p.g.setAttribute('data-state',row.state);p.g.setAttribute('data-no-slab',String(noSlab));
+   if(noSlab&&!p.badge)addBadge(p);
+   if(p.badge)visible(p.badge,noSlab);
+   if(drive)p.drive.setAttribute('d',drive);else p.drive.removeAttribute('d');
+   p.drive.setAttribute('data-access',status);
+   const caption=name+' · '+state+(inletIds?' · Inlet '+inletIds:'')+
+    (noSlab&&row.state!=='excluded'?' · No slab':'')+
+    (status==='unknown'?' · Check driveway access':'')+
+    (crossing?' · Driveway crosses a waterline easement':'');
    p.g.setAttribute('aria-label',caption);p.title.textContent=caption;
    p.g.setAttribute('aria-pressed',String(selected));p.g.setAttribute('aria-disabled',String(muted));
    p.parcel.setAttribute('stroke-dasharray',row.state==='review'?'3 2':'none');
@@ -1321,6 +1947,7 @@ function communityMap(root,onPick){
    p.building.setAttribute('d',shape);p.building.setAttribute('fill',color);
    p.label.textContent=p.short;
   }
+  toggle.parentElement.hidden=!parcels.size;if(!parcels.size)showMenu(false);
   empty.hidden=!!parcels.size;tools.hidden=!parcels.size;
   const active=[...parcels.keys()].filter(id=>!parcels.get(id).muted);
   if(!active.includes(rover)||!svg.contains(document.activeElement))rover=active.includes(chosen)?chosen:active[0];
@@ -1351,6 +1978,7 @@ function communityMap(root,onPick){
  function from(e){const l=e.target.closest('[data-lot-index]');return l?Number(l.dataset.lotIndex):null;}
  svg.onpointerdown=e=>{
   if(e.button!==0||pointers.size===2||!parcels.size)return;
+  if(!menu.hidden){showMenu(false);return;}
   pointers.set(e.pointerId,local(e));begin(pointers.size===1?from(e):null);
   try{svg.setPointerCapture(e.pointerId);}catch{}
  };
@@ -1401,8 +2029,8 @@ function communityMap(root,onPick){
   if(zoom>1)move(0,0,zoom,p.loc.x,p.loc.y);
   p.g.focus({preventScroll:true});
  };
- fit.onclick=()=>{reset();layout(true);};
- function step(factor){reset();move(0,0,zoom*factor,cx,cy);}
+ fit.onclick=()=>{showMenu(false);reset();layout(true);};
+ function step(factor){showMenu(false);reset();move(0,0,zoom*factor,cx,cy);}
  minus.onclick=()=>step(1/1.6);plus.onclick=()=>step(1.6);
  const observer=new ResizeObserver(()=>{reset();layout(false);});observer.observe(pane);
  window.addEventListener('blur',reset);
@@ -1416,7 +2044,7 @@ return {communityMap: communityMap};
 })();
 
 // takeoff-house-import.mjs
-const __acf52_28 = (() => {
+const __acf53_33 = (() => {
 
 // Parse house lists locally. No rows are committed until the caller reviews the full result.
 function boxTemplate(){
@@ -1671,19 +2299,29 @@ return {boxTemplate: boxTemplate, readBoxes: readBoxes};
 })();
 
 // takeoff-community-fit.mjs
-const __acf52_20 = (() => {
-const openGradeView = __acf52_2.openGradeView;
-const relief = __acf52_5.relief;
-const runFits = __acf52_21.runFits;
-const communityMap = __acf52_27.communityMap;
-const readBoxes = __acf52_28.readBoxes;
-const boxTemplate = __acf52_28.boxTemplate;
-const evaluateFit = __acf52_29;
-const streetBearing = __acf52_30;
-const drawLot = __acf52_31;
-const pinecrest = __acf52_32;
-const withoutPorch = __acf52_33;
-const contours = __acf52_34;
+const __acf53_25 = (() => {
+const foundationFor = __acf53_3.foundationFor;
+const accessFor = __acf53_3.accessFor;
+const accessNote = __acf53_3.accessNote;
+const inletNote = __acf53_3.inletNote;
+const waterNote = __acf53_3.waterNote;
+const ruleStatus = __acf53_3.ruleStatus;
+const slabLot = __acf53_3.slabLot;
+const setSlabLot = __acf53_3.setSlabLot;
+const preferAccess = __acf53_3.preferAccess;
+const openGradeView = __acf53_7.openGradeView;
+const relief = __acf53_10.relief;
+const runFits = __acf53_26.runFits;
+const communityMap = __acf53_32.communityMap;
+const readBoxes = __acf53_33.readBoxes;
+const boxTemplate = __acf53_33.boxTemplate;
+const evaluateFit = __acf53_34;
+const streetBearing = __acf53_35;
+const drawLot = __acf53_36;
+const pinecrest = __acf53_37;
+const withoutPorch = __acf53_38;
+const contours = __acf53_39;
+
 
 // Community screening owns no automatic placement, approval or saved pose.
 // Build the comparison again from live geometry whenever the workspace opens.
@@ -1701,8 +2339,8 @@ const num=n=>String(+n.toFixed(5));
 const dim=m=>[Math.max(...m.parts.map(t=>t.x+t.w)),Math.max(...m.parts.map(t=>t.y+t.d))];
 const size=m=>dim(m).map(num).join(' × ')+' ft';
 const orientation=i=>['Per plan','Reverse'][i];
-const title={fits:'Fits',review:'Review',no:'No fit found',waiting:'Checking'};
-const priority={fits:3,review:2,no:1,waiting:0};
+const title={fits:'Fits',review:'Review',no:'No fit found',blocked:'Inlet conflict',excluded:'No slab',waiting:'Checking'};
+const priority={fits:4,review:3,blocked:2,no:1,waiting:0,excluded:0};
 const boxModel=b=>({name:b.name,parts:[{kind:'body',x:0,y:0,w:b.width,d:b.depth}]});
 const fmt=n=>!Number.isFinite(n)?'—':Math.abs(n)<1e-6?'0.00':Math.abs(n)<.005?(n<0?'−':'')+'<0.01':n.toFixed(Math.abs(Math.abs(n)-.5)<.005&&Math.abs(Math.abs(n)-.5)>1e-6?3:2);
 const q=v=>'"'+(typeof v==='string'&&/^[\s\u0000-\u001f]*[=+@-]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"';
@@ -1714,10 +2352,7 @@ const samplePlans=()=>[{name:'Hazel · Crawl',foundationType:'Crawl',doorWidth:1
  ]},{...pinecrest(),foundationType:'Slab'}];
 const foundationTypes=['Unspecified','Crawl','Slab','Basement'];
 const optionTypes=foundationTypes.map(t=>'<option>'+t+'</option>').join('');
-const typeFor=(project,e)=>{
- const t=project.communityFoundations?.[e.key];
- return foundationTypes.includes(t)?t:e.foundation;
-};
+const typeFor=(project,e)=>foundationFor(project,e.key,e.model,e.foundation);
 const rangeFt=n=>n==null?'—':n.toFixed(2)+' ft';
 const flagSlab=(p,e,t)=>!!(typeFor(p,e)==='Slab'&&p.communitySlabLimit&&t?.terrain&&+t.terrain.proposed.toFixed(2)>=p.communitySlabLimit);
 const gradeText=(p,e,t)=>{
@@ -1741,12 +2376,7 @@ function catalog(host,examples){
   const variants=[];
   if(plain)variants.push({model:plain,omit:true,name:'Without porch'});
   variants.push({model,omit:false,name:hasPorch?'With porch':opts.box?'Box only':'Base plan'});
-  // Earlier saved drawings did not store a type. Only recognize the two specific
-  // legacy outlines and their registered sheet locations, never just a house name.
-  const garage=model.parts.find(t=>t.kind==='garage');
-  let foundation=model.foundationType||opts.foundation;
-  if(!foundation&&model.sourceOutline&&Math.abs(model.sourceOutline.left-1285.59)<.02&&Math.abs(garage?.d-19-2/3)<.00001)foundation='Basement';
-  if(!foundation&&model.reviewedOutline&&Math.abs(model.reviewedOutline.left-275.73)<.02&&garage?.d===22.0625)foundation='Slab';
+  const foundation=foundationFor({},key,model,opts.foundation);
   all.push({key,model,source,variants,...opts,foundation:foundationTypes.includes(foundation)?foundation:'Unspecified'});
  }
  for(const m of host.models)entry('plan.'+m.id,m.model,Number.isInteger(m.file)?'Foundation PDF':'Custom plan',{planId:m.id});
@@ -1774,15 +2404,39 @@ function evaluate(host,row,variant,poses,issue){
    const offset=(pose.angle-streetBearing(lot,scale)+540)%360-180;
    let terrain=null;
    try{terrain=relief(fit,scale,row.sample);}catch{ /* Keep fit results independent of grading coverage. */ }
-   return {...classify(fit),pose,fit,offset,terrain};
+   const access=accessFor(row.civil,lot,scale,model,fit,pose);
+   const geometry=classify(fit);
+   return {...geometry,geometry,pose,fit,offset,terrain,access};
   });
-  const pick=items.length===1?{index:0,reason:''}:host.chooseOrientation(lot,scale,model,items.map(t=>t.fit),poses,row.sample);
-  if(items.some(t=>priority[t.state]>priority[items[pick.index].state])){
-   pick.index=1-pick.index;pick.reason='Preferred setback buffers';pick.detail='';
-  }
-  const state=items[pick.index].state;
-  return {items,pick,state};
+  const initial=items.length===1?{index:0,reason:''}:host.chooseOrientation(lot,scale,model,items.map(t=>t.fit),poses,row.sample);
+  return {items,initial};
  }catch{return {state:'review',issue:'Check lot boundary and dimensions.',items:[]};}
+}
+// Apply policy only to the fresh display results. Never write a pass or
+// failure into the raw setback result or reuse an old restriction after edits.
+function classifyGroup(group,row,type){
+ if(!group)return;
+ const rule=ruleStatus(row.noSlab,type);
+ group.rule=rule;
+ if(!group.items.length){
+  group.state=rule&&type==='Slab'?'excluded':'review';
+  return;
+ }
+ for(const t of group.items){
+  Object.assign(t,t.geometry);
+  if(rule&&type==='Slab'){t.state='excluded';t.reason=rule;}
+  else if(t.access?.blocked){t.state='blocked';t.reason=inletNote(t.access);}
+  else if(t.fit.fits&&(rule||t.access?.status==='unknown')){
+    t.state='review';t.reason=[rule,t.reason,t.access?.status==='unknown'?accessNote(t.access):''].filter(Boolean).join(' · ');
+  }
+ }
+ let pick=preferAccess(group.initial,group.items.map(t=>t.access));
+ const alt=group.items[1-pick.index];
+ if(alt&&priority[alt.state]>priority[group.items[pick.index].state]){
+  pick={index:1-pick.index,reason:'Preferred setback buffers',detail:''};
+ }
+ group.state=group.items[pick.index].state;
+ group.pick=group.state==='fits'?pick:{index:pick.index,reason:'',detail:''};
 }
 function yardNote(lot){
  return lot.yardEdgesUncertain?(lot.screeningNote||'Verify yard edges against the plat.'):'';
@@ -1812,7 +2466,7 @@ function frame(name){
  <div class="cm-board ac-surface">
  <div class="cm-tools"><div class="cm-tabs" role="group" aria-label="View">
  <button data-mode="map">${icon('map')}Map</button><button data-mode="lots">${icon('list')}Lots</button><button data-mode="grade">${icon('grade')}Grades</button><button data-mode="all">${icon('mix')}All houses</button></div>
- <div class="cm-actions"><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><input type="search" placeholder="Lot #" data-cm="lot" aria-label="Find a lot"></div></div>
+ <div class="cm-actions"><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="blocked">Inlet conflict</option><option value="inlet">Driveway hits inlet</option><option value="noslab">No slab lots</option><option value="excluded">Slab excluded</option><option value="water">Waterline notes</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><input type="search" placeholder="Lot #" data-cm="lot" aria-label="Find a lot"></div></div>
  <section data-cm="gradebar" hidden>
  <div class="cm-line"><h3 data-cm="gradeTitle"></h3><select data-cm="sort" aria-label="Order by grade range"><option value="proposed">Proposed · high first</option><option value="proposed-up">Proposed · low first</option><option value="existing">Existing · high first</option><option value="existing-up">Existing · low first</option><option value="lot">Lot number</option></select></div>
  <p>Estimated high to low across the selected footprint on the 5 ft grid. Gaps need a grade check.</p>
@@ -1825,6 +2479,8 @@ function frame(name){
  </div>
  <details class="cm-basis"><summary data-cm="basis">Fit criteria</summary>
  <p>Fits means the tested outline clears the assigned setbacks with more than 6 inches and up to 1 ft in front, and at least 1 ft on every other edge. Review includes tight or deeper placements and incomplete lot data. No fit found means the search found no qualifying placement inside the setbacks.</p>
+ <p>Projected drives extend from garage doors to the mapped curb. Any contact with an inlet blocks that placement. A gap of 6 inches or less needs review. Switch orientations or adjust the house to clear it. Check access when a door, frontage or curb cannot be verified. A waterline crossing is a note only.</p>
+ <p>No slab applies to all slab plans and both porch options on that lot. Other foundation types stay eligible. Set an unspecified type to check eligibility. Use the lot toggle again to remove the restriction. Box checks omit the driveway when there is no garage.</p>
  <p>Check yards marks uncertain frontage or side assignments. Confirm plat restrictions, easements and driveway access separately. Orientation preferences use comparable proposed grades when available, corner distance, street alignment and clearance.</p>
  <p>Grades compares the highest and lowest modeled elevations under the placed sections, including the chosen porch. The 5 ft grid is available for the registered Berkley plan. A slab flag uses your project’s proposed grade range limit, rounded to hundredths. It calls for a pricing check and leaves fit unchanged. No price or finished floor is assumed.</p>
  <p>Boxes use the full rectangle. A stepped foundation can fit even if its box fails. Each foundation uses the selected wall outline and projections. A porch that connects other sections stays in place.</p>
@@ -1834,7 +2490,7 @@ function frame(name){
  </div>`;
 }
 function exportData(host,entries,rows){
- const fields=['Community','Sheet','Lot','House','Source','Option','Width ft','Depth ft','Orientation','Garage','Result','Reason','Preferred','Preference','Front clear ft','Rear clear ft','Side A clear ft','Side B clear ft','Street side clear ft','Other frontage clear ft','Rear tip clear ft','Street offset deg','Check yards','Plan note','Driveway comparison','Foundation type','Existing relief ft','Proposed relief ft','Grade check','Slab review threshold ft'];
+ const fields=['Community','Sheet','Lot','House','Source','Option','Width ft','Depth ft','Orientation','Garage','Result','Reason','Preferred','Preference','Front clear ft','Rear clear ft','Side A clear ft','Side B clear ft','Street side clear ft','Other frontage clear ft','Rear tip clear ft','Street offset deg','Check yards','Plan note','Driveway comparison','Foundation type','Existing relief ft','Proposed relief ft','Grade check','Slab review threshold ft','No slab','Driveway status','Inlet conflicts','Waterline note','Geometric result','Driveway width ft','Access detail'];
  const data=[fields];
  for(const entry of entries)for(const [ri,{lot,code}] of rows.entries())for(const v of entry.variants){
   const group=v.results[ri],{items,pick,issue}=group;
@@ -1845,10 +2501,12 @@ function exportData(host,entries,rows){
     const line=t?.fit.inLot&&t.fit.rows.find(y=>y.role===key);
     return line?+line.clearance.toFixed(5):'';
    };
-   data.push([host.project.name,code,lot.name,entry.model.name,entry.source,v.name,...dim(v.model),n===1?'Rectangle':orientation(i),v.model.parts.some(b=>b.kind==='garage')?host.bearing(v.model,!!i):'',title[t?.state||group.state],issue||t?.reason||'',n===1?'':best?'Yes':'No',best?pick.reason:'',
+   data.push([host.project.name,code,lot.name,entry.model.name,entry.source,v.name,...dim(v.model),n===1?'Rectangle':orientation(i),v.model.parts.some(b=>b.kind==='garage')?host.bearing(v.model,!!i):'',title[t?.state||group.state],group.rule||issue||t?.reason||'',n===1?'':best?'Yes':'No',best?pick.reason:'',
    ...['front','rear','a','b','street','other','apex'].map(clear),t?+t.offset.toFixed(3):'',yardNote(lot)?'Yes':'No',advice(lot),n===2?pick?.detail||'':'',
     typeFor(host.project,entry),t?.terrain?+t.terrain.existing.toFixed(2):'',t?.terrain?+t.terrain.proposed.toFixed(2):'',gradeText(host.project,entry,t),
-    typeFor(host.project,entry)==='Slab'?host.project.communitySlabLimit||'':'']);
+    typeFor(host.project,entry)==='Slab'?host.project.communitySlabLimit||'':'',
+    rows[ri].noSlab?'Yes':'No',t?.access?.status||'Not tested',t?.access?.hits?.join(' / ')||'',waterNote(t?.access),
+    title[t?.geometry?.state||'review'],t?.access?.width||'',accessNote(t?.access)]);
   }
  }
  const file=(host.project.name||'Project').replace(/[^\w -]/g,'_').slice(0,70)+'-Community-fit.csv';
@@ -1861,13 +2519,20 @@ function communityFit(root,host){
  const ui=root.firstElementChild,$=key=>ui.querySelector('[data-cm="'+key+'"]');
  const live=()=>!dead&&host.active();
  let closeGrades=null,dead=false,suspended=false,paused=false,ready=false,failed=false,examples=false;
- let rows=host.options.map(({sheetIndex,lotIndex,lot,code,s})=>({sheetIndex,lotIndex,lot,code,scale:s.scale}));
+ let rows=host.options.map(({sheetIndex,lotIndex,lot,code,s})=>({sheetIndex,lotIndex,lot,code,scale:s.scale,noSlab:slabLot(s,lot),civil:null}));
  const sheets=Array.from(new Map(rows.map(r=>[r.sheetIndex,r.code])));
  const cache=new Map();
  let entries=[],selected=0,include=true,mode='map',selection=null,controller=null,timer,scroll=0;
  let fileTicket=0,editorChanges=false,previewTicket=0,observer=null,windowStart=0;
  let lastGrid='',lastStat='',lastList='',previewContext=null,initializing=false;
- const map=communityMap($('map'),ri=>show(ri));
+ // Inlet filter shows the problem hand when either hand is selected. The
+ // preferred option and export always reflect the full comparison.
+ function displayHand(v,ri,rot){
+  if(rot!=='best'||$('filter').value!=='inlet')return rot;
+  const n=v?.results[ri]?.items.findIndex(t=>t.access?.blocked);
+  return n>=0?String(n):rot;
+ }
+ const map=communityMap($('map'),ri=>show(ri,selected,undefined,displayHand(preferred(current()),ri,$('orientation').value)));
  const variants=()=>entries.flatMap(e=>e.variants);
  const current=()=>entries[selected];
  const preferred=e=>e.variants.find(t=>t.omit!==include)||e.variants[0];
@@ -1886,6 +2551,21 @@ function communityFit(root,host){
    const b=document.createElement('button');b.textContent='Export backup';b.className='cm-link';b.onclick=host.exportBackup;el.append(b);
   }
  }
+ function recheck(only){
+  for(const e of entries)for(const v of e.variants){
+   const type=typeFor(project,e);
+   if(only!==undefined)classifyGroup(v.results[only],rows[only],type);
+   else v.results.forEach((g,ri)=>classifyGroup(g,rows[ri],type));
+  }
+ }
+ function toggleLot(ri){
+  const row=rows[ri],source=host.options[ri];
+  if(!live()||!source||!row)return;
+  setSlabLot(source.s,source.lot,!row.noSlab);
+  row.noSlab=slabLot(source.s,source.lot);
+  recheck(ri);
+  host.modified();saveStatus();refresh();
+ }
  function updateInventory(key,omit){
   entries=catalog(host,examples);
   selected=Math.max(0,entries.findIndex(e=>e.key===key));
@@ -1895,6 +2575,7 @@ function communityFit(root,host){
    if(!cache.has(hash))cache.set(hash,new Array(rows.length));
    v.results=cache.get(hash);
   }
+  recheck();
   const missing=samplePlans().filter(m=>!host.models.some(e=>sameName(e.model.name)===sameName(m.name)));
   $('examples').hidden=!missing.length||examples;
   $('load').textContent='Try '+missing.map(m=>m.name).join(' & ');
@@ -1989,6 +2670,7 @@ function communityFit(root,host){
     const e=todo[modelIndex],v=e.variants.find(t=>t.omit===omitPorch);
     if(!v)return;
     v.results[rowIndex]=evaluate(host,rows[rowIndex],v,poses,issue);
+    classifyGroup(v.results[rowIndex],rows[rowIndex],typeFor(project,e));
     if(issue&&e.variants.length===2&&/foundation dimensions/.test(issue))for(const x of e.variants)x.results[rowIndex]=v.results[rowIndex];
     queue();
    }});
@@ -2003,13 +2685,14 @@ function communityFit(root,host){
  }
  function flags(ri){
   const l=rows[ri].lot;
-  return yardNote(l)?'<small class="cm-flag">'+icon('flag')+' Check yards</small>':'';
+  return (yardNote(l)?'<small class="cm-flag">'+icon('flag')+' Check yards</small>':'')+
+   '<button type="button" data-rule="'+ri+'" aria-label="No slab on '+esc(l.name)+'" aria-pressed="'+rows[ri].noSlab+'">'+(rows[ri].noSlab?'✓ ':'')+'No slab</button>';
  }
  function tile(ri,i,vindex,rot,all=false){
   const v=entries[i].variants[vindex],{state,g,i:turn,t}=match(v,ri,rot);
   const star=g?.state==='fits'&&g.items.length===2&&g.pick.index===turn;
   const label=state==='no'?'No fit':title[state];
-  const info=g?.issue?'Lot setup':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
+  const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet '+esc(t.access.hits.join(', ')):g?.rule?'Set foundation':t?.access?.status==='unknown'?'Check access':g?.issue?'Lot setup':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
   const desc=[rows[ri].lot.name,entries[i].model.name,v.name,rot==='best'?'':orientation(rot),title[state],info].join(' ');
   return '<button class="cm-cell" aria-label="'+esc(desc)+'" data-result="'+[ri,i,vindex,rot].join(',')+'" data-state="'+state+'" '+(!g?'disabled':'')+'><b>'+(star?'<span aria-hidden="true">★ </span>':'')+label+'</b><small>'+info+'</small></button>';
  }
@@ -2046,7 +2729,7 @@ function communityFit(root,host){
  }
  function grades(filtered,v,rot){
   const e=current(),type=typeFor(project,e),key=$('sort').value.split('-')[0],order=$('sort').value.endsWith('-up')?1:-1;
-  const data=filtered.map(ri=>({ri,...match(v,ri,rot)}));
+  const data=filtered.map(ri=>({ri,...match(v,ri,displayHand(v,ri,rot))}));
   // Only rank placements inside the setbacks, never invent a zero for missing coverage.
   const ranked=data.filter(r=>r.t?.fit.fits);
   if(key!=='lot')ranked.sort((a,b)=>{
@@ -2064,7 +2747,8 @@ function communityFit(root,host){
    const other=alt?.state==='fits'&&alt.terrain?'<button class="cm-link cm-alt" data-result="'+[ri,selected,id,1-i].join(',')+'">'+orientation(1-i)+' · '+rangeFt(alt.terrain.proposed)+' ›</button>':'';
    return '<tr><th scope="row">'+esc(r.lot.name)+(sheets.length>1?'<small>'+esc(r.code)+'</small>':'')+flags(ri)+'</th><td><button class="cm-link" data-result="'+[ri,selected,id,i].join(',')+'">'+(v.model.parts.length===1?'Rectangle':orientation(i))+' ›</button>'+point(state)+'</td>'+
     '<td>'+rangeFt(t.terrain?.existing)+'</td><td>'+rangeFt(t.terrain?.proposed)+other+'</td>'+
-    '<td>'+(label?'<b class="cm-flag">'+esc(label)+'</b>':'')+
+    '<td>'+(t.access?.blocked?'<b class="cm-bad">'+esc(inletNote(t.access))+'</b>':t.access?.status==='unknown'?'<b class="cm-flag">Check access</b>':'')+
+    (waterNote(t.access)?'<small class="cm-water">Waterline crossing</small>':'')+(label?'<b class="cm-flag">'+esc(label)+'</b>':'')+
     (r.sample?.grid?'<button class="cm-link cm-contours" data-grade="'+[ri,selected,id,i].join(',')+'" aria-label="Proposed contours for '+esc(r.lot.name)+'">'+icon('grade')+' Contours</button>':label?'':'—')+'</td></tr>';
   }).join('');
   const html=body?'<div class="cm-scroll cm-grade"><table><thead><tr><th>Lot</th><th>Placement</th><th>Existing</th><th>Proposed</th><th>Review</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p class="cm-none">No placements within the setbacks for this selection.</p>';
@@ -2083,7 +2767,7 @@ function communityFit(root,host){
   }
   const e=current(),v=e&&preferred(e),rot=$('orientation').value,filter=$('filter').value;
   const isMap=mode==='map',sheet=Number($('sheet').value);
-  const count={fits:0,review:0,no:0,waiting:0},filtered=[],parcels=[];
+  const count={fits:0,review:0,no:0,waiting:0,blocked:0,excluded:0},filtered=[],parcels=[];
   const needle=$('lot').value.trim().toLowerCase().replace(/^lot\s*#?\s*/,'');
   let yards=0;
   if(v)for(const [ri,r] of rows.entries()){
@@ -2094,13 +2778,19 @@ function communityFit(root,host){
    const pair=result(v,ri)?.items;
    const special=filter==='per'||filter==='rev'?pair?.length===2&&pair[+(filter==='rev')].state==='fits'&&pair[+(filter==='per')].state!=='fits':
     filter==='base'?result(e.variants[0],ri)?.state==='fits'&&!!result(e.variants[1],ri)&&result(e.variants[1],ri).state!=='fits':
+    filter==='noslab'?r.noSlab:filter==='inlet'?(rot==='best'?pair?.some(t=>t.access?.blocked):t?.access?.blocked):filter==='water'?!!t?.access?.water?.length:
     filter==='missing'?t?.fit.fits&&!t.terrain:filter==='slab'?flagSlab(project,e,t):false;
    const hit=(!filter||filter===state||filter==='yards'&&flag||special)&&(!needle||(/^\d+$/.test(needle)?name===needle:name.includes(needle)));
    if(isMap&&sheet!==r.sheetIndex)continue;
    if(hit)filtered.push(ri);
-   if(isMap)parcels.push({rowIndex:ri,lot:r.lot,state,muted:!hit,footprint:t?.fit.fits?t.fit.rings:null});
+   if(isMap){
+    const item=match(v,ri,displayHand(v,ri,rot));
+    parcels.push({rowIndex:ri,lot:r.lot,state:item.state,muted:!hit,civil:r.civil,scale:r.scale,access:item.t?.access,noSlab:r.noSlab,footprint:item.t?.fit.fits?item.t.fit.rings:null});
+   }
   }
-  const stat=['fits','review','no'].map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong>'+point(s)+'</button>').join('');
+  const types=['fits','review','no',...['blocked','excluded'].filter(k=>count[k]||filter===k)];
+  $('stats').dataset.n=types.length;
+  const stat=types.map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong>'+point(s)+'</button>').join('');
   if(stat!==lastStat)$('stats').innerHTML=lastStat=stat;
   $('basis').textContent='Fit criteria · '+yards+' lots with yard assignments to check';
   $('sheet').hidden=!isMap||sheets.length<=1;
@@ -2113,7 +2803,7 @@ function communityFit(root,host){
   $('empty').textContent=!rows.length?'Add a scaled plan with lots in Lot fit to begin.':!e?'Choose a foundation or add house boxes.':'No lots match these filters.';
   $('show').hidden=!rows.length||!e;
   const summary=filtered.length+' of '+rows.length+' lots';
-  $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
+  $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':filter==='inlet'&&rot==='best'?' · Showing the affected orientation':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
   $('show').textContent=!filtered.length?'Clear filters':isMap?'View lot list':'View map';
   if(!$('map').hidden)map.update(parcels,selection);
   if(!$('table').hidden&&mode!=='grade')grid(filtered);
@@ -2139,35 +2829,45 @@ function communityFit(root,host){
   const terrainNote=!t?.fit.fits?'':!t.terrain?'<p class="cm-caution">Check grades · No complete surface under this placement.</p>':
     '<div class="cm-terrain"><strong>'+(type==='Unspecified'?'Footprint':type)+' · estimated elevation range</strong><span>Existing <b>'+rangeFt(t.terrain.existing)+'</b> &nbsp; Proposed <b>'+rangeFt(t.terrain.proposed)+'</b></span>'+
     (flagSlab(project,entry,t)?'<p class="cm-caution">Review slab cost · Meets your '+project.communitySlabLimit+' ft threshold.</p>':'')+'</div>';
-  let msg=g?.issue||t?.reason||'';
+  const rule=ruleStatus(row.noSlab,type),access=t?.access,water=waterNote(access);
+  let msg=g?.issue||t?.geometry.reason||'';
   if(g?.state==='fits'&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
   const clear=t?.fit.rows.map(y=>'<tr><th>'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+fmt(y.distance)+'</td><td>'+fmt(y.setback)+'</td><td class="'+(y.clearance< -1e-6?'cm-bad':'')+'">'+(t.fit.inLot?fmt(y.clearance):'—')+'</td></tr>').join('');
-  d.innerHTML=`<div class="cm-dhead"><div><small>${esc(project.name)} · ${esc(row.code)} · ${esc(entry.source)}</small><h2>${esc(lot.name)} · ${esc(name)}</h2></div><button aria-label="Close preview" data-close>${icon('close')}</button></div>
+  d.innerHTML=`<div class="cm-dhead"><div><small>${esc(project.name)} · ${esc(row.code)} · ${esc(entry.source)}</small><h2>${esc(lot.name)} · ${esc(name)}</h2></div>
+   <button type="button" data-noslab aria-pressed="${row.noSlab}" aria-label="No slab on ${esc(lot.name)}"><span aria-hidden="true">${row.noSlab?'✓':''}</span>No slab</button><button aria-label="Close preview" autofocus data-close>${icon('close')}</button></div>
   <div class="cm-dbody"><div class="cm-drawing"><canvas role="img" aria-label="Lot and house with measured clearances" ${!t?'hidden':''}></canvas>${!t?'<p>'+esc(g?.issue||'Checking lot…')+'</p>':''}</div>
    <div class="cm-side"><div class="cm-line">${point(state)}<b>${size(v.model)}</b></div>
    ${buttons}
+   ${row.noSlab?'<p class="cm-limit">'+esc(rule||'No slab on this lot · '+type+' allowed')+'</p>':''}
+   ${access?'<p class="cm-drive" data-state="'+(access.blocked?'blocked':access.status==='clear'?'fits':'review')+'">'+esc(accessNote(access))+'</p>':''}
+   ${water?'<p class="cm-water">'+esc(water)+'</p>':''}
    ${t?'<p><b>'+esc(t.fit&&v.model.parts.length>1?orientation(turn):'Box')+'</b>'+(v.model.parts.some(a=>a.kind==='garage')?' · '+esc(host.bearing(v.model,!!turn)):'')+' · '+(Math.abs(t.offset)<.05?'Street aligned':t.offset.toFixed(1)+'° from street')+'</p>':''}
    ${msg?'<p>'+esc(msg)+'</p>':''}
    ${clear?'<table><thead><tr><th>Lot line</th><th>Dist. (ft)</th><th>Setback</th><th>Clear</th></tr></thead><tbody>'+clear+'</tbody></table>':''}
    ${terrainNote}
    ${t&&row.sample?.grid?'<button data-cm-grade>'+icon('grade')+' Contours &amp; corners</button>':''}
    ${entry.model.reviewedOutline&&entry.model.parts.some(t=>t.kind==='garage'&&t.d===22.0625)||entry.sample&&entry.model.name==='Pinecrest'?'<p class="cm-caution">Pinecrest uses 60 ft before the porch. Check the ⅛″ difference in the garage dimension chain.</p>':''}
-   ${g?.pick?.detail?'<details><summary>Driveway grades</summary><p>'+esc(g.pick.detail)+'</p></details>':''}
+   ${g?.pick?.detail?'<details><summary>Driveway details</summary><p>'+esc(g.pick.detail)+'</p></details>':''}
    ${advice(lot)?'<p class="cm-caution">'+esc(advice(lot))+'</p>':''}
    ${entry.box?'<p>Preliminary box. Add the foundation outline to compare orientations and porch options.</p>':''}
-   <div class="cm-actions"><button data-close>Done</button>${t?'<button data-adjust class="cm-primary">'+(entry.planId?'Open in custom fits':entry.box?'Add details':'Copy to library')+'</button>':''}</div></div>
+   <div class="cm-actions"><button data-close>Done</button>${t&&!rule?'<button data-adjust class="cm-primary">'+(entry.planId?(access?.blocked?'Move to clear inlet':'Open in custom fits'):entry.box?'Add details':'Copy to library')+'</button>':''}</div></div>
   </div>`;
   if(!d.open)d.showModal();
   d.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.hasAttribute('data-close'))d.close();
+   if(b.hasAttribute('data-noslab')){
+    toggleLot(ri);show(ri,i,j,rot);
+    d.querySelector('[data-noslab]')?.focus({preventScroll:true});
+    return;
+   }
    if(b.dataset.pose){
     const [option,k]=b.dataset.pose.split(',').map(Number);show(ri,i,option,k);
    }
    if(b.hasAttribute('data-cm-grade'))gradeView(ri,i,entry.variants.indexOf(v),turn);
    if(b.hasAttribute('data-adjust')){
     d.close();
-    if(entry.planId)host.adjust(entry.planId,ri,v.omit,turn);else host.addPlan(null,entry.model);
+    if(entry.planId)host.adjust(entry.planId,ri,v.omit,turn,t.pose);else host.addPlan(null,entry.model);
    }
   };
   if(!t)return;
@@ -2177,7 +2877,7 @@ function communityFit(root,host){
    if(ticket!==previewTicket||!d.open||!live()||!canvas.clientWidth||!canvas.clientHeight)return;
    const ratio=Math.min(2,devicePixelRatio||1);
    canvas.width=canvas.clientWidth*ratio;canvas.height=canvas.clientHeight*ratio;
-   drawLot(canvas,{lot,scale,model:v.model,pose:t.pose,result:t.fit,reverse:!!turn,labels:ref?.labels,sight:ref?.sight,contours:lines});
+   drawLot(canvas,{lot,scale,civil:row.civil,access:t.access,model:v.model,pose:t.pose,result:t.fit,reverse:!!turn,labels:ref?.labels,sight:ref?.sight,contours:lines});
   }
   try{lines=contours(lot,scale);}catch{}
   observer=new ResizeObserver(paint);observer.observe(canvas);paint();
@@ -2244,7 +2944,7 @@ function communityFit(root,host){
   const e=current();if(!e)return;
   const t=$('type').value;
   if(!foundationTypes.includes(t))return;
-  (project.communityFoundations??={})[e.key]=t;
+  (project.communityFoundations??={})[e.key]=t;recheck();
   host.modified();saveStatus();renderTitle();refresh();
  };
  $('sort').onchange=()=>{lastGrid='';$('table').replaceChildren();refresh();};
@@ -2266,6 +2966,7 @@ function communityFit(root,host){
  };
  $('table').onclick=event=>{
   const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute("data-rule")){const ri=+b.dataset.rule;toggleLot(ri);$('table').querySelector('[data-rule="'+ri+'"]')?.focus({preventScroll:true});return;}
   if(b.dataset.page){windowStart+=Number(b.dataset.page);lastGrid='';$('table').replaceChildren();refresh();return;}
   if(b.dataset.grade){gradeView(...b.dataset.grade.split(',').map(Number));return;}
   if(b.dataset.result){
@@ -2321,14 +3022,15 @@ function communityFit(root,host){
   initializing=true;
   failed=false;showError('');
   try{
-   const [screened,surfaces]=await Promise.all([host.screen(rows),
-    Promise.all(sheets.map(async([i])=>[i,await host.gradeForProject(project,project.sheets[i])]))]);
-   const grades=new Map(surfaces);
+   const [screened,surfaces,registered]=await Promise.all([host.screen(rows),
+    Promise.all(sheets.map(async([i])=>[i,await host.gradeForProject(project,project.sheets[i])])),
+    Promise.all(sheets.map(async([i])=>[i,await host.civilFor(project.sheets[i])]))]);
+   const grades=new Map(surfaces),civil=new Map(registered);
    if(!live())return;
    rows=screened.map((r,i)=>{
     let sample=null;
     try{sample=host.lotSampler(grades.get(r.sheetIndex),r.lot);}catch{}
-    return {...rows[i],lot:r.lot,sample};
+    return {...rows[i],lot:r.lot,sample,civil:civil.get(r.sheetIndex)};
    });
    initializing=false;ready=true;refresh();start();
   }catch{
@@ -2355,10 +3057,20 @@ return {communityFit: communityFit};
 })();
 
 // takeoff-custom-fits.mjs
-const openGradeView = __acf52_2.openGradeView;
-const gradeAccess = __acf52_2.gradeAccess;
-const relief = __acf52_5.relief;
-const communityFit = __acf52_20.communityFit;
+const civilFor = __acf53_2.civilFor;
+const slabLot = __acf53_3.slabLot;
+const foundationFor = __acf53_3.foundationFor;
+const accessFor = __acf53_3.accessFor;
+const accessNote = __acf53_3.accessNote;
+const inletNote = __acf53_3.inletNote;
+const waterNote = __acf53_3.waterNote;
+const ruleStatus = __acf53_3.ruleStatus;
+const preferAccess = __acf53_3.preferAccess;
+const openGradeView = __acf53_7.openGradeView;
+const relief = __acf53_10.relief;
+const communityFit = __acf53_25.communityFit;
+
+
 
 
 
@@ -2366,9 +3078,9 @@ const communityFit = __acf52_20.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r52';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r52';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r52';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r53';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r53';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r53';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -2620,6 +3332,7 @@ function markup(project){
     <div data-cf="verdict" role="status"><b></b><span></span></div>
     <details class="cf-recommend" data-cf="advice" hidden><summary></summary><p></p></details>
     <table><thead><tr><th>Lot line</th><th>Distance</th><th>Setback</th><th>Clearance</th></tr></thead><tbody data-cf="rows"></tbody></table>
+    <p data-cf="water" hidden></p>
     <p data-cf="warning"></p>
     <div class="cf-actions"><button data-cf="reset">Reset</button><button class="cf-primary" data-cf="keep">${icon('save')}Save fit</button></div>
     <p data-cf="note" role="status"></p>
@@ -2634,6 +3347,11 @@ function markup(project){
 
 export function customFits(root,host){
  const p=host.project,options=choices(p);
+ const civilCache=new WeakMap();
+ function civilSheet(sheet){
+  if(!civilCache.has(sheet))civilCache.set(sheet,Promise.resolve().then(()=>civilFor(p,sheet,host.sourceDoc,host.pdfLib)).catch(()=>null));
+  return civilCache.get(sheet);
+ }
  let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null;
  const saved=p.customFits, models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  const placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
@@ -2784,7 +3502,7 @@ export function customFits(root,host){
    if(!view||!sampleAtFront?.grid||pinch||drag)return;
    const entry=models[mi],ticket=serial;
    closeGrades=openGradeView({...view,project:p,poses:clone(poses),turn,sample:sampleAtFront,driveway,
-    type:p.communityFoundations?.['plan.'+entry.id]||entry.model.foundationType||'Unspecified',
+    type:view.type,
     apply:(k,placement)=>{
      if(!active(ticket)||!view)return;
      turn=k;
@@ -2824,7 +3542,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r52',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r53',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -2866,7 +3584,7 @@ export function customFits(root,host){
     const source=models[i].model;
     opt.textContent=source.name+' · '+size(i===mi?model:source)+(i===mi&&omitPorch?' · No porch':'');
    }
-   const [sig,ref,grade]=await Promise.all([fingerprint(JSON.stringify([q.sheetIndex,q.s.source,q.s.page,lot.name,lot.points,lot.roles,lot.rules,lot.apex,lot.through,scale,entry.id,shapeKey(model)])),reference(lot,scale),gradeForProject(p,q.s)]);
+   const [sig,ref,grade,civil]=await Promise.all([fingerprint(JSON.stringify([q.sheetIndex,q.s.source,q.s.page,lot.name,lot.points,lot.roles,lot.rules,lot.apex,lot.through,scale,entry.id,shapeKey(model)])),reference(lot,scale),gradeForProject(p,q.s),civilSheet(q.s)]);
    if(!active(ticket))return;
    const finish=({poses:found,lines})=>{
     if(!active(ticket))return;
@@ -2881,10 +3599,11 @@ export function customFits(root,host){
      for(const r of ['front','rear','a','b','street','other','apex']){
       if(typeof savedFit?.labels?.[r]==='string')defaultLabels[r]=clean(savedFit.labels[r]);
      }
-     view={lot,scale,model,omitPorch,projectName:clean(savedFit?.projectName)||defaults,labels:defaultLabels,sight:ref?.sight,contours:lines};
+     view={lot,scale,model,civil,noSlab:slabLot(q.s,q.lot),type:foundationFor(p,'plan.'+entry.id,entry.model),
+      omitPorch,projectName:clean(savedFit?.projectName)||defaults,labels:defaultLabels,sight:ref?.sight,contours:lines};
      results=poses.map((a,i)=>evaluateFit(lot,scale,model,!!i,a));
      try{sampleAtFront=lotSampler(grade,lot);}catch{ /* Unknown registration leaves the geometric comparison available. */ }
-     const pick=chooseOrientation(lot,scale,model,results,poses,sampleAtFront);
+     const pick=recommend(results,poses);
      view.suggestion=pick;
      $('advice').open=false;
      turn=retainTurn!==undefined?retainTurn:savedFit?+savedFit.reverse:pick.index;
@@ -2916,7 +3635,15 @@ export function customFits(root,host){
   field('Community name',view.projectName,p.name,v=>view.projectName=v||p.name||'Community');
   for(const row of results[0].rows)field(row.label,view.labels[row.role],row.label,v=>{view.labels[row.role]=v;});
  }
- const data=()=>({...view,result:results[turn],pose:poses[turn],reverse:!!turn});
+ function approach(i,checked=results,positions=poses){
+  return accessFor(view.civil,view.lot,view.scale,view.model,checked[i],positions[i]);
+ }
+ function recommend(checked,positions){
+  const basePick=chooseOrientation(view.lot,view.scale,view.model,checked,positions,sampleAtFront);
+  return preferAccess(basePick,checked.map((_,i)=>approach(i,checked,positions)));
+ }
+ const denied=()=>!!ruleStatus(view.noSlab,view.type)||!!approach(turn)?.blocked;
+ const data=()=>({...view,access:approach(turn),result:results[turn],pose:poses[turn],reverse:!!turn});
  function draw(){
   if(!view||!canvas?.clientWidth||!canvas.clientHeight)return;
   const density=Math.min(devicePixelRatio||1,2,3950/Math.max(canvas.clientWidth,canvas.clientHeight));
@@ -2947,13 +3674,16 @@ export function customFits(root,host){
   align.disabled=aligned;
   align.querySelector('small').textContent=aligned?'Aligned':'Align';
   align.setAttribute('aria-label',aligned?'House aligned with street':'Align house with street. Current angle '+angle);
+  const checks=results.map((_,i)=>approach(i)),activeDrive=checks[turn],rule=ruleStatus(view.noSlab,view.type);
+  const limited=!!rule||!!activeDrive?.blocked,uncertain=activeDrive?.status==='unknown';
   for(const i of [0,1]){
    const card=$('option'+i);card.setAttribute('aria-pressed',String(i===turn));
-   card.querySelector('small').textContent=results[i].fits?(warnings(results[i])==='tight'?'Tight fit':'Fits'):'Conflict';
-   card.dataset.state=warnings(results[i]);
+   const a=checks[i];
+   card.querySelector('small').textContent=rule?(view.type==='Slab'?'No slab':'Set type'):a?.blocked?'Inlet #'+a.hits.join(', #'):a?.status==='unknown'?'Check access':results[i].fits?(warnings(results[i])==='tight'?'Tight fit':'Fits'):'Conflict';
+   card.dataset.state=rule||a?.blocked?'conflict':a?.status==='unknown'?'tight':warnings(results[i]);
   }
   const advice=$('advice'),pick=view.suggestion;
-  advice.hidden=!pick?.reason||!same(poses,base);
+  advice.hidden=!!rule||!pick?.reason||checks[pick.index]?.blocked||checks[pick.index]?.status==='unknown'||!same(poses,base);
   if(!advice.hidden){
     const summary=advice.querySelector('summary');
     const label=(pick.index===turn?'':'Suggested ')+(pick.index?'Reverse':'Per plan')+' · '+pick.reason;
@@ -2968,20 +3698,23 @@ export function customFits(root,host){
   const v=$('verdict');v.dataset.state=warnings(r);v.firstElementChild.textContent=status(r);
   const worst=r.rows.reduce((a,b)=>a.clearance<b.clearance?a:b);
   v.lastElementChild.textContent=r.inLot?worst.label+' · '+ft(Math.abs(worst.clearance))+(r.fits?' clear':' over the line'):'Move the entire footprint inside the lot.';
+  if(limited||uncertain){
+   v.dataset.state=limited?'conflict':'tight';
+   v.firstElementChild.textContent=rule||inletNote(activeDrive)||'Check driveway';
+   v.lastElementChild.textContent=rule?'Compare a crawl or basement foundation.':activeDrive.blocked?'Move the house or switch the garage side.':accessNote(activeDrive);
+  }
   $('rows').innerHTML=r.rows.map(y=>'<tr class="'+(y.clearance< -1e-6?'cf-red':'')+'"><th scope="row">'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+ft(y.distance)+'</td><td>'+ft(y.setback)+'</td><td>'+(r.inLot?ft(y.clearance):'—')+'</td></tr>').join('');
   const warning=$('warning'),notes=[];
   if(lot.yardEdgesUncertain||lot.roles.includes('street'))notes.push(lot.roles.includes('street')?'Confirm the corner setbacks and sight easement on the plat.':'Check the inferred yard edges against the plat.');
-  if(sampleAtFront?.grid?.berkley59&&r.fits&&model.doorWidth){
-   const a=gradeAccess(sampleAtFront,lot,scale,model,turn,r,poses[turn],driveway);
-   if(a.crosses)notes.push('Straight drive overlaps the C-4 waterline easement. Open Contours to review.');
-   else if(!a.drive)notes.push('Check driveway access to the frontage.');
-   else notes.push('Projected drive ends '+ft(a.endGap)+' from the nearest frontage end.');
-  }
+  const water=$('water'),info=waterNote(activeDrive);
+  water.hidden=!info;water.textContent=info;
+  if(rule&&activeDrive?.blocked)notes.push(inletNote(activeDrive));
+  if(activeDrive?.status==='clear'&&Number.isFinite(activeDrive.endGap)&&activeDrive.endGap<2)notes.push('Drive edge is '+ft(activeDrive.endGap)+' from the nearest frontage end.');
   if(warnings(r)==='tight')notes.push('Review the tight clearance before sharing.');
   warning.hidden=!notes.length;warning.textContent=notes.join(' ');
   $('undo').disabled=!undo[turn].length;
   $('reset').disabled=same(poses[turn],auto[turn]);
-  $('keep').disabled=!r.fits;$('pdf').disabled=!r.fits||printing;
+  $('keep').disabled=!r.fits||limited;$('pdf').disabled=!r.fits||limited||printing;
   const saved=placed.find(f=>f.key===key&&f.reverse===!!turn);
   const unchanged=saved&&same(saved.pose,poses[turn])&&!draftLabel;
   $('keep').innerHTML=unchanged?icon('check')+'Saved':icon('save')+(saved?'Update fit':'Save fit');
@@ -3107,7 +3840,7 @@ export function customFits(root,host){
  function review(){
   if(!view||drag||pinch)return false;
   results[turn]=evaluateFit(view.lot,view.scale,view.model,!!turn,poses[turn]);
-  if(!results[turn].fits){recalc();return false;}
+  if(!results[turn].fits||denied()){recalc();return false;}
   const r=results[turn];
   if(r.margin<.5-1e-6)return confirm('Less than 6 inches remain beyond a setback. Approve this preliminary custom fit?');
   return true;
@@ -3125,7 +3858,7 @@ export function customFits(root,host){
   // A moved garage may read a different part of the grade grid. Don't
   // bring back the old driveway comparison after saving the new pose.
   const checked=base.map((pose,i)=>evaluateFit(view.lot,view.scale,view.model,!!i,pose));
-  view.suggestion=chooseOrientation(view.lot,view.scale,view.model,checked,base,sampleAtFront);
+  view.suggestion=recommend(checked,base);
   $('book').disabled=false;$('count').textContent=placed.length;persist();recalc();
   message(changed()?'Saved this option. The other orientation still has unsaved changes.':'Saved to custom fits.');
  }
@@ -3139,7 +3872,7 @@ export function customFits(root,host){
    const name=[snapshot.projectName,snapshot.lot.name,snapshot.model.name,snapshot.omitPorch?'No-porch':snapshot.model.parts.some(p=>p.kind==='porch')?'With-porch':'',snapshot.reverse?'Option-B':'Option-A'].map(safeName).filter(Boolean).join('-');
    host.download(name+'.pdf',new Blob([bytes],{type:'application/pdf'}));message('One-page PDF ready. Check Downloads.');
   }catch(e){if(active(ticket))message(e.message||'Unable to create this PDF.',true);}
-  finally{if(active(ticket)){printing=false;$('pdf').disabled=!results[turn].fits;}}
+  finally{if(active(ticket)){printing=false;$('pdf').disabled=!results[turn].fits||denied();}}
  }
  function escape(e){
   if(e.key==='Escape'&&!document.querySelector('.gf-view[open]')&&$('fit')?.classList.contains('cf-wide'))$('wide').click();
@@ -3153,7 +3886,7 @@ export function customFits(root,host){
   library=document.createElement('div');root=document.createElement('div');root.hidden=true;
   container.replaceChildren(library,root);
   function enter(){comparison.suspend();library.hidden=true;root.hidden=false;}
-  comparison=communityFit(library,{...host,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,driveway,
+  comparison=communityFit(library,{...host,civilFor:civilSheet,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,driveway,
    addPlan(id,seed){
     if(id!=null)mi=models.findIndex(m=>m.id===id);
     enter();foundation(id!=null,seed,id==null&&!seed);
