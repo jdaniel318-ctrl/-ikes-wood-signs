@@ -2,9 +2,9 @@
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r47';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r47';
-import {openFoundation,pinecrest,attached} from './takeoff-custom-foundation.mjs?v=r47';
+import {evaluateFit,searchFit} from './takeoff-custom-geometry.mjs?v=r48';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r48';
+import {openFoundation,pinecrest,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r48';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -40,14 +40,6 @@ async function reference(lot,scale,model){
  return {labels:{front:'Hackberry Drive',street:'Normandy Drive',a:'Lot 2'},
   sight:[[2219.383,164.3215],...p.slice(5,11),[2253.943,222.581]],
   poses:standard&&shapeKey(model)===shapeKey(pinecrest())?[anchor(21.10365183,32.23311966,-9),anchor(14,36.845873406,4)]:null};
-}
-function basePlan(source){
- const parts=source.parts.filter(p=>p.kind!=='porch');
- if(!attached(parts))return null;
- // The porch can project past the left wall or the front. Rebase the whole
- // remaining group before mirroring so an omitted porch adds no empty offset.
- const x=Math.min(...parts.map(p=>p.x)),y=Math.min(...parts.map(p=>p.y));
- return {...source,parts:parts.map(p=>({...p,x:+(p.x-x).toFixed(9),y:+(p.y-y).toFixed(9)}))};
 }
 function bearing(model,rev){
  const g=model.parts.find(p=>p.kind==='garage');
@@ -190,6 +182,7 @@ export function customFits(root,host){
  async function foundation(edit=false){
   if(!discard())return;
   const original=edit?models[mi]:null;
+  const priorOption=edit&&!!view?.omitPorch,priorTurn=edit&&view?turn:undefined;
   clear();const ticket=serial;root.textContent='Opening foundation…';window.scrollTo(0,0);
   let source=null,src=null;
   if(original&&Number.isInteger(original.file)){
@@ -205,7 +198,7 @@ export function customFits(root,host){
   if(!active(ticket))return;
   root.replaceChildren();
   const onChange=()=>{editorDirty=true;};
-  const onSave=async(model,file)=>{
+  const onSave=async(model,file,choice)=>{
    if(!active(ticket)||pending)return;
    pending=true;
    try{
@@ -230,10 +223,10 @@ export function customFits(root,host){
      if(files.length)p.foundationFiles=files;
      persist();
     }
-    pending=false;desk();
+    pending=false;desk(null,choice?.omitPorch,priorTurn);
    }finally{pending=false;}
   };
-  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,onCancel:()=>{if(!pending){if(models.length)desk();else{editorDirty=false;host.navigate('home');}}}});
+  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,omitPorch:priorOption,onCancel:()=>{if(!pending){if(models.length)desk();else{editorDirty=false;host.navigate('home');}}}});
   root.addEventListener('input',onChange);
   root.addEventListener('click',trackEdit);
   function trackEdit(e){if(e.target.closest('button[data-fd^="sample"],button[data-fd="apply"]'))onChange();}
@@ -254,7 +247,7 @@ export function customFits(root,host){
   }
   dialog.onclose=()=>dialog.remove();root.append(dialog);dialog.showModal();
  }
- function desk(preferred=null){
+ function desk(preferred=null,omitOverride,retainTurn){
   clear();root.innerHTML=markup(p);
   $('home').onclick=()=>host.navigate('home');
   $('add').onclick=()=>foundation();$('edit').onclick=()=>foundation(true);$('pdf').onclick=pdf;$('keep').onclick=keep;
@@ -282,7 +275,7 @@ export function customFits(root,host){
   };
   canvas=$('map');attachGestures();
   observer=new ResizeObserver(()=>{if(view)draw();});observer.observe(canvas);
-  saveStatus();test(preferred);window.scrollTo(0,0);
+  saveStatus();test(preferred,omitOverride,retainTurn);window.scrollTo(0,0);
  }
  function solve(lot,scale,model,ticket,done,fail){
   const local=()=>{
@@ -294,7 +287,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r47',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r48',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };

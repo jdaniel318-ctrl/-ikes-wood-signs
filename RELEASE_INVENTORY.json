@@ -1,8 +1,8 @@
 {
-  "release": "Lot Capacity",
-  "name": "Lot Capacity",
-  "build": "8.8.20.241",
-  "seal": "lotcapacity-8820241",
+  "release": "Foundation Review",
+  "name": "Foundation Review",
+  "build": "8.8.20.242",
+  "seal": "foundationreview-8820242",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",
