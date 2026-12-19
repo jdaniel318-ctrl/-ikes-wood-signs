@@ -302,6 +302,16 @@ function inletSymbols(civil,edges,winding,scale){
   return features;
 }
 
+// Share the same frontage selection in the diagram and the access summary.
+// Do not use a lot's bounding box to label inlets across a street.
+export function frontageInlets(civil,lot,scale){
+ if(!civil?.inlets?.length||!lot?.roles)return [];
+ const ps=lot.points;
+ const winding=Math.sign(ps.reduce((sum,p,i)=>{const q=ps[(i+1)%ps.length];return sum+p[0]*q[1]-q[0]*p[1];},0))||1;
+ const edges=ps.map((a,i)=>{const b=ps[(i+1)%ps.length];return {a,b,role:lot.roles[i],length:norm(a,b)};});
+ return inletSymbols(civil,edges,winding,scale).filter(f=>f.fronting).map(f=>f.id);
+}
+
 function lotDrawing(draw,data,X,Y,W,H,camera){
   const {lot,model,pose,reverse,result,scale,contours=[],labels={},sight,civil,access}=data;
   const {path,box,text,dot,width}=draw;
@@ -320,6 +330,7 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   box(X,Y,W,H,'#EFF4EF');
   const n=edges.length,extentBox=[X-3,Y-3,X+W+3,Y+H+3];
   if(mapped){
+    for(const edge of civil.streetEdges||[])roadEdges(path,edge.map(at),extentBox,'#BDC9D3',1);
     for(const poly of civil.pavement||[])path(cropRoad(poly.map(at),extentBox),'#E1E7ED',null,0,[],true);
     for(const line of civil.curbs||[])roadEdges(path,line.map(at),extentBox,'#8C9FB1',1.65);
   }

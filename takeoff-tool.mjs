@@ -1811,16 +1811,16 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r59';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r59';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r60';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r60';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r59';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r59';
+import {projectHome} from './takeoff-home.mjs?v=r60';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r60';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
-import {communityStore} from './takeoff-communities.mjs?v=r59';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r59';
+import {communityStore} from './takeoff-communities.mjs?v=r60';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r60';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -2706,7 +2706,7 @@ async function customPage(page){
  root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r59');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r60');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,

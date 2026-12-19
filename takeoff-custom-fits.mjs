@@ -1,19 +1,935 @@
+import {sheetText as __acf60_4} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf60_6} from "./takeoff-plan-reader.mjs?v=planview11";
+// takeoff-road-register.mjs
+const __acf60_3 = (() => {
+const sheetText = __acf60_4;
+
+
+// All points here are in the displayed PDF.js viewport at scale 1. The
+// drawing titles select a discipline. Only matching parcel positions can
+// establish the transform, including the scale of each detail viewport.
+const catalogs=new WeakMap();
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function lotNumber(text){
+ const m=/^(?:lot\s*[#.-]?\s*)?0*([1-9]\d{0,4})$/i.exec(String(text||'').trim());
+ return m?+m[1]:null;
+}
+function within([x,y],ring){
+ let inside=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const [a,b]=ring[i],[c,d]=ring[j];
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+ }
+ return inside;
+}
+function discipline(text){
+ if(!text||text.length>110||/\b(?:details?|calculations?|erosion|pre[- ]?development|post[- ]?development|compliance|index|existing|typical|notes?|pollution|area map|schedules?)\b/i.test(text))return '';
+ if(/\b(?:road(?:way)?|street|paving|pavement|curb(?: and gutter)?|geometric|roadway construction)\s+(?:layout|plans?|improvements?)\b/i.test(text))return 'road';
+ if(/\b(?:drainage|storm(?:water)?(?: sewer| drain)?)(?: and grading)?\s+(?:layout|plans?|improvements?)\b/i.test(text))return 'drainage';
+ return '';
+}
+async function readPage(doc,n){
+ const page=await doc.getPage(n),view=page.getViewport({scale:1});
+ const [a,b,c,d,e,f]=view.transform,margin=[],groups=new Map();
+ for(const item of await sheetText(page)){
+  const s=item.str.trim().replace(/\s+/g,' '),[u,v,g,h,x,y]=item.transform;
+  const px=a*x+c*y+e,py=b*x+d*y+f,size=Math.hypot(g,h)*(view.userUnit||1);
+  if(px>view.width*.88||py>view.height*.90)margin.push({s,size});
+  const number=lotNumber(s),width=Math.hypot(u,v);
+  if(!number||!width||!size)continue;
+  // Match label centers, not the text origins of differently sized glyphs.
+  const dx=(item.width||0)*u/(2*width)+.35*g,dy=(item.width||0)*v/(2*width)+.35*h;
+  const p=[px+a*dx+c*dy,py+b*dx+d*dy];
+  if(!p.every(Number.isFinite)||p[0]<0||p[1]<0||p[0]>view.width||p[1]>view.height)continue;
+  const key=item.fontName+'@'+Math.round(size*2);
+  if(!groups.has(key))groups.set(key,new Map());
+  const labels=groups.get(key);
+  // Independently drawn insets and schedules may repeat the same labels.
+  // Neither position of an ambiguous number may control a transformation.
+  if(!labels.has(number))labels.set(number,p);
+  else if(labels.get(number)&&dist(labels.get(number),p)>.1)labels.set(number,null);
+ }
+ margin.sort((x,y)=>y.size-x.size);
+ const code=margin.find(t=>/^(?:[A-Z]{1,3}[-.]?\d{1,3}(?:\.\d+)?|\d{1,2}\.\d{1,2})[A-Z]?$/i.test(t.s))?.s;
+ const kind=margin.map(t=>discipline(t.s)).find(Boolean);
+ return {code,kind,groups:[...groups.values()].filter(g=>g.size>=6)
+   .map(g=>new Map([...g].filter(([,p])=>p))).filter(g=>g.size>=6)};
+}
+function catalog(doc,n){
+ let cache=catalogs.get(doc);
+ if(!cache){cache=new Map();catalogs.set(doc,cache);}
+ if(!cache.has(n))cache.set(n,readPage(doc,n).catch(e=>{cache.delete(n);throw e;}));
+ return cache.get(n);
+}
+function referenceGroups(sheet,groups){
+ // Where numbered lots have been traced, require the actual labels inside
+ // those parcels. Also works for a full-page check before tracing lots.
+ const lots=new Map();
+ for(const l of sheet.lots||[]){
+  const n=lotNumber(l.name??l.number);
+  if(n&&l.points?.length>=3)lots.set(n,lots.has(n)?null:l.points);
+ }
+ if(!lots.size)return groups;
+ const valid=groups.map(g=>new Map([...g].filter(([n,p])=>lots.get(n)&&within(p,lots.get(n)))));
+ if(lots.size>=6)return valid.filter(g=>g.size>=6);
+ return groups.filter((g,i)=>valid[i].size);
+}
+// Least squares rotation, uniform scale and translation. A reflection or
+// shear cannot fit widely spaced non-collinear controls with this model.
+function fit(pairs){
+ let x=0,y=0,u=0,v=0;
+ for(const {p,q} of pairs){x+=p[0];y+=p[1];u+=q[0];v+=q[1];}
+ const n=pairs.length;
+ x/=n;y/=n;u/=n;v/=n;
+ let dot=0,cross=0,norm=0;
+ for(const {p,q} of pairs){
+  const i=p[0]-x,j=p[1]-y,k=q[0]-u,l=q[1]-v;
+  dot+=i*k+j*l;cross+=i*l-j*k;norm+=i*i+j*j;
+ }
+ const a=dot/norm,b=cross/norm,ratio=Math.hypot(a,b);
+ if(!(ratio>=.1&&ratio<=10))return null;
+ const tx=u-a*x+b*y,ty=v-b*x-a*y;
+ const toLot=([i,j])=>[a*i-b*j+tx,b*i+a*j+ty];
+ return {matrix:[a,b,-b,a,tx,ty],ratio,toLot};
+}
+function registerGroup(base,labels,scale){
+ const pairs=[];
+ for(const [n,p] of labels)if(base.has(n))pairs.push({n,p,q:base.get(n)});
+ if(pairs.length<6)return null;
+ const tolerance=Math.min(.45,.28/scale),minimum=Math.max(6,Math.ceil(.80*pairs.length));
+ const controls=m=>m?pairs.filter(t=>dist(m.toLot(t.p),t.q)<=tolerance):[];
+ let keep=controls(fit(pairs));
+ // Prevent a misplaced label from moving the whole drawing. Deterministic
+ // sampling bounds work for very large plats and avoids order-dependent RNG.
+ if(keep.length!==pairs.length){
+  const stride=Math.max(1,Math.ceil(pairs.length/24));
+  for(let i=0;i<pairs.length;i+=stride)for(let j=i+stride;j<pairs.length;j+=stride){
+   const good=controls(fit([pairs[i],pairs[j]]));
+   if(good.length>keep.length)keep=good;
+  }
+ }
+ if(keep.length<minimum)return null;
+ keep=controls(fit(keep));
+ if(keep.length<minimum)return null;
+ const m=fit(keep);
+ if(!m)return null;
+ const origin=keep[0].q,far=keep.reduce((p,t)=>dist(origin,t.q)>dist(origin,p)?t.q:p,origin);
+ const dx=far[0]-origin[0],dy=far[1]-origin[1],span=Math.hypot(dx,dy);
+ let width=0,maxError=0;
+ for(const {q,p} of keep){
+  width=Math.max(width,Math.abs(dx*(q[1]-origin[1])-dy*(q[0]-origin[0]))/span);
+  maxError=Math.max(maxError,dist(m.toLot(p),q));
+ }
+ if(!(span*scale>=60&&width*scale>=12&&maxError<=tolerance))return null;
+ return {...m,ids:new Set(keep.map(t=>t.n)),count:keep.length,maxError,errorFt:maxError*scale,
+  scale:scale*m.ratio,confident:true};
+}
+function align(base,other,scale){
+ const found=[];
+ for(const reference of base)for(const labels of other){
+  const match=registerGroup(reference,labels,scale);
+  if(match)found.push(match);
+ }
+ found.sort((a,b)=>b.count-a.count||a.maxError-b.maxError);
+ const best=found[0];
+ if(!best)return null;
+ // Two equally convincing maps on a sheet cannot share one registration.
+ for(const rival of found.slice(1))if(rival.count>=.8*best.count&&
+   other.some(g=>[...g.values()].some(p=>dist(rival.toLot(p),best.toLot(p))*scale>.5)))return null;
+ return best;
+}
+
+// Optional project sheet index avoids rescanning unrelated pages. No PDF
+// references or transforms are shared across source documents.
+async function registerCivil(doc,sheet,sheets=[]){
+ if(!doc||!Number.isInteger(sheet?.page)||!Number.isFinite(sheet.scale)||sheet.scale<=0||
+    sheet.page<1||sheet.page>doc.numPages)return [];
+ const base=referenceGroups(sheet,(await catalog(doc,sheet.page)).groups);
+ if(!base.length)return [];
+ const local=new Map(sheets.filter(s=>s.source===sheet.source).map(s=>[s.page,s]));
+ const results=[];
+ for(let page=1;page<=doc.numPages;page++){
+  if(page===sheet.page)continue;
+  const row=local.get(page),info=row?.pdfIntake;
+  if(info?.key&&sheet.pdfIntake?.key&&info.key!==sheet.pdfIntake.key)continue;
+  const hint=['road','drainage'].includes(info?.kind)?info.kind:discipline(info?.drawing)||discipline(row?.title);
+  if(!hint&&info?.indexed&&(info.labelCount<6||['cover','grading','utility','lighting','landscape','erosion','flood','overall','plat'].includes(info.kind)))continue;
+  try{
+   const meta=await catalog(doc,page),kind=meta.kind||hint;
+   if(!kind)continue;
+   const result=align(base,meta.groups,sheet.scale);
+   if(result)results.push({...result,page,kind,code:info?.code||meta.code||'Page '+page});
+  }catch{/* One unreadable reference must not prevent checking the rest. */}
+ }
+ return results.sort((a,b)=>Number(b.kind==='road')-Number(a.kind==='road')||b.count-a.count||a.maxError-b.maxError);
+}
+
+return {registerCivil: registerCivil};
+})();
+
+// takeoff-civil-paths.mjs
+const __acf60_5 = (() => {
+const sheetText = __acf60_6;
+
+const multiply=(a,b)=>[
+ a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],
+ a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]
+];
+const point=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+const midpoint=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+function curve(a,b,c,d,add,depth=0){
+ if(depth>=10||Math.max(lineDistance(b,a,d),lineDistance(c,a,d))<=.035){add(a,d);return;}
+ const ab=midpoint(a,b),bc=midpoint(b,c),cd=midpoint(c,d),abc=midpoint(ab,bc),bcd=midpoint(bc,cd),m=midpoint(abc,bcd);
+ curve(a,ab,abc,m,add,depth+1);curve(m,bcd,cd,d,add,depth+1);
+}
+
+// DrawOPS in the bundled PDF.js 5.6 vector stream are move, line, cubic, quadratic and close.
+function pathSegments(data,matrix,add){
+ let a,start;
+ for(let i=0;i<data.length;){
+  const kind=data[i++];if(kind===4){if(a&&start)add(a,start);a=start;continue;}
+  if(kind<0||kind>3)return;
+  const p=point(matrix,data[i++],data[i++]);
+  if(kind===0){if(a)add(null,null);start=p;a=p;continue;}
+  if(!a)return;
+  if(kind===1){add(a,p);a=p;continue;}
+  const q=point(matrix,data[i++],data[i++]);
+  if(kind===2){const r=point(matrix,data[i++],data[i++]);curve(a,p,q,r,add);a=r;}
+  else{curve(a,[(a[0]+2*p[0])/3,(a[1]+2*p[1])/3],[(q[0]+2*p[0])/3,(q[1]+2*p[1])/3],q,add);a=q;}
+ }
+}
+function lineDistance(p,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+ return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+}
+async function civilPaths(page,lib,scale){
+ const view=page.getViewport({scale:1}),op=lib.OPS,paths=[],words=[],stack=[];
+ const text=await sheetText(page);
+ for(const word of text)if(word.str?.trim()){
+   const t=multiply(view.transform,word.transform); words.push({text:word.str.trim(),x:t[4],y:t[5]});
+ }
+ const list=await page.getOperatorList({annotationMode:lib.AnnotationMode.DISABLE});
+ let state={matrix:view.transform,width:1,color:'#000000',bg:'#000000',dashed:false,alpha:1};
+ for(let i=0;i<list.fnArray.length;i++){
+  if(i&&i%30000===0)await new Promise(r=>setTimeout(r,0));
+  if(paths.length>250000)throw Error('Civil sheet too complex');
+  const f=list.fnArray[i],a=list.argsArray[i];
+  switch(f){
+   case op.save:stack.push({...state});break;
+   case op.restore:case op.paintFormXObjectEnd:state=stack.pop()||state;break;
+   case op.paintFormXObjectBegin:stack.push({...state});if(a[0])state.matrix=multiply(state.matrix,a[0]);break;
+   case op.transform:state.matrix=multiply(state.matrix,a);break;
+   case op.setLineWidth:state.width=a[0];break;
+   case op.setStrokeRGBColor:state.color=a[0];break;
+   case op.setFillRGBColor:state.bg=a[0];break;
+   case op.setDash:state.dashed=!!a[0].length;break;
+   case op.setGState:for(const [key,val] of a[0]){
+    if(key==='LW')state.width=val;
+    if(key==='D')state.dashed=!!val[0].length;
+    if(key==='CA')state.alpha=val;
+   }break;
+   case op.constructPath:{
+    const kind=a[0],fill=[op.fill,op.eoFill,op.fillStroke,op.eoFillStroke,op.closeFillStroke,op.closeEOFillStroke].includes(kind);
+    const stroke=[op.stroke,op.closeStroke,op.fillStroke,op.eoFillStroke,op.closeFillStroke,op.closeEOFillStroke].includes(kind);
+    if(!stroke&&!fill||!fill&&state.alpha<.5)break;
+    const m=state.matrix,width=state.width*Math.sqrt(Math.abs(m[0]*m[3]-m[1]*m[2]));
+    const color=stroke?state.color:state.bg;
+    let pts=[];
+    const flush=()=>{if(pts.length>1)paths.push({pts,width,color,fill,stroke,dashed:state.dashed,group:i});pts=[];};
+    const data=a[1]?.[0];if(!data?.length)break;
+    pathSegments(data,m,(u,v)=>{if(!u){flush();return;}if(!pts.length)pts.push(u);if(u[0]!==v[0]||u[1]!==v[1])pts.push(v)});
+    flush();break;
+   }
+  }
+ }
+ return {paths,words,width:view.width,height:view.height,scale};
+}
+
+return {civilPaths: civilPaths};
+})();
+
+// takeoff-civil-curbs.mjs
+const __acf60_7 = (() => {
+
+// Geometry in viewport points, calibration in feet per point. Detect both
+// sides of an actual gutter band and require a second band across the road.
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+function trace(pts,style){
+ let length=0;
+ for(let i=1;i<pts.length;i++)length+=dist(pts[i-1],pts[i]);
+ const a=pts[0],b=pts.at(-1),chord=dist(a,b)||1;
+ return {a,b,pts,length,style,dx:(b[0]-a[0])/chord,dy:(b[1]-a[1])/chord};
+}
+function normal(r,p){return (p[1]-r.a[1])*r.dx-(p[0]-r.a[0])*r.dy}
+function along(r,p){return (p[0]-r.a[0])*r.dx+(p[1]-r.a[1])*r.dy}
+function closest(r,p){
+ let best=Infinity,offset=0;
+ for(let i=1;i<r.pts.length;i++){
+  const a=r.pts[i-1],b=r.pts[i],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);
+  if(!l)continue;
+  const dx=p[0]-a[0],dy=p[1]-a[1],t=Math.min(l,Math.max(0,(dx*x+dy*y)/l)),d=Math.hypot(dx-t*x/l,dy-t*y/l);
+  if(d<best){best=d;offset=(dy*x-dx*y)/l}
+ }
+ return {best,offset};
+}
+function samples(r){
+ const out=[];let s=0;
+ for(let i=1;i<r.pts.length;i++){
+  const a=r.pts[i-1],b=r.pts[i],l=dist(a,b);
+  if(!l)continue;
+  while(out.length<9){
+   const t=((out.length+.5)*r.length/9-s)/l;
+   if(t>1)break;
+   out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  }
+  s+=l;
+ }
+ return out;
+}
+// Reassemble a dashed stroke only when at least three collinear dashes
+// establish a repeated pitch. Never span a wider break at an intersection.
+function runs(paths,scale){
+ const out=[],lines=[];
+ for(const p of paths){
+  if(!p.stroke||p.fill||p.pts.length<2||p.pts.length>2048)continue;
+  const pts=p.pts;
+  if(dist(pts[0],pts.at(-1))*scale<14)continue;
+  const r=trace(pts,p.color+'/'+Math.round(p.width*100));
+  if(pts.length>2&&pts.every(q=>Math.abs(normal(r,q))*scale<.06))r.pts=[r.a,r.b];
+  if(r.pts.length===2){
+   if(r.length*scale>=31)out.push(r);
+   if(r.length*scale<=50)lines.push(r);
+  }else{
+   if(r.length*scale>=18)out.push(r);
+   // Plotters can join the last dash to a circular return.
+   for(const i of [1,pts.length-1]){
+    const s=trace([pts[i-1],pts[i]],r.style);
+    if(s.length*scale>=14&&s.length*scale<=48)lines.push(s);
+   }
+  }
+ }
+ const byStyle=new Map();
+ for(const r of lines){
+   if(!byStyle.has(r.style))byStyle.set(r.style,[]);
+   byStyle.get(r.style).push(r);
+ }
+ for(const group of byStyle.values()){
+  if(group.length>5000)continue;
+  for(const a of group){
+   if(a.used)continue;
+   const dashes=[];
+   for(const b of group){
+    if(b.used||Math.abs(normal(a,b.a))*scale>.14||Math.abs(normal(a,b.b))*scale>.14)continue;
+    const x=along(a,b.a),y=along(a,b.b);
+    dashes.push({b,lo:Math.min(x,y),hi:Math.max(x,y),start:x<y?b.a:b.b,end:x<y?b.b:b.a});
+   }
+   if(dashes.length<3)continue;
+   dashes.sort((p,q)=>p.lo-q.lo);
+   let i=dashes.findIndex(d=>d.b===a),j=i;
+   const gap=k=>(dashes[k].lo-dashes[k-1].hi)*scale;
+   while(i>0&&gap(i)>=-.1&&gap(i)<=15)i--;
+   while(j+1<dashes.length&&gap(j+1)>=-.1&&gap(j+1)<=15)j++;
+   if(j-i<2)continue;
+   const gaps=dashes.slice(i+1,j+1).map((_,k)=>gap(i+k+1)).sort((x,y)=>x-y),pitch=gaps[Math.floor(gaps.length/2)];
+   if(gaps.some(g=>Math.abs(g-pitch)>.6&&g>.2))continue;
+   for(let k=i;k<=j;k++)dashes[k].b.used=true;
+   out.push({...trace([dashes[i].start,dashes[j].end],a.style),pitch});
+  }
+ }
+ return out;
+}
+function bands(runs,scale){
+ const bands=[];
+ for(const a of runs){
+  const test=samples(a),middle=[],outer=[];
+  if(test.length<9)continue;
+  for(const b of runs){
+   if(a===b||Math.abs(a.dx*b.dy-a.dy*b.dx)>.08)continue;
+   if(Math.abs(b.length-a.length)*scale>Math.max(12,.18*a.length*scale))continue;
+   const m=closest(a,b.sample||(b.sample=samples(b)[4]));
+   if(m.best*scale>3.8||m.best*scale<.7)continue;
+   const sign=a.dx*b.dx+a.dy*b.dy<0?-1:1;
+   const ds=test.map(p=>closest(b,p).offset*scale*sign);
+   const d=ds[4];
+   if(ds.some(t=>Math.abs(t-d)>.23)||dist(a.a,b.a)*scale>14&&dist(a.a,b.b)*scale>14)continue;
+   if(Math.abs(d)>=.8&&Math.abs(d)<2.1)middle.push(d);
+   if(Math.abs(d)>=2.2&&Math.abs(d)<=3.6)outer.push({b,d});
+  }
+  for(const {b,d} of outer){
+   if(!middle.some(m=>m/d>.31&&m/d<.69))continue;
+   const toward=Math.sign(closest(a,samples(b)[4]).offset);
+   bands.push({a,b,toward,test});
+  }
+ }
+ return bands;
+}
+function across(m,n,scale){
+ if(m.a===n.a||Math.min(m.a.length,n.a.length)*scale<31)return false;
+ const widths=[];
+ for(const p of m.test){
+  const q=closest(n.a,p),r=closest(n.b,p);
+  if(q.offset*n.toward<0||q.best*scale<20||q.best*scale>56||(q.best-Math.abs(q.offset))*scale>.25||(q.best-r.best)*scale<1.8)continue;
+  widths.push(q.best*scale);
+ }
+ return widths.length>=(m.a.length>1.75*n.a.length?3:6)&&Math.max(...widths)-Math.min(...widths)<.6;
+}
+// Match crossed hatch strokes inside a rectangular driveway symbol whose
+// long edge coincides with the back of the curb.
+function hatches(paths,matched,scale){
+ if(!matched.length)return [];
+ const result=[],short=[];
+ for(const p of paths){
+  if(!p.stroke||p.fill||p.pts.length>10)continue;
+  const add=(a,b)=>{
+   const d=dist(a,b)*scale;
+   if(d>1&&d<22)short.push({pts:[a,b],d});
+  };
+  for(let i=1;i<p.pts.length;i++)add(p.pts[i-1],p.pts[i]);
+  if(p.pts.length>2&&dist(p.pts[0],p.pts.at(-1))*scale>9){
+   const r=trace(p.pts);
+   if(p.pts.every(q=>Math.abs(normal(r,q))*scale<.25))add(r.a,r.b);
+  }
+ }
+ for(const {pts,d} of short){
+  if(d<9)continue;
+  const [a,b]=pts;
+  const m=matched.find(({a:r})=>closest(r,a).best*scale<.22&&closest(r,b).best*scale<.22)||matched.find(({a:r})=>closest(r,a).best*scale<.22);
+  if(!m)continue;
+  // A symbol can straddle the join between two curb segments.
+  if(closest(m.a,b).best*scale>=.22&&!matched.some(({a:r})=>
+    (dist(r.a,m.a.a)<1e-5||dist(r.a,m.a.b)<1e-5||dist(r.b,m.a.a)<1e-5||dist(r.b,m.a.b)<1e-5)&&closest(r,b).best*scale<.22))continue;
+  const line=trace(pts);
+  const sign=(line.dx*m.a.dx+line.dy*m.a.dy>0?-1:1)*m.toward;
+  const depth=p=>normal(line,p)*sign*scale;
+  const side=short.find(s=>s.d>=4&&s.d<=12&&s.pts.every(p=>Math.abs(along(line,p))*scale<.52)&&s.pts.some(p=>dist(a,p)*scale<.2)&&s.pts.some(p=>depth(p)>3.9));
+  if(!side)continue;
+  const h=side.d;
+  let back=false;
+  const directions=[];
+  for(const s of short){
+   const [p,q]=s.pts,x=along(line,p)*scale,y=along(line,q)*scale;
+   if(Math.min(x,y)<-.55||Math.max(x,y)>d+.55)continue;
+   const u=depth(p),v=depth(q);
+   if(Math.min(u,v)<-.3||Math.max(u,v)>h+.3)continue;
+   if(Math.abs(x-y)>d-.6&&Math.min(u,v)>h-.35)back=true;
+   // The hatch can stay aligned to the paper as the street bends.
+   // Count two nearly perpendicular families in the symbol interior.
+   const midX=(x+y)/2,midY=(u+v)/2;
+   if(midX<.25||midX>d-.25||midY<.25||midY>h-.25||s.d<1.6)continue;
+   const dx=(x-y)/s.d,dy=(u-v)/s.d;
+   const family=directions.find(f=>Math.abs(f.dx*dx+f.dy*dy)>.993);
+   if(family)family.count++;
+   else directions.push({dx,dy,count:1});
+  }
+  if(back&&directions.some(f=>f.count>=2&&directions.some(g=>g.count>=2&&Math.abs(g.dx*f.dx+g.dy*f.dy)<.25))){
+   const shift=p=>[p[0]-line.dy*sign*h/scale,p[1]+line.dx*sign*h/scale];
+   result.push([a,b,shift(b),shift(a)]);
+  }
+ }
+ return result;
+}
+// Enclosed intersection details can repeat at a different origin or scale.
+// Exclude bands wholly inside a small drafting frame.
+function insets(paths,width,height){
+ const frames=[];
+ if(!(width>0&&height>0))return frames;
+ for(const p of paths){
+  const q=p.pts;
+  if(!p.stroke||p.fill||q.length!==5||dist(q[0],q[4])>.1)continue;
+  if(!q.slice(1).every(([x,y],i)=>Math.abs(x-q[i][0])<.1||Math.abs(y-q[i][1])<.1))continue;
+  const l=Math.min(q[0][0],q[2][0]),t=Math.min(q[0][1],q[2][1]);
+  const r=Math.max(q[0][0],q[2][0]),b=Math.max(q[0][1],q[2][1]);
+  if((r-l)*(b-t)<width*height*.09&&r-l>width*.05&&b-t>height*.05)
+   frames.push(([x,y])=>x>=l-.2&&x<=r+.2&&y>=t-.2&&y<=b+.2);
+ }
+ return frames;
+}
+function readCurbs({paths,scale,width,height}={}){
+ if(!Array.isArray(paths)||!(scale>0)||!Number.isFinite(scale))return {curbs:[],streetEdges:[],driveways:[]};
+ const frames=insets(paths,width,height);
+ const all=bands(runs(paths,scale),scale).filter(m=>!frames.some(f=>m.a.pts.every(f)&&m.b.pts.every(f)));
+ const verified=all.filter(m=>all.some(n=>across(m,n,scale)&&across(n,m,scale)));
+ // Continue only through paired gutter lines. Either the two lines
+ // meet at a joint, or both gaps must equal a measured dash spacing.
+ const extend=(old,next)=>{
+  for(const prev of [old.pts,[...old.pts].reverse()]){
+   const end=prev.at(-1),p=prev.at(-2),len=dist(p,end);
+   if(!len)continue;
+   for(const pts of [next.pts,[...next.pts].reverse()]){
+    // A final dash may be part of both a straight stroke and a curve.
+    const k=pts.findIndex(q=>dist(q,end)*scale<.18);
+    if(k===pts.length-1)continue;
+    const i=Math.max(0,k),q=pts[i],r=pts[i+1],l=dist(q,r);
+    if(!l||((end[0]-p[0])*(r[0]-q[0])+(end[1]-p[1])*(r[1]-q[1]))/(len*l)<.97)continue;
+    const gap=dist(end,q);
+    if(k<0){
+     if(!old.pitch||Math.abs(gap*scale-old.pitch)>.25||next.style!==old.style)continue;
+     if(((end[0]-p[0])*(q[0]-end[0])+(end[1]-p[1])*(q[1]-end[1]))/(len*gap)<.995)continue;
+    }
+    return {...trace([end,...pts.slice(k+1)],next.style),gap:k<0,pitch:k>=0?next.pitch||old.pitch:0};
+   }
+  }
+ };
+ const seen=new Set(verified);
+ for(const old of verified){
+  for(const m of all){
+   if(seen.has(m)||m.a.pts.length===2&&!m.a.pitch)continue;
+   const a=extend(old.a,m.a);
+   if(!a)continue;
+   const b=extend(old.b,m.b);
+   if(!b||a.gap!==b.gap||dist(a.a,b.a)*scale>3.8)continue;
+   seen.add(m);
+   verified.push({...m,a,b,toward:Math.sign(closest(a,samples(b)[4]).offset)});
+  }
+ }
+ const welded=key=>{
+  const nodes=[];
+  function weld(p){
+   const q=nodes.find(q=>dist(q,p)*scale<.18);
+   if(q)return q;
+   nodes.push(p);
+   return p;
+  }
+  return verified.map(m=>m[key].pts.map((p,i,pts)=>i===0||i===pts.length-1?weld(p):p));
+ };
+ return {curbs:welded('a'),streetEdges:welded('b'),driveways:hatches(paths,verified,scale)};
+}
+
+return {readCurbs: readCurbs};
+})();
+
+// takeoff-civil-inlets.mjs
+const __acf60_8 = (() => {
+
+// Read only observable CAD symbols. A number belongs to the symbol touched
+// by its leader, never to a nearby lot, pipe number or schedule row.
+const gap = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+const mid = (a,b) => [(a[0]+b[0])/2,(a[1]+b[1])/2];
+const near = (a,b,d) => Math.abs(a-b)<=d;
+const ink = p => p?.stroke && !p.dashed && p.color==='#000000';
+
+function edgeDistance(p,a,b){
+ const x=b[0]-a[0], y=b[1]-a[1];
+ const u=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));
+ return Math.hypot(p[0]-a[0]-x*u,p[1]-a[1]-y*u);
+}
+
+// Common single-stroke engineering numerals. Require stroke topology,
+// position, direction and extent. Leave other fonts unread.
+function numeral(pts,top,h){
+ const y=i=>(pts[i][1]-top)/h, n=pts.length;
+ if(!near(Math.min(...pts.map(p=>p[1])),top,.04*h) ||
+    !near(Math.max(...pts.map(p=>p[1])),top+h,.04*h))return '';
+ if(n===4 && y(2)<.05 && y(3)>.95)return '1';
+ if(n===4 && y(0)>.95 && y(1)<.05 && near(y(3),.67,.04))return '4';
+ if(n===3 && y(0)>.95 && y(1)<.05 && y(2)<.05)return '7';
+ if(n===3 && y(0)<.05 && y(1)>.95 && y(2)>.95)return 'L';
+ if(n===14 && near(y(0),.24,.05) && y(12)>.95 && y(13)>.95)return '2';
+ if(n===15 && y(0)<.05 && y(1)<.05 && near(y(2),.38,.04))return '3';
+ if(n===17 && gap(pts[0],pts[16])<.04*h && y(0)<.05)return '0';
+ if(n===17 && y(0)<.05 && y(1)<.05 && near(y(2),.43,.04))return '5';
+ if(n===23 && near(y(0),.14,.045))return '6';
+ if(n===23 && near(y(0),.33,.05))return '9';
+ if(n===29 && y(0)<.05 && gap(pts[0],pts[28])<.04*h)return '8';
+ if(n===19 && near(y(0),.48,.045) && near(y(18),.48,.045))return 'B';
+ return '';
+}
+
+function readTag(paths,i,x,y,h){
+ const strokes=[];
+ for(let j=i-1;j>=0 && i-j<=9;j--){
+  const p=paths[j];
+  if(!ink(p)||p.width!==paths[i].width || p.pts.length>30 ||
+     p.pts.some(q=>Math.abs(q[0]-x)>h*.68 || Math.abs(q[1]-y)>h*.22))break;
+  strokes.unshift(p.pts);
+ }
+ const unit=h/3, top=y-unit/2;
+ let id='',suffix='';
+ if(strokes[0]?.length===3 && strokes[1]?.length===2 && strokes[2]?.length===2 &&
+    near(strokes[0][0][1],top+unit,.04*unit) &&
+    near(strokes[1][0][1],top+.48*unit,.04*unit) &&
+    near(strokes[2][0][1],top+unit,.04*unit)){
+  id='E';strokes.splice(0,3);
+ }
+ const apex=strokes[strokes.length-2],bar=strokes[strokes.length-1];
+ if(apex?.length===3 && bar?.length===2 &&
+    near(apex[0][1],top+unit,.04*unit) && near(apex[1][1],top,.04*unit) &&
+    near(apex[2][1],top+unit,.04*unit) && bar.every(p=>near(p[1],top+unit*2/3,.04*unit))){
+  suffix='A';strokes.splice(-2);
+ }
+ for(const p of strokes){
+  const c=numeral(p,top,unit);
+  if(!c)return '';
+  id+=c;
+ }
+ id+=suffix;
+ return /^[EBL]?\d{1,4}[AB]?$/.test(id)?id:'';
+}
+
+function stormLeader(paths,i){
+ const p=paths[i], [a,b,c,d]=p.pts, h=a[1]-b[1];
+ if(h<8||h>45||gap(a,d)>.025*h||!near(c[1],a[1],h*.02) ||
+    !near(a[0]-c[0],1.265*h,.04*h)||!near((a[0]+c[0])/2,b[0],.02*h))return null;
+ const x=(a[0]+c[0])/2,y=b[1]+h*2/3;
+ const line=paths[i+1]?.fill?paths[i+2]:paths[i+1];
+ if(!ink(line)||line.width!==p.width||line.pts.length>5)return null;
+ const tail=line.pts[line.pts.length-1];
+ if(Math.abs(tail[0]-x)>.65*h || Math.abs(tail[1]-y)>.51*h)return null;
+ let tip=line.pts[0],arrow=false;
+ if(paths[i+1].fill){
+  const head=paths[i+1], [u,v,w]=head.pts;
+  if(head.color!=='#000000'||head.pts.length!==4 ||
+    gap(mid(u,w),tip)>.025*h||!near(gap(v,tip),h/3,.035*h) ||
+    !near(gap(u,w),h/9,.02*h))return null;
+  tip=v;arrow=true;
+ }
+ return {id:readTag(paths,i,x,y,h),tip,labelPoint:[x,y],arrow,confidence:'review'};
+}
+
+// Recover split CAD blocks whose four or eight straight sides are painted
+// in arbitrary order. Stop at a branch instead of following a utility line.
+function splitBlock(paths,i,scale){
+ const sides=[];
+ for(let k=i;k<i+8;k++){
+  const p=paths[k];
+  if(!ink(p)||p.pts.length!==2||p.width!==paths[i].width)break;
+  const len=gap(...p.pts)*scale;
+  if(len<.75||len>21)break;
+  sides.push(p.pts);
+  if(sides.length!==4 && sides.length!==8)continue;
+  const pts=[...sides[0]],remaining=sides.slice(1);
+  while(remaining.length){
+   const q=pts[pts.length-1];
+   const idx=remaining.findIndex(([a,b])=>Math.min(gap(a,q),gap(b,q))<.02);
+   if(idx<0)break;
+   const [a,b]=remaining.splice(idx,1)[0];
+   pts.push(gap(a,q)<.02?b:a);
+  }
+  if(!remaining.length && gap(pts[0],pts[pts.length-1])<.02)return pts;
+ }
+ return null;
+}
+
+function footprint(points,scale){
+ const n=points.length-1;
+ if(gap(points[0],points[n])>.02)return null;
+ const lengths=[];
+ for(let j=0;j<n;j++){
+  const a=points[j],b=points[j+1],c=points[(j+2)%n];
+  const l=gap(a,b),r=gap(b,c);
+  if(l*scale<.7 || Math.abs((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))>.12*l*r)return null;
+  lengths.push(l*scale);
+ }
+ const span=Math.max(...lengths);
+ if(n===4){
+  if(span<3.55||span>5.95||Math.min(...lengths)<span*.89)return null;
+  return {kind:'square',points,center:mid(points[0],points[2])};
+ }
+ if(span<6.8||span>21)return null;
+ // Orient the longest edge along the curb. Check the projecting box and
+ // the shallower wing(s) independently, in feet, in either handedness.
+ const i=lengths.indexOf(span),pt=k=>points[(i+k)%n];
+ const a=pt(0),b=pt(1),dx=b[0]-a[0],dy=b[1]-a[1];
+ const side=q=>Math.abs((q[0]-a[0])*dy-(q[1]-a[1])*dx)*scale/gap(a,b);
+ const depths=[side(pt(2)),side(pt(n-1))].sort((a,b)=>a-b);
+ const length=k=>lengths[(i+k)%n];
+ if(!near(depths[0],3,.2))return null;
+ let center;
+ if(n===6){
+  if(!near(depths[1],4,.2)||!near(length(3),1,.17))return null;
+  const right=side(pt(2))>side(pt(5));
+  if(!near(length(right?2:4),3.83,.21))return null;
+  center=mid(right?b:a,right?pt(3):pt(4));
+ }else{
+  if(!near(depths[1],3,.2)||!near(length(3),length(5),.18) ||
+     !near(length(2),length(6),.20)||
+     !(near(length(3),1,.18)&&near(length(4),3.83,.22) ||
+       near(length(3),2.83,.2)&&near(length(4),5.33,.23)))return null;
+  center=mid(mid(a,b),mid(pt(4),pt(5)));
+ }
+ return {kind:'curb',points,center};
+}
+
+// A pipe callout points between a matched pair of parallel strokes. Require
+// both ends to join different known storm structures and the tip to fall on
+// the open run, away from either box. Partial runs stay in review.
+function markPipeLeaders(paths,inlets,unassigned,scale){
+ const targets=unassigned.filter(t=>!t.kind && t.arrow && t.id);
+ const nodes=inlets.concat(unassigned.filter(t=>t.kind==='round'));
+ if(nodes.length<2 || !targets.length)return;
+ for(let i=1;i<paths.length;i++){
+  const p=paths[i-1],q=paths[i];
+  if(p.pts.length!==2||q.pts.length!==2||!ink(p)||!ink(q)||p.width!==q.width||p.width<.15)continue;
+  const [a,b]=p.pts,[c,d]=q.pts;
+  if(Math.abs(a[0]-c[0])*scale>5 || Math.abs(a[1]-c[1])*scale>5 ||
+     gap(a,b)*scale<7.8)continue;
+  const width=gap(a,c)*scale;
+  if(width<.9||width>5||Math.abs(width-gap(b,d)*scale)>.18)continue;
+  const start=mid(a,c),end=mid(b,d),len=gap(start,end);
+  if(len*scale<8 || Math.abs(gap(a,b)-gap(c,d))*scale>.18)continue;
+  const ux=(end[0]-start[0])/len,uy=(end[1]-start[1])/len;
+  const along=v=>((v[0]-start[0])*ux+(v[1]-start[1])*uy)*scale;
+  const offset=v=>Math.abs((v[0]-start[0])*uy-(v[1]-start[1])*ux)*scale;
+  if(Math.abs(along(a))>.11||Math.abs(along(b)-len*scale)>.11)continue;
+  const first=nodes.find(s=>gap(start,s.center)*scale<3.2 && along(s.center)<0 && offset(s.center)<.35);
+  if(!first)continue;
+  const last=nodes.find(s=>gap(end,s.center)*scale<3.2 && along(s.center)>len*scale && offset(s.center)<.35);
+  if(!first||!last||first===last)continue;
+  for(const t of targets){
+   const at=along(t.tip);
+   if(at<4 || at>len*scale-4 || offset(t.tip)>.12)continue;
+   if(nodes.some(s=>gap(t.tip,s.center)*scale<4))continue;
+   t.kind='pipe';
+   t.points=[start,end];
+  }
+ }
+}
+
+function readInlets({paths=[],scale}={}){
+ const symbols=[],leaders=[],inlets=[],rings=[];
+ if(!(scale>0&&Number.isFinite(scale)))return {inlets,labelled:0,unlabelled:0,unassigned:[]};
+ for(let i=0;i<paths.length;i++){
+  const p=paths[i];
+  if(!ink(p))continue;
+  if(p.pts.length===4){
+   const tag=stormLeader(paths,i);
+   if(tag)leaders.push(tag);
+   continue;
+  }
+  if(p.width<.4||p.width>1.5)continue;
+  let pts=p.pts;
+  // Two semicircles can mark an inlet or a manhole. Preserve their
+  // geometry for checking a leader without inferring a structure type.
+  if(pts.length>=9 && pts.length<=33){
+   const next=paths[i+1],a=pts[0],b=pts[pts.length-1],center=mid(a,b),r=gap(a,b)/2;
+   if(near(r*scale,2.5,.3) && ink(next) && next.pts.length===pts.length &&
+      gap(b,next.pts[0])<.02 && gap(a,next.pts[pts.length-1])<.02 &&
+      pts.every(q=>near(gap(q,center),r,.04*r)) &&
+      next.pts.every(q=>near(gap(q,center),r,.04*r))){
+    rings.push({points:pts.concat(next.pts.slice(1)),center});
+   }
+   if(pts.length>9)continue;
+  }
+  if(pts.length===2)pts=splitBlock(paths,i,scale);
+  if(!pts||![5,7,9].includes(pts.length))continue;
+  const symbol=footprint(pts,scale);
+  if(!symbol)continue;
+  const inside=paths[i+1];
+  if(symbol.kind==='square' && ink(inside)&&inside.pts.length===5 &&
+      gap(mid(inside.pts[0],inside.pts[2]),symbol.center)*scale<.18 &&
+      gap(inside.pts[0],inside.pts[1])<.8*gap(pts[0],pts[1]))symbol.kind='area';
+  if(!symbols.some(s=>gap(s.center,symbol.center)*scale<.4))symbols.push(symbol);
+ }
+ const used=new Set(),ambiguous=new Set(),matched=new Map();
+ for(const s of symbols){
+  const matches=leaders.filter(t=>gap(t.tip,s.center)*scale<6 &&
+    s.points.some((a,i)=>i>0 && edgeDistance(t.tip,a,s.points[i-1])*scale<.93));
+  // A generic square alone could be a different utility.
+  if(s.kind!=='curb'&&!matches.length)continue;
+  const label=matches.length===1?matches[0]:null;
+  if(label){
+   if(used.has(label))ambiguous.add(label);
+   used.add(label);
+  }
+  matched.set(s,label);
+ }
+ for(const [s,match] of matched){
+  const label=ambiguous.has(match)?null:match;
+  const id=label?.id||'';
+  const confidence=id && label.arrow && s.kind!=='square'?'high':'review';
+  inlets.push({...s,id,confidence,labelPoint:label?.labelPoint||null,tip:label?.tip||null});
+ }
+ const labelled=inlets.filter(s=>s.id).length;
+ const unassigned=leaders.filter(t=>!used.has(t)||ambiguous.has(t));
+ for(const t of unassigned){
+  const ring=rings.find(r=>near(gap(t.tip,r.center)*scale,2.5,.65));
+  if(ring)Object.assign(t,ring,{kind:'round'});
+ }
+ markPipeLeaders(paths,inlets,unassigned,scale);
+ return {inlets,labelled,unlabelled:inlets.length-labelled,unassigned};
+}
+
+return {readInlets: readInlets};
+})();
+
+// takeoff-inlet-map.mjs
+const __acf60_2 = (() => {
+const registerCivil = __acf60_3.registerCivil;
+const civilPaths = __acf60_5.civilPaths;
+const readCurbs = __acf60_7.readCurbs;
+const readInlets = __acf60_8.readInlets;
+// Read each of the user's road drawings locally. Only a matched lot label,
+// the adjacent curb and recognizable inlet symbology qualify a road sheet.
+
+
+
+
+
+const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const label=lot=>Number(String(lot.name||'').trim().match(/^(?:lot\s*#?\s*)?(\d+)$/i)?.[1]);
+function segmentGap(p,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1];
+ const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+ return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+}
+function along(p,paths,tolerance){
+ return paths.some(path=>path.some((b,i)=>i&&segmentGap(p,path[i-1],b)<=tolerance));
+}
+function append(target,ref,data,scale){
+ const map=ref.toLot,roads=readCurbs(data),features=readInlets(data);
+ const move=poly=>poly.map(map);
+ const curbs=roads.curbs.map(move),streetEdges=roads.streetEdges.map(move);
+ const driveways=roads.driveways.map(move);
+ const review=[];
+ let markers=0;
+ for(const f of features.inlets){
+  if(!valid(f.center)||!(f.points?.length>=3&&f.points.every(valid)))continue;
+  const point=map(f.center),poly=move(f.points);
+  const onRoad=along(point,curbs,5/scale);
+  // Area drains in back yards do not represent curb openings. An
+  // unidentified feature near the curb prevents an automatic all-clear.
+  if(f.kind!=='curb'&&!onRoad)continue;
+  const uncertain=f.kind!=='curb'&&(!f.id||f.confidence!=='high');
+  if(uncertain||!f.id||f.confidence!=='high')review.push(point);
+  else if(onRoad)markers++;
+  const same=target.inlets.find(i=>gap(point,i.point)*scale<1.25);
+  if(same){
+   if(same.id!==f.id&&f.id){same.uncertain=true;review.push(point);}
+   continue;
+  }
+  const id=f.id||'?'+(target.inlets.length+1);
+  if(target.inlets.some(i=>i.id===id)){review.push(point);continue;}
+  target.inlets.push({point,poly,id,sheet:ref.code,uncertain,kind:f.kind});
+ }
+ for(const f of features.unassigned||[]){
+  if(f.kind==='pipe'||!valid(f.tip))continue;
+  const p=map(f.tip);
+  if(along(p,curbs,3.5/scale))review.push(p);
+ }
+ target.incomplete.push(...review);
+ target.curbs.push(...curbs);
+ target.streetEdges.push(...streetEdges);
+ // A proximity chain must come from the same registered road view as the
+ // lot. A duplicate plan label or an unmatched inset is insufficient.
+ if(markers&&curbs.length&&streetEdges.length&&ref.errorFt<=.25){
+  target.views.push({sheet:ref.code,ids:ref.ids,curbs,streetEdges,driveways});
+ }
+}
+async function readRoadMap(project,sheet,sourceDoc,pdfLib){
+ if(!(sheet?.scale>0)||!sheet.lots?.length||!project.sources?.[sheet.source])return null;
+ const doc=await sourceDoc(project.sources[sheet.source]);
+ const refs=(await registerCivil(doc,sheet,project.sheets)).filter(r=>r.kind==='road'&&r.confident);
+ if(!refs.length||refs.length>16)return null;
+ const result={curbs:[],streetEdges:[],pavement:[],inlets:[],streets:[],water:[],views:[],incomplete:[],automatic:true};
+ for(const ref of refs){
+  const page=await doc.getPage(ref.page);
+  try{
+   const data=await civilPaths(page,pdfLib(),ref.scale);
+   append(result,ref,data,sheet.scale);
+  }finally{page.cleanup?.();}
+  await new Promise(r=>setTimeout(r,0));
+ }
+ return result.inlets.length?result:null;
+}
+function roadEvidence(civil,lot,scale,curb,street,drive){
+ if(!civil?.automatic||!curb?.length||!street?.length)return null;
+ const n=label(lot);
+ const view=civil.views.find(v=>v.ids.has(n)&&curb.every(p=>along(p,v.curbs,.2/scale))&&street.every(p=>along(p,v.streetEdges,.2/scale)));
+ if(!view)return null;
+ // A leader by this driveway with no reliable matching symbol merits a
+ // local warning. Never convert missing coverage into an empty frontage.
+ if(civil.incomplete.some(p=>along(p,[curb,street,drive],5/scale)))return null;
+ const evidence=lineEvidence(lot,view,scale);
+ const full=lot.roles.every((role,i)=>role!=='front'||(evidence[i]?.road&&
+  !civil.incomplete.some(p=>segmentGap(p,lot.points[i],lot.points[(i+1)%lot.points.length])*scale<=24)));
+ return {sheet:view.sheet,full};
+}
+
+// Snap no geometry and make no changes to the saved plat. For simple
+// preliminary lots, require both the actual driveway hatch and a continuous
+// parallel curb before preferring a line over a guessed opposite rear.
+function frontageEdges(lot,view,scale){
+ const ps=lot.points,n=ps.length;
+ const sign=Math.sign(ps.reduce((v,a,i)=>{const b=ps[(i+1)%n];return v+a[0]*b[1]-a[1]*b[0];},0));
+ return ps.map((a,i)=>{
+  const b=ps[(i+1)%n],length=gap(a,b);
+  if(!length||!sign)return {road:false,hatch:false};
+  const dx=(b[0]-a[0])/length,dy=(b[1]-a[1])/length;
+  const along=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)*scale;
+  const depth=p=>((p[0]-a[0])*dy-(p[1]-a[1])*dx)*scale*sign;
+  const span=length*scale;
+  const road=view.curbs.some(path=>{
+   const intervals=[];
+   for(let k=1;k<path.length;k++){
+    const u=path[k-1],v=path[k],x=along(u),y=along(v);
+    if(Math.abs(y-x)<1e-5)continue;
+    const m=(depth(v)-depth(u))/(y-x);
+    if(Math.abs(m)>.3)continue;
+    const l=Math.max(0,Math.min(x,y)),r=Math.min(span,Math.max(x,y));
+    if(l>=r)continue;
+    const d=depth(u)+(l-x)*m,e=d+(r-l)*m;
+    if(Math.min(d,e)>=.5&&Math.max(d,e)<=24)intervals.push([l,r]);
+   }
+   let end=0;
+   for(const [l,r] of intervals.sort((x,y)=>x[0]-y[0])){
+    if(l>end+.2)break;
+    end=Math.max(end,r);
+   }
+   return end>0&&end>=span-.2;
+  });
+  const hatch=road&&view.driveways.some(poly=>poly.every(p=>along(p)>=-.25&&along(p)<=span+.25&&depth(p)>0&&depth(p)<24));
+  return {road,hatch};
+ });
+}
+const frontageCache=new WeakMap();
+function lineEvidence(lot,view,scale){
+ let entry=frontageCache.get(lot);
+ if(entry?.view!==view||entry.scale!==scale||entry.ps!==lot.points){
+  entry={view,scale,ps:lot.points,edges:frontageEdges(lot,view,scale)};
+  frontageCache.set(lot,entry);
+ }
+ return entry.edges;
+}
+function resolveRoadFront(lot,original,civil,scale){
+ if(!civil?.automatic||!original?.needsPlanReview||!original.roles?.every(r=>r==='unset')||
+   lot.through||lot.apex!=null||lot.points.length!==4||!['a','b','front','rear'].every(r=>lot.roles.includes(r)))return lot;
+ const v=civil.views.find(v=>v.ids.has(label(lot)));
+ if(!v)return lot;
+ const evidence=lineEvidence(lot,v,scale);
+ if(evidence.filter(e=>e.road).length!==1)return lot;
+ const i=evidence.findIndex(e=>e.hatch);
+ if(i<0||!['front','rear'].includes(lot.roles[i]))return lot;
+ if(lot.roles[i]==='rear'&&lot.roles[(i+2)%4]!=='front')return lot;
+ const swap={front:'rear',rear:'front',a:'b',b:'a'};
+ const roles=lot.roles[i]==='front'?lot.roles:lot.roles.map(r=>swap[r]);
+ return {...lot,roles,screeningNote:'',yardEdgesUncertain:false,frontSource:v.sheet};
+}
+
+return {readRoadMap: readRoadMap, roadEvidence: roadEvidence, resolveRoadFront: resolveRoadFront};
+})();
+
+const readRoadMap = __acf60_2.readRoadMap;
+const roadEvidence = __acf60_2.roadEvidence;
+const resolveRoadFront = __acf60_2.resolveRoadFront;
+
+import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r60';
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r59";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r60";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r59";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r60";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r59";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r60";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r59";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r60";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r59";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r59";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r59";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r59";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r59";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r60";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r60";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r60";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r60";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r60";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -177,7 +1093,7 @@ function drivewayAccess(civil,lot,scale,model,fit,pose,preview=false){
  if(curb)out.curb=curb.map(world);
  // Include the actual curb apron when the pavement boundary is registered.
  // If the boundary is unavailable, use only the known back of curb.
- const street=curb&&intercept(nearby(civil?.pavement,scale,true,world,curb,r,10),local,r,false,null,curb,10);
+ const street=curb&&intercept(nearby(civil?.streetEdges||civil?.pavement,scale,!civil?.streetEdges,world,curb,r,10),local,r,false,null,curb,10);
  out.drive=[world([-r,0]),...(street||curb||front).map(world),world([r,0])];
  out.water=(civil?.water||[]).filter(e=>e.poly?.length>2&&e.poly.every(valid)&&overlaps(out.drive,e.poly));
  const ids=new Set();
@@ -193,7 +1109,10 @@ function drivewayAccess(civil,lot,scale,model,fit,pose,preview=false){
    if(!feature){missing=true;continue;}
    if(feature.every(p=>p[0]<left)||feature.every(p=>p[0]>right)||feature.every(p=>p[1]<top)||feature.every(p=>p[1]>bottom))continue;
    const id=String(inlet.id??'unlabeled');
-   if(overlaps(out.drive,feature))ids.add(id);
+   if(overlaps(out.drive,feature)){
+     if(inlet.uncertain){out.near.push({id,distance:0,unconfirmed:true});missing=true;}
+     else ids.add(id);
+   }
    else{
      const distance=scale*Math.min(vertexGap(out.drive,feature),vertexGap(feature,out.drive));
      if(distance<=review+eps)out.near.push({id,distance});
@@ -201,13 +1120,20 @@ function drivewayAccess(civil,lot,scale,model,fit,pose,preview=false){
  }
  out.hits=[...ids];
  out.near.sort((a,b)=>a.distance-b.distance);
+ if(civil?.automatic){
+   const coverage=roadEvidence(civil,lot,scale,out.curb,street?.map(world),out.drive);
+   out.roadSheet=coverage?.sheet;
+   out.fullFrontage=coverage?.full;
+   if(!out.roadSheet)missing=true;
+ }
  if(out.hits.length){
    out.status='blocked';out.blocked=true;
    out.reason='Driveway hits inlet'+(out.hits.length>1?'s ':' ')+out.hits.join(', ')+'.';
  }else if(out.near.length){
-   const {id,distance}=out.near[0];
+   const {id,distance,unconfirmed}=out.near[0];
+   if(unconfirmed)return unknown('The driveway overlaps a possible inlet. Check structure '+id+' on the road plan.');
    return unknown('Check inlet '+id+'. Driveway passes '+(distance<.01?'under 0.01':distance.toFixed(2))+' ft away.');
- }else if(!curb||civil?.pavement?.length&&!street)return unknown('Check access. The full drive could not be traced to the street. Inlet check incomplete.');
+  }else if(!curb||(civil?.streetEdges?.length||civil?.pavement?.length)&&!street)return unknown('Driveway path to the curb is unverified.');
  else if(missing)return unknown('Verify the driveway at the curb. Inlet check incomplete.');
  else out.status='clear';
  return out;
@@ -242,7 +1168,12 @@ function foundationFor(project,key,model,foundation){
 }
 function accessFor(civil,lot,scale,model,fit,pose,preview=false){
  if((!fit?.fits&&!(preview&&fit?.inLot))||!model.parts.some(p=>p.kind==='garage'))return null;
- try{return drivewayAccess(civil,lot,scale,model,fit,pose,preview);}
+ try{
+   const access=drivewayAccess(civil,lot,scale,model,fit,pose,preview);
+   access.frontage=frontageInlets(civil,lot,scale);
+   if(civil?.automatic)access.uncertainFront=civil.inlets.some(f=>f.uncertain&&access.frontage.includes(f.id));
+   return access;
+ }
  catch{return {status:'unknown',hits:[],water:[],drive:null,blocked:false,reason:'Check the driveway and inlet locations on the plan.'};}
 }
 function waterNote(access){
@@ -255,7 +1186,16 @@ function inletNote(access){
 }
 function accessNote(access){
  if(!access)return '';
- return inletNote(access)||(access.status==='clear'?'Projected drive clears mapped inlets.':access.reason||'Check driveway access at the curb.');
+ const ids=access.frontage||[];
+ const source=access.roadSheet?' · Sheet '+access.roadSheet:'';
+ if(access.blocked)return inletNote(access);
+ if(access.status==='clear'){
+  if(access.uncertainFront)return 'Driveway clears the mapped location. Confirm the inlet symbol on the plan'+source;
+  if(ids.length)return 'Driveway clears '+(ids.length>1?'inlets ':'inlet ')+ids.map(id=>'#'+id).join(', ')+source;
+  return (access.fullFrontage?'No inlet shown in front of this lot':access.roadSheet?'No inlet shown at this driveway':'Projected drive clears mapped inlets')+source;
+ }
+ const listed=ids.length&&!access.near?.length?'Inlet'+(ids.length>1?'s ':' ')+ids.map(id=>'#'+id).join(', ')+' along the lot. ':'';
+ return listed+(access.reason||'Check driveway access at the curb.');
 }
 function ruleStatus(noSlab,type){
  return !noSlab?'':type==='Slab'?'No slab on this lot':type==='Unspecified'?'No slab · Set the foundation type in Community fit':'';
@@ -538,7 +1478,7 @@ function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
    candidates.push({frame,x,y,yard,merit,original});
  }
  trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
- // The R59 pose stays in the pool. Each alternate must pass the regular
+ // The R60 pose stays in the pool. Each alternate must pass the regular
  // front and side buffers and every exact component and driveway check.
  const turns=new Set([wrap(initial.angle-bearing)]);
  for(let t=-50;t<=50;t+=2.5)turns.add(t);
@@ -901,9 +1841,14 @@ const __acf56_18 = (() => {
 // matched to the structure schedule. Keep the whole polygon as well as the face.
 // Waterline polygons trace the dashed 16 ft easement boundaries on C-4.
 async function civilFor(project,sheet,sourceDoc,pdfLib){
+ const original=await atlasCivil(project,sheet);
+ if(original)return original;
+ return readRoadMap(project,sheet,sourceDoc,pdfLib);
+}
+async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r59');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r60');
   const {sources,data,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -1376,7 +2321,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R59 cell clipping and setback evaluation.
+// always gets the complete R60 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -1394,7 +2339,7 @@ function bounds(grid){
  };
 }
 
-// Three R59 straight approach rays, plus each door jamb when width is known.
+// Three R60 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -2033,13 +2978,20 @@ function comparisonRows({indices,entries,ri,rows,typeOf,match,flag,fmt,size,thum
     const {state,t}=match(v,ri,k);
     const hand=both?(k?'Reverse':'Per plan'):'Rectangle';
     const preferred=both&&state==='fits'&&group?.pick?.index===k;
+    const sides=t?.fit?.rows?.filter(y=>['a','b'].includes(y.role))||[];
+    const tight=state==='review'&&!group?.rule&&t?.access?.status!=='unknown'&&
+     /^Side [AB] buffer/.test(t?.geometry?.reason)&&sides.length===2;
+    const balanced=tight&&Math.abs(sides[0].clearance-sides[1].clearance)<.0001;
+    const name=tight?(balanced?'Tight sides':'Tight side'):state==='no'?'No fit':title[state];
     const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet #'+(t?.access?.hits||[]).join(', #'):
      group?.rule?'Set foundation':group?.issue?'Check setup':t?.access?.status==='unknown'?'Check access':
+     tight?'+'+fmt(12*Math.min(...sides.map(y=>y.clearance)))+(balanced?' in each side':' in at side'):
+     t?.fit?.fits&&t.geometry?.state==='review'?t.geometry.reason:
      t?.fit?.fits&&flag(e,t)?'Slab cost review':t?.fit?.fits&&t?.access?.water?.length?'Waterline note':
      t?.fit?.inLot?'Min '+fmt(t.fit.margin)+' ft':t?'Off lot':'';
-    const label=[lot,e.model.name,v.name,hand,title[state],preferred?'Preferred':'',info].filter(Boolean).join(' · ');
+    const label=[lot,e.model.name,v.name,hand,name,preferred?'Preferred':'',info].filter(Boolean).join(' · ');
     return '<button data-pose="'+[i,j,k].join(',')+'" class="cm-outcome" aria-label="'+esc(label)+'" data-state="'+state+'" '+(!group?'disabled':'')+'>'+
-     '<span class="cm-hand">'+(preferred?'★ ':'')+hand+'</span>'+point(state,state==='no'?'No fit':title[state])+
+     '<span class="cm-hand">'+(preferred?'★ ':'')+hand+'</span>'+point(state,name)+
      (info?'<small>'+esc(info)+'</small>':'')+'</button>';
    }).join('');
    return '<div class="cm-version"><div><b>'+esc(v.name)+'</b><span>'+size(v.model)+'</span></div><div class="cm-poses">'+poses+'</div></div>';
@@ -2105,7 +3057,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r59',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r60',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -3331,7 +4283,7 @@ function communityFit(root,host){
   const over=done===total;
   $('bar').max=total||1;$('bar').value=done;$('bar').hidden=over;
   $('stop').hidden=over;$('stop').textContent=failed?'Retry':paused?'Resume':'Pause';
-  $('progress').textContent=!total?'':over?rows.length+(rows.length===1?' lot checked · ':' lots checked · ')+(onlyOffered?offered.length+' offered':entries.length+(entries.length===1?' house':' houses')):!ready?'Reading lot lines…':(paused?'Paused · ':'Checking ')+done+' of '+total;
+  $('progress').textContent=!total?'':over?rows.length+(rows.length===1?' lot checked · ':' lots checked · ')+(onlyOffered?offered.length+' offered':entries.length+(entries.length===1?' house':' houses')):!ready?'Reading lots, curbs and inlets…':(paused?'Paused · ':'Checking ')+done+' of '+total;
   $('export').disabled=!total||!over||!ready||!indices().length;
   ui.dataset.status=over&&ready?'done':paused?'paused':'working';
  }
@@ -3376,7 +4328,7 @@ function communityFit(root,host){
   const v=entries[i].variants[vindex],{state,g,i:turn,t}=match(v,ri,rot);
   const star=g?.state==='fits'&&g.items.length===2&&g.pick.index===turn;
   const label=state==='no'?'No fit':title[state];
-  const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet '+esc(t.access.hits.join(', ')):g?.rule?'Set foundation':t?.access?.status==='unknown'?'Check access':g?.issue?'Lot setup':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
+  const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet '+esc(t.access.hits.join(', ')):g?.rule?'Set foundation':t?.access?.status==='unknown'?'Check access':g?.issue?'Lot setup':state==='review'&&/^Side [AB] buffer/.test(t?.geometry?.reason)?'Tight side buffer':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
   const desc=[rows[ri].lot.name,entries[i].model.name,v.name,rot==='best'?'':orientation(rot),title[state],info].join(' ');
   return '<button class="cm-cell" aria-label="'+esc(desc)+'" data-result="'+[ri,i,vindex,rot].join(',')+'" data-state="'+state+'" '+(!g?'disabled':'')+'><b>'+(star?'<span aria-hidden="true">★ </span>':'')+label+'</b><small>'+info+'</small></button>';
  }
@@ -3536,9 +4488,19 @@ function communityFit(root,host){
   const ids=indices();
   const {count,cards}=comparisonRows({indices:ids,entries,ri,rows,typeOf,match,flag:(e,t)=>flagSlab(project,e,t),fmt,size,thumb,esc,point,title});
   const pending=ids.some(i=>entries[i].variants.some(v=>!v.results[ri]));
+  const setbackCount=ids.filter(i=>entries[i].variants.some(v=>v.results[ri]?.items?.some(t=>t.fit?.fits))).length;
+  const frontage=frontageInlets(row.civil,row.lot,row.scale);
+  const total=ids.length;
+  const fitLabel=setbackCount+' of '+total+(total===1?' plan':' plans')+' within setbacks';
+  const tests=ids.flatMap(i=>entries[i].variants.flatMap(v=>v.results[ri]?.items||[]));
+  const known=tests.find(t=>t.access?.fullFrontage&&t.access?.status==='clear')?.access;
+  const overview=tests.some(t=>t.state==='review'&&t.access?.status==='unknown')?'Check driveway access':
+   tests.some(t=>t.state==='review'&&/^Side [AB] buffer/.test(t.geometry?.reason))?'Target · 12 in extra on each side':'';
+  const inletLabel=frontage.length?'Inlet'+(frontage.length>1?'s ':' ')+frontage.map(v=>'#'+v).join(', ')+' along lot':
+    known&&tests.every(t=>!t.access||t.access.status==='clear')?'No inlet shown · Sheet '+known.roadSheet:'';
   const main=cards||'<p class="cm-none">Choose offered plans to compare them on this lot.</p>';
   const html=lotHeading(ri)+`<div class="cm-comparison">
-   <div class="cm-compare-summary"><b>${pending?'Checking plans…':ids.length===1?(count?'1 plan fits':'No plans marked as fitting'):count+' of '+ids.length+' plans fit'}</b><span>★ Preferred orientation</span></div>
+   <div class="cm-compare-summary"><b>${pending?'Checking plans…':fitLabel}</b>${inletLabel?'<span class="cm-frontage">'+esc(inletLabel)+'</span>':''}<span>${pending?'':count?'★ Preferred orientation':overview}</span></div>
    ${row.noSlab?'<p class="cm-noslab-note">No slab on this lot. Crawl and basement plans are checked separately.</p>':''}
    ${main}
    ${advice(row.lot)?'<p class="cm-caution">'+esc(advice(row.lot))+'</p>':''}
@@ -3588,6 +4550,10 @@ function communityFit(root,host){
     (flagSlab(project,entry,t)?'<p class="cm-caution">Review slab cost · Meets your '+project.communitySlabLimit+' ft threshold.</p>':'')+'</div>';
   const rule=ruleStatus(row.noSlab,type),access=t?.access,water=waterNote(access);
   let msg=g?.issue||t?.geometry.reason||'';
+  if(t?.fit.fits&&t.geometry.state==='review'){
+   const tight=t.fit.rows.filter(y=>y.role!=='front'&&y.clearance<.999999);
+   if(tight.length&&/buffer under/.test(t.geometry.reason))msg='Within setbacks · '+(tight.length===2&&tight.every(y=>['a','b'].includes(y.role))?'Both sides have':tight.map(y=>y.label).join(' and ')+(tight.length>1?' have':' has'))+' less than 1 ft extra';
+  }
   if(g?.state==='fits'&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
   const clear=t?.fit.rows.map(y=>'<tr><th>'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+fmt(y.distance)+'</td><td>'+fmt(y.setback)+'</td><td class="'+(y.clearance< -1e-6?'cm-bad':'')+'">'+(t.fit.inLot?fmt(y.clearance):'—')+'</td></tr>').join('');
   d.classList.remove('cm-comparing');
@@ -3910,8 +4876,10 @@ function communityFit(root,host){
    if(!live())return;
    rows=screened.map((r,i)=>{
     let sample=null;
-    try{sample=host.lotSampler(grades.get(r.sheetIndex),r.lot);}catch{}
-    return {...rows[i],lot:r.lot,sample,civil:civil.get(r.sheetIndex)};
+    const layer=civil.get(r.sheetIndex),seed=rows[i];
+    const lot=resolveRoadFront(r.lot,project.sheets[r.sheetIndex].lots[seed.lotIndex],layer,seed.scale);
+    try{sample=host.lotSampler(grades.get(r.sheetIndex),lot);}catch{}
+    return {...seed,lot,sample,civil:layer};
    });
    initializing=false;ready=true;refresh();start();
   }catch{
@@ -3964,9 +4932,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r59';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r59';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r59';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r60';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r60';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r60';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -4006,7 +4974,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r59'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r60'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -4220,6 +5188,7 @@ function markup(project){
     <div data-cf="verdict" role="status"><b></b><span></span></div>
     <details class="cf-recommend" data-cf="advice" hidden><summary></summary><p></p></details>
     <table><thead><tr><th>Lot line</th><th>Distance</th><th>Setback</th><th>Clearance</th></tr></thead><tbody data-cf="rows"></tbody></table>
+    <p data-cf="access" hidden></p>
     <p data-cf="water" hidden></p>
     <p data-cf="warning"></p>
     <div class="cf-actions"><button data-cf="reset">Reset</button><button class="cf-primary" data-cf="keep">${icon('save')}Save fit</button></div>
@@ -4237,8 +5206,12 @@ export function customFits(root,host){
  const p=host.project,options=choices(p);
  const civilCache=new WeakMap();
  function civilSheet(sheet){
-  if(!civilCache.has(sheet))civilCache.set(sheet,Promise.resolve().then(()=>civilFor(p,sheet,host.sourceDoc,host.pdfLib)).catch(()=>null));
-  return civilCache.get(sheet);
+  const source=p.sources[sheet.source],page=sheet.page,scale=sheet.scale;
+  const prior=civilCache.get(sheet);
+  if(prior&&prior.source===source&&prior.page===page&&prior.scale===scale)return prior.promise;
+  const promise=Promise.resolve().then(()=>civilFor(p,sheet,host.sourceDoc,host.pdfLib)).catch(()=>null);
+  civilCache.set(sheet,{source,page,scale,promise});
+  return promise;
  }
  let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null,queue=null;
  const saved=p.customFits;
@@ -4608,7 +5581,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r59',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r60',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -4634,7 +5607,9 @@ export function customFits(root,host){
    if(!Number.isFinite(scale)||scale<=0||!simplePolygon(q.lot.points))throw Error('Review the lot outline and scale in Lot fit.');
    const [row]=await host.screen([{sheetIndex:q.sheetIndex,lotIndex:q.lotIndex,lot:q.lot}]);
    if(!active(ticket))return;
-   const raw=row.lot;
+   const layer=await civilSheet(q.s);
+   if(!active(ticket))return;
+   const raw=resolveRoadFront(row.lot,q.lot,layer,scale);
    const lot=clone({name:raw.name,points:raw.points,roles:raw.roles,rules:raw.rules,apex:raw.apex,through:raw.through,preset:raw.preset,needsPlanReview:raw.needsPlanReview,yardEdgesUncertain:raw.yardEdgesUncertain});
    const issue=ready(lot);if(issue)throw Error(issue);
    const porch=entry.model.parts.find(p=>p.kind==='porch');
@@ -4774,6 +5749,9 @@ export function customFits(root,host){
   $('rows').innerHTML=r.rows.map(y=>'<tr class="'+(y.clearance< -1e-6?'cf-red':'')+'"><th scope="row">'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+ft(y.distance)+'</td><td>'+ft(y.setback)+'</td><td>'+(r.inLot?ft(y.clearance):'—')+'</td></tr>').join('');
   const warning=$('warning'),notes=[];
   if(lot.yardEdgesUncertain||lot.roles.includes('street'))notes.push(lot.roles.includes('street')?'Confirm the corner setbacks and sight easement on the plat.':'Check the inferred yard edges against the plat.');
+  const marker=$('access');
+  marker.hidden=activeDrive?.status!=='clear';
+  marker.textContent=marker.hidden?'':accessNote(activeDrive);
   const water=$('water'),info=waterNote(activeDrive);
   water.hidden=!info;water.textContent=info;
   if(rule&&activeDrive?.blocked)notes.push(inletNote(activeDrive));
