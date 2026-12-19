@@ -1,8 +1,8 @@
 {
-  "release": "Community Fit",
-  "name": "Community Fit",
-  "build": "8.8.20.245",
-  "seal": "communityfit-8820245",
+  "release": "Grade Fit",
+  "name": "Grade Fit",
+  "build": "8.8.20.246",
+  "seal": "gradefit-8820246",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

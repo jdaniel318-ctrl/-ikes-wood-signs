@@ -49,6 +49,22 @@ export function projectHome(host){
  <button id="acExit" title="Back to Engine Room">Black Flag ${icon('exit')}</button></nav>
  <section id="acCapacity" aria-label="Lot capacity" hidden></section>
  <section id="acCustom" aria-label="Custom lot fits" hidden></section>
+ <section id="loOverview" aria-labelledby="loTitle" hidden>
+ <button class="ac-crumb" data-route="home">${icon('back')}<span id="loCrumb"></span></button>
+ <div class="lo-head">
+  <div><h1 id="loTitle">Lot fit</h1><p id="loSummary" role="status"></p></div>
+  <div class="lo-actions"><select id="loSelect" aria-label="Go to lot"></select>
+  <button class="ac-pill" id="loTools" aria-controls="planGrid" aria-expanded="false">${icon('adjust')}<span>Plan tools</span></button></div>
+ </div>
+ <div id="loBoard">
+  <div class="lo-chart ac-surface"><div id="loMapSlot"></div><div id="loLegend"></div></div>
+  <section class="lo-side ac-surface" aria-labelledby="loListTitle">
+   <div class="ac-cardhead"><i>${icon('flag')}</i><h2 id="loListTitle">Lot review</h2></div>
+   <div class="lo-tabs"><button id="loReview" aria-pressed="true">Review</button><button id="loAll" aria-pressed="false">All lots</button></div>
+   <div id="loQueue"></div>
+  </section>
+ </div>
+ </section>
  <section id="acHome" aria-labelledby="acTitle">
  <button class="ac-crumb" data-route="projects">${icon('back')} Projects</button>
  <div class="ac-heading"><div><h1 id="acTitle">Project home</h1><p id="acSubtitle"></p><label id="acLocationLabel" hidden>Project location<input id="acLocation" maxlength="120" placeholder="City, state"></label></div><button id="acCustomize" class="ac-pill"></button></div>
@@ -69,7 +85,8 @@ export function projectHome(host){
  <dialog id="acReviewDialog"><div class="ac-dialoghead"><h2 id="acReviewTitle"></h2><button id="acCloseReview" aria-label="Close review list">Close</button></div><ul id="acReviewList"></ul></dialog>`);
  let pendingPage=null;
  let page='home',layout=normalized(),editing=false,frame=0,groupKey='',lastProject=null;
- const turn=communityTurn(()=>!editing&&page==='home');
+ let lo=false,tools=false,allLots=false,queueKey='',pickerKey='',lastLotSheet=null;
+ const turn=communityTurn(()=>!editing&&(page==='home'||(lo&&!tools)));
  let planRows=[],reviewSets=new Map(),entry=null,activeReview=null,noticeTimer=0;
  let rasterKey='',mapKey='',mapImage=null,mapSheet=null,fitSignature=null,rasterGeneration=0,legendSignature='',listSignature='';
  const snapshot=()=>({p:host.project(),s:host.sheet()});
@@ -85,6 +102,7 @@ export function projectHome(host){
  }
  let closeCapacity=null;
  function showPage(next){
+   if(next!=='lot')syncLot(false);
    if(closeCapacity){closeCapacity();closeCapacity=null;}
    $('acCapacity').hidden=next!=='capacity';
    $('acCustom').hidden=!['custom','community'].includes(next);
@@ -255,6 +273,112 @@ export function projectHome(host){
    $('acContinue').disabled=editing||!entry;$('acStats').disabled=editing;
    return counts;
  }
+ // Keep one registered PDF and one set of accessible parcel hit targets. Only
+ // the overview presentation changes. Selecting a lot still enters the studio.
+ function setTools(value){
+   tools=value;
+   document.body.toggleAttribute('data-lo-tools',tools);
+   $('loTools').setAttribute('aria-expanded',String(tools));
+   $('loTools').querySelector('span').textContent=tools?'Back to map':'Plan tools';
+   $('loBoard').hidden=tools;
+ }
+ function syncLot(active){
+   const s=host.sheet();
+   const show=!!(active&&page==='lot'&&s?.lots?.length&&s.scale&&host.shape());
+   if(show!==lo){
+     lo=show;
+     document.body.toggleAttribute('data-lo-overview',lo);
+     $('loOverview').hidden=!lo;setTools(false);
+     if(lo){
+       $('loMapSlot').append($('acPlan'));
+       if(s!==lastLotSheet){lastLotSheet=s;allLots=false;queueKey=pickerKey='';}
+       window.scrollTo(0,0);
+     }else $('acBoard').prepend($('acPlan'));
+     turn.sync(null);mapKey=rasterKey='';
+   }
+   if(lo)schedule();
+   return lo&&!tools;
+ }
+ $('loTools').onclick=()=>{
+   if(!host.editable())return;
+   setTools(!tools);
+   if(tools)host.reflow();else host.paint();
+   schedule();window.scrollTo(0,0);
+ };
+ $('loSelect').onchange=()=>{
+   const i=Number($('loSelect').value);$('loSelect').value='-1';
+   if(i>=0)openLot(i);
+ };
+ for(const all of [true,false])$(all?'loAll':'loReview').onclick=()=>{
+   if(allLots===all)return;
+   allLots=all;schedule();
+ };
+ function lotPanel(s,rows,counts,phase){
+   const lots=s.lots,review=[...reviewSets.values()].flat(),homes=rows.filter(r=>r?.house).length;
+   const nameKey=JSON.stringify(lots.map(l=>l.name));
+   $('loCrumb').textContent=host.project().name||'Project home';
+   $('loSelect').disabled=$('loTools').disabled=!host.editable();
+   if(nameKey!==pickerKey){
+     pickerKey=nameKey;
+     $('loSelect').replaceChildren(new Option('Go to lot…',-1),...lots.map((l,i)=>new Option(l.name,i)));
+   }
+   const complete=phase==='done',pending=phase==='error'?'Check interrupted':'Checking placements…';
+   $('loSummary').textContent=[numberLabel(lots.length,'lot'),numberLabel(homes,'house preview'),complete?review.length+' to review':pending].join(' · ');
+   const mode=allLots||(!review.length&&complete);
+   $('loReview').textContent='Review ('+review.length+')';
+   $('loReview').disabled=complete&&!review.length;
+   $('loReview').setAttribute('aria-pressed',String(!mode));
+   $('loAll').textContent='All lots ('+lots.length+')';
+   $('loAll').setAttribute('aria-pressed',String(mode));
+   const key=JSON.stringify([mode,nameKey,phase,[...counts.values()],rows.map(r=>[r?.house?.label,r?.house?.width,r?.house?.depth,r?.priority,reviewGroup(r)])]);
+   if(key===queueKey)return;
+   queueKey=key;
+   const legend=$('loLegend');legend.replaceChildren();
+   for(const [id,c] of counts){
+     const h=rows.find(r=>r?.house&&(r.house.id??('local:'+r.house.label))===id)?.house;
+     if(!h)continue;
+     const item=document.createElement('span'),dot=document.createElement('i'),size=document.createElement('small');
+     dot.style.background=c.color;size.textContent=h.width+' × '+h.depth+' ft';
+     item.append(dot,document.createTextNode(c.label),size);legend.append(item);
+   }
+   if(review.length){
+     const item=document.createElement('span'),dot=document.createElement('i');
+     dot.className='lo-warn';item.append(dot,document.createTextNode('Review'));legend.append(item);
+   }
+   const queue=$('loQueue'),frag=document.createDocumentFragment();
+   const indices=mode?lots.map((l,i)=>i):review;
+   if(!indices.length)frag.append(document.createTextNode(pending));
+   for(const i of indices){
+     const row=rows[i],h=row?.house,type=reviewGroup(row),button=document.createElement('button');
+     const line=document.createElement('span'),name=document.createElement('b'),tag=document.createElement('small');
+     button.type='button';button.dataset.index=i;button.onclick=()=>openLot(i);
+     name.textContent=lots[i].name;
+     tag.textContent=h?nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':(row?'No automatic fit':pending);
+     if(type){
+       button.className='lo-flag';
+       if(h)tag.textContent=type==='larger'?'Larger house to review':'Check placement';
+       button.title=row.priority.join(' · ');
+     }
+     line.append(name,tag);button.innerHTML=icon('next');button.prepend(line);frag.append(button);
+   }
+   queue.replaceChildren(frag);queue.scrollTop=0;
+ }
+ function lotNumber(g,lot,h,unit,width){
+   const points=lot.points;
+   let x=0,y=0,area=0;
+   for(let i=0;i<points.length;i++){
+     const [a,b]=points[i],[c,d]=points[(i+1)%points.length],cross=a*d-b*c;
+     area+=cross;x+=(a+c)*cross;y+=(b+d)*cross;
+   }
+   const center=h?.home?.center||(area?[x/(3*area),y/(3*area)]:points[0]);
+   if(!center)return;
+   const name=String(lot.name||'').replace(/^Lot\s*/i,'');
+   const size=Math.min(13,Math.max(7,width/72))*unit;
+   if(name.length>6)return;
+   mark(g,'text',{x:center[0],y:center[1],dy:'.35em','text-anchor':'middle','font-size':size,'font-weight':740,
+     fill:'#182e45',stroke:'#fffffa','stroke-width':size*.22,'stroke-linejoin':'round','paint-order':'stroke',
+     'pointer-events':'none','aria-hidden':'true'},name);
+ }
  function drawMap(s,shape,rows,counts,signature,phase){
    const stage=$('acMap'),svg=$('acParcels'),canvas=$('acBasemap'),width=stage.clientWidth,height=stage.clientHeight;
    if(!width||!height)return;
@@ -263,46 +387,56 @@ export function projectHome(host){
      svg.replaceChildren();canvas.hidden=true;rasterKey=null;mapKey='';return;
    }
    const lots=s.lots||[],factor=Math.min(devicePixelRatio||1,2);
-   const dimensions=[width,height,factor,lots.length].join('|');
+   const dimensions=[width,height,factor,lots.length,lo,s.lotLinesVisible].join('|');
    if(mapSheet!==s||mapImage!==shape||fitSignature!==signature||rasterKey!==dimensions){
      mapSheet=s;mapImage=shape;mapKey='';fitSignature=signature;rasterKey=dimensions;rasterGeneration++;
      let left=shape.w,top=shape.h,right=0,bottom=0;
      for(const lot of lots)for(const [x,y] of lot.points){left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);}
      if(!lots.length){left=top=0;right=shape.w;bottom=shape.h;}
-     const padding=width<450?24:35;
+     const padding=lo?(width<500?13:22):width<450?24:35;
      const units=Math.max((right-left)/Math.max(1,width-padding*2),(bottom-top)/Math.max(1,height-130),.001);
      const w=units*width,h=units*height,x=(right+left-w)/2,y=(bottom+top-h)/2;
      svg.setAttribute('viewBox',[x,y,w,h].join(' '));
      canvas.hidden=false;canvas.width=Math.round(width*factor);canvas.height=Math.round(height*factor);
-     const ctx=canvas.getContext('2d');
-     ctx.fillStyle=lots.length?'#d2e2d4':'#f7f8f4';ctx.fillRect(0,0,canvas.width,canvas.height);
-     if(lots.length){
-       ctx.save();ctx.scale(factor/units,factor/units);ctx.translate(-x,-y);
-       ctx.beginPath();
-       for(const lot of lots){
-         lot.points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();
+     // A tablet can drop a large canvas under memory pressure. Parcel
+     // geometry and selection work even when the raster is unavailable.
+     let ink,mask;
+     try{
+       const ctx=canvas.getContext('2d');
+       ctx.fillStyle=lots.length?'#d2e2d4':'#f7f8f4';ctx.fillRect(0,0,canvas.width,canvas.height);
+       if(lots.length){
+         ctx.save();ctx.scale(factor/units,factor/units);ctx.translate(-x,-y);
+         ctx.beginPath();
+         for(const lot of lots){
+           lot.points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();
+         }
+         ctx.fillStyle='#f4f2e4';ctx.strokeStyle='#f4f2e4';ctx.lineWidth=10*units;
+         ctx.shadowColor='#f3f1de';ctx.shadowBlur=18*factor;ctx.fill();ctx.stroke();ctx.restore();
        }
-       ctx.fillStyle='#f4f2e4';ctx.strokeStyle='#f4f2e4';ctx.lineWidth=10*units;
-       ctx.shadowColor='#f3f1de';ctx.shadowBlur=18*factor;ctx.fill();ctx.stroke();ctx.restore();
-     }
-     // Soften distant sheet margins while keeping streets beside the parcels readable.
-     const ink=document.createElement('canvas');ink.width=canvas.width;ink.height=canvas.height;
-     const image=ink.getContext('2d');
-     image.drawImage(host.canvas,-x/units*factor,-y/units*factor,shape.w/units*factor,shape.h/units*factor);
-     if(lots.length){
-       const mask=document.createElement('canvas');mask.width=width;mask.height=height;
-       const wash=mask.getContext('2d');wash.fillStyle='rgba(255,255,255,.12)';wash.fillRect(0,0,width,height);
-       wash.scale(1/units,1/units);wash.translate(-x,-y);wash.beginPath();
-       for(const lot of lots){
-         lot.points.forEach(([px,py],i)=>i?wash.lineTo(px,py):wash.moveTo(px,py));wash.closePath();
+       // Soften distant sheet margins while keeping streets beside the parcels readable.
+       ink=document.createElement('canvas');ink.width=canvas.width;ink.height=canvas.height;
+       const image=ink.getContext('2d');
+       image.drawImage(host.canvas,-x/units*factor,-y/units*factor,shape.w/units*factor,shape.h/units*factor);
+       if(lots.length){
+         mask=document.createElement('canvas');mask.width=width;mask.height=height;
+         const wash=mask.getContext('2d');wash.fillStyle='rgba(255,255,255,.12)';wash.fillRect(0,0,width,height);
+         wash.scale(1/units,1/units);wash.translate(-x,-y);wash.beginPath();
+         for(const lot of lots){
+           lot.points.forEach(([px,py],i)=>i?wash.lineTo(px,py):wash.moveTo(px,py));wash.closePath();
+         }
+         wash.fillStyle=wash.strokeStyle='#fff';wash.lineJoin='round';wash.lineWidth=9*units;
+         wash.shadowColor='#fff';wash.shadowBlur=16;wash.fill();wash.stroke();
+         image.globalCompositeOperation='destination-in';image.drawImage(mask,0,0,ink.width,ink.height);
        }
-       wash.fillStyle=wash.strokeStyle='#fff';wash.lineJoin='round';wash.lineWidth=9*units;
-       wash.shadowColor='#fff';wash.shadowBlur=16;wash.fill();wash.stroke();
-       image.globalCompositeOperation='destination-in';image.drawImage(mask,0,0,ink.width,ink.height);
-       mask.width=mask.height=1;
+       ctx.globalCompositeOperation='multiply';ctx.globalAlpha=lots.length?(lo ? .75:.39):.84;
+       ctx.drawImage(ink,0,0);
+     }catch(error){
+       canvas.hidden=true;
+       console.warn('Plan image unavailable. Keeping parcel outlines.',error);
+     }finally{
+       if(ink)ink.width=ink.height=1;
+       if(mask)mask.width=mask.height=1;
      }
-     ctx.globalCompositeOperation='multiply';ctx.globalAlpha=lots.length?0.39:0.84;
-     ctx.drawImage(ink,0,0);ink.width=ink.height=1;
    }
    // The worker may return a different orientation in its final neighborhood pass.
    const key=[rasterGeneration,phase,rows.filter(r=>r?.rings?.length).length,rows.filter(r=>r?.complete).length,editing].join('|');
@@ -313,13 +447,14 @@ export function projectHome(host){
      const row=rows[i],h=row?.house,fill=counts.get(h?.id??('local:'+h?.label))?.color||'#819aa3';
      const g=mark(layer,'g',{'data-lot':i,role:'button',tabindex:editing?-1:0,'aria-label':lot.name+(h?' · '+nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':'')});
      mark(g,'title',{},g.getAttribute('aria-label'));
-     mark(g,'polygon',{points:lot.points.map(p=>p.join(',')).join(' '),fill:'#f3f3e7','fill-opacity':.87,stroke:'#8a9c8e','stroke-width':.65*unit,'stroke-opacity':.65});
-     for(const ring of row?.rings||[])mark(g,'polygon',{points:ring,fill:'#e4eddf','fill-opacity':.35,stroke:'#76957c','stroke-width':.65*unit,...(row.preliminary?{'stroke-dasharray':2*unit+' '+unit}:{})});
+     mark(g,'polygon',{points:lot.points.map(p=>p.join(',')).join(' '),fill:lo&&row?.priority?.length?'#ffedc9':'#f3f3e7','fill-opacity':.87,stroke:lo?'#768f84':'#8a9c8e','stroke-width':(lo ? .95:.65)*unit,'stroke-opacity':lo ? .94:.65});
+     if(!lo||s.lotLinesVisible!==false)for(const ring of row?.rings||[])mark(g,'polygon',{points:ring,fill:'#e4eddf','fill-opacity':.35,stroke:'#76957c','stroke-width':.65*unit,...(row.preliminary?{'stroke-dasharray':2*unit+' '+unit}:{})});
      if(h){
        mark(g,'polygon',{points:h.points,fill,'fill-opacity':.85,stroke:'#46656a','stroke-width':.65*unit});
-       sizeLabel(g,h.home,s.scale,unit);
+       if(!lo)sizeLabel(g,h.home,s.scale,unit);
      }
-     if(row?.priority?.length){const [cx,cy]=lot.points[0];mark(g,'circle',{cx,cy,r:2.4*unit,fill:'#a76727',stroke:'#fff','stroke-width':.7*unit});}
+     if(lo)lotNumber(g,lot,h,unit,width);
+     if(row?.priority?.length){const [cx,cy]=lot.points[0];mark(g,'circle',{cx,cy,r:(lo?3.4:2.4)*unit,fill:lo?'#bd6b15':'#a76727',stroke:'#fff','stroke-width':.7*unit});}
    }
    svg.replaceChildren(layer);
    if(selected!=null)svg.querySelector('[data-lot="'+selected+'"]')?.focus({preventScroll:true});
@@ -330,7 +465,10 @@ export function projectHome(host){
    }
    const {p,s}=snapshot();if(lastProject!==p){reset();return;}
    const models=modelsOf(p);$('acSheetCount').textContent=p.sheets.length;$('acModelCount').textContent=models.length;
-   if(!showsMap())return;
+   if(lo){
+     if(!s||!host.shape())return;
+     if(tools){$('loTools').disabled=!host.editable();return;}
+   }else if(!showsMap())return;
    const opening=host.opening();
    const title=p.name||opening||'Project home';$('acTitle').textContent=title;
    const place=layout.location||(typeof p.location==='string'?p.location.trim():null);
@@ -351,9 +489,10 @@ export function projectHome(host){
      if(opening){$('acHomes').textContent='–';$('acReviews').textContent='–';$('acStats').hidden=true;}
    }
    $('acStats').hidden=!!opening&&!s;
+   if(lo)lotPanel(s,planRows,counts,result?.phase);
    drawMap(s,shape,planRows,counts,result?.signature,result?.phase);
  }
- new ResizeObserver(()=>{if(showsMap())schedule();}).observe($('acMap'));
+ new ResizeObserver(()=>{if(showsMap()||lo)schedule();}).observe($('acMap'));
  // Commands inside the established workspaces can also change task.
  for(const [id,next] of [['managePlans','catalog'],['lotMode','lot'],['quantMode','quantity'],['plansMode','catalog']]){
    $(id).addEventListener('click',()=>{if(!showsMap()&&!$(id).disabled&&!$('catalogPage').hidden&&next==='catalog')showPage('catalog');});
@@ -365,8 +504,8 @@ export function projectHome(host){
    }
  });
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
- reset();return {reset,schedule,openLot,homeView:turn.pose,lotPreviews(s){
-   return showsMap()&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
+ reset();return {reset,schedule,openLot,syncLot,homeView:turn.pose,lotPreviews(s){
+   return (showsMap()||(lo&&!tools))&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
  },navigate,outsideWorkspace:()=>['home','sheets','projects','custom','community','capacity'].includes(page),setStatus};
 }
 
@@ -879,7 +1018,7 @@ function capWorkspace(root,host,back,goLot){
    if(!active())return;
    worker?.terminate();worker=null;
    try{
-    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r51');
+    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r52');
     let start=performance.now();
     for(let i=0;i<list.length;i++){
      if(!active())return;
@@ -894,7 +1033,7 @@ function capWorkspace(root,host,back,goLot){
    }
   }
   try{
-   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r51',import.meta.url),{type:'module'});
+   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r52',import.meta.url),{type:'module'});
    w.onmessage=({data})=>{
     if(!active()||w!==worker)return;
     if(!data?.result){fallback();return;}

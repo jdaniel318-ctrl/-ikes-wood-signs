@@ -1,13 +1,13 @@
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r51';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r52';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r51';
+import {projectHome} from './takeoff-home.mjs?v=r52';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r42';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=r51';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r51';
+import {communityStore} from './takeoff-communities.mjs?v=r52';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r52';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -234,6 +234,9 @@ function paint(){
  const selected=lots.active()&&shape?.sheet===sheet()?lots.selected():null;
  studio.show(selected,project.name,sheet());
  if(!selected)refs.update(null);
+ if(home?.syncLot(lots.active()&&!selected)){
+   planInk.update(shape,false);svg.replaceChildren();return;
+ }
  if(shape)planInk.update(shape,lots.active());
  svg.replaceChildren();if(!shape||!lots.active())$('overviewSummary').hidden=true;if(!shape)return;
  const unit=shape.w/Math.max(1,svg.clientWidth);
@@ -642,7 +645,7 @@ async function customPage(page){
  root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r51');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r52');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    community:page==='community',
@@ -685,7 +688,7 @@ home=projectHome({
   if(current!==i)await run(async()=>{current=i;sheetOptions();await drawSheet();});
   taskViews[taskMode()]=sheet();setZoom(1);
  },
- openTask:mode=>lots.openTask(mode==='lot'),
+ openTask:mode=>lots.openTask(mode==='lot'),reflow:()=>setZoom(1),
  async openLot(i){await goToLot(current,i);},paint,back:leave
 });
 // A check is private to this sheet until Add to takeoff. An existing trace

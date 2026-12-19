@@ -389,3 +389,6 @@ export function searchFit(lot,scale,model,reverse){
  const y=base.u<=base.v?Math.max(base.u,Math.min(base.v,(desired+frontFill)/2)):depthCenter;
  return base.pose(widthCenter,y);
 }
+
+// Shared with the grade search so both placements use the same edge geometry.
+export {scenario,makeFrame,exclude,dist,chordBearing};

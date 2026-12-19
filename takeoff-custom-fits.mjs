@@ -1,13 +1,19 @@
-import {ready as __acf51_5} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {simplePolygon as __acf51_6} from "./takeoff-model.mjs";
-import {searchFit as __acf51_7} from "./takeoff-custom-geometry.mjs?v=r51";
-import {attached as __acf51_8, withoutPorch as __acf51_9} from "./takeoff-custom-foundation.mjs?v=r51";
-import {evaluateFit as __acf51_12, streetBearing as __acf51_13} from "./takeoff-custom-geometry.mjs?v=r51";
-import {drawLot as __acf51_14} from "./takeoff-custom-sheet.mjs?v=r51";
-import {pinecrest as __acf51_15, withoutPorch as __acf51_16} from "./takeoff-custom-foundation.mjs?v=r51";
-import {contours as __acf51_17} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {inside as __acf52_3} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {streetBearing as __acf52_6} from "./takeoff-custom-geometry.mjs?v=r52";
+import {contours as __acf52_7} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {scenario as __acf52_9, makeFrame as __acf52_10, exclude as __acf52_11, dist as __acf52_12, chordBearing as __acf52_13, streetBearing as __acf52_14, evaluateFit as __acf52_15} from "./takeoff-custom-geometry.mjs?v=r52";
+import {inside as __acf52_16} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {evaluateFit as __acf52_17, streetBearing as __acf52_18, scenario as __acf52_19} from "./takeoff-custom-geometry.mjs?v=r52";
+import {ready as __acf52_22} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {simplePolygon as __acf52_23} from "./takeoff-model.mjs";
+import {searchFit as __acf52_24} from "./takeoff-custom-geometry.mjs?v=r52";
+import {attached as __acf52_25, withoutPorch as __acf52_26} from "./takeoff-custom-foundation.mjs?v=r52";
+import {evaluateFit as __acf52_29, streetBearing as __acf52_30} from "./takeoff-custom-geometry.mjs?v=r52";
+import {drawLot as __acf52_31} from "./takeoff-custom-sheet.mjs?v=r52";
+import {pinecrest as __acf52_32, withoutPorch as __acf52_33} from "./takeoff-custom-foundation.mjs?v=r52";
+import {contours as __acf52_34} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-terrain.mjs
-const __acf51_3 = (() => {
+const __acf52_5 = (() => {
 
 // Relief over the actual placed components, including any selected porch.
 // C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
@@ -43,16 +49,16 @@ function extend(range,values,w,x,y,poly){
  for(const [p,q] of poly){
   const s=u-x,t=v-y,du=p-u,dv=q-v;
   const start=z+b*s+c*t+d*s*t;
-  range.min=Math.min(range.min,start);
-  range.max=Math.max(range.max,start);
+  if(start<range.min){range.min=start;range.lo=[u,v];}
+  if(start>range.max){range.max=start;range.hi=[u,v];}
   const quadratic=d*du*dv;
   if(quadratic){
    const linear=du*(b+d*t)+dv*(c+d*s);
    const at=-linear/(2*quadratic);
    if(at>0&&at<1){
     const peak=start+at*linear/2;
-    range.min=Math.min(range.min,peak);
-    range.max=Math.max(range.max,peak);
+    if(peak<range.min){range.min=peak;range.lo=[u+du*at,v+dv*at];}
+    if(peak>range.max){range.max=peak;range.hi=[u+du*at,v+dv*at];}
    }
   }
   u=p;v=q;
@@ -91,19 +97,940 @@ function relief(fit,scale,sample){
   if(Math.abs(covered-full)>1e-7*full)return null;
  }
  const existing=eg.max-eg.min,proposed=fg.max-fg.min;
- return Number.isFinite(existing)&&Number.isFinite(proposed)?{existing,proposed}:null;
+ if(!Number.isFinite(existing)||!Number.isFinite(proposed))return null;
+ const result={existing,proposed};
+ if(typeof grid.sheet==='function'){
+  result.low={z:fg.min,point:grid.sheet(...fg.lo)};
+  result.high={z:fg.max,point:grid.sheet(...fg.hi)};
+ }
+ return result;
 }
 
 return {relief: relief};
 })();
 
+// takeoff-grade-drawing.mjs
+const __acf52_4 = (() => {
+const relief = __acf52_5.relief;
+const streetBearing = __acf52_6;
+const contours = __acf52_7;
+// Proposed surface, elevations and lot geometry share the same registered sheet coordinates.
+
+
+
+
+const rad=Math.PI/180,finite=Number.isFinite;
+const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const range=list=>[Math.min(...list),Math.max(...list)];
+const extent=pts=>[range(pts.map(p=>p[0])),range(pts.map(p=>p[1]))];
+const boundsCache=new WeakMap();
+
+// Walk the outside of the union. Interior garage returns, overlapping rectangles
+// and collinear split points are not foundation corners.
+function outline(parts,reverse,pose,scale){
+ const width=Math.max(...parts.map(p=>p.x+p.w));
+ const boxes=parts.map(p=>{
+   const x=reverse?width-p.x-p.w:p.x;
+   return [x,p.y,x+p.w,p.y+p.d];
+ });
+ const axis=i=>[...new Set(boxes.flatMap(p=>[p[i],p[i+2]]).map(n=>+n.toFixed(7)))].sort((a,b)=>a-b);
+ const xs=axis(0),ys=axis(1),edges=new Map();
+ const on=(i,j)=>{
+   const x=(xs[i]+xs[i+1])/2,y=(ys[j]+ys[j+1])/2;
+   return boxes.some(([l,b,r,t])=>l<x&&x<r&&b<y&&y<t);
+ };
+ const add=(i,j,k,l)=>{
+   const key=i+','+j;
+   if(!edges.has(key))edges.set(key,[]);
+   edges.get(key).push([k,l]);
+ };
+ for(let j=ys.length-2;j>=0;j--)for(let i=0;i<xs.length-1;i++)if(on(i,j)){
+   if(!on(i,j+1))add(i,j+1,i+1,j+1);
+   if(!on(i+1,j))add(i+1,j+1,i+1,j);
+   if(!on(i,j-1))add(i+1,j,i,j);
+   if(!on(i-1,j))add(i,j,i,j+1);
+ }
+ const a=pose.angle*rad,c=Math.cos(a)/scale,s=Math.sin(a)/scale,points=[];
+ while(edges.size){
+   let key=edges.keys().next().value;
+   const ring=[];
+   while(edges.has(key)){
+     const next=edges.get(key),[i,j]=next.pop();
+     if(!next.length)edges.delete(key);
+     key=i+','+j;
+     ring.push([xs[i],ys[j]]);
+   }
+   if(ring.reduce((z,[x,y],i)=>z+x*ring[(i+1)%ring.length][1]-y*ring[(i+1)%ring.length][0],0)>=0)continue;
+   const turns=ring.filter(([x,y],i)=>{
+     const p=ring[(i+ring.length-1)%ring.length],q=ring[(i+1)%ring.length];
+     return p[0]!==q[0]&&p[1]!==q[1];
+   });
+   let start=0;
+   for(let i=1;i<turns.length;i++)if(turns[i][1]>turns[start][1]||
+      (turns[i][1]===turns[start][1]&&turns[i][0]<turns[start][0]))start=i;
+   for(const [x,y] of turns.slice(start).concat(turns.slice(0,start)))
+     points.push([pose.origin[0]+x*c+y*s,pose.origin[1]+x*s-y*c]);
+ }
+ return points;
+}
+
+// The same four-node coverage rule as relief(). A point exactly on a grid
+// edge may be read from either adjacent valid patch. Never bridge a hole.
+function surface(g,lot,scale){
+ if(!g?.proposed||!g.existing||typeof g.point!=='function'||typeof g.contains!=='function'||
+    (g.scale!=null&&Math.abs(g.scale-scale)>.00001))return null;
+ const {w,h,proposed,existing,contains,point}=g;
+ const [x0,y0]=point([0,0]),[xa,ya]=point([1,0]),[xb,yb]=point([0,1]);
+ const a=xa-x0,b=xb-x0,c=ya-y0,d=yb-y0,det=a*d-b*c;
+ if(!finite(det)||!det)return null;
+ const sheet=g.sheet||((u,v)=>[((u-x0)*d-(v-y0)*b)/det,((v-y0)*a-(u-x0)*c)/det]);
+ const [[l,r],[t,bottom]]=extent(lot.points.map(point)),patches=new Map(),nodes=new Map();
+ function valid(x,y){
+   const i=y*w+x;
+   if(!nodes.has(i))nodes.set(i,finite(proposed[i])&&finite(existing[i])&&contains(x,y));
+   return nodes.get(i);
+ }
+ for(let y=Math.max(0,Math.floor(t));y<Math.min(h-1,Math.ceil(bottom));y++)
+  for(let x=Math.max(0,Math.floor(l));x<Math.min(w-1,Math.ceil(r));x++){
+   if(!valid(x,y)||!valid(x+1,y)||!valid(x,y+1)||!valid(x+1,y+1))continue;
+   const i=y*w+x,z=proposed[i],u=proposed[i+1]-z,v=proposed[i+w]-z,m=proposed[i+w+1]-z-u-v;
+   patches.set(i,{x,y,value:(dx,dy)=>z+dx*u+dy*v+dx*dy*m});
+  }
+ function height(p){
+   const [u,v]=point(p);
+   for(const x of [Math.floor(u),Math.round(u)-1,Math.round(u)])for(const y of [Math.floor(v),Math.round(v)-1,Math.round(v)]){
+     if(x<0||x>=w-1||y<0||y>=h-1||u<x-1e-9||u>x+1+1e-9||v<y-1e-9||v>y+1+1e-9)continue;
+     const cell=patches.get(y*w+x);
+     if(cell)return cell.value(clamp(u-x,0,1),clamp(v-y,0,1));
+   }
+   return null;
+ }
+ return {sheet,height,patches};
+}
+
+// Trace contours on subcells of each bilinear patch. At a saddle pair the
+// crossings according to the sign of the asymptotic decider.
+function contoursAt({patches,sheet},screen,interval){
+ const levels=new Map(),covered=new Path2D(),n=4;
+ for(const {x,y,value} of patches.values()){
+   const start=screen(sheet(x,y)),right=screen(sheet(x+1,y)),down=screen(sheet(x,y+1));
+   const at=(u,v)=>[start[0]+(right[0]-start[0])*u+(down[0]-start[0])*v,
+                    start[1]+(right[1]-start[1])*u+(down[1]-start[1])*v];
+   covered.moveTo(...start);covered.lineTo(...right);covered.lineTo(...at(1,1));covered.lineTo(...down);covered.closePath();
+   const lo=value(0,0),hi=value(1,1),left=value(0,1),top=value(1,0);
+   if(Math.floor(Math.min(lo,hi,left,top)/interval)===Math.floor(Math.max(lo,hi,left,top)/interval))continue;
+   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+     const uv=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+     const z=uv.map(([u,v])=>value(u/n,v/n)),[min,max]=range(z);
+     for(let h=(Math.floor(min/interval)+1)*interval;h<=max;h+=interval){
+       const hits=[];
+       for(let k=0;k<4;k++){
+         const l=(k+1)%4;
+         if((z[k]<h)===(z[l]<h))continue;
+         const t=(h-z[k])/(z[l]-z[k]);
+         hits.push(at((uv[k][0]+(uv[l][0]-uv[k][0])*t)/n,(uv[k][1]+(uv[l][1]-uv[k][1])*t)/n));
+       }
+       if(hits.length===4&&(z[0]-h)*(z[2]-h)<(z[1]-h)*(z[3]-h))hits.push(hits.shift());
+       for(let k=1;k<hits.length;k+=2){
+         const p=hits[k-1],q=hits[k];
+         if(gap(p,q)<.0001)continue;
+         if(!levels.has(h))levels.set(h,{path:new Path2D(),spots:[]});
+         const {path,spots}=levels.get(h);
+         path.moveTo(...p);path.lineTo(...q);spots.push(p);
+       }
+     }
+   }
+ }
+ return {levels,covered};
+}
+
+// A tag must clear the actual rotated components, including the porch and
+// garage. The axis-aligned enclosing box alone wastes room on skewed lots.
+function tagOverlap(rings){
+ const planes=rings.map(ring=>{
+   const axes=[[1,0],[0,1]];
+   for(const end of [ring[1],ring[3]]){
+     const span=gap(end,ring[0]);
+     axes.push([(end[0]-ring[0][0])/span,(end[1]-ring[0][1])/span]);
+   }
+   return axes.map(([u,v])=>[u,v,...range(ring.map(([x,y])=>u*x+v*y))]);
+ });
+ return rect=>planes.some(axes=>axes.every(([u,v,min,max])=>{
+   const mid=rect.p[0]*u+rect.p[1]*v;
+   const r=(rect.width*Math.abs(u)+rect.height*Math.abs(v))/2+1;
+   return mid+r>min&&mid-r<max;
+ }));
+}
+function crosses(a,b,rect){
+ let lo=0,hi=1;
+ for(let i=0;i<2;i++){
+   const from=rect.p[i]-a[i],delta=b[i]-a[i],r=(i?rect.height:rect.width)/2;
+   if(Math.abs(delta)<1e-9){if(Math.abs(from)>r)return false;continue;}
+   lo=Math.max(lo,from/delta-r/Math.abs(delta));
+   hi=Math.min(hi,from/delta+r/Math.abs(delta));
+ }
+ return hi>=lo;
+}
+
+function drawGrades(canvas,{lot,scale,model,pose,fit,reverse,sample,focus,labels,context=false,drive=null,easement=null}){
+ const ctx=canvas.getContext('2d'),unit=Math.min(canvas.width/560,canvas.height/510);
+ const w=canvas.width/unit,h=canvas.height/unit;
+ const {low=null,high=null,proposed=0}=relief(fit,scale,sample)||{};
+ const interval=proposed>=5?1:.5;
+ const terrain=surface(sample?.grid,lot,scale);
+ const corners=outline(model.parts,reverse,pose,scale).map(point=>({point,z:terrain?.height(point)??null}));
+ const bearing=streetBearing(lot,scale)*rad,c=Math.cos(bearing),s=Math.sin(bearing);
+ const view=([x,y])=>[x*c+y*s,y*c-x*s];
+ const [[l,r],[t,b]]=extent((context?lot.points:fit.rings.flat()).map(view));
+ const zoom=context?Math.min((w-90)/(r-l),(h-95)/(b-t)):Math.min((w-204)/(r-l),(h-164)/(b-t));
+ const screen=p=>{
+   const [x,y]=view(p);
+   return [w/2+(x-(l+r)/2)*zoom,h/2+(y-(t+b)/2)*zoom];
+ };
+ const plan=fit.rings.map(ring=>ring.map(screen)),boundary=lot.points.map(screen),overlaps=tagOverlap(plan);
+ const pal={ink:'#233c5b',low:'#116f77',high:'#aa4c21',accent:'#3f55a7'};
+ const drawLine=(pts,color,size,dashes=[],closed=false,fill=null)=>{
+   ctx.beginPath();
+   pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   if(closed)ctx.closePath();
+   if(fill){ctx.fillStyle=fill;ctx.fill();}
+   if(color){ctx.strokeStyle=color;ctx.lineWidth=size;ctx.setLineDash(dashes);ctx.stroke();ctx.setLineDash([]);}
+ };
+ const dot=(p,size,color)=>{
+   ctx.beginPath();ctx.arc(...p,size,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();
+ };
+ const textStyle=(size,weight=650)=>{ctx.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';};
+ const box=(p,width,height)=>({p,x:p[0]-width/2,y:p[1]-height/2,width,height});
+ const clash=(a,b,m=0)=>a.x<b.x+b.width+m&&b.x<a.x+a.width+m&&a.y<b.y+b.height+m&&b.y<a.y+a.height+m;
+ const inside=a=>a.x>7&&a.x+a.width<w-7&&a.y>7&&a.y+a.height<h-7;
+ const badge=(rect,text,bg,fg,border)=>{
+   const {x,y,width,height,p}=rect,r=Math.min(6,height/2);
+   ctx.beginPath();ctx.moveTo(x+r,y);
+   ctx.arcTo(x+width,y,x+width,y+height,r);ctx.arcTo(x+width,y+height,x,y+height,r);
+   ctx.arcTo(x,y+height,x,y,r);ctx.arcTo(x,y,x+width,y,r);
+   ctx.fillStyle=bg;ctx.fill();
+   if(border){ctx.lineWidth=1;ctx.strokeStyle=border;ctx.stroke();}
+   ctx.fillStyle=fg;ctx.fillText(text,p[0],p[1]+.6);
+ };
+ ctx.save();ctx.setTransform(unit,0,0,unit,0,0);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#e8efef';ctx.fillRect(0,0,w,h);
+ drawLine(boundary,null,0,[],true,'#fff');
+ ctx.save();ctx.clip();
+ const {levels,covered}=terrain?contoursAt(terrain,screen,interval):{levels:new Map()};
+ if(covered){ctx.fillStyle='#f0f6ed';ctx.fill(covered);}
+ let limits=boundsCache.get(lot);
+ const key=JSON.stringify([lot.points,lot.rules,lot.roles,lot.apex,scale]);
+ if(limits?.key!==key){limits={key,rings:contours(lot,scale)};boundsCache.set(lot,limits);}
+ const driveway=context&&drive?.length>=3?drive.map(screen):null;
+ const water=context&&easement?.length>=3?easement.map(screen):null;
+ const overDrive=driveway?tagOverlap([driveway]):()=>false;
+ if(driveway)drawLine(driveway,'#72849d',1.25,[],true,'#c3cfdf');
+ if(water){
+   ctx.save();drawLine(water,'#bc7623',1.4,[5,3],true,'#ffe8b5');ctx.clip();
+   if(driveway)drawLine(driveway,'#8a4312',1.6,[],true,'#ed982f');
+   for(let x=-h;x<w;x+=8)drawLine([[x,0],[x+h,h]],'rgba(153,86,19,.57)',1);
+   ctx.restore();
+ }
+ for(const ring of limits.rings)drawLine(ring.map(screen),'#268573',1.45,[4,3],true);
+ ctx.restore();
+ drawLine(boundary,'#586a75',1.5,[],true);
+
+ const fills={body:'#c8dcf7',garage:'#94b6e4',porch:'#82d7c5',extra:'#c5b9e1'};
+ const order=plan.map((_,i)=>i).sort((i,j)=>Number(model.parts[i].kind!=='body')-Number(model.parts[j].kind!=='body'));
+ for(const i of order)drawLine(plan[i],null,0,[],true,fills[model.parts[i].kind]||fills.body);
+ ctx.save();drawLine(boundary,null,0,[],true);ctx.clip();
+ for(const [z,{path}] of levels){
+   ctx.strokeStyle=Number.isInteger(z)?'#84663b':'#997d50';ctx.lineWidth=Number.isInteger(z)?1.45:1.05;
+   ctx.stroke(path);
+ }
+ ctx.restore();
+ for(const i of order){
+   const k=model.parts[i].kind,ring=plan[i];
+   drawLine(ring,!fit.fits?'#a32e29':k==='porch'?'#076b60':pal.ink,2,[],true);
+   if(k==='garage'&&model.doorWidth){
+     const width=model.doorWidth/model.parts[i].w;
+     const edge=t=>ring[0].map((v,j)=>v+t*(ring[1][j]-v));
+     drawLine([edge(.5-width/2),edge(.5+width/2)],'#fff',3.2);
+     drawLine([edge(.5-width/2),edge(.5+width/2)],pal.ink,1.1);
+   }
+ }
+ const busy=[],front=String(labels?.front||'Front').trim().toUpperCase();
+ if(water){
+   const [[left,right],[top,bottom]]=extent(water);
+   busy.push(box([(left+right)/2,(top+bottom)/2],right-left,bottom-top));
+ }
+ textStyle(10.8,700);
+ const title=front.length>25?'FRONT':front;
+ const foot=box([w/2,h-18],ctx.measureText(title).width+30,22);
+ badge(foot,title+'  ↓','#fff',pal.ink,'#cad6d7');busy.push(foot);
+ const feet=[20,10,5,2,1].find(v=>v*zoom/scale<95)||1;
+ const span=feet*zoom/scale,rule=box([w-20-span/2,22],span+24,28);
+ badge(rule,'','rgba(255,255,255,.88)',pal.ink);
+ ctx.fillStyle=pal.ink;ctx.fillText(feet+' ft',rule.p[0],18);
+ drawLine([[w-20-span,26],[w-20,26]],pal.ink,2.6);
+ drawLine([[w-20-span/2,26],[w-20,26]],'#8a9daa',2.6);busy.push(rule);
+
+ const marks=corners.map(({point,z},index)=>({at:screen(point),z,index})).filter(m=>!context||m.index===focus);
+ if(low&&high&&high.z-low.z>.004){
+   for(const [kind,item] of [['low',low],['high',high]]){
+     const at=screen(item.point);
+     const same=marks.find(m=>finite(m.z)&&Math.abs(m.z-item.z)<.000001&&gap(m.at,at)<.01);
+     if(same)same.kind=kind;else marks.push({at,z:item.z,kind,index:-1});
+   }
+ }
+ // Elevation tags prefer an unobstructed position just outside the footprint.
+ // Reserve space for all markers before placing any text.
+ const occupied=marks.map(m=>box(m.at,12,12)),placed=[];
+ textStyle(13.2,700);
+ for(const mark of marks.slice().sort((a,b)=>Number(!!b.kind)-Number(!!a.kind))){
+   const {at,z,kind}=mark,[x,y]=at;
+   const text=(kind?kind.toUpperCase()+'  ':'')+(finite(z)?z.toFixed(2)+'′':'—');
+   const width=ctx.measureText(text).width+14,height=25;
+   let best=null,cost=Infinity;
+   for(const offset of [13,23,36,53,74,100,132,172])for(let k=0;k<16;k++){
+     const dx=Math.cos(k*Math.PI/8),dy=Math.sin(k*Math.PI/8);
+     const reach=Math.min(width/2/Math.abs(dx),height/2/Math.abs(dy))+offset;
+     const rect=box([x+dx*reach,y+dy*reach],width,height);
+     if(!inside(rect)||busy.some(a=>clash(rect,a,4))||occupied.some(a=>clash(rect,a,1)))continue;
+     const obstruction=placed.some(m=>crosses(m.at,m.rect.p,rect)||crosses(at,rect.p,m.rect))||
+        occupied.some(o=>o.p!==at&&crosses(at,rect.p,o));
+     const score=offset+(k%4?6:0)+(overlaps(rect)?81:overDrive(rect)?69:0)+(obstruction?160:0)-gap(rect.p,[w/2,h/2])*.035;
+     if(score<cost){cost=score;best=rect;}
+   }
+   if(!best)continue;
+   busy.push(best);placed.push({...mark,rect:best,text});
+ }
+ for(const {at,rect,kind} of placed){
+   drawLine([at,rect.p],'#fff',3);
+   drawLine([at,rect.p],pal[kind]||pal.ink,1.2);
+ }
+ for(const {rect,kind,text,index,z} of placed){
+   const active=index>=0&&index===focus;
+   badge(rect,text,pal[kind]||(active?pal.accent:'#fff'),kind||active?'#fff':finite(z)?pal.ink:'#677686',kind||active?'#fff':'#afbfca');
+ }
+ for(const {at,kind,index} of marks){
+   if(index>=0&&index===focus){dot(at,10,'#fff');dot(at,8.5,pal.accent);}
+   dot(at,kind?6:4.5,'#fff');dot(at,kind?4.6:3.1,pal[kind]||pal.ink);
+ }
+ busy.push(...occupied);
+ for(const i of order.slice().reverse()){
+   const k=model.parts[i].kind,p=plan[i],name={body:'Foundation',garage:'Garage',porch:'Porch'}[k];
+   if(!name)continue;
+   textStyle(k==='body'?14:12,700);
+   const width=ctx.measureText(name).width+12;
+   if(width>gap(p[0],p[1])||gap(p[0],p[3])<24)continue;
+   const center=p[0].map((v,j)=>v+(p[1][j]-v)*.5+(p[3][j]-v)*(k==='body' ? .62:.5));
+   const rect=box(center,width,21);
+   if(busy.some(a=>clash(a,rect,2)))continue;
+   badge(rect,name,'rgba(255,255,255,.82)',k==='porch'?'#08574f':pal.ink);busy.push(rect);
+ }
+ textStyle(11,650);
+ for(const [z,{spots}] of [...levels].sort(([a],[b])=>Number(Number.isInteger(b))-Number(Number.isInteger(a)))){
+   const text=String(z),width=ctx.measureText(text).width+9;
+   let best=null,cost=Infinity;
+   for(const p of spots){
+     const rect=box(p,width,16);
+     if(!inside(rect)||busy.some(a=>clash(a,rect,6)))continue;
+     if(placed.some(m=>crosses(m.at,m.rect.p,rect)))continue;
+     const score=(overlaps(rect)?100:overDrive(rect)?87:0)+Math.abs(gap(p,[w/2,h/2])-w*(context ? .27:.33));
+     if(score<cost){cost=score;best=rect;}
+   }
+   if(best){badge(best,text,'#fff9e9','#745525');busy.push(best);}
+ }
+ ctx.restore();
+ const sheet=([x,y])=>{
+   const u=(x/unit-w/2)/zoom+(l+r)/2,v=(y/unit-h/2)/zoom+(t+b)/2;
+   return [u*c-v*s,u*s+v*c];
+ };
+ return {corners,low,high,interval,sheet};
+}
+
+return {drawGrades: drawGrades};
+})();
+
+// takeoff-grade-search.mjs
+const __acf52_8 = (() => {
+const scenario = __acf52_9;
+const makeFrame = __acf52_10;
+const exclude = __acf52_11;
+const dist = __acf52_12;
+const chordBearing = __acf52_13;
+const streetBearing = __acf52_14;
+const evaluateFit = __acf52_15;
+const relief = __acf52_5.relief;
+const inside = __acf52_16;
+// Explore both garage hands independently. Placement is local to this preview.
+// Depth means distance into the parcel along a rotated model axis, in feet.
+
+
+
+
+const rad=Math.PI/180;
+const wrap=a=>a-360*Math.floor((a+180)/360);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+
+// Corners can bound the range from below, never certify a placement. A winner
+// always gets the complete R52 cell clipping and setback evaluation.
+function bounds(grid){
+ const {w,h,proposed,point}=grid;
+ return function competitive(rings,limit){
+   let low=Infinity,high=-Infinity;
+   for(const ring of rings)for(const corner of ring){
+     const [u,v]=point(corner),x=Math.floor(u),y=Math.floor(v);
+     if(x<0||x+1>=w||y<0||y+1>=h)continue;
+     const i=y*w+x,a=u-x,b=v-y;
+     const z=(proposed[i]*(1-a)+proposed[i+1]*a)*(1-b)+(proposed[i+w]*(1-a)+proposed[i+w+1]*a)*b;
+     if(!Number.isFinite(z))continue;
+     low=Math.min(low,z);high=Math.max(high,z);
+     if(high-low>limit+1e-8)return false;
+   }
+   return true;
+ };
+}
+
+// Three R52 straight approach rays, plus each door jamb when width is known.
+// The local front points in -Y, so the first edge must be primary frontage.
+function reachesFront(frame,x,y,garage,rays){
+ if(!garage)return true;
+ for(const off of rays){
+   const u=x+garage.cx+off,v=y+garage.y;
+   let nearest=Infinity,front=false;
+   for(const e of frame.edges){
+     if(u<e.ax||u>e.bx||e.dx<1e-10)continue;
+     const d=v-e.ay-(u-e.ax)*e.slope;
+     if(d>=0&&d<nearest){nearest=d;front=e.role==='front';}
+   }
+   if(!front||nearest<=5)return false;
+ }
+ return true;
+}
+
+// Test the straight door-width projection against an in-parcel easement.
+// Transform the polygon to house axes and clip each edge to the approach
+// strip. Touching counts as overlap. A curved route needs separate review.
+function avoidsDrive(polygon,pose,garage,door,scale){
+ const a=pose.angle*rad,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
+ let x,y;
+ for(let i=polygon.length-1;i>=-1;i--){
+   const p=polygon[i<0?polygon.length-1:i],dx=p[0]-pose.origin[0],dy=p[1]-pose.origin[1];
+   const u=c*dx+s*dy-garage.cx,v=s*dx-c*dy-garage.y;
+   const r=door/2+1e-7;
+   if(Math.abs(u)<=r&&v<=1e-7)return false;
+   if(i<polygon.length-1&&x!==u){
+     for(const side of [-r,r]){
+       const t=(side-u)/(x-u);
+       if(t>=0&&t<=1&&v+t*(y-v)<=1e-7)return false;
+     }
+   }
+   x=u;y=v;
+ }
+ return true;
+}
+
+async function searchGrades({lot,scale,model,sample,poses=[],limit=3,easement,approachWidth=model.doorWidth,signal,onProgress}){
+ const hands=model.parts.length===1?[false]:[false,true];
+ const check=()=>{if(signal?.aborted)throw new DOMException('Search cancelled','AbortError');};
+ check();
+ if(!sample?.grid?.proposed||!sample.grid.existing||typeof sample.grid.point!=='function'||typeof sample.grid.contains!=='function'||
+    (sample.grid.scale!=null&&Math.abs(sample.grid.scale-scale)>1e-5))
+   return hands.map(()=>({pose:null,checked:0}));
+ const bearing=streetBearing(lot,scale),grid=sample.grid;
+ const memo=new Map(),surface={grid:{...grid,contains(x,y){
+   const key=y*grid.w+x;
+   if(!memo.has(key))memo.set(key,grid.contains(x,y));
+   return memo.get(key);
+ }}};
+ const competitive=bounds(grid),out=[];
+ let last=performance.now();
+ async function pause(fraction){
+   check();onProgress?.(fraction);
+   await new Promise(r=>setTimeout(r,0));
+   check();last=performance.now();
+ }
+ for(const reverse of hands){
+   const ctx=scenario(lot,scale,model,reverse),{boxes,width,depth,f}=ctx;
+   const chord=chordBearing(lot,f),target=wrap(bearing-chord),prior=poses[+reverse];
+   let checked=0;
+   const garage=boxes.find(b=>b.kind==='garage');
+   const offset=garage?Math.min(5,(model.doorWidth||garage.w)*.32):0;
+   const rays=[-offset,0,offset];
+   if(garage&&Number.isFinite(model.doorWidth)&&model.doorWidth>0)rays.push(-model.doorWidth/2,model.doorWidth/2);
+   if(approachWidth>model.doorWidth)rays.push(-approachWidth/2,approachWidth/2);
+   const compareDrive=garage&&model.doorWidth>0&&Number.isFinite(model.doorWidth)&&Array.isArray(easement)&&
+     easement.length>=3&&easement.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+   const best=[null,null,null,null,null]; // preferred, deeper, 1 ft front, clear, clear deeper
+   let driveOnly=false;
+   let aligned=null;
+   const bins=best.map(()=>new Map());
+   // Within a thousandth of a foot, favour street alignment and less motion.
+   const cost=c=>Math.round(c.range*1000);
+   const better=(c,a)=>!a||cost(c)<cost(a)||cost(c)===cost(a)&&c.tie<a.tie;
+   function closer(c,a){
+     return c.range<limit&&Number(c.range.toFixed(2))<limit&&(!a||Math.abs(c.turn-target)<Math.abs(a.turn-target)-1e-8||
+       Math.abs(c.turn-target)<=Math.abs(a.turn-target)+1e-8&&better(c,a));
+   }
+   function consider(frame,x,y,knownPose){
+     if(!reachesFront(frame,x,y,garage,rays))return;
+     const turn=frame.angle-chord;
+     let front=Infinity;
+     for(const e of frame.edges)if(e.role==='front')front=Math.min(front,dist(x,y,boxes,e)-e.d);
+     const band=+(front>1.000001),bucket=Math.round(turn/7);
+     const full=!band&&front>=.999999;
+     const pose=knownPose||frame.pose(x,y);
+     const clear=compareDrive&&avoidsDrive(easement,pose,garage,approachWidth,scale);
+     if(driveOnly&&!clear)return;
+     const groups=driveOnly?[]:full?[0,2]:[band];
+     if(clear)groups.push(3+band);
+     const aim=!driveOnly&&!band&&(!aligned||Math.abs(turn-target)<=Math.abs(aligned.turn-target)+1e-8);
+     let ceiling=aim?limit:0;
+     for(const b of groups)ceiling=Math.max(ceiling,bins[b].get(bucket)?.range??Infinity);
+     checked++;
+     const rings=boxes.map(b=>[frame.pose(x+b.x,y+b.y).origin,frame.pose(x+b.x2,y+b.y).origin,
+         frame.pose(x+b.x2,y+b.y2).origin,frame.pose(x+b.x,y+b.y2).origin]);
+     if(Number.isFinite(ceiling)&&!competitive(rings,ceiling+.001))return;
+     const range=relief({fits:true,rings},scale,surface)?.proposed;
+     if(!Number.isFinite(range))return;
+     const tie=Math.abs(turn-target)*1000+Math.abs(front-1)+(prior?Math.hypot(pose.origin[0]-prior.origin[0],pose.origin[1]-prior.origin[1])*scale*.001:0);
+     const c={pose,x,y,turn,range,tie};
+     if(!(aim&&closer(c,aligned))&&!groups.some(b=>better(c,bins[b].get(bucket))))return;
+     const fit=evaluateFit(lot,scale,model,reverse,pose);
+     if(!fit.fits||fit.rows.some(r=>r.clearance<(r.role==='front'? .500001 : .999999)))return;
+     const exact=relief(fit,scale,surface);
+     if(!exact)return;
+     c.range=exact.proposed;
+     for(const b of groups){
+       if(better(c,bins[b].get(bucket)))bins[b].set(bucket,c);
+       if(better(c,best[b]))best[b]=c;
+     }
+     if(aim&&closer(c,aligned))aligned=c;
+   }
+   function sweep(frame,x,focus,step){
+     let {u,v,apex}=frame;
+     if(apex){
+       const t=1-apex.nx*x-apex.base;
+       if(apex.ny< -1e-10)v=Math.min(v,t/apex.ny);
+       else if(apex.ny>1e-10)u=Math.max(u,t/apex.ny);
+       else if(t>1e-8)return;
+     }
+     if(u>v+1e-8)return;
+     const open=[u,v];
+     for(const e of frame.edges)for(const b of boxes){
+       exclude(open,x,b,e,e.d+(e.role==='front'? .501:1));
+       if(!open.length)return;
+     }
+     for(let i=0;i<open.length;i+=2){
+       const lo=open[i],hi=open[i+1],mid=(lo+hi)/2;
+       if(!boxes.every(b=>inside([x+b.cx,mid+b.cy],frame.p)))continue;
+       const inner=[lo,hi];
+       for(const e of frame.edges)if(e.role==='front')for(const b of boxes)exclude(inner,x,b,e,e.d+1);
+       const ys=new Set([lo,hi,...inner]);
+       if(focus!=null){
+         for(const dy of [-step,0,step])ys.add(clamp(focus+dy,lo,hi));
+       }else{
+         const n=Math.min(20,Math.ceil((hi-lo)/3));
+         for(let k=1;k<n;k++)ys.add(lo+(hi-lo)*k/n);
+       }
+       for(const y of ys)consider(frame,x,y);
+     }
+   }
+   const turns=new Set([clamp(target,-55,55),0]);
+   if(prior?.origin&&Number.isFinite(prior.angle)){
+     const turn=wrap(prior.angle-chord);
+     if(Math.abs(turn)<=55.000001){
+       const a=prior.angle*rad,c=Math.cos(a),s=Math.sin(a);
+       const u=(prior.origin[0]-f.origin[0])*scale,v=(prior.origin[1]-f.origin[1])*scale;
+       consider(makeFrame(lot,scale,ctx,chord+turn),u*c+v*s,u*s-v*c,prior);
+       turns.add(turn);
+     }
+   }
+   for(let i=1;i<=55;i++)for(const sign of [-1,1])turns.add(i*sign);
+   let pass=0;
+   for(const turn of turns){
+     const frame=makeFrame(lot,scale,ctx,chord+turn);
+     if(frame.h>=frame.l&&frame.v>=frame.u){
+       const n=Math.max(1,Math.min(180,Math.ceil((frame.h-frame.l)/.8)));
+       for(let j=0;j<=n;j++){
+         sweep(frame,frame.l+(frame.h-frame.l)*j/n);
+         if(performance.now()-last>14)await pause((+reverse+.7*(pass+j/n)/turns.size)/hands.length);
+       }
+     }
+     pass++;
+   }
+   // Revisit distinct angle bands. Reproject each trial's center so rotation
+   // doesn't implicitly slide it around the frontage origin.
+   const seed=modes=>modes.flatMap(m=>[...m.values()].sort((a,b)=>a.range-b.range).slice(0,4).map(start=>({m,start})));
+   const seeds=seed(bins.slice(0,3));
+   if(aligned)seeds.push({start:aligned});
+   const normal=seeds.length;
+   if(compareDrive)seeds.push(...seed(bins.slice(3)));
+   for(let k=0;k<seeds.length;k++){
+     driveOnly=k>=normal;
+     const {m,start}=seeds[k];
+     let base=start;
+     for(let i=0;i<12;i++){
+       const step=2**(-Math.floor(i/2));
+       const {x,y,turn}=base;
+       for(const off of [-step,0,step]){
+         if(Math.abs(turn+off)>55.000001)continue;
+         const a=off*rad,c=Math.cos(a),s=Math.sin(a);
+         const nx=(x+width/2)*c-(y+depth/2)*s-width/2,ny=(x+width/2)*s+(y+depth/2)*c-depth/2;
+         const frame=makeFrame(lot,scale,ctx,chord+turn+off);
+         for(const dx of [-step,0,step])sweep(frame,nx+dx,ny,step*2);
+         if(m){
+           const trial=m.get(Math.round((turn+off)/7));
+           if(trial&&better(trial,base))base=trial;
+         }else base=aligned;
+         if(performance.now()-last>14)await pause((+reverse+.7+.3*(k+i/12)/seeds.length)/hands.length);
+       }
+     }
+   }
+   const [front,deeper,one,clear,clearDeep]=best;
+   const row=front?{pose:front.pose,range:front.range,checked}:{pose:null,checked};
+   if(deeper&&(!front||deeper.range<front.range-.001))row.other={pose:deeper.pose,range:deeper.range};
+   if(one)row.comfortable={pose:one.pose,range:one.range};
+   if(aligned)row.aligned={pose:aligned.pose,range:aligned.range};
+   if(clear)row.clear={pose:clear.pose,range:clear.range};
+   if(clearDeep)row.clearDeep={pose:clearDeep.pose,range:clearDeep.range};
+   out.push(row);
+ }
+ check();onProgress?.(1);
+ return out;
+}
+
+return {avoidsDrive: avoidsDrive, searchGrades: searchGrades};
+})();
+
+// takeoff-grade-view.mjs
+const __acf52_2 = (() => {
+const inside = __acf52_3;
+const drawGrades = __acf52_4.drawGrades;
+const searchGrades = __acf52_8.searchGrades;
+const avoidsDrive = __acf52_8.avoidsDrive;
+const relief = __acf52_5.relief;
+const evaluateFit = __acf52_17;
+const streetBearing = __acf52_18;
+const scenario = __acf52_19;
+// All adjustments live here until the user previews one in Custom lot fits.
+
+
+
+
+
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arc=a=>a-360*Math.floor((a+180)/360);
+const feet=n=>Number.isFinite(n)?n.toFixed(2)+' ft':'—';
+const angle=n=>Math.abs(n)<.05?'0°':(n<0?'−':'+')+Math.abs(n).toFixed(1)+'°';
+const width=m=>Math.max(...m.parts.map(p=>p.x+p.w));
+const depth=m=>Math.max(...m.parts.map(p=>p.y+p.d));
+const center=(m,p,s)=>{
+ const a=p.angle*Math.PI/180,c=Math.cos(a)/(2*s),t=Math.sin(a)/(2*s);
+ return [p.origin[0]+width(m)*c+depth(m)*t,p.origin[1]+width(m)*t-depth(m)*c];
+};
+// Approximate 16 ft waterline strip traced on C-4 and registered to C-3.
+// Require the verified plan and the original Lot 59 frontage geometry.
+function water(sample,lot){
+ const p=lot.points;
+ if(!sample?.grid?.berkley59||p.length!==14)return null;
+ const refs=[[0,1187.0313,796.9868],[3,1176.4146,789.4582],[9,1146.9516,788.7069],[11,1254.0508,698.6475]];
+ if(!refs.every(([i,x,y])=>Math.hypot(p[i][0]-x,p[i][1]-y)<.02))return null;
+ return [[1173.82541,788.41888],[1175.5054,782.44894],[1186.60532,785.50891],[1184.14536,794.35885],p[1],p[2],p[3]];
+}
+function gradeAccess(sample,lot,scale,model,k,fit,pose,driveway){
+ const easement=water(sample,lot);
+ const projection=driveway(lot,scale,model,fit,pose,null,true);
+ const garage=easement&&scenario(lot,scale,model,!!k).boxes.find(b=>b.kind==='garage');
+ const crosses=garage&&model.doorWidth&&!avoidsDrive(easement,pose,garage,model.doorWidth,scale);
+ return {crosses,drive:projection?.drive,endGap:projection?.endGap};
+}
+function markup(){
+ return `<div class="gf-layout">
+  <div class="gf-head"><div><small data-g="project"></small><h2 id="gf-title"></h2></div>
+   <button data-g="done" autofocus>Done</button></div>
+  <div class="gf-grid">
+   <div class="gf-plan">
+    <div class="gf-mode"><b data-g="caption"></b><div><button data-g="detail">Footprint</button><button data-g="context">Full lot</button></div></div>
+    <div class="gf-stage"><canvas aria-label="Proposed contours, high and low points and exterior corner elevations" role="img"></canvas></div>
+    <div class="gf-move" data-g="move" hidden><span>Drag the house or twist with two fingers</span><button data-g="undo" disabled>Undo</button></div>
+    <div class="gf-key" data-g="key"></div>
+    <div class="gf-strip"><div>Low<b data-g="low"></b></div><div>Proposed range<b data-g="range"></b></div><div>High<b data-g="high"></b></div></div>
+   </div>
+   <div class="gf-side">
+    <div class="gf-scroll">
+     <div class="gf-intro"><h3>Compare placements</h3><p data-g="dim"></p></div>
+     <div class="gf-matrix" data-g="matrix"></div>
+     <button class="gf-primary" data-g="find">Find lower range</button>
+     <div class="gf-progress" data-g="progress" hidden><progress max="1" value="0"></progress><button data-g="cancel">Stop</button></div>
+     <p role="status" data-g="status"></p>
+     <div data-g="report"></div>
+     <details class="gf-corners"><summary data-g="count">Corner elevations</summary>
+      <p>Clockwise from the back left of the rearmost section. Tap a corner to locate it.</p><div data-g="corners"></div></details>
+     <details><summary>How this is measured</summary>
+      <p>Estimated elevations in feet from the proposed surface registered to C-9. The lines interpolate the 5 ft grid. White areas lack complete coverage.</p>
+      <p>The range spans the entire selected footprint, including any high or low between corners. Separate section ranges share the same placement. Values round independently. Slab thickness and fill quantities require a separate assessment.</p>
+      <p>The search samples shifts and turns up to 55° either way from the frontage chord. It checks the full outline and at least 1 ft beyond side and rear setbacks. Standard placements keep over 6 in and up to 1 ft beyond the front setback. Deeper options need review.</p>
+      <p>Garage projections test straight access at the door center and edges when width is known. The end gap is measured at the street to the nearest end of the assigned frontage. Check the plat, easements, access and final grading before siting. Results are preliminary and a search may miss a better location.</p>
+     </details>
+    </div>
+    <div class="gf-foot"><button class="gf-primary" data-g="apply"></button><small data-g="hint"></small></div>
+   </div>
+  </div>
+ </div>`;
+}
+function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,omitPorch,driveway,apply,fromCommunity=false}){
+ const d=document.createElement('dialog');
+ d.className='gf-view';d.setAttribute('aria-labelledby','gf-title');d.innerHTML=markup();
+ document.body.appendChild(d);
+ const $=key=>d.querySelector('[data-g="'+key+'"]');
+ const canvas=d.querySelector('canvas'),stage=d.querySelector('.gf-stage');
+ const hasPorch=model.parts.some(p=>p.kind==='porch'),hasGarage=model.parts.some(p=>p.kind==='garage');
+ const easement=water(sample,lot),bearing=streetBearing(lot,scale);
+ const limit=type==='Slab'&&Number.isFinite(project.communitySlabLimit)&&project.communitySlabLimit>0?project.communitySlabLimit:0;
+ const names=poses.length>1?['Per plan','Reverse']:['Box'];
+ const groups={manual:'Adjusted',start:'Current',comfortable:'1 ft front',best:'6–12 in front',aligned:'Smaller angle',other:'Deeper',clear:'Avoid strip',clearDeep:'Avoid · deeper',room:'Drive space'};
+ let context=false,focus=-1,chosen='start',hand=turn,current,controller=null,done=false;
+ const obs=new ResizeObserver(paint);
+ let screenPoint=null,action=null,raf=0;
+ const fingers=new Map(),undo=[];
+ const halt=()=>{cancelAnimationFrame(raf);raf=0;action=null;fingers.clear();};
+ function close(){
+  if(done)return;
+  done=true;halt();controller?.abort();obs.disconnect();if(d.open)d.close();
+  canvas.width=canvas.height=1;d.remove();document.body.classList.remove('gf-lock');
+ }
+ function measure(pose,k){
+  const fit=evaluateFit(lot,scale,model,!!k,pose),terrain=relief(fit,scale,sample);
+  const front=fit.rows.find(y=>y.role==='front')?.clearance;
+  const {drive,crosses,endGap}=gradeAccess(sample,lot,scale,model,k,fit,pose,driveway);
+  const other=fit.rows.filter(y=>y.role!=='front').map(y=>y.clearance);
+  const standard=fit.fits&&front>.500001&&front<=1.000001&&other.every(n=>n>=.999999);
+  return {fit,pose,k,terrain,range:terrain?.proposed,front,standard,drive,crosses,endGap,offset:arc(pose.angle-bearing)};
+ }
+ const data={start:poses.map(measure)};
+ const position=e=>{
+  const r=canvas.getBoundingClientRect();
+  return screenPoint([(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]);
+ };
+ function pair(){
+  const [a,b]=fingers.values();
+  return {center:[(a[0]+b[0])/2,(a[1]+b[1])/2],angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI};
+ }
+ function setManual(v){
+  data.manual??=poses.map(()=>null);
+  data.manual[hand]=v;select('manual',hand);
+ }
+ function adjust(){
+  raf=0;
+  if(!action||!context||done)return;
+  const {start,base}=action;
+  let pose=base.pose;
+  if(fingers.size===1){
+   const pt=fingers.values().next().value;
+   if(!action.changed&&Math.hypot(pt[0]-start[0],pt[1]-start[1])*scale<.15)return;
+   pose={angle:pose.angle,origin:pose.origin.map((v,i)=>v+pt[i]-start[i])};
+  }else if(fingers.size===2){
+   const change=arc(pair().angle-start.angle);
+   if(!action.changed&&Math.abs(change)<1.8)return;
+   const a=center(model,pose,scale),b=center(model,{...pose,angle:pose.angle+change},scale);
+   pose={angle:pose.angle+change,origin:pose.origin.map((v,i)=>v+a[i]-b[i])};
+  }else return;
+  action.changed=true;setManual(measure(pose,hand));
+ }
+ canvas.onpointerdown=e=>{
+  if(!context||!screenPoint||controller||e.button!==0||fingers.size>=2)return;
+  const p=position(e);
+  try{canvas.setPointerCapture(e.pointerId);}catch{}
+  fingers.set(e.pointerId,p);
+  const initial=action?.base||current,group=action?.group||chosen;
+  const start=fingers.size===1?p:pair();
+  if(fingers.size===2&&action?.changed)selectPrior(action);
+  action=initial.fit.rings.some(r=>inside(start.center||start,r))?{start,base:initial,group}:null;
+ };
+ function selectPrior({group,base}){
+  if(group==='manual')setManual(base);
+  else{if(data.manual)data.manual[hand]=null;if(!data.manual?.some(Boolean))delete data.manual;select(group,base.k);}
+ }
+ canvas.onpointermove=e=>{
+  if(!action||!fingers.has(e.pointerId))return;
+  fingers.set(e.pointerId,position(e));if(!raf)raf=requestAnimationFrame(adjust);
+ };
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!fingers.has(e.pointerId))return;
+  cancelAnimationFrame(raf);raf=0;
+  if(action&&e.type==='pointerup'){
+   fingers.set(e.pointerId,position(e));adjust();
+   if(action.changed){if(undo.length>=30)undo.shift();undo.push(action);$('undo').disabled=false;}
+  }else if(action?.changed)selectPrior(action);
+  halt();
+ };
+ $('undo').onclick=()=>{if(undo.length)selectPrior(undo.pop());};
+
+ const big=n=>limit&&+n.toFixed(2)>=limit;
+ const value=v=>v?.range!=null?feet(v.range):v?.fit.fits?'No data':v?'Conflict':'—';
+ const fmtClear=n=>Math.abs(n-.5)<.005&&Math.abs(n-.5)>1e-6?n.toFixed(3)+' ft':feet(n);
+ function matrix(){
+  const table=$('matrix');
+  table.style.setProperty('--gf-count',names.length);
+  table.innerHTML='<span>Range</span>'+names.map(n=>'<b>'+n+'</b>').join('')+
+   Object.entries(data).map(([name,items])=>'<span>'+groups[name]+'</span>'+names.map((n,i)=>{
+    const v=items[i],current=chosen===name&&hand===i;
+    return v?'<button data-choice="'+name+'" data-hand="'+i+'" aria-label="'+groups[name]+', '+n+', '+value(v)+'" aria-pressed="'+current+'" class="'+(v.range!=null&&big(v.range)?'gf-over':'')+'">'+value(v)+'</button>':'<b>—</b>';
+   }).join('')).join('');
+ }
+ function paint(){
+  if(done||!current||!d.open)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  const density=Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1),3900/Math.max(w,h));
+  const W=Math.round(w*density),H=Math.round(h*density);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  const {pose,fit,drive}=current;
+  const drawn=drawGrades(canvas,{lot,scale,model,pose,fit,reverse:!!hand,sample,focus,labels,context,drive:model.doorWidth?drive:null,easement});
+  screenPoint=drawn.sheet;
+  const link=$('report').querySelector('[data-access]');if(link)link.textContent=context?'See footprint':'See full lot';
+  $('move').hidden=!context;
+  canvas.classList.toggle('gf-live',context);
+  $('detail').setAttribute('aria-pressed',String(!context));$('context').setAttribute('aria-pressed',String(context));
+  $('key').innerHTML='<span>'+drawn.interval+' ft contours</span><span>Buildable limit</span>'+
+   (context&&drive&&model.doorWidth?'<span class="gf-drive">'+esc(model.doorWidth)+' ft drive study</span>':'')+
+   (context&&easement?'<span class="gf-water">Waterline easement</span>':'')+
+   (!context?'<span class="gf-node">Corners · ft</span>':'');
+  $('count').textContent='Corner elevations ('+drawn.corners.length+')';
+  const html=drawn.corners.map(({z},i)=>'<button data-corner="'+i+'" aria-pressed="'+(i===focus)+'"><small>'+(i+1)+'</small>'+feet(z)+'</button>').join('');
+  if($('corners').innerHTML!==html)$('corners').innerHTML=html;
+ }
+ function select(group,k){
+  chosen=group;hand=k;focus=-1;current=data[group][k];
+  const {fit,pose,terrain,range,front,standard,offset,drive,crosses,endGap}=current;
+  $('undo').disabled=group!=='manual'||!undo.length;
+  d.classList.toggle('gf-invalid',!fit.fits);
+  const start=data.start[k],diff=start.range-range;
+  $('caption').textContent=names[k]+' · '+angle(offset)+' from street';
+  $('low').textContent=feet(terrain?.low?.z);$('high').textContent=feet(terrain?.high?.z);$('range').textContent=feet(range);
+  const section=porch=>relief({...fit,rings:fit.rings.filter((_,i)=>(model.parts[i].kind==='porch')===porch)},scale,sample)?.proposed;
+  const issues=[];
+  if(!fit.fits)issues.push('The footprint crosses a lot line or setback.');
+  else if(!terrain)issues.push('Incomplete coverage. The full range is unknown.');
+  if(group==='room')issues.push('Drive study with 2 ft of extra room on each side.');
+  if(fit.fits&&!standard)issues.push(front>1.000001?feet(front)+' past the front setback. Review the deeper placement.':'Check the clearance buffers.');
+  if(front>.500001&&front<.6)issues.push('Front buffer is close to 6 in.');
+  if(fit.fits&&hasGarage&&!drive)issues.push('Straight garage access misses the assigned frontage.');
+  else if(hasGarage&&!model.doorWidth)issues.push('Garage door width is unknown.');
+  else if(drive&&crosses)issues.push('The straight drive overlaps the 16 ft waterline easement on C-4.');
+  else if(easement&&drive)issues.push('The straight drive clears the mapped waterline strip. Verify side clearance.');
+  if(lot.yardEdgesUncertain)issues.push('Confirm inferred yards on the plat.');
+  if(lot.roles.includes('street'))issues.push('Check the corner sight easement.');
+  if(drive&&model.doorWidth&&Number.isFinite(endGap)&&(easement||endGap<2))issues.push('Drive edge at the street is '+feet(endGap)+' from the nearest frontage end.');
+  const [a,b]=center(model,start.pose,scale),[x,y]=center(model,pose,scale);
+  const delta=arc(pose.angle-start.pose.angle);
+  const comparison=Number.isFinite(diff)&&group!=='start'?Math.abs(diff)<.005?'Same range':feet(Math.abs(diff))+(diff>0?' less':' more')+' than starting '+names[k].toLowerCase():'';
+  const near=limit&&terrain&&!big(range)&&limit-range<.1;
+  const flag=terrain&&limit?(big(range)?'Slab cost review · '+limit+' ft trigger':near?'Only '+feet(limit-range)+' below '+limit+' ft · Check grades':'Below '+limit+' ft · '+feet(limit-range)+' margin'):'';
+  const callout=flag||comparison;
+  $('report').innerHTML=(callout?'<div class="gf-result'+(terrain&&(big(range)||near)?' gf-warn':'')+'"><strong>'+callout+'</strong>'+(flag&&comparison?'<p>'+comparison+'</p>':'')+'</div>':'')+
+   (issues.length?'<div class="gf-note">'+issues.join(' ')+(easement&&drive?'<button data-access>'+(context?'See footprint':'See full lot')+'</button>':'')+'</div>':'')+
+   (group!=='start'?'<p class="gf-shift">Center shifted '+feet(Math.hypot(x-a,y-b)*scale)+' · '+angle(delta)+' turn from '+names[k].toLowerCase()+'</p>':'')+
+   (hasPorch&&terrain?'<div class="gf-break"><span>'+(hasGarage?'House + garage':'Without porch')+'<b>'+feet(section(false))+'</b></span><span>Porch alone<b>'+feet(section(true))+'</b></span></div>':'')+
+   '<h4>Clearance beyond setbacks</h4><div class="gf-gaps">'+fit.rows.map(r=>'<span>'+esc(r.label)+'<b>'+(fit.inLot?fmtClear(r.clearance):'—')+'</b></span>').join('')+'</div>';
+  $('apply').disabled=!fit.fits||!!controller||!apply;
+  $('hint').textContent=apply?'Preview only until you save the fit.':'Save a foundation in Custom lot fits to adjust it.';
+  $('apply').hidden=!apply;
+  matrix();paint();
+ }
+ function useResults(rows){
+  for(const key of ['comfortable','best','aligned','other','clear','clearDeep','room']){
+   if(key==='aligned'&&!limit)continue;
+   const line=rows.map((row,k)=>{
+    const item=key==='best'?row:row[key];
+    if(!item?.pose)return null;
+    const v=measure(item.pose,k);
+    if(v.range==null||!v.fit.fits||Math.abs(item.range-v.range)>1e-5||hasGarage&&!v.drive)return null;
+    if(!['other','clearDeep','room'].includes(key)&&!v.standard)return null;
+    return v;
+   });
+   if(line.some(Boolean)&&!Object.values(data).some(prev=>line.every((t,i)=>!t||prev[i]&&Math.abs(t.range-prev[i].range)<.0001&&Math.abs(t.offset-prev[i].offset)<.001&&Math.abs(t.front-prev[i].front)<.001)))data[key]=line;
+  }
+  let pick=null;
+  for(const key of ['comfortable','best','clear','aligned','other','clearDeep']){
+   for(const v of data[key]||[]){
+    if(!v)continue;
+    const rank=(v.standard?0:1);
+    if(!pick||rank<pick.rank||rank===pick.rank&&v.range<pick.v.range-.005)pick={key,v,rank};
+   }
+  }
+  if(pick){
+   const {key,v}=pick;
+   const prior=data.start.filter(t=>t.range!=null&&t.standard&&(!hasGarage||t.drive)).sort((a,b)=>a.range-b.range)[0];
+   const keep=prior&&prior.range<v.range-.00001;
+   $('status').textContent=(keep?'Current range is lower. ':!v.standard?'Only deeper options found. ':'')+'Front buffer over 6 in to 1 ft · Other buffers ≥ 1 ft.';
+   select(keep?'start':key,keep?prior.k:v.k);
+  }else $('status').textContent='No alternative found with verified grades, clearance and frontage. Try another lot or footprint.';
+  d.querySelector('.gf-scroll').scrollTop=0;
+ }
+ async function find(){
+  if(controller||done)return;
+  halt();controller=new AbortController();
+  const signal=controller.signal;
+  $('find').hidden=true;$('progress').hidden=false;$('apply').disabled=true;
+  $('status').textContent='Testing shifts and rotations…';
+  const bar=d.querySelector('progress');bar.value=0;
+  try{
+   const space=easement&&model.doorWidth&&hasGarage;
+   const rows=await searchGrades({lot,scale,model,sample,poses,easement,limit,signal,onProgress:v=>bar.value=space?v*.5:v});
+   if(space&&!signal.aborted){
+    // Extra access sensitivity only. The garage, door and search clearances stay unchanged.
+    const wider=await searchGrades({lot,scale,model,sample,poses,easement,limit,signal,
+     approachWidth:model.doorWidth+4,onProgress:v=>bar.value=.5+v*.5});
+    wider.forEach((row,i)=>{
+     const options=[row.clear,row.clearDeep].filter(Boolean).sort((a,b)=>a.range-b.range);
+     if(options.length)rows[i].room=options[0];
+    });
+   }
+   if(done||signal.aborted)return;
+   useResults(rows);
+  }catch(e){
+   if(!done){$('find').hidden=false;$('status').textContent=signal.aborted?'Search stopped.':'Unable to finish. Verify the lot and grade coverage.';}
+  }finally{
+   controller=null;
+   if(!done){$('progress').hidden=true;$('apply').disabled=!current.fit.fits||!apply;}
+  }
+ }
+ d.querySelector('#gf-title').textContent=lot.name+' · '+model.name;
+ $('project').textContent=project.name+'  /  Proposed grades';
+ $('dim').textContent=[type==='Unspecified'?'':type,hasPorch?'With covered porch':omitPorch?'Without porch':'',+width(model).toFixed(4)+' × '+(+depth(model).toFixed(4))+' ft'].filter(Boolean).join(' · ');
+ $('status').textContent='C-9 · Estimated from the 5 ft grid. Search keeps this footprint.';
+ $('apply').textContent=fromCommunity?'Preview in custom fits':'Use this placement';
+ $('matrix').onclick=e=>{
+  const b=e.target.closest('[data-choice]');if(!b)return;
+  halt();undo.length=0;select(b.dataset.choice,+b.dataset.hand);
+ };
+ $('corners').onclick=e=>{
+  const b=e.target.closest('[data-corner]');if(!b)return;
+  focus=+b.dataset.corner;halt();context=false;paint();
+ };
+ $('detail').onclick=()=>{halt();context=false;paint();};
+ $('context').onclick=()=>{context=true;paint();};
+ $('report').onclick=e=>{if(e.target.closest('[data-access]'))$(context?'detail':'context').click();};
+ $('cancel').onclick=()=>controller?.abort();$('find').onclick=find;
+ $('apply').onclick=()=>{if(!controller&&current.fit.fits&&apply){close();apply(hand,structuredClone(current.pose));}};
+ $('done').onclick=close;d.onclose=close;
+ document.body.classList.add('gf-lock');
+ d.showModal();obs.observe(stage);select('start',turn);
+ return close;
+}
+
+return {gradeAccess: gradeAccess, openGradeView: openGradeView};
+})();
+
 // takeoff-community-engine.mjs
-const __acf51_4 = (() => {
-const ready = __acf51_5;
-const simplePolygon = __acf51_6;
-const searchFit = __acf51_7;
-const attached = __acf51_8;
-const basePlan = __acf51_9;
+const __acf52_21 = (() => {
+const ready = __acf52_22;
+const simplePolygon = __acf52_23;
+const searchFit = __acf52_24;
+const attached = __acf52_25;
+const basePlan = __acf52_26;
 // Stream one lot and option at a time. Only the checked geometry goes to the
 // workers. A proposal may be a near miss; the caller must evaluate every pose.
 
@@ -149,7 +1076,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r51',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r52',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -221,7 +1148,7 @@ return {runFits: runFits};
 })();
 
 // takeoff-community-map.mjs
-const __acf51_10 = (() => {
+const __acf52_27 = (() => {
 
 // All polygons and building outlines use the source sheet's own coordinates.
 // Updating results never moves the sheet under the user's fingers.
@@ -489,7 +1416,7 @@ return {communityMap: communityMap};
 })();
 
 // takeoff-house-import.mjs
-const __acf51_11 = (() => {
+const __acf52_28 = (() => {
 
 // Parse house lists locally. No rows are committed until the caller reviews the full result.
 function boxTemplate(){
@@ -744,18 +1671,20 @@ return {boxTemplate: boxTemplate, readBoxes: readBoxes};
 })();
 
 // takeoff-community-fit.mjs
-const __acf51_2 = (() => {
-const relief = __acf51_3.relief;
-const runFits = __acf51_4.runFits;
-const communityMap = __acf51_10.communityMap;
-const readBoxes = __acf51_11.readBoxes;
-const boxTemplate = __acf51_11.boxTemplate;
-const evaluateFit = __acf51_12;
-const streetBearing = __acf51_13;
-const drawLot = __acf51_14;
-const pinecrest = __acf51_15;
-const withoutPorch = __acf51_16;
-const contours = __acf51_17;
+const __acf52_20 = (() => {
+const openGradeView = __acf52_2.openGradeView;
+const relief = __acf52_5.relief;
+const runFits = __acf52_21.runFits;
+const communityMap = __acf52_27.communityMap;
+const readBoxes = __acf52_28.readBoxes;
+const boxTemplate = __acf52_28.boxTemplate;
+const evaluateFit = __acf52_29;
+const streetBearing = __acf52_30;
+const drawLot = __acf52_31;
+const pinecrest = __acf52_32;
+const withoutPorch = __acf52_33;
+const contours = __acf52_34;
+
 // Community screening owns no automatic placement, approval or saved pose.
 // Build the comparison again from live geometry whenever the workspace opens.
 
@@ -931,7 +1860,7 @@ function communityFit(root,host){
  root.innerHTML=frame(project.name);
  const ui=root.firstElementChild,$=key=>ui.querySelector('[data-cm="'+key+'"]');
  const live=()=>!dead&&host.active();
- let dead=false,suspended=false,paused=false,ready=false,failed=false,examples=false;
+ let closeGrades=null,dead=false,suspended=false,paused=false,ready=false,failed=false,examples=false;
  let rows=host.options.map(({sheetIndex,lotIndex,lot,code,s})=>({sheetIndex,lotIndex,lot,code,scale:s.scale}));
  const sheets=Array.from(new Map(rows.map(r=>[r.sheetIndex,r.code])));
  const cache=new Map();
@@ -1102,6 +2031,19 @@ function communityFit(root,host){
    if(active&&/^[\d,]+(best)?$/.test(active))next.querySelector('[data-result="'+active+'"]')?.focus({preventScroll:true});
   }
  }
+ function gradeView(ri,i,j,k){
+  const row=rows[ri],entry=entries[i],v=entry?.variants[j],g=v&&result(v,ri);
+  if(!row?.sample?.grid||!g?.items[k])return;
+  closeGrades?.();
+  closeGrades=openGradeView({...row,model:v.model,project,type:typeFor(project,entry),turn:k,
+   poses:g.items.map(t=>t.pose),driveway:host.driveway,omitPorch:v.omit,fromCommunity:true,
+   apply:entry.planId?(index,pose)=>{
+    if(!live())return;
+    if($('preview').open)$('preview').close();
+    host.adjust(entry.planId,ri,v.omit,index,pose);
+   }:null
+  });
+ }
  function grades(filtered,v,rot){
   const e=current(),type=typeFor(project,e),key=$('sort').value.split('-')[0],order=$('sort').value.endsWith('-up')?1:-1;
   const data=filtered.map(ri=>({ri,...match(v,ri,rot)}));
@@ -1122,7 +2064,8 @@ function communityFit(root,host){
    const other=alt?.state==='fits'&&alt.terrain?'<button class="cm-link cm-alt" data-result="'+[ri,selected,id,1-i].join(',')+'">'+orientation(1-i)+' · '+rangeFt(alt.terrain.proposed)+' ›</button>':'';
    return '<tr><th scope="row">'+esc(r.lot.name)+(sheets.length>1?'<small>'+esc(r.code)+'</small>':'')+flags(ri)+'</th><td><button class="cm-link" data-result="'+[ri,selected,id,i].join(',')+'">'+(v.model.parts.length===1?'Rectangle':orientation(i))+' ›</button>'+point(state)+'</td>'+
     '<td>'+rangeFt(t.terrain?.existing)+'</td><td>'+rangeFt(t.terrain?.proposed)+other+'</td>'+
-    '<td>'+(label?'<b class="cm-flag">'+esc(label)+'</b>':'—')+'</td></tr>';
+    '<td>'+(label?'<b class="cm-flag">'+esc(label)+'</b>':'')+
+    (r.sample?.grid?'<button class="cm-link cm-contours" data-grade="'+[ri,selected,id,i].join(',')+'" aria-label="Proposed contours for '+esc(r.lot.name)+'">'+icon('grade')+' Contours</button>':label?'':'—')+'</td></tr>';
   }).join('');
   const html=body?'<div class="cm-scroll cm-grade"><table><thead><tr><th>Lot</th><th>Placement</th><th>Existing</th><th>Proposed</th><th>Review</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p class="cm-none">No placements within the setbacks for this selection.</p>';
   if(lastGrid!==html){
@@ -1207,6 +2150,7 @@ function communityFit(root,host){
    ${msg?'<p>'+esc(msg)+'</p>':''}
    ${clear?'<table><thead><tr><th>Lot line</th><th>Dist. (ft)</th><th>Setback</th><th>Clear</th></tr></thead><tbody>'+clear+'</tbody></table>':''}
    ${terrainNote}
+   ${t&&row.sample?.grid?'<button data-cm-grade>'+icon('grade')+' Contours &amp; corners</button>':''}
    ${entry.model.reviewedOutline&&entry.model.parts.some(t=>t.kind==='garage'&&t.d===22.0625)||entry.sample&&entry.model.name==='Pinecrest'?'<p class="cm-caution">Pinecrest uses 60 ft before the porch. Check the ⅛″ difference in the garage dimension chain.</p>':''}
    ${g?.pick?.detail?'<details><summary>Driveway grades</summary><p>'+esc(g.pick.detail)+'</p></details>':''}
    ${advice(lot)?'<p class="cm-caution">'+esc(advice(lot))+'</p>':''}
@@ -1220,6 +2164,7 @@ function communityFit(root,host){
    if(b.dataset.pose){
     const [option,k]=b.dataset.pose.split(',').map(Number);show(ri,i,option,k);
    }
+   if(b.hasAttribute('data-cm-grade'))gradeView(ri,i,entry.variants.indexOf(v),turn);
    if(b.hasAttribute('data-adjust')){
     d.close();
     if(entry.planId)host.adjust(entry.planId,ri,v.omit,turn);else host.addPlan(null,entry.model);
@@ -1322,6 +2267,7 @@ function communityFit(root,host){
  $('table').onclick=event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.dataset.page){windowStart+=Number(b.dataset.page);lastGrid='';$('table').replaceChildren();refresh();return;}
+  if(b.dataset.grade){gradeView(...b.dataset.grade.split(',').map(Number));return;}
   if(b.dataset.result){
    const [ri,i,j,k]=b.dataset.result.split(',');show(+ri,+i,+j,k);
   }
@@ -1399,7 +2345,7 @@ function communityFit(root,host){
    else refresh();
    requestAnimationFrame(()=>{if(live())window.scrollTo(0,id?0:scroll);});
   },
-  destroy(){dead=true;fileTicket++;stop();observer?.disconnect();map.destroy();
+  destroy(){dead=true;closeGrades?.();fileTicket++;stop();observer?.disconnect();map.destroy();
    for(const d of ui.querySelectorAll('dialog[open]'))d.close();
    ui.remove();
   }};
@@ -1409,15 +2355,20 @@ return {communityFit: communityFit};
 })();
 
 // takeoff-custom-fits.mjs
-const communityFit = __acf51_2.communityFit;
+const openGradeView = __acf52_2.openGradeView;
+const gradeAccess = __acf52_2.gradeAccess;
+const relief = __acf52_5.relief;
+const communityFit = __acf52_20.communityFit;
+
+
 
 // Custom fits own their models and placements. Lot geometry and yard assignments
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r51';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r51';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r51';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r52';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r52';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r52';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -1508,8 +2459,12 @@ function lotSampler(source,lot){
  // Interpolation nodes are at cell centers, half a cell from the C-9
  // grid origin. Share the registered surfaces across all lots and options.
  if(source.existing)sample.grid={
-   w:g.w,h:g.h,scale:100/72,existing:source.existing,proposed:cells,
+   w:g.w,h:g.h,scale:100/72,berkley59:+id===59,existing:source.existing,proposed:cells,
    point(p){const [x,y]=gridPoint(p);return [x-.5,y-.5];},
+   sheet(x,y){
+     const u=g.origin[0]+(x+.5)*g.step*72/50,v=g.origin[1]+(y+.5)*g.step*72/50;
+     return [a*u+b*v+c,d*u+e*v+f];
+   },
    contains(x,y){return inside([x+.5,y+.5],shape.p);}
  };
  return sample;
@@ -1527,13 +2482,13 @@ function edgeGap(p,points,roles){
 // Project a front-facing garage opening to the first property edge it meets.
 // If a drive would exit through a side or another frontage, do not assign it
 // a street grade. This is a siting preference, not a driveway design.
-function driveway(lot,scale,model,result,pose,sample){
+function driveway(lot,scale,model,result,pose,sample,showWidth=false){
  const j=model.parts.findIndex(p=>p.kind==='garage');
  if(j<0||!result.fits)return null;
  const [a,b]=result.rings[j],rad=pose.angle*Math.PI/180;
  const tx=Math.cos(rad),ty=Math.sin(rad),dx=-ty,dy=tx;
  const front=new Set(frontDirection(lot).indices),points=lot.points;
- const offset=Math.min(5,(model.doorWidth||model.parts[j].w)*.32);
+ const trace=[],offset=showWidth&&model.doorWidth?model.doorWidth/2:Math.min(5,(model.doorWidth||model.parts[j].w)*.32);
  let gap=Infinity,sum=0;
  for(const off of [-offset,0,offset]){
    const x=(a[0]+b[0])/2+off*tx/scale,y=(a[1]+b[1])/2+off*ty/scale;
@@ -1548,10 +2503,22 @@ function driveway(lot,scale,model,result,pose,sample){
    }
    if(!front.has(edge)||distance*scale<=5)return null;
    const p=[x+distance*dx,y+distance*dy];
+   if(showWidth&&off)trace.push({start:[x,y],end:p,edge});
    gap=Math.min(gap,edgeGap(p,points,lot.roles)*scale);
    if(sample)for(const depth of [2,5])sum+=sample([p[0]-dx*depth/scale,p[1]-dy*depth/scale]);
  }
- return {gap,grade:sample?sum/6:NaN};
+ const resultInfo={gap,grade:sample?sum/6:NaN};
+ if(showWidth&&trace.length===2){
+   // Follow the actual segmented frontage between both door projections.
+   const [left,right]=trace,ordered=Array.from(front);
+   const i=ordered.indexOf(left.edge),j=ordered.indexOf(right.edge),n=points.length;
+   const between=ordered.slice(Math.min(i,j)+1,Math.max(i,j)+1).map(k=>points[k]);
+   if(i>j)between.reverse();
+   const ends=[points[ordered[0]],points[(ordered.at(-1)+1)%n]];
+   resultInfo.endGap=scale*Math.min(...trace.flatMap(t=>ends.map(p=>Math.hypot(p[0]-t.end[0],p[1]-t.end[1]))));
+   resultInfo.drive=[left.start,left.end,...between,right.end,right.start];
+ }
+ return resultInfo;
 }
 function chooseOrientation(lot,scale,model,results,poses,sample){
  const option=(index,reason,detail='')=>({index,reason,detail});
@@ -1628,6 +2595,7 @@ function markup(project){
  <div data-cf="fit" hidden class="cf-grid">
   <div class="cf-drawing ac-surface">
    <div class="cf-map-title"><div><span data-cf="sheet"></span><h2 data-cf="title"></h2></div>
+   <button data-cf="grades" hidden>Contours</button>
    <button data-cf="wide">${icon('expand')}<span>Expand</span></button></div>
    <div class="cf-stage"><canvas data-cf="map" aria-label="Custom lot plan. Drag the house to move it, twist two fingers on the house to rotate it, or pinch to zoom."></canvas>
     <button data-cf="refit" hidden>Fit lot</button></div>
@@ -1666,7 +2634,7 @@ function markup(project){
 
 export function customFits(root,host){
  const p=host.project,options=choices(p);
- let comparison=null,library,fromLibrary=false;
+ let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null;
  const saved=p.customFits, models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  const placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
  const initial=placed[0];
@@ -1681,6 +2649,7 @@ export function customFits(root,host){
  const $=id=>root.querySelector('[data-cf="'+id+'"]');
  const active=(ticket=serial)=>!closed&&ticket===serial&&host.active();
  function settle(){
+  closeGrades?.();closeGrades=null;
   serial++;worker?.terminate();worker=null;
   if(frame)cancelAnimationFrame(frame);frame=0;drag=null;printing=false;
   camera=pinch=null;fingers.clear();canvas?.classList.remove('cf-grabbing');
@@ -1811,6 +2780,19 @@ export function customFits(root,host){
   $('lot').replaceChildren(...options.map((q,i)=>new Option(q.lot.name+' · '+q.code,String(i))));
   $('lot').onchange=e=>modelFromSelection(Number(e.target.value));
   $('prev').onclick=()=>modelFromSelection(pos-1);$('next').onclick=()=>modelFromSelection(pos+1);
+  $('grades').onclick=()=>{
+   if(!view||!sampleAtFront?.grid||pinch||drag)return;
+   const entry=models[mi],ticket=serial;
+   closeGrades=openGradeView({...view,project:p,poses:clone(poses),turn,sample:sampleAtFront,driveway,
+    type:p.communityFoundations?.['plan.'+entry.id]||entry.model.foundationType||'Unspecified',
+    apply:(k,placement)=>{
+     if(!active(ticket)||!view)return;
+     turn=k;
+     if(!same(poses[k],placement)){history();poses[k]=clone(placement);}
+     camera=null;recalc();
+    }
+   });
+  };
   $('wide').onclick=()=>{
    const wide=$('fit').classList.toggle('cf-wide');
    $('wide').querySelector('span').textContent=wide?'Done':'Expand';
@@ -1842,7 +2824,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r51',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r52',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -1851,7 +2833,7 @@ export function customFits(root,host){
   }catch{local();}
  }
  async function test(preferred,omitOverride,retainTurn,screenOnly=false){
-  settle();const ticket=serial,q=options[pos],entry=models[mi];
+  settle();const ticket=serial,q=options[pos],entry=models[mi],suggested=gradeSeed;gradeSeed=null;
   $('fit').hidden=true;$('pdf').disabled=true;$('lot').disabled=!q;
   $('lot').value=String(pos);$('prev').disabled=pos<=0;$('next').disabled=pos>=options.length-1;
   $('model').value=String(mi);$('edit').disabled=!entry;$('model').disabled=!entry;
@@ -1912,8 +2894,11 @@ export function customFits(root,host){
       const btn=$('option'+i);btn.firstElementChild.innerHTML=outline(model,!!i);
       btn.querySelector('b + span').textContent=bearing(model,!!i);
      }
+     if(suggested&&poseOk(suggested)&&!same(poses[turn],suggested)){
+      history();poses[turn]=clone(suggested);
+     }
      details();recalc();
-     if(screenOnly&&records.length)message('Showing the community search. Your saved placements are available in Saved fits.');
+     if(screenOnly&&!suggested&&records.length)message('Showing the community search. Your saved placements are available in Saved fits.');
      if(preferred&&preferred.key!==key)message('The lot or setbacks changed. Both options have been checked again.',true);
     }catch(e){fail(e);}
    };
@@ -1948,6 +2933,13 @@ export function customFits(root,host){
   const {lot,model,scale}=view;
   results[turn]=evaluateFit(lot,scale,model,!!turn,poses[turn]);
   const r=results[turn];
+  const grades=$('grades');
+  grades.hidden=!sampleAtFront?.grid;
+  if(!grades.hidden){
+   const z=relief(r,scale,sampleAtFront);
+   grades.textContent='Contours'+(z?' · '+ft(z.proposed):'');
+   grades.title='Proposed range and corner elevations';
+  }
   const offset=arc(poses[turn].angle-streetBearing(lot,scale)),aligned=Math.abs(offset)<.00001;
   const angle=aligned?'0°':(offset<0?'−':'+')+Math.abs(offset).toFixed(1)+'°';
   $('angle').textContent=angle;
@@ -1979,6 +2971,12 @@ export function customFits(root,host){
   $('rows').innerHTML=r.rows.map(y=>'<tr class="'+(y.clearance< -1e-6?'cf-red':'')+'"><th scope="row">'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+ft(y.distance)+'</td><td>'+ft(y.setback)+'</td><td>'+(r.inLot?ft(y.clearance):'—')+'</td></tr>').join('');
   const warning=$('warning'),notes=[];
   if(lot.yardEdgesUncertain||lot.roles.includes('street'))notes.push(lot.roles.includes('street')?'Confirm the corner setbacks and sight easement on the plat.':'Check the inferred yard edges against the plat.');
+  if(sampleAtFront?.grid?.berkley59&&r.fits&&model.doorWidth){
+   const a=gradeAccess(sampleAtFront,lot,scale,model,turn,r,poses[turn],driveway);
+   if(a.crosses)notes.push('Straight drive overlaps the C-4 waterline easement. Open Contours to review.');
+   else if(!a.drive)notes.push('Check driveway access to the frontage.');
+   else notes.push('Projected drive ends '+ft(a.endGap)+' from the nearest frontage end.');
+  }
   if(warnings(r)==='tight')notes.push('Review the tight clearance before sharing.');
   warning.hidden=!notes.length;warning.textContent=notes.join(' ');
   $('undo').disabled=!undo[turn].length;
@@ -2144,7 +3142,7 @@ export function customFits(root,host){
   finally{if(active(ticket)){printing=false;$('pdf').disabled=!results[turn].fits;}}
  }
  function escape(e){
-  if(e.key==='Escape'&&$('fit')?.classList.contains('cf-wide'))$('wide').click();
+  if(e.key==='Escape'&&!document.querySelector('.gf-view[open]')&&$('fit')?.classList.contains('cf-wide'))$('wide').click();
  }
  document.addEventListener('keydown',escape);
  function back(id,omit){
@@ -2155,15 +3153,15 @@ export function customFits(root,host){
   library=document.createElement('div');root=document.createElement('div');root.hidden=true;
   container.replaceChildren(library,root);
   function enter(){comparison.suspend();library.hidden=true;root.hidden=false;}
-  comparison=communityFit(library,{...host,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,
+  comparison=communityFit(library,{...host,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,driveway,
    addPlan(id,seed){
     if(id!=null)mi=models.findIndex(m=>m.id===id);
     enter();foundation(id!=null,seed,id==null&&!seed);
    },
-   adjust(id,rowIndex,omit,reverse){
+   adjust(id,rowIndex,omit,reverse,placement=null){
     mi=models.findIndex(m=>m.id===id);pos=rowIndex;
     if(mi<0||!options[pos])return;
-    enter();fromLibrary=true;desk(null,omit,+reverse);
+    gradeSeed=placement;enter();fromLibrary=true;desk(null,omit,+reverse);
    }});
  }else if(!models.length&&options.length)foundation();else desk();
  return {canLeave:discard,saveStatus,destroy(){closed=true;comparison?.destroy();clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
