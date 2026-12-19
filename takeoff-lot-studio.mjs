@@ -1,4 +1,4 @@
-import {icon} from './takeoff-home.mjs?v=r50';
+import {icon} from './takeoff-home.mjs?v=r51';
 import {propertyMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {checkHome} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';

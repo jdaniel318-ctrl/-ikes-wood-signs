@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.244",
-  "release": "Quick Fit",
-  "seal": "quickfit-8820244",
+  "build": "8.8.20.245",
+  "release": "Community Fit",
+  "seal": "communityfit-8820245",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Quick Fit",
-  "name": "Quick Fit",
-  "releaseName": "Quick Fit"
+  "release_name": "Community Fit",
+  "name": "Community Fit",
+  "releaseName": "Community Fit"
 }

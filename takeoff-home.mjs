@@ -5,6 +5,7 @@ import {mark,sizeLabel} from './takeoff-property-measures.mjs?v=lotgauge13';
 
 const $=id=>document.getElementById(id);
 const icons={
+ community:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
  capacity:'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4 M7 7h10v10H7z M7 12h10 M12 7v10',
  custom:'M4 5h8v4h7v11H4z M15 5h5 M17.5 2.5v5 M8 13h7v7',
  drain:'M3 7h18v10H3z M7 9v6m4-6v6m4-6v6m3-6v6',
@@ -43,7 +44,7 @@ export function projectHome(host){
  app.insertAdjacentHTML('afterbegin',`
  <nav id="acRail" aria-label="AcornDoor">
  <button class="ac-brand" data-route="home" aria-label="AcornDoor project home"><span class="ac-mark" aria-hidden="true"><svg viewBox="0 0 38 38"><path d="M8 28l8-19h6l8 19" stroke="#fff" stroke-width="2.7" fill="none"/><path d="M13.7 22h11" stroke="#cbe5ff" stroke-width="2"/></svg></span><b>AcornDoor</b></button>
- <div class="ac-navgroup"><p>Workspace</p>${navButton('home','Project home','home')}${navButton('lot','Lot fit','lot')}${navButton('capacity','Lot capacity','capacity')}${navButton('custom','Custom lot fits','custom')}${navButton('quantity','Quantities','quantities')}</div>
+ <div class="ac-navgroup"><p>Workspace</p>${navButton('home','Project home','home')}${navButton('lot','Lot fit','lot')}${navButton('capacity','Lot capacity','capacity')}${navButton('community','Community fit','community')}${navButton('custom','Custom lot fits','custom')}${navButton('quantity','Quantities','quantities')}</div>
  <div class="ac-navgroup"><p>Library</p>${navButton('sheets','Plan sheets','sheets','acSheetCount')}${navButton('catalog','House types','houses','acModelCount')}</div>
  <button id="acExit" title="Back to Engine Room">Black Flag ${icon('exit')}</button></nav>
  <section id="acCapacity" aria-label="Lot capacity" hidden></section>
@@ -86,7 +87,8 @@ export function projectHome(host){
  function showPage(next){
    if(closeCapacity){closeCapacity();closeCapacity=null;}
    $('acCapacity').hidden=next!=='capacity';
-   $('acCustom').hidden=next!=='custom';
+   $('acCustom').hidden=!['custom','community'].includes(next);
+   $('acCustom').setAttribute('aria-label',next==='community'?'Community fit':'Custom lot fits');
    page=next;document.body.dataset.acornPage=next;host.pageChanged?.(next);
    $('acHome').hidden=page!=='home';$('acDirectory').hidden=!['projects','sheets'].includes(page);
    for(const el of $('acRail').querySelectorAll('[data-route]')){
@@ -111,13 +113,13 @@ export function projectHome(host){
      if(host.loading())pendingPage=next;
      return;
    }
-   if(page==='custom'&&(next==='custom'||!host.canLeaveCustom()))return;
+   if(['custom','community'].includes(page)&&(next===page||!host.canLeaveCustom()))return;
    pendingPage=null;if(!host.commitCatalog())return;
    if(editing)finish();
    if(next==='home'){
      showPage('home');await host.overall();schedule();return;
    }
-   if(next==='projects'||next==='sheets'||next==='custom'||next==='capacity'){showPage(next);return;}
+   if(next==='projects'||next==='sheets'||next==='custom'||next==='community'||next==='capacity'){showPage(next);return;}
    showPage(next);
    if(next==='catalog')$('plansMode').click();
    else{await host.openTask(next);host.paint();}
@@ -365,7 +367,7 @@ export function projectHome(host){
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
  reset();return {reset,schedule,openLot,homeView:turn.pose,lotPreviews(s){
    return showsMap()&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
- },navigate,outsideWorkspace:()=>['home','sheets','projects','custom','capacity'].includes(page),setStatus};
+ },navigate,outsideWorkspace:()=>['home','sheets','projects','custom','community','capacity'].includes(page),setStatus};
 }
 
 // Orient the primary street front down without mirroring the lot. All geometry
@@ -877,7 +879,7 @@ function capWorkspace(root,host,back,goLot){
    if(!active())return;
    worker?.terminate();worker=null;
    try{
-    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r50');
+    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r51');
     let start=performance.now();
     for(let i=0;i<list.length;i++){
      if(!active())return;
@@ -892,7 +894,7 @@ function capWorkspace(root,host,back,goLot){
    }
   }
   try{
-   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r50',import.meta.url),{type:'module'});
+   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r51',import.meta.url),{type:'module'});
    w.onmessage=({data})=>{
     if(!active()||w!==worker)return;
     if(!data?.result){fallback();return;}

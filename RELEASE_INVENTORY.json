@@ -1,8 +1,8 @@
 {
-  "release": "Quick Fit",
-  "name": "Quick Fit",
-  "build": "8.8.20.244",
-  "seal": "quickfit-8820244",
+  "release": "Community Fit",
+  "name": "Community Fit",
+  "build": "8.8.20.245",
+  "seal": "communityfit-8820245",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

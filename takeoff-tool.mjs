@@ -1,13 +1,13 @@
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r50';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r51';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r50';
+import {projectHome} from './takeoff-home.mjs?v=r51';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r42';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=r50';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r50';
+import {communityStore} from './takeoff-communities.mjs?v=r51';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r51';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -440,6 +440,9 @@ function valid(p){
  if(!p||p.version!==1||typeof p.name!=='string'||!Array.isArray(p.sources)||!Array.isArray(p.sheets)||!Array.isArray(p.items)||!p.items.length)return false;
  if(Boolean(p.sources.length)!==Boolean(p.sheets.length))return false;
  if(p.housePlans!==undefined&&!validPlans(p.housePlans))return false;
+ if(p.communityBoxes!==undefined&&!validPlans(p.communityBoxes))return false;
+ if(p.communityFoundations!==undefined&&(!p.communityFoundations||typeof p.communityFoundations!=='object'||Array.isArray(p.communityFoundations)||!Object.values(p.communityFoundations).every(t=>['Unspecified','Crawl','Slab','Basement'].includes(t))))return false;
+ if(p.communitySlabLimit!==undefined&&!(Number.isFinite(p.communitySlabLimit)&&p.communitySlabLimit>0&&p.communitySlabLimit<=999))return false;
  if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
  if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
@@ -635,13 +638,14 @@ let customDesk=null,customRun=0;
 async function customPage(page){
  const ticket=++customRun,root=$('acCustom'),p=project;
  customDesk?.destroy();customDesk=null;root.replaceChildren();
- if(page!=='custom')return;
- root.textContent='Opening custom lot fits…';
+ if(!['custom','community'].includes(page))return;
+ root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r50');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r51');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
+   community:page==='community',
    project:p,selected:lots.selected(),sheet:sheet(),screen:lots.screenRows,download,
    navigate:route=>home.navigate(route),active:()=>ticket===customRun&&project===p,
    source:async src=>{

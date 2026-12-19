@@ -2,6 +2,7 @@
 // Source-specific title and review notes only. All coordinates, sections,
 // dimensions, scale and evidence must still be read from the current PDF.
 const HAZEL_SHA='97a126f7ee53b7f5b353b5a493bb1cbf98e64c8a52954dbe7cdea79a3e742873';
+const HAZEL_CRAWL_SHA='d1087b167659a7a5de7c0b7b001ae1c20d85305b0f5333b030552989eefabf8e';
 const PINE_SHA='501db406a1d24c174edc0e87110cd3514aa7160dc113af091df73c0aa0310611';
 const limit=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1864,7 +1865,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
 
  // Keep the complete reviewed model even when the first test excludes the porch.
  let omit=!!omitPorch,focusPart=-1,restore=null,proof=null,visibleIndices=[],knownPage=false,checkingSource=false;
- let lensJob=null,isHazelFile=false,editing=false,manualEntry=false,askName=false;
+ let lensJob=null,isHazelFile=false,isCrawlFile=false,editing=false,manualEntry=false,askName=false;
  function isHazel(){return isHazelFile&&pageNumber===1&&reference.rotation===0&&!!anchor;}
  function partName(r,i){
    if(r.kind!=='extra')return r.kind==='body'&&isHazel()?'Main foundation':title[r.kind];
@@ -1966,7 +1967,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   $('span').textContent=preview?preview.parts.length+' section'+(preview.parts.length===1?'':'s')+(preview!==m?' · No porch':' · Per plan'):'Per plan · Front at bottom';
   $('verify').classList.toggle('acf-has-issue',!!exception);
   $('verify').querySelector('span').textContent=exception;
-  if(current&&!busy)$('fileinfo').textContent=isHazel()?'Hazel · A-3 · Detail 1':isK()?'A-3 · Elevation K · Left foundation':mode==='assembled'?'Per plan · Front at bottom':'Pinch to zoom · Drag to move';
+  if(current&&!busy)$('fileinfo').textContent=isHazel()?(isCrawlFile?'Hazel · Crawl · A-3 · Detail 1':'Hazel · A-3 · Detail 1'):isK()?'A-3 · Elevation K · Left foundation':mode==='assembled'?'Per plan · Front at bottom':'Pinch to zoom · Drag to move';
  }
  function stopLens(){
   lensJob?.cancel();lensJob=null;
@@ -2067,7 +2068,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  }
  function detach(){
   if(busy||saving)return;
-  resetInspection();knownPage=isHazelFile=false;editing=manualEntry=hasDimensions();version++;readID++;reading=false;current=null;pageNumber=0;trace=anchor=selectedRead=detail=null;detected=[];
+  resetInspection();knownPage=isHazelFile=isCrawlFile=false;editing=manualEntry=hasDimensions();version++;readID++;reading=false;current=null;pageNumber=0;trace=anchor=selectedRead=detail=null;detected=[];
   mode='drawing';prompt();reference.clear();sourceLabel();parts();changed();dirty();
   if(review&&hasDimensions())report('PDF removed. Check the measurements before testing.',false);
   else review=false;
@@ -2123,7 +2124,8 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   if(c.unmatchedPorch){
     prompt('Porch not included',c.note,controls);
   }else if(isHazel()){
-    prompt('A-3 · Full basement foundation','Detail 1 includes the garage and front stoop. Detail 5 shows the optional rear porch.',controls);
+    prompt(isCrawlFile?'A-3 · Crawl space foundation':'A-3 · Full basement foundation',
+      'Detail 1 includes the garage and front stoop. Detail '+(isCrawlFile?'4':'5')+' shows the optional rear porch.',controls);
   }else if(isK()){
     prompt('Elevation K · Detail 1',c.partial?'Detail 3 adds the covered porch. The patio on the right belongs to Elevation L.':'Review the left drawing and check the separate rear porch detail.',controls);
   }else if(!reviewReason()){
@@ -2197,7 +2199,8 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    const result=await reference.load(item.file,item.page||1,[0,90,180,270].includes(stamp?.rotation)?stamp.rotation:0);
    if(id!==version||!valid()||!result)return;
    current={file:item.file,name:item.name||item.file.name||'Foundation.pdf',page:pageNumber||1};
-   knownPage=result.sha===PINE_SHA;isHazelFile=result.sha===HAZEL_SHA;askName=editing=manualEntry=false;
+   knownPage=result.sha===PINE_SHA;isCrawlFile=result.sha===HAZEL_CRAWL_SHA;
+   isHazelFile=isCrawlFile||result.sha===HAZEL_SHA;askName=editing=manualEntry=false;
    busy=false;sourceLabel();review=true;invalidate();
    if(!pageNumber){resetRead();prompt('Page unavailable','Select another page.');refresh();return;}
    if(initial){
@@ -2229,7 +2232,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    // File identity supplies an editable title and sheet-specific notes.
    // Every shape is obtained independently from the rendered file.
    if(!$('name').value||$('name').value===sourceName||prior){
-    $('name').value=sourceName=knownPage?'Pinecrest':isHazelFile?'Hazel':'';
+    $('name').value=sourceName=knownPage?'Pinecrest':isCrawlFile?'Hazel · Crawl':isHazelFile?'Hazel':'';
    }
    changed();await readPage();
   }catch(e){
@@ -2551,6 +2554,10 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   if(!canTest(result,error,exception)){
    acknowledge=true;report(error||'Finish and confirm the outline before testing.');
    $('report').scrollIntoView({block:'nearest'});return;
+  }
+  if(current&&pageNumber===1){
+   if(isHazelFile)result.foundationType=isCrawlFile?'Crawl':'Basement';
+   else if(knownPage)result.foundationType='Slab';
   }
   if(current&&review){
    const registration={rotation:reference.rotation,version:1};

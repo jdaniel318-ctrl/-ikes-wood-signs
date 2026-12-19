@@ -1,10 +1,1423 @@
+import {ready as __acf51_5} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {simplePolygon as __acf51_6} from "./takeoff-model.mjs";
+import {searchFit as __acf51_7} from "./takeoff-custom-geometry.mjs?v=r51";
+import {attached as __acf51_8, withoutPorch as __acf51_9} from "./takeoff-custom-foundation.mjs?v=r51";
+import {evaluateFit as __acf51_12, streetBearing as __acf51_13} from "./takeoff-custom-geometry.mjs?v=r51";
+import {drawLot as __acf51_14} from "./takeoff-custom-sheet.mjs?v=r51";
+import {pinecrest as __acf51_15, withoutPorch as __acf51_16} from "./takeoff-custom-foundation.mjs?v=r51";
+import {contours as __acf51_17} from "./takeoff-setbacks.mjs?v=lotgauge13";
+// takeoff-community-terrain.mjs
+const __acf51_3 = (() => {
+
+// Relief over the actual placed components, including any selected porch.
+// C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
+function clip(poly,axis,line,side){
+ const out=[];
+ let a=poly[poly.length-1];
+ for(const b of poly){
+  const from=side*(a[axis]-line),to=side*(b[axis]-line);
+  if((from<0)!==(to<0)){
+   const t=from/(from-to);
+   out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);
+  }
+  if(to>=0)out.push(b);
+  a=b;
+ }
+ return out;
+}
+function area(poly){
+ let z=0;
+ const o=poly[0];
+ for(let i=2;i<poly.length;i++){
+  const a=poly[i-1],b=poly[i];
+  z+=(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ }
+ return Math.abs(z)/2;
+}
+// A bilinear patch has no strict interior extremum. Along a clipped edge
+// its value is quadratic, so evaluate the vertices and any turning point.
+function extend(range,values,w,x,y,poly){
+ const i=y*w+x,z=values[i],b=values[i+1]-z,c=values[i+w]-z,d=values[i+w+1]-z-b-c;
+ if(!Number.isFinite(d))return false;
+ let [u,v]=poly[poly.length-1];
+ for(const [p,q] of poly){
+  const s=u-x,t=v-y,du=p-u,dv=q-v;
+  const start=z+b*s+c*t+d*s*t;
+  range.min=Math.min(range.min,start);
+  range.max=Math.max(range.max,start);
+  const quadratic=d*du*dv;
+  if(quadratic){
+   const linear=du*(b+d*t)+dv*(c+d*s);
+   const at=-linear/(2*quadratic);
+   if(at>0&&at<1){
+    const peak=start+at*linear/2;
+    range.min=Math.min(range.min,peak);
+    range.max=Math.max(range.max,peak);
+   }
+  }
+  u=p;v=q;
+ }
+ return true;
+}
+function relief(fit,scale,sample){
+ const grid=sample?.grid;
+ if(!fit?.fits||!Array.isArray(fit.rings)||!fit.rings.length||!Number.isFinite(scale)||scale<=0||
+    !grid?.existing||!grid.proposed||typeof grid.point!=='function'||typeof grid.contains!=='function'||
+    (grid.scale!=null&&Math.abs(grid.scale-scale)>.00001))return null;
+ const {w,h,point,contains}=grid;
+ const eg={min:Infinity,max:-Infinity},fg={min:Infinity,max:-Infinity};
+ for(const ring of fit.rings){
+  if(!Array.isArray(ring)||ring.length!==4||
+     !ring.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return null;
+  const corners=ring.map(point);
+  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  const left=Math.floor(Math.min(...xs)),right=Math.ceil(Math.max(...xs));
+  const top=Math.floor(Math.min(...ys)),bottom=Math.ceil(Math.max(...ys));
+  const full=area(corners);
+  if(!(full>0)||left<0||top<0||right>=w||bottom>=h)return null;
+  let covered=0;
+  for(let y=top;y<bottom;y++){
+   const strip=clip(clip(corners,1,y,1),1,y+1,-1);
+   for(let x=left;x<right;x++){
+    const poly=clip(clip(strip,0,x,1),0,x+1,-1);
+    const overlap=area(poly);
+    if(!overlap)continue;
+    // Reject partial coverage and interpolation across the registered lot.
+    if(!contains(x,y)||!contains(x+1,y)||!contains(x,y+1)||!contains(x+1,y+1)||
+       !extend(eg,grid.existing,w,x,y,poly)||!extend(fg,grid.proposed,w,x,y,poly))return null;
+    covered+=overlap;
+   }
+  }
+  if(Math.abs(covered-full)>1e-7*full)return null;
+ }
+ const existing=eg.max-eg.min,proposed=fg.max-fg.min;
+ return Number.isFinite(existing)&&Number.isFinite(proposed)?{existing,proposed}:null;
+}
+
+return {relief: relief};
+})();
+
+// takeoff-community-engine.mjs
+const __acf51_4 = (() => {
+const ready = __acf51_5;
+const simplePolygon = __acf51_6;
+const searchFit = __acf51_7;
+const attached = __acf51_8;
+const basePlan = __acf51_9;
+// Stream one lot and option at a time. Only the checked geometry goes to the
+// workers. A proposal may be a near miss; the caller must evaluate every pose.
+
+
+
+
+
+function communityRow(row){
+ const {lot:l,scale}=row||{};
+ const issue='Review the lot outline and yards in Lot fit.';
+ if(!Number.isFinite(scale)||scale<=0)return {issue:'Set a scale for this lot first.'};
+ try{
+  if(!l||!Array.isArray(l.points)||l.points.length<3||l.points.length>2000||
+     !l.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))||
+     !Array.isArray(l.roles)||l.roles.length!==l.points.length||!l.rules||!simplePolygon(l.points))return {issue};
+  const warning=ready(l);
+  if(warning)return {issue:warning};
+  const {front,a,b,rear,street}=l.rules;
+  return {lot:{points:l.points,roles:l.roles,apex:l.apex,rules:{front,a,b,rear,street}},scale};
+ }catch{return {issue};}
+}
+
+function communityOptions(model,modelIndex){
+ const bad=[{modelIndex,omitPorch:false,issue:'Review the foundation dimensions and connections.'}];
+ if(!Array.isArray(model?.parts)||!model.parts.length||model.parts.length>12)return bad;
+ const parts=model.parts.map(p=>p&&({kind:p.kind,x:p.x,y:p.y,w:p.w,d:p.d}));
+ if(parts.some(p=>!p||!['body','garage','porch','extra'].includes(p.kind)||
+    ![p.x,p.y,p.w,p.d].every(Number.isFinite)||p.w<=0||p.d<=0||p.x<0||p.y<0)||
+    parts.filter(p=>p.kind==='body').length!==1||parts.filter(p=>p.kind==='porch').length>1||
+    parts.filter(p=>p.kind==='garage').length>1||!attached(parts))return bad;
+ const plain=parts.some(p=>p.kind==='porch')&&basePlan({parts});
+ const variants=[{modelIndex,omitPorch:false,model:{parts}}];
+ if(plain)variants.push({modelIndex,omitPorch:true,model:plain});
+ return variants;
+}
+
+// A worker owns at most one outstanding request. On a browser module error
+// retire only that worker and retry its pending case on the main thread.
+function communityWorker(){
+ let worker,pending,timer;
+ function close(){
+  worker?.terminate();worker=null;
+  clearTimeout(timer);pending?.(null);pending=null;
+ }
+ try{
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r51',import.meta.url),{type:'module'});
+  worker.onerror=e=>{e.preventDefault();close();};
+  worker.onmessageerror=close;
+  worker.onmessage=({data})=>{
+   if(!data?.community){close();return;}
+   clearTimeout(timer);pending?.(data);pending=null;
+  };
+ }catch{close();return null;}
+ return {close,request(job){
+  if(!worker)return null;
+  return new Promise(resolve=>{
+   pending=resolve;
+   timer=setTimeout(close,45000);
+   try{worker.postMessage(job);}catch{close();}
+  });
+ }};
+}
+
+async function runFits({rows,models,onResult,signal}){
+ if(!rows.length||!models.length||signal?.aborted)return;
+ const variants=models.map(communityOptions),work=variants.flat();
+ const total=rows.length*work.length,checked=[],lanes=[];
+ let index=0,stopped=false;
+ const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+ const stop=()=>{stopped=true;for(const lane of lanes)lane?.close();};
+ async function run(lane){
+  while(index<total&&!stopped){
+   const task=index++,option=work[Math.floor(task/rows.length)],rowIndex=task%rows.length;
+   const {modelIndex,omitPorch,model}=option;
+   const row=checked[rowIndex]??=communityRow(rows[rowIndex]);
+   let issue=row.issue||option.issue||'',poses=[];
+   if(!issue){
+    const job={community:true,lot:row.lot,scale:row.scale,model};
+    const reply=await lane?.request(job);
+    if(stopped)return;
+    if(reply){
+     issue=reply.error||'';
+     poses=reply.poses||[];
+    }else{
+     // Safari can disable module workers. Yield between orientations too.
+     try{
+      for(const reverse of model.parts.length===1?[false]:[false,true]){
+       await pause();if(stopped)return;
+       poses.push(searchFit(row.lot,row.scale,model,reverse));
+      }
+     }catch(e){issue=e.message||'Check the lot and house dimensions.';}
+    }
+    if(!issue&&(poses.length!==(model.parts.length===1?1:2)||
+       poses.some(p=>!Number.isFinite(p?.angle)||!Array.isArray(p?.origin)||p.origin.length!==2||!p.origin.every(Number.isFinite))))
+     issue='Check the lot and house dimensions.';
+   }else if(task%16===0)await pause();
+   if(!stopped)await onResult({rowIndex,modelIndex,omitPorch,poses:issue?[]:poses,issue});
+  }
+ }
+ signal?.addEventListener('abort',stop,{once:true});
+ try{
+  lanes.push(communityWorker());
+  if(lanes[0]&&total>1&&(globalThis.navigator?.hardwareConcurrency??4)>=4){
+   const second=communityWorker();
+   if(second)lanes.push(second);
+  }
+  await Promise.all(lanes.map(run));
+ }finally{
+  signal?.removeEventListener('abort',stop);
+  stop();
+ }
+}
+
+return {runFits: runFits};
+})();
+
+// takeoff-community-map.mjs
+const __acf51_10 = (() => {
+
+// All polygons and building outlines use the source sheet's own coordinates.
+// Updating results never moves the sheet under the user's fingers.
+function communityMap(root,onPick){
+ const palette={
+  fits:['#cdebe2','#207967','Fits'],
+  review:['#fae4b9','#B5741D','Review'],
+  no:['#f8c9ca','#B44F52','No fit found'],
+  waiting:['#e6ebf3','#8795a9','Checking']
+ };
+ const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+ const ring=p=>Array.isArray(p)&&p.length>=3&&p.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite));
+ const path=p=>'M'+p.map(q=>q.join(',')).join('L')+'Z';
+ const make=(tag,attrs,parent)=>{
+  const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+  parent.append(n);return n;
+ };
+ const pane=document.createElement('div');pane.className='cm-map-pane';
+ pane.innerHTML='<svg role="group" aria-label="Community lot map" class="cm-map-sheet"></svg>'+
+  '<span class="cm-map-empty" hidden>No lot outlines on this sheet</span>'+
+  '<div class="cm-map-tools" role="group" aria-label="Map zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Fit community to map">Fit map</button><button type="button" aria-label="Zoom in">+</button></div>';
+ root.replaceChildren(pane);
+ const svg=pane.firstElementChild,empty=svg.nextElementSibling,tools=pane.lastElementChild,[minus,fit,plus]=tools.children;
+ const focusLine=make('path',{class:'cm-map-pick','aria-hidden':true},svg);
+ const highlight=make('path',{class:'cm-map-pick cm-map-ink','aria-hidden':true},svg);
+ const pointers=new Map();
+ let width=0,height=0,left,top,right,bottom,unit=1,zoom=1,cx=0,cy=0,gesture=null,queued=0;
+ let parcels=new Map(),key='',chosen=null,rover=null,dead=false,offset=0;
+
+ // Interior label anchors, also for triangular and concave parcels. Prefer
+ // the center of the front yard once zoomed in enough to show the footprint.
+ function anchor(ps,roles){
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(const [x,y] of ps){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  if(!(x0<x1&&y0<y1))return null;
+  const midX=(x0+x1)/2,midY=(y0+y1)/2;
+  let x=midX,y=midY,best=-Infinity,room=0;
+  function clearance(u,v){
+   let inside=false,d=Infinity;
+   for(let i=0,j=ps.length-1;i<ps.length;j=i++){
+    const [a,b]=ps[j],[c,e]=ps[i],dx=c-a,dy=e-b;
+    if((b>v)!==(e>v)&&u<a+(v-b)*dx/dy)inside=!inside;
+    const f=clamp(((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy||1),0,1);
+    d=Math.min(d,(u-a-dx*f)**2+(v-b-dy*f)**2);
+   }
+   return inside?Math.sqrt(d):0;
+  }
+  for(let j=1;j<10;j++)for(let i=1;i<10;i++){
+   const u=x0+(x1-x0)*i/10,v=y0+(y1-y0)*j/10;
+   const d=clearance(u,v),score=d-.26*Math.hypot(u-midX,v-midY);
+   if(d>0&&score>best){x=u;y=v;room=d;best=score;}
+  }
+  if(!room){
+   // A thin diagonal boundary may pass between all grid samples. Intersect
+   // a horizontal line through the parcel to find a real interior interval.
+   const cross=[];
+   for(let i=0;i<ps.length;i++){
+    const [u,v]=ps[i],[a,b]=ps[(i+1)%ps.length];
+    if((v>midY)!==(b>midY))cross.push(u+(a-u)*(midY-v)/(b-v));
+   }
+   cross.sort((a,b)=>a-b);
+   for(let i=1;i<cross.length;i+=2){
+    const u=.5*(cross[i-1]+cross[i]),d=clearance(u,midY);
+    if(d>room){x=u;y=midY;room=d;}
+   }
+   if(!room)return null;
+  }
+  let fx=0,fy=0,length=0;
+  for(let i=0;i<ps.length;i++)if(roles?.[i]==='front'){
+   const [a,b]=ps[i],[c,d]=ps[(i+1)%ps.length],l=Math.hypot(c-a,d-b);
+   fx+=(a+c)*.5*l;fy+=(b+d)*.5*l;length+=l;
+  }
+  const front=length?[x*.34+fx*.66/length,y*.34+fy*.66/length]:[x,y];
+  return {x0,y0,x1,y1,x,y,room,front,near:clearance(...front)};
+ }
+ function renderLabels(){
+  const scale=unit*zoom;
+  for(const p of parcels.values()){
+   const {x,y,room,front,near}=p.loc;
+   const chars=Math.max(1,Array.from(p.short).length)*.66;
+   const fx=near*scale>Math.max(10,10*chars)&&p.house;
+   const sz=Math.min(17/scale,(fx?near:room)*1.76/Math.max(1.65,chars));
+   const label=p.label;
+   if(p.front!==fx){
+    label.setAttribute('x',fx?front[0]:x);
+    label.setAttribute('y',fx?front[1]:y);
+    label.setAttribute('fill',p.house&&!fx?'white':'#192d43');
+    label.setAttribute('stroke',p.house&&!fx?p.color:'#ffffff');
+    p.front=fx;
+   }
+   if(p.size!==sz){p.size=sz;label.setAttribute('font-size',sz);}
+  }
+ }
+ function pickLine(){
+  const current=parcels.get(rover);
+  const p=current?.g===document.activeElement?current:parcels.get(chosen);
+  const d=p&&!p.muted?p.d:'';
+  highlight.setAttribute('d',d);focusLine.setAttribute('d',d);
+ }
+ function draw(){
+  queued=0;
+  if(!width||!height||!parcels.size||dead)return;
+  const w=width/(unit*zoom),h=height/(unit*zoom);
+  const margin=offset/(unit*zoom);
+  cx=clamp(cx,Math.min((left+right)/2,left+.35*w),Math.max((left+right)/2,right-.35*w));
+  cy=clamp(cy,Math.min((top+bottom)/2,top+.35*(h-margin)),Math.max((top+bottom)/2,bottom-.35*(h-margin)));
+  svg.setAttribute('viewBox',[cx-w/2,cy-(h-margin)/2,w,h].join(' '));
+  minus.disabled=zoom<=1;plus.disabled=zoom>=14;
+  svg.classList.toggle('cm-map-zoomed',zoom>1);
+  renderLabels();
+ }
+ function layout(reset){
+  width=pane.clientWidth;height=pane.clientHeight;
+  if(!width||!height||!parcels.size)return;
+  const dx=right-left,dy=bottom-top;
+  if(reset){cx=(left+right)/2;cy=(top+bottom)/2;zoom=1;}
+  const fitScale=h=>Math.min(Math.max(1,width-32)/dx,Math.max(1,h-32)/dy);
+  offset=0;unit=fitScale(height);
+  // Reserve space only when the zoom controls would cover the fitted sheet.
+  for(const p of parcels.values())if(
+   (p.loc.x1-(left+right)/2)*unit>width/2-tools.offsetWidth-15&&
+   (p.loc.y1-(top+bottom)/2)*unit>height/2-tools.offsetHeight-15){
+    offset=tools.offsetHeight+10;unit=fitScale(height-offset);break;
+   }
+  draw();
+ }
+ function reset(){
+  if(queued)cancelAnimationFrame(queued);
+  queued=0;gesture=null;pointers.clear();svg.classList.remove('cm-map-dragging');
+ }
+ function update(rows,selectedIndex){
+  if(dead)return;
+  const valid=rows.filter(r=>Number.isInteger(r.rowIndex)&&ring(r.lot?.points));
+  const next=valid.map(r=>r.rowIndex+'/'+path(r.lot.points)).join('|');
+  const changed=next!==key;
+  if(changed){
+   reset();key=next;
+   for(const p of parcels.values())p.g.remove();
+   parcels.clear();left=top=Infinity;right=bottom=-Infinity;
+   for(const {rowIndex:id,lot} of valid){
+    const loc=anchor(lot.points,lot.roles);
+    if(!loc)continue;
+    left=Math.min(left,loc.x0);right=Math.max(right,loc.x1);top=Math.min(top,loc.y0);bottom=Math.max(bottom,loc.y1);
+    const d=path(lot.points);
+    const g=make('g',{'data-lot-index':id,role:'button'},svg);
+    const title=make('title',{},g);
+    const parcel=make('path',{d,class:'cm-map-area'},g);
+    const building=make('path',{class:'cm-map-house'},g);
+    const label=make('text',{'text-anchor':'middle',dy:'.35em','paint-order':'stroke fill','stroke-width':'.21em'},g);
+    parcels.set(id,{g,title,d,parcel,building,label,loc});
+   }
+   svg.append(focusLine,highlight);
+  }
+  chosen=selectedIndex;
+  for(const row of valid){
+   const p=parcels.get(row.rowIndex);if(!p)continue;
+   const [tone,color,state]=Object.hasOwn(palette,row.state)?palette[row.state]:palette.waiting;
+   const name=String(row.lot.name||'Lot '+(row.rowIndex+1));
+   const shape=Array.isArray(row.footprint)?row.footprint.filter(ring).map(path).join(''):'';
+   const muted=!!row.muted,selected=chosen===row.rowIndex&&!muted;
+   if(p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
+   p.short=name.replace(/^\s*lot\s*#?\s*/i,'').trim()||name;
+   Object.assign(p,{name,muted,selected,shape,color,house:!!shape,front:null});
+   const caption=name+' · '+state;
+   p.g.setAttribute('aria-label',caption);p.title.textContent=caption;
+   p.g.setAttribute('aria-pressed',String(selected));p.g.setAttribute('aria-disabled',String(muted));
+   p.parcel.setAttribute('stroke-dasharray',row.state==='review'?'3 2':'none');
+   p.parcel.setAttribute('fill',tone);p.parcel.setAttribute('stroke',color);
+   p.building.setAttribute('d',shape);p.building.setAttribute('fill',color);
+   p.label.textContent=p.short;
+  }
+  empty.hidden=!!parcels.size;tools.hidden=!parcels.size;
+  const active=[...parcels.keys()].filter(id=>!parcels.get(id).muted);
+  if(!active.includes(rover)||!svg.contains(document.activeElement))rover=active.includes(chosen)?chosen:active[0];
+  for(const [id,p] of parcels)p.g.setAttribute('tabindex',id===rover?'0':'-1');
+  pickLine();
+  if(parcels.size&&(!width||changed))layout(true);else renderLabels();
+ }
+
+ function local(e){
+  const box=svg.getBoundingClientRect();
+  return [e.clientX-box.left-width/2,e.clientY-box.top-(height-offset)/2];
+ }
+ function metric(){
+  const [a,b=a]=pointers.values();
+  return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])];
+ }
+ function move(x,y,z,u,v){
+  zoom=clamp(z,1,14);cx=u-x/(unit*zoom);cy=v-y/(unit*zoom);
+  if(zoom===1){cx=(left+right)/2;cy=(top+bottom)/2;}
+  if(!queued)queued=requestAnimationFrame(draw);
+ }
+ function begin(id){
+  const [x,y,d]=metric();gesture={id,x,y,d,zoom,u:cx+x/(unit*zoom),v:cy+y/(unit*zoom)};
+ }
+ function pick(id){
+  if(parcels.has(id)&&!parcels.get(id).muted)onPick(id);
+ }
+ function from(e){const l=e.target.closest('[data-lot-index]');return l?Number(l.dataset.lotIndex):null;}
+ svg.onpointerdown=e=>{
+  if(e.button!==0||pointers.size===2||!parcels.size)return;
+  pointers.set(e.pointerId,local(e));begin(pointers.size===1?from(e):null);
+  try{svg.setPointerCapture(e.pointerId);}catch{}
+ };
+ svg.onpointermove=e=>{
+  if(!gesture||!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,local(e));
+  const [x,y,d]=metric(),g=gesture;
+  if(pointers.size===1&&Math.hypot(x-g.x,y-g.y)<5&&g.id!==null)return;
+  g.id=null;
+  if(pointers.size===2&&g.d<8){if(d>=8)begin(null);return;}
+  svg.classList.add('cm-map-dragging');
+  move(x,y,g.zoom*(pointers.size===2?d/g.d:1),g.u,g.v);
+ };
+ svg.onpointerup=e=>{
+  if(!gesture||!pointers.delete(e.pointerId))return;
+  if(pointers.size){begin(null);return;}
+  const [x,y]=local(e),g=gesture;
+  gesture=null;svg.classList.remove('cm-map-dragging');
+  if(g.id!==null&&Math.hypot(g.x-x,g.y-y)<6)pick(g.id);
+ };
+ svg.onpointercancel=e=>{if(pointers.has(e.pointerId))reset();};
+ svg.onlostpointercapture=e=>{
+  if(pointers.has(e.pointerId)&&!svg.hasPointerCapture(e.pointerId))reset();
+ };
+ for(const event of ['gesturestart','gesturechange','gestureend'])svg.addEventListener(event,e=>e.preventDefault(),{passive:false});
+ svg.onclick=e=>{if(e.detail===0)pick(from(e));};
+ svg.addEventListener('wheel',e=>{
+  if(!parcels.size)return;
+  if(!e.ctrlKey&&!e.metaKey)return;
+  e.preventDefault();const [x,y]=local(e);
+  move(x,y,zoom*Math.exp(-e.deltaY*.008),cx+x/(unit*zoom),cy+y/(unit*zoom));
+ },{passive:false});
+ svg.onfocusin=e=>{
+  const id=from(e),p=parcels.get(id);if(!p||p.muted)return;
+  parcels.get(rover)?.g.setAttribute('tabindex','-1');rover=id;p.g.setAttribute('tabindex','0');
+  pickLine();
+ };
+ svg.onfocusout=()=>queueMicrotask(()=>{if(!dead)pickLine();});
+ svg.onkeydown=e=>{
+  const id=from(e);if(id==null)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(id);return;}
+  const delta=({ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1})[e.key];
+  if(!delta)return;
+  e.preventDefault();
+  const active=[...parcels.keys()].filter(k=>!parcels.get(k).muted);
+  if(!active.length)return;
+  const p=parcels.get(active[(active.indexOf(id)+delta+active.length)%active.length]);
+  if(zoom>1)move(0,0,zoom,p.loc.x,p.loc.y);
+  p.g.focus({preventScroll:true});
+ };
+ fit.onclick=()=>{reset();layout(true);};
+ function step(factor){reset();move(0,0,zoom*factor,cx,cy);}
+ minus.onclick=()=>step(1/1.6);plus.onclick=()=>step(1.6);
+ const observer=new ResizeObserver(()=>{reset();layout(false);});observer.observe(pane);
+ window.addEventListener('blur',reset);
+ return {update,destroy(){
+  dead=true;observer.disconnect();window.removeEventListener('blur',reset);
+  reset();parcels.clear();pane.remove();
+ }};
+}
+
+return {communityMap: communityMap};
+})();
+
+// takeoff-house-import.mjs
+const __acf51_11 = (() => {
+
+// Parse house lists locally. No rows are committed until the caller reviews the full result.
+function boxTemplate(){
+ return '\uFEFFName,Width (ft),Depth (ft),Foundation type\r\nExample 1,40,46,Crawl\r\nExample 2,36,52.5,Slab\r\n';
+}
+const boxLimit=250, mib=1024*1024;
+const tooLarge='Use a smaller sheet with up to 250 houses and 64 columns.';
+const badWorkbook='Couldn’t read the workbook. Save the house list as a new XLSX or CSV file.';
+const invalidCell=Symbol('nonliteral');
+function checkList(ok,message=badWorkbook){if(!ok)throw Error(message);}
+function boxDimension(input){
+ const raw=String(input).trim().toLowerCase().replace(/[′‘’]/g,"'").replace(/[″“”]/g,'"')
+   .replace(/(?:ft|feet|foot)\.?/g,"'").replace(/(?:inches|inch|in)\.?/g,'"')
+   .replace(/[−–]/g,'-').replace(/[¼½¾⅛⅜⅝⅞]/g,c=>' '+({'¼':'1/4','½':'1/2','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'}[c]));
+ function amount(s){
+  if(/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return +s;
+  const m=/^(?:(\d+)(?:\s+|-))?(\d+)\s*\/\s*(\d+)$/.exec(s);
+  return m&&+m[3]>0?+(m[1]||0)+(+m[2]/+m[3]):NaN;
+ }
+ if(!raw.includes("'"))return raw.endsWith('"')?amount(raw.slice(0,-1).trim())/12:amount(raw);
+ const [ft,inch,extra]=raw.split("'");
+ if(extra!==undefined)return NaN;
+ const whole=amount(ft.trim());
+ if(!inch.trim())return whole;
+ const part=amount(inch.trim().replace(/^-/,'').replace(/"$/,'').trim());
+ return Number.isInteger(whole)&&part<12?whole+part/12:NaN;
+}
+function houseHeader(value){
+ if(typeof value!=='string')return '';
+ const title=value.toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(/^foundation(?:type)?(?:optional)?$/.test(title))return 'foundation';
+ if(/^(?:(?:house|home|model|product|plan|box|housetype|floorplan|houseplan|housebox)(?:name|type|model)?|name|homemodelname|housemodelname)$/.test(title))return 'name';
+ const size=title.replace(/^(?:housebox|house|home|box|overall|model|plan|building|footprint)/,'').replace(/(?:in)?(?:ft|feet)$/,'');
+ if(['width','frontwidth','widthfront','w','wide','front'].includes(size))return 'width';
+ return ['depth','d','length','deep'].includes(size)?'depth':'';
+}
+function boxFoundation(value,row){
+ const type=value.toLowerCase().replace(/[\s._–-]+/g,'').replace(/foundation$/,'');
+ if(['crawl','crawlspace','ventedcrawl','ventedcrawlspace','sealedcrawl','sealedcrawlspace'].includes(type))return 'Crawl';
+ if(['slab','slabongrade','concreteslab','concreteslabongrade','sog','monolithicslab'].includes(type))return 'Slab';
+ if(['basement','fullbasement','walkoutbasement','partialbasement','bsmt'].includes(type))return 'Basement';
+ if(['unspecified','notspecified','tbd','unknown'].includes(type))return 'Unspecified';
+ throw Error(row+'Choose Crawl, Slab, Basement or Unspecified for the foundation type, or leave it blank.');
+}
+function boxesFromRows(rows){
+ const fields=['name','width','depth'],seen=new Map(),boxes=[];
+ let cols;
+ for(const {line,cells} of rows){
+  if(!cols){
+   const labels=cells.map(houseHeader);
+   if(!fields.every(k=>labels.includes(k)))continue;
+   checkList(fields.every(k=>labels.indexOf(k)===labels.lastIndexOf(k)),'Use just one Name, Width and Depth column.');
+   checkList(labels.indexOf('foundation')===labels.lastIndexOf('foundation'),'Use just one Foundation type column.');
+   cols=[...fields,'foundation'].map(k=>labels.indexOf(k));
+   continue;
+  }
+  const values=cols.map(i=>cells[i]??'');
+  const row='Row '+line+' · ';
+  checkList(!values.includes(invalidCell),row+'Paste formulas as values in the house name, width, depth and foundation type columns.');
+  const [name,w,d,type]=values.map(v=>v.trim().normalize('NFC'));
+  if(!name&&!w&&!d&&!type)continue;
+  checkList(name&&name.length<=80&&!/^[=+@-]|[<>\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(name),row+'Enter a house name up to 80 characters without angle brackets or formula prefixes.');
+  const key=name.toLowerCase().replace(/\s+/g,' ');
+  checkList(!seen.has(key),row+'This house name repeats row '+seen.get(key)+'. Use distinct names.');
+  seen.set(key,line);
+  const width=boxDimension(w),depth=boxDimension(d);
+  for(const [label,n] of [['width',width],['depth',depth]]){
+   checkList(n>=.000001&&n<=5000,row+'Check the '+label+'. Use positive feet up to 5,000, such as 40.5 or 40′ 6″.');
+  }
+  checkList(boxes.length<boxLimit,tooLarge);
+  const box={name,width,depth};
+  if(type)box.foundation=boxFoundation(type,row);
+  boxes.push(box);
+ }
+ checkList(cols,'Include columns named Name, Width (ft) and Depth (ft) on the first nonempty sheet.');
+ checkList(boxes.length,'Add at least one house under the column headings.');
+ return boxes;
+}
+function delimitedBoxes(bytes,tab){
+ const utf16=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':null;
+ let text;
+ try{text=new TextDecoder(utf16||'utf-8',{fatal:true}).decode(bytes);}
+ catch{text=new TextDecoder('windows-1252').decode(bytes);}
+ checkList(!text.includes('\0'),'Choose a plain CSV, TSV or XLSX file.');
+ const first=/^sep=([;,\t])(?:\r\n?|\n)/i.exec(text);
+ if(first)text=text.slice(first[0].length);
+ text=text.replace(/\r\n?/g,'\n');
+ const head=text.split('\n',12).find(line=>/[;,\t]/.test(line))||'';
+ const sep=first?.[1]||(tab||head.includes('\t')?'\t':head.includes(';')?';':',');
+ const rows=[];
+ let line=1,start=1,value='',cells=[],quoted=false,closed=false;
+ for(let i=0;i<=text.length;i++){
+  const c=i===text.length?'\n':text[i];
+  if(quoted){
+   if(c==='"'){
+    if(text[i+1]==='"'){value+='"';i++;}
+    else {quoted=false;closed=true;}
+   }else{if(c==='\n')line++;value+=c;}
+  }else if(c===sep||c==='\n'){
+   cells.push(value);value='';closed=false;
+   checkList(cells.length<=64,tooLarge);
+   if(c==='\n'){
+    if(cells.some(v=>v.trim()))rows.push({line:start,cells});
+    start=++line;cells=[];
+    checkList(rows.length<=boxLimit+25,tooLarge);
+   }
+  }else if(c==='"'&&!value&&!closed)quoted=true;
+  else if(closed)checkList(/\s/.test(c),'Row '+start+' · Check the quotation marks.');
+  else value+=c;
+  checkList(value.length<=4096,'Row '+start+' · Shorten the cell text or check the quotation marks.');
+ }
+ checkList(!quoted,'Row '+start+' · Close the quoted field.');
+ const headers=rows.find(row=>['name','width','depth'].every(k=>row.cells.map(houseHeader).includes(k)));
+ if(headers)for(const row of rows)if(row.line>headers.line)checkList(!row.cells.slice(headers.cells.length).some(v=>v.trim()),'Row '+row.line+' · Extra columns found. Check commas and use decimal points.');
+ return rows;
+}
+
+// Read just the OOXML parts needed for the first visible sheet with data.
+// Cap declared and actual output sizes before creating an XML document.
+function workbookFiles(bytes){
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),files=new Map();
+ const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+ const decode=a=>new TextDecoder('utf-8',{fatal:true}).decode(a);
+ let end=bytes.length-22;
+ while(end>=0&&end>=bytes.length-65557&&u32(end)!==0x06054b50)end--;
+ checkList(end>=0&&u32(end)===0x06054b50&&end+22+u16(end+20)===bytes.length);
+ let offset=u32(end+16);
+ const count=u16(end+10);
+ checkList(!u16(end+4)&&!u16(end+6)&&u16(end+8)===count&&offset+u32(end+12)===end);
+ checkList(count<=512,tooLarge);
+ for(let i=0;i<count;i++){
+  checkList(offset+46<=end&&u32(offset)===0x02014b50);
+  const flags=u16(offset+8),method=u16(offset+10),crc=u32(offset+16);
+  const size=u32(offset+20),raw=u32(offset+24),length=u16(offset+28),local=u32(offset+42);
+  const name=decode(bytes.subarray(offset+46,offset+46+length));
+  checkList(!(flags&1),'Choose a workbook without a password.');
+  checkList(!files.has(name)&&local+30<end&&u32(local)===0x04034b50);
+  const start=local+30+u16(local+26)+u16(local+28);
+  checkList(start+size<=u32(end+16)&&u16(local+8)===method&&!(u16(local+6)&1));
+  files.set(name,{method,crc,raw,payload:bytes.subarray(start,start+size)});
+  offset+=46+length+u16(offset+30)+u16(offset+32);
+ }
+ checkList(offset===end);
+ let budget=8*mib;
+ return async function part(name,type){
+  const entry=files.get(name);
+  checkList(entry&&(entry.method===8||entry.method===0));
+  const {method,raw,crc,payload}=entry;
+  budget-=raw;
+  checkList(raw<=3*mib&&budget>=0,tooLarge);
+  let data=payload;
+  if(method===8){
+   let inflater;
+   try{inflater=new DecompressionStream('deflate-raw');}
+   catch{throw Error('This browser can’t unpack XLSX files. Save the sheet as CSV and upload again.');}
+   const reader=new Blob([payload]).stream().pipeThrough(inflater).getReader();
+   data=new Uint8Array(raw);
+   let n=0;
+   try{
+    while(true){
+     const {value,done}=await reader.read();if(done)break;
+     checkList(n+value.length<=raw);data.set(value,n);n+=value.length;
+    }
+    checkList(n===raw);
+   }finally{await reader.cancel().catch(()=>{});}
+  }
+  checkList(data.length===raw);
+  let check=-1;
+  for(const byte of data){
+   check^=byte;
+   for(let bit=0;bit<8;bit++)check=check&1?0xedb88320^(check>>>1):check>>>1;
+  }
+  checkList(((check^-1)>>>0)===crc);
+  const xml=decode(data);
+  checkList(!/<!DOCTYPE|<!ENTITY/i.test(xml));
+  checkList((xml.match(/</g)||[]).length<100000,tooLarge);
+  const root=new DOMParser().parseFromString(xml,'application/xml').documentElement;
+  checkList(root?.localName===type&&!root.getElementsByTagNameNS('*','parsererror').length);
+  return root;
+ };
+}
+async function excelBoxes(bytes){
+ const part=workbookFiles(bytes),book=await part('xl/workbook.xml','workbook');
+ const rels=await part('xl/_rels/workbook.xml.rels','Relationships');
+ const all=(el,tag)=>Array.from(el.getElementsByTagNameNS('*',tag));
+ const direct=(el,tag)=>Array.from(el.children).filter(child=>child.localName===tag);
+ const sheets=new Map();
+ let sharedPath,strings;
+ for(const rel of all(rels,'Relationship')){
+  if(rel.getAttribute('TargetMode')==='External')continue;
+  const target=rel.getAttribute('Target')||'',type=rel.getAttribute('Type')||'';
+  const path=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+  if(type.endsWith('/sharedStrings'))sharedPath=path;
+  if(type.endsWith('/worksheet'))sheets.set(rel.getAttribute('Id'),path);
+ }
+ const richText=cell=>all(cell,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+ const group=direct(book,'sheets')[0];checkList(group);
+ for(const sheet of direct(group,'sheet')){
+  if(sheet.hasAttribute('state')&&sheet.getAttribute('state')!=='visible')continue;
+  const rid=Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+  if(!sheets.has(rid))continue;
+  const ws=await part(sheets.get(rid),'worksheet');
+  const rows=[],sheetData=direct(ws,'sheetData')[0];
+  if(!sheetData)continue;
+  for(const row of direct(sheetData,'row')){
+   const line=Number(row.getAttribute('r'))||rows.length+1,cells=[];
+   let col=0;
+   for(const cell of direct(row,'c')){
+    const ref=cell.getAttribute('r');
+    if(ref){
+     const letters=/^([A-Z]{1,3})\d+$/.exec(ref)?.[1];
+     checkList(letters);
+     col=Array.from(letters).reduce((n,s)=>n*26+s.charCodeAt(0)-64,0)-1;
+    }
+    const type=cell.getAttribute('t')||'n';
+    const v=all(cell,'v')[0]?.textContent??'';
+    let value;
+    if(all(cell,'f').length)value=invalidCell;
+    else if(type==='s'){
+     if(!strings)strings=direct(await part(sharedPath,'sst'),'si').map(richText);
+     checkList(/^\d+$/.test(v)&&+v<strings.length);value=strings[+v];
+    }else if(type==='inlineStr')value=richText(cell);
+    else value=['str','n'].includes(type)?v:invalidCell;
+    if(value===invalidCell||value.trim()){
+     checkList(col<64,tooLarge);checkList(cells[col]===undefined);cells[col]=value;
+    }
+    col++;
+   }
+   if(cells.length)rows.push({line,cells});
+   checkList(rows.length<=boxLimit+25,tooLarge);
+  }
+  if(rows.length)return rows;
+ }
+ throw Error('Choose a workbook with a visible sheet containing house sizes.');
+}
+async function readBoxes(file){
+ checkList(file?.size>0,'Choose a house list with at least one house.');
+ checkList(file.size<=5*mib,'Choose a house list under 5 MB.');
+ const ext=String(file.name).split('.').pop().toLowerCase();
+ checkList(['xlsx','csv','tsv'].includes(ext),'Choose an XLSX, CSV or TSV file.');
+ let bytes;
+ try{bytes=new Uint8Array(await file.arrayBuffer());}
+ catch{throw Error('Couldn’t open this file. Check that it is available on this device.');}
+ try{return boxesFromRows(ext==='xlsx'?await excelBoxes(bytes):delimitedBoxes(bytes,ext==='tsv'));}
+ catch(e){
+  if(e?.constructor===Error)throw e;
+  throw Error(ext==='xlsx'?badWorkbook:'Couldn’t read the house list. Check your CSV or TSV.');
+ }
+}
+
+return {boxTemplate: boxTemplate, readBoxes: readBoxes};
+})();
+
+// takeoff-community-fit.mjs
+const __acf51_2 = (() => {
+const relief = __acf51_3.relief;
+const runFits = __acf51_4.runFits;
+const communityMap = __acf51_10.communityMap;
+const readBoxes = __acf51_11.readBoxes;
+const boxTemplate = __acf51_11.boxTemplate;
+const evaluateFit = __acf51_12;
+const streetBearing = __acf51_13;
+const drawLot = __acf51_14;
+const pinecrest = __acf51_15;
+const withoutPorch = __acf51_16;
+const contours = __acf51_17;
+// Community screening owns no automatic placement, approval or saved pose.
+// Build the comparison again from live geometry whenever the workspace opens.
+
+
+
+
+
+
+
+
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>String(+n.toFixed(5));
+const dim=m=>[Math.max(...m.parts.map(t=>t.x+t.w)),Math.max(...m.parts.map(t=>t.y+t.d))];
+const size=m=>dim(m).map(num).join(' × ')+' ft';
+const orientation=i=>['Per plan','Reverse'][i];
+const title={fits:'Fits',review:'Review',no:'No fit found',waiting:'Checking'};
+const priority={fits:3,review:2,no:1,waiting:0};
+const boxModel=b=>({name:b.name,parts:[{kind:'body',x:0,y:0,w:b.width,d:b.depth}]});
+const fmt=n=>!Number.isFinite(n)?'—':Math.abs(n)<1e-6?'0.00':Math.abs(n)<.005?(n<0?'−':'')+'<0.01':n.toFixed(Math.abs(Math.abs(n)-.5)<.005&&Math.abs(Math.abs(n)-.5)>1e-6?3:2);
+const q=v=>'"'+(typeof v==='string'&&/^[\s\u0000-\u001f]*[=+@-]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"';
+const csv=rows=>'\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+const sameName=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const samplePlans=()=>[{name:'Hazel · Crawl',foundationType:'Crawl',doorWidth:16,parts:[
+ {kind:'body',x:0,y:4,w:40,d:37},{kind:'garage',x:19.708333,y:2,w:20.291667,d:20},
+ {kind:'porch',x:2.25,y:41,w:14,d:10},{kind:'extra',x:10.875,y:0,w:8.833333,d:4}
+ ]},{...pinecrest(),foundationType:'Slab'}];
+const foundationTypes=['Unspecified','Crawl','Slab','Basement'];
+const optionTypes=foundationTypes.map(t=>'<option>'+t+'</option>').join('');
+const typeFor=(project,e)=>{
+ const t=project.communityFoundations?.[e.key];
+ return foundationTypes.includes(t)?t:e.foundation;
+};
+const rangeFt=n=>n==null?'—':n.toFixed(2)+' ft';
+const flagSlab=(p,e,t)=>!!(typeFor(p,e)==='Slab'&&p.communitySlabLimit&&t?.terrain&&+t.terrain.proposed.toFixed(2)>=p.communitySlabLimit);
+const gradeText=(p,e,t)=>{
+ if(!t?.fit.fits)return '';
+ if(!t.terrain)return 'Check grades';
+ return flagSlab(p,e,t)?'Slab cost review':'';
+};
+const glyphs={grade:'M2 19h20M3 15l5-7 4 5 4-8 5 10M3 4h5',box:'M3 3h18v18H3z M8 3v4 M13 3v3 M18 3v4 M3 9h4 M3 14h3 M3 19h4',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',export:'M12 3v13l-5-5m5 5 5-5M4 15v6h16v-6',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+ list:'M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14',mix:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',close:'m6 6 12 12M6 18 18 6',back:'M15 5l-7 7 7 7',check:'m4 12 5 5 11-11',plus:'M5 12h14M12 5v14',flag:'M5 21V4c4-4 9 4 15 0v10c-6 4-11-4-15 0'};
+const icon=k=>'<svg aria-hidden="true" class="cm-i" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>';
+const point=(s,label=title[s])=>'<span class="cm-tag" data-state="'+s+'"><i></i>'+esc(label)+'</span>';
+function thumb(m){
+ const [w,d]=dim(m),space=Math.max(w,d)*.023;
+ return '<svg class="cm-plan" viewBox="'+[-space,-space,w+space*2,d+space*2].join(' ')+'" aria-hidden="true">'+m.parts.map(t=>'<rect x="'+t.x+'" y="'+(d-t.y-t.d)+'" width="'+t.w+'" height="'+t.d+'" fill="'+({body:'#aec7ed',garage:'#4a6499',porch:'#148575',extra:'#8780b7'}[t.kind])+'" stroke="#354e79" stroke-width="'+space+'"/>').join('')+'</svg>';
+}
+function catalog(host,examples){
+ const all=[];
+ function entry(key,model,source,opts={}){
+  const hasPorch=model.parts.some(p=>p.kind==='porch'),plain=hasPorch&&withoutPorch(model);
+  const variants=[];
+  if(plain)variants.push({model:plain,omit:true,name:'Without porch'});
+  variants.push({model,omit:false,name:hasPorch?'With porch':opts.box?'Box only':'Base plan'});
+  // Earlier saved drawings did not store a type. Only recognize the two specific
+  // legacy outlines and their registered sheet locations, never just a house name.
+  const garage=model.parts.find(t=>t.kind==='garage');
+  let foundation=model.foundationType||opts.foundation;
+  if(!foundation&&model.sourceOutline&&Math.abs(model.sourceOutline.left-1285.59)<.02&&Math.abs(garage?.d-19-2/3)<.00001)foundation='Basement';
+  if(!foundation&&model.reviewedOutline&&Math.abs(model.reviewedOutline.left-275.73)<.02&&garage?.d===22.0625)foundation='Slab';
+  all.push({key,model,source,variants,...opts,foundation:foundationTypes.includes(foundation)?foundation:'Unspecified'});
+ }
+ for(const m of host.models)entry('plan.'+m.id,m.model,Number.isInteger(m.file)?'Foundation PDF':'Custom plan',{planId:m.id});
+ if(examples)for(const m of samplePlans())if(!all.some(e=>sameName(e.model.name)===sameName(m.name)))entry('ref.'+m.name,m,'Example plan',{sample:true});
+ for(const b of host.project.communityBoxes||[])entry('box.'+b.id,boxModel(b),'House box',{box:true,boxId:b.id,foundation:b.foundation});
+ for(const b of host.project.housePlans||[])entry('type.'+b.id,boxModel(b),'House type',{box:true});
+ return all;
+}
+function classify(fit){
+ if(!fit.fits)return {state:'no',reason:!fit.inLot?'Crosses the property line':'Setback conflict'};
+ const front=fit.rows.find(y=>y.role==='front');
+ if(!front)return {state:'review',reason:'Check frontage'};
+ if(front.clearance<=.500001)return {state:'review',reason:'Front clearance at or below 6 in'};
+ if(front.clearance>1.000001)return {state:'review',reason:'More than 1 ft behind front setback'};
+ const tight=fit.rows.find(y=>y.role!=='front'&&y.clearance<.999999);
+ if(tight)return {state:'review',reason:tight.label+' buffer under 1 ft'};
+ return {state:'fits',reason:''};
+}
+function evaluate(host,row,variant,poses,issue){
+ if(issue||!poses.length)return {state:'review',issue:issue||'Check plan setup',items:[]};
+ try{
+  const {lot,scale}=row,model=variant.model;
+  const items=poses.map((pose,i)=>{
+   const fit=evaluateFit(lot,scale,model,!!i,pose);
+   const offset=(pose.angle-streetBearing(lot,scale)+540)%360-180;
+   let terrain=null;
+   try{terrain=relief(fit,scale,row.sample);}catch{ /* Keep fit results independent of grading coverage. */ }
+   return {...classify(fit),pose,fit,offset,terrain};
+  });
+  const pick=items.length===1?{index:0,reason:''}:host.chooseOrientation(lot,scale,model,items.map(t=>t.fit),poses,row.sample);
+  if(items.some(t=>priority[t.state]>priority[items[pick.index].state])){
+   pick.index=1-pick.index;pick.reason='Preferred setback buffers';pick.detail='';
+  }
+  const state=items[pick.index].state;
+  return {items,pick,state};
+ }catch{return {state:'review',issue:'Check lot boundary and dimensions.',items:[]};}
+}
+function yardNote(lot){
+ return lot.yardEdgesUncertain?(lot.screeningNote||'Verify yard edges against the plat.'):'';
+}
+function advice(lot){
+ return [yardNote(lot),lot.roles?.includes('street')?'Check the corner setbacks and sight easement.':''].filter(Boolean).join(' ');
+}
+function frame(name){
+ return `<div class="cm-desk">
+ <div class="cm-heading"><div><button class="cm-link" data-cm="back">${icon('back')}${esc(name||'Project home')}</button><h1>Community fit</h1></div>
+ <div class="cm-actions"><button data-cm="export" disabled>${icon('export')}Export CSV</button><button data-cm="boxes">${icon('box')}Add boxes</button><button data-cm="pdf" class="cm-primary">${icon('upload')}Foundation PDF</button></div></div>
+ <div data-cm="error" role="alert" class="cm-caution" hidden></div>
+ <div class="cm-layout">
+ <aside class="cm-library ac-surface">
+ <div class="cm-lhead"><h2>House library</h2><span data-cm="n"></span></div>
+ <input type="search" data-cm="find" aria-label="Find a house" placeholder="Find a house" hidden>
+ <div data-cm="list"></div>
+ <div data-cm="examples" hidden><button class="cm-link" data-cm="load"></button></div>
+ <div class="cm-progress"><div><span data-cm="progress" role="status"></span><button class="cm-link" data-cm="stop">Pause</button></div><progress data-cm="bar" max="1" value="0"></progress></div>
+ </aside>
+ <section class="cm-right"><div class="cm-top ac-surface">
+ <div class="cm-meta"><div data-cm="identity"></div><div class="cm-actions">
+ <label class="cm-type">Foundation<select data-cm="type" aria-label="Foundation type">${optionTypes}</select></label><button class="cm-link" data-cm="edit"></button><button class="cm-link" data-cm="remove" hidden>Remove box</button></div></div>
+ <div class="cm-select"><div data-cm="porch" class="cm-tabs" aria-label="Covered porch" role="group"></div><select data-cm="orientation" aria-label="Orientation"><option value="best">Either orientation</option><option value="0">Per plan</option><option value="1">Reverse</option></select></div>
+ <div data-cm="stats" aria-label="Filter lots by fit"></div>
+ </div>
+ <div class="cm-board ac-surface">
+ <div class="cm-tools"><div class="cm-tabs" role="group" aria-label="View">
+ <button data-mode="map">${icon('map')}Map</button><button data-mode="lots">${icon('list')}Lots</button><button data-mode="grade">${icon('grade')}Grades</button><button data-mode="all">${icon('mix')}All houses</button></div>
+ <div class="cm-actions"><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><input type="search" placeholder="Lot #" data-cm="lot" aria-label="Find a lot"></div></div>
+ <section data-cm="gradebar" hidden>
+ <div class="cm-line"><h3 data-cm="gradeTitle"></h3><select data-cm="sort" aria-label="Order by grade range"><option value="proposed">Proposed · high first</option><option value="proposed-up">Proposed · low first</option><option value="existing">Existing · high first</option><option value="existing-up">Existing · low first</option><option value="lot">Lot number</option></select></div>
+ <p>Estimated high to low across the selected footprint on the 5 ft grid. Gaps need a grade check.</p>
+ <div class="cm-line" data-cm="slabline"><label>Flag slab costs at <input type="number" data-cm="limit" min="0.01" max="999" step="0.01" inputmode="decimal" placeholder="Set ft" aria-label="Slab review threshold in feet"> ft or more of proposed change</label><button data-cm="apply">Apply</button><button data-cm="cancelLimit" class="cm-link">Clear</button></div>
+ <p data-cm="limitError" role="alert" class="cm-bad" hidden>Enter feet to two decimal places, from 0.01 to 999.</p>
+ <div data-cm="gradeCount"></div>
+ </section>
+ <div data-cm="map"></div><div data-cm="table" hidden></div><div data-cm="empty" hidden></div>
+ <div class="cm-foot"><span data-cm="caption"></span><button class="cm-link" data-cm="show">View lot list</button></div>
+ </div>
+ <details class="cm-basis"><summary data-cm="basis">Fit criteria</summary>
+ <p>Fits means the tested outline clears the assigned setbacks with more than 6 inches and up to 1 ft in front, and at least 1 ft on every other edge. Review includes tight or deeper placements and incomplete lot data. No fit found means the search found no qualifying placement inside the setbacks.</p>
+ <p>Check yards marks uncertain frontage or side assignments. Confirm plat restrictions, easements and driveway access separately. Orientation preferences use comparable proposed grades when available, corner distance, street alignment and clearance.</p>
+ <p>Grades compares the highest and lowest modeled elevations under the placed sections, including the chosen porch. The 5 ft grid is available for the registered Berkley plan. A slab flag uses your project’s proposed grade range limit, rounded to hundredths. It calls for a pricing check and leaves fit unchanged. No price or finished floor is assumed.</p>
+ <p>Boxes use the full rectangle. A stepped foundation can fit even if its box fails. Each foundation uses the selected wall outline and projections. A porch that connects other sections stays in place.</p>
+ </details></section></div><div class="cm-save" data-cm="store"></div>
+ <dialog data-cm="import" class="cm-dialog" aria-label="Add house boxes"></dialog>
+ <dialog data-cm="preview" class="cm-dialog cm-preview" aria-label="Placement preview"></dialog>
+ </div>`;
+}
+function exportData(host,entries,rows){
+ const fields=['Community','Sheet','Lot','House','Source','Option','Width ft','Depth ft','Orientation','Garage','Result','Reason','Preferred','Preference','Front clear ft','Rear clear ft','Side A clear ft','Side B clear ft','Street side clear ft','Other frontage clear ft','Rear tip clear ft','Street offset deg','Check yards','Plan note','Driveway comparison','Foundation type','Existing relief ft','Proposed relief ft','Grade check','Slab review threshold ft'];
+ const data=[fields];
+ for(const entry of entries)for(const [ri,{lot,code}] of rows.entries())for(const v of entry.variants){
+  const group=v.results[ri],{items,pick,issue}=group;
+  const n=v.model.parts.length===1?1:2;
+  for(let i=0;i<n;i++){
+   const t=items[i],best=group.state==='fits'&&pick?.index===i&&n===2;
+   const clear=key=>{
+    const line=t?.fit.inLot&&t.fit.rows.find(y=>y.role===key);
+    return line?+line.clearance.toFixed(5):'';
+   };
+   data.push([host.project.name,code,lot.name,entry.model.name,entry.source,v.name,...dim(v.model),n===1?'Rectangle':orientation(i),v.model.parts.some(b=>b.kind==='garage')?host.bearing(v.model,!!i):'',title[t?.state||group.state],issue||t?.reason||'',n===1?'':best?'Yes':'No',best?pick.reason:'',
+   ...['front','rear','a','b','street','other','apex'].map(clear),t?+t.offset.toFixed(3):'',yardNote(lot)?'Yes':'No',advice(lot),n===2?pick?.detail||'':'',
+    typeFor(host.project,entry),t?.terrain?+t.terrain.existing.toFixed(2):'',t?.terrain?+t.terrain.proposed.toFixed(2):'',gradeText(host.project,entry,t),
+    typeFor(host.project,entry)==='Slab'?host.project.communitySlabLimit||'':'']);
+  }
+ }
+ const file=(host.project.name||'Project').replace(/[^\w -]/g,'_').slice(0,70)+'-Community-fit.csv';
+ host.download(file,new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
+}
+
+function communityFit(root,host){
+ const project=host.project;
+ root.innerHTML=frame(project.name);
+ const ui=root.firstElementChild,$=key=>ui.querySelector('[data-cm="'+key+'"]');
+ const live=()=>!dead&&host.active();
+ let dead=false,suspended=false,paused=false,ready=false,failed=false,examples=false;
+ let rows=host.options.map(({sheetIndex,lotIndex,lot,code,s})=>({sheetIndex,lotIndex,lot,code,scale:s.scale}));
+ const sheets=Array.from(new Map(rows.map(r=>[r.sheetIndex,r.code])));
+ const cache=new Map();
+ let entries=[],selected=0,include=true,mode='map',selection=null,controller=null,timer,scroll=0;
+ let fileTicket=0,editorChanges=false,previewTicket=0,observer=null,windowStart=0;
+ let lastGrid='',lastStat='',lastList='',previewContext=null,initializing=false;
+ const map=communityMap($('map'),ri=>show(ri));
+ const variants=()=>entries.flatMap(e=>e.variants);
+ const current=()=>entries[selected];
+ const preferred=e=>e.variants.find(t=>t.omit!==include)||e.variants[0];
+ const result=(v,ri)=>v.results[ri];
+ const match=(v,ri,rot='best')=>{
+  const g=result(v,ri);
+  if(!g)return {state:'waiting'};
+  const i=rot==='best'||g.items.length<2?g.pick?.index||0:Number(rot);
+  const t=g.items[i];return {state:t?.state||g.state,t,i,g};
+ };
+ const showError=msg=>{$('error').hidden=!msg;$('error').textContent=msg||'';};
+ function saveStatus(warn=false){
+  const el=$('store');if(!el)return;
+  el.textContent=host.saved();el.classList.toggle('cm-caution',warn);
+  if(el.textContent.startsWith('This session')){
+   const b=document.createElement('button');b.textContent='Export backup';b.className='cm-link';b.onclick=host.exportBackup;el.append(b);
+  }
+ }
+ function updateInventory(key,omit){
+  entries=catalog(host,examples);
+  selected=Math.max(0,entries.findIndex(e=>e.key===key));
+  if(omit!=null)include=!omit;
+  for(const entry of entries)for(const v of entry.variants){
+   const hash=JSON.stringify([entry.key,v.omit,v.model.parts,v.model.doorWidth]);
+   if(!cache.has(hash))cache.set(hash,new Array(rows.length));
+   v.results=cache.get(hash);
+  }
+  const missing=samplePlans().filter(m=>!host.models.some(e=>sameName(e.model.name)===sameName(m.name)));
+  $('examples').hidden=!missing.length||examples;
+  $('load').textContent='Try '+missing.map(m=>m.name).join(' & ');
+  $('n').textContent=entries.length;
+  $('find').hidden=entries.length<7;$('find').value='';windowStart=0;
+  $('orientation').value='best';$('filter').value='';$('lot').value='';selection=null;
+  choose(selected,false);saveStatus();
+  if(ready)start();
+ }
+ function count(v){
+  let n=0,done=0;
+  for(const group of v.results)if(group){done++;if(group.state==='fits')n++;}
+  return !done?'—':(done===rows.length?'':'… ')+n;
+ }
+ function list(){
+  const needle=$('find').value.trim().toLowerCase();
+  const html=entries.map((e,i)=>{
+   if(!e.model.name.toLowerCase().includes(needle))return '';
+   const values=e.variants.map(v=>'<span>'+esc(v.name)+' <strong>'+count(v)+'</strong></span>').join('');
+   return '<button data-house="'+i+'" aria-pressed="'+(selected===i)+'">'+thumb(e.model)+'<span><b>'+esc(e.model.name)+'</b><small>'+e.source+(typeFor(project,e)==='Unspecified'||e.model.name.endsWith(' · '+typeFor(project,e))?'':' · '+typeFor(project,e))+'</small><span class="cm-values">'+values+'</span></span></button>';
+  }).join('')||'<p>'+(entries.length?'No matching houses.':'Add a box list or choose a foundation PDF.')+'</p>';
+  if(lastList!==html){
+   const focus=$('list').contains(document.activeElement)?document.activeElement.dataset.house:null;
+   $('list').innerHTML=lastList=html;
+   if(focus!=null)$('list').querySelector('[data-house="'+focus+'"]')?.focus({preventScroll:true});
+  }
+ }
+ function choose(i,user=true){
+  selected=i;const e=current();selection=null;
+  if(user){
+   $('orientation').value='best';$('filter').value='';
+   if(mode==='all')mode='map';
+   if(ready&&!paused&&e?.variants.some(v=>v.results.includes(undefined)))start();
+  }
+  $('remove').hidden=!e?.boxId;
+  $('edit').hidden=!e;
+  $('edit').innerHTML=icon('edit')+(e?.box?'Add details':e?.sample?'Copy to library':'View or edit');
+  renderTitle();refresh();
+ }
+ function renderTitle(){
+  const e=current(),v=e&&preferred(e);
+  const type=e&&typeFor(project,e);
+  $('type').parentElement.hidden=!e;
+  $('type').value=type||'Unspecified';
+  $('limit').value=project.communitySlabLimit||'';
+  $('limitError').hidden=true;
+  $('slabline').hidden=type!=='Slab';
+  for(const opt of $('filter').options){
+   opt.disabled=opt.value==='slab'?(type!=='Slab'||!project.communitySlabLimit):opt.value==='base'?e?.variants.length!==2:
+    ['per','rev'].includes(opt.value)?!(v?.model.parts.length>1):false;
+   opt.hidden=opt.disabled;
+  }
+  if($('filter').selectedOptions[0]?.disabled)$('filter').value='';
+  $('identity').innerHTML=e?thumb(v.model)+'<div><h2>'+esc(e.model.name)+'</h2><span>'+e.source+' · '+size(v.model)+'</span></div>':'<h2>Choose a house</h2>';
+  $('porch').innerHTML=e?.variants.length>1?e.variants.map(t=>'<button data-option="'+(+t.omit)+'" aria-pressed="'+(t===v)+'">'+t.name+'</button>').join(''):'';
+  $('porch').hidden=!e||e.variants.length<2;
+  $('orientation').hidden=!e||v.model.parts.length===1;
+  if($('orientation').hidden)$('orientation').value='best';
+  if(e&&e.variants.length===1){
+   const small=$('identity').querySelector('span');
+   if(e.box)small.textContent+=' · Preliminary';
+   else if(v.name==='With porch')small.textContent+=' · Fixed porch';
+  }
+  ui.querySelector('.cm-select').hidden=$('orientation').hidden&&$('porch').hidden;
+ }
+ function progress(){
+  const all=variants(),total=all.length*rows.length;
+  const done=all.reduce((sum,v)=>sum+v.results.filter(Boolean).length,0);
+  const over=done===total;
+  $('bar').max=total||1;$('bar').value=done;$('bar').hidden=over;
+  $('stop').hidden=over;$('stop').textContent=failed?'Retry':paused?'Resume':'Pause';
+  $('progress').textContent=!total?'':over?rows.length+' lots checked · '+entries.length+' houses':!ready?'Reading lot lines…':(paused?'Paused · ':'Checking ')+done+' of '+total;
+  $('export').disabled=!total||!over||!ready;
+  ui.dataset.status=over&&ready?'done':paused?'paused':'working';
+ }
+ function stop(){
+  controller?.abort();controller=null;clearTimeout(timer);timer=null;
+ }
+ function queue(){
+  if(!timer)timer=setTimeout(()=>{timer=null;if(live()&&!suspended)refresh();},250);
+ }
+ async function start(){
+  stop();failed=false;showError('');
+  if(paused||!ready||!live()||!rows.length)return;
+  const c=controller=new AbortController();
+  const todo=entries.filter(e=>e.variants.some(v=>v.results.includes(undefined)));
+  todo.sort((a,b)=>Number(b===current())-Number(a===current()));
+  progress();
+  try{
+   await runFits({rows,models:todo.map(e=>e.model),signal:c.signal,onResult:({rowIndex,modelIndex,omitPorch,poses,issue})=>{
+    if(c.signal.aborted||!live())return;
+    const e=todo[modelIndex],v=e.variants.find(t=>t.omit===omitPorch);
+    if(!v)return;
+    v.results[rowIndex]=evaluate(host,rows[rowIndex],v,poses,issue);
+    if(issue&&e.variants.length===2&&/foundation dimensions/.test(issue))for(const x of e.variants)x.results[rowIndex]=v.results[rowIndex];
+    queue();
+   }});
+   if(!c.signal.aborted&&live()){
+    if(variants().some(v=>v.results.includes(undefined)))throw Error('Incomplete');
+    refresh();
+   }
+  }catch{
+   if(c.signal.aborted||!live())return;
+   failed=paused=true;showError('The search was interrupted. Tap Retry to finish checking lots.');progress();
+  }
+ }
+ function flags(ri){
+  const l=rows[ri].lot;
+  return yardNote(l)?'<small class="cm-flag">'+icon('flag')+' Check yards</small>':'';
+ }
+ function tile(ri,i,vindex,rot,all=false){
+  const v=entries[i].variants[vindex],{state,g,i:turn,t}=match(v,ri,rot);
+  const star=g?.state==='fits'&&g.items.length===2&&g.pick.index===turn;
+  const label=state==='no'?'No fit':title[state];
+  const info=g?.issue?'Lot setup':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
+  const desc=[rows[ri].lot.name,entries[i].model.name,v.name,rot==='best'?'':orientation(rot),title[state],info].join(' ');
+  return '<button class="cm-cell" aria-label="'+esc(desc)+'" data-result="'+[ri,i,vindex,rot].join(',')+'" data-state="'+state+'" '+(!g?'disabled':'')+'><b>'+(star?'<span aria-hidden="true">★ </span>':'')+label+'</b><small>'+info+'</small></button>';
+ }
+ function grid(filtered){
+  const everything=mode==='all',subset=everything?entries.slice(windowStart,windowStart+6):[current()];
+  const cols=subset.flatMap((e,i)=>e.variants.flatMap((v,j)=>{
+   const per=everything||v.model.parts.length===1?['best']:[0,1];
+   return per.map(rot=>({j,rot,i:everything?i+windowStart:selected,title:everything?e.model.name:rot==='best'?'Rectangle':orientation(rot),subtitle:everything?e.source+' · '+v.name:v.name}));
+  }));
+  const page=everything&&entries.length>6?'<div class="cm-pages"><button data-page="-6" '+(!windowStart?'disabled':'')+'>Previous</button><span>Houses '+(1+windowStart)+'–'+(windowStart+subset.length)+' of '+entries.length+'</span><button data-page="6" '+(windowStart+6>=entries.length?'disabled':'')+'>Next</button></div>':'';
+  const html=page+'<div class="cm-scroll"><table><thead><tr><th scope="col">Lot</th>'+cols.map(c=>'<th scope="col">'+esc(c.title)+'<small>'+esc(c.subtitle)+'</small></th>').join('')+'</tr></thead><tbody>'+
+   filtered.map(ri=>'<tr><th scope="row">'+esc(rows[ri].lot.name)+(sheets.length>1?'<small>'+esc(rows[ri].code)+'</small>':'')+flags(ri)+'</th>'+cols.map(c=>'<td>'+tile(ri,c.i,c.j,c.rot,everything)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(lastGrid!==html){
+   const sc=$('table').querySelector('.cm-scroll'),left=sc?.scrollLeft||0,top=sc?.scrollTop||0;
+   const active=document.activeElement.dataset?.result;
+   $('table').innerHTML=lastGrid=html;
+   const next=$('table').querySelector('.cm-scroll');
+   next.scrollLeft=left;next.scrollTop=top;
+   if(active&&/^[\d,]+(best)?$/.test(active))next.querySelector('[data-result="'+active+'"]')?.focus({preventScroll:true});
+  }
+ }
+ function grades(filtered,v,rot){
+  const e=current(),type=typeFor(project,e),key=$('sort').value.split('-')[0],order=$('sort').value.endsWith('-up')?1:-1;
+  const data=filtered.map(ri=>({ri,...match(v,ri,rot)}));
+  // Only rank placements inside the setbacks, never invent a zero for missing coverage.
+  const ranked=data.filter(r=>r.t?.fit.fits);
+  if(key!=='lot')ranked.sort((a,b)=>{
+   const av=a.t.terrain?.[key],bv=b.t.terrain?.[key];
+   return (av==null)-(bv==null)||order*(av-bv)||a.ri-b.ri;
+  });
+  const measured=ranked.filter(r=>r.t.terrain).length,flagsCount=ranked.filter(r=>flagSlab(project,e,r.t)).length;
+  $('gradeTitle').textContent=(type==='Unspecified'?'Footprint':type)+' · elevation range';
+  $('gradeCount').textContent=measured+' of '+ranked.length+' placements measured'+(ranked.length>measured?' · '+(ranked.length-measured)+' need grades':'')+
+    (type==='Slab'&&project.communitySlabLimit?' · '+flagsCount+' flagged for cost review':'')+(data.length>ranked.length?' · '+(data.length-ranked.length)+' without a placement inside setbacks':'');
+  const id=e.variants.indexOf(v);
+  const body=ranked.map(({ri,t,state,i,g})=>{
+   const label=gradeText(project,e,t),r=rows[ri];
+   const alt=g.items[1-i];
+   const other=alt?.state==='fits'&&alt.terrain?'<button class="cm-link cm-alt" data-result="'+[ri,selected,id,1-i].join(',')+'">'+orientation(1-i)+' · '+rangeFt(alt.terrain.proposed)+' ›</button>':'';
+   return '<tr><th scope="row">'+esc(r.lot.name)+(sheets.length>1?'<small>'+esc(r.code)+'</small>':'')+flags(ri)+'</th><td><button class="cm-link" data-result="'+[ri,selected,id,i].join(',')+'">'+(v.model.parts.length===1?'Rectangle':orientation(i))+' ›</button>'+point(state)+'</td>'+
+    '<td>'+rangeFt(t.terrain?.existing)+'</td><td>'+rangeFt(t.terrain?.proposed)+other+'</td>'+
+    '<td>'+(label?'<b class="cm-flag">'+esc(label)+'</b>':'—')+'</td></tr>';
+  }).join('');
+  const html=body?'<div class="cm-scroll cm-grade"><table><thead><tr><th>Lot</th><th>Placement</th><th>Existing</th><th>Proposed</th><th>Review</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p class="cm-none">No placements within the setbacks for this selection.</p>';
+  if(lastGrid!==html){
+   const top=$('table').querySelector('.cm-grade')?.scrollTop||0;
+   $('table').innerHTML=lastGrid=html;
+   const sc=$('table').querySelector('.cm-grade');if(sc)sc.scrollTop=top;
+  }
+ }
+ function refresh(){
+  if(!live()||suspended)return;
+  list();progress();
+  if(previewContext&&$('preview').open){
+   const {ri,i,j,rot,num}=previewContext;
+   if(entries[i].variants.filter(o=>result(o,ri)).length!==num)show(ri,i,j,rot);
+  }
+  const e=current(),v=e&&preferred(e),rot=$('orientation').value,filter=$('filter').value;
+  const isMap=mode==='map',sheet=Number($('sheet').value);
+  const count={fits:0,review:0,no:0,waiting:0},filtered=[],parcels=[];
+  const needle=$('lot').value.trim().toLowerCase().replace(/^lot\s*#?\s*/,'');
+  let yards=0;
+  if(v)for(const [ri,r] of rows.entries()){
+   const {state,t}=match(v,ri,rot);
+   count[state]++;
+   const flag=!!yardNote(r.lot);if(flag)yards++;
+   const name=r.lot.name.trim().toLowerCase().replace(/^lot\s*#?\s*/,'');
+   const pair=result(v,ri)?.items;
+   const special=filter==='per'||filter==='rev'?pair?.length===2&&pair[+(filter==='rev')].state==='fits'&&pair[+(filter==='per')].state!=='fits':
+    filter==='base'?result(e.variants[0],ri)?.state==='fits'&&!!result(e.variants[1],ri)&&result(e.variants[1],ri).state!=='fits':
+    filter==='missing'?t?.fit.fits&&!t.terrain:filter==='slab'?flagSlab(project,e,t):false;
+   const hit=(!filter||filter===state||filter==='yards'&&flag||special)&&(!needle||(/^\d+$/.test(needle)?name===needle:name.includes(needle)));
+   if(isMap&&sheet!==r.sheetIndex)continue;
+   if(hit)filtered.push(ri);
+   if(isMap)parcels.push({rowIndex:ri,lot:r.lot,state,muted:!hit,footprint:t?.fit.fits?t.fit.rings:null});
+  }
+  const stat=['fits','review','no'].map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong>'+point(s)+'</button>').join('');
+  if(stat!==lastStat)$('stats').innerHTML=lastStat=stat;
+  $('basis').textContent='Fit criteria · '+yards+' lots with yard assignments to check';
+  $('sheet').hidden=!isMap||sheets.length<=1;
+  for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  $('map').hidden=!isMap||!rows.length||!e;
+  $('table').hidden=isMap||!filtered.length;
+  $('gradebar').hidden=mode!=='grade'||!e;
+  if(mode==='grade'&&e)grades(filtered,v,rot);
+  $('empty').hidden=!!(e&&rows.length&&(filtered.length||isMap));
+  $('empty').textContent=!rows.length?'Add a scaled plan with lots in Lot fit to begin.':!e?'Choose a foundation or add house boxes.':'No lots match these filters.';
+  $('show').hidden=!rows.length||!e;
+  const summary=filtered.length+' of '+rows.length+' lots';
+  $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
+  $('show').textContent=!filtered.length?'Clear filters':isMap?'View lot list':'View map';
+  if(!$('map').hidden)map.update(parcels,selection);
+  if(!$('table').hidden&&mode!=='grade')grid(filtered);
+ }
+
+ function show(ri,i=selected,j,rot=$('orientation').value){
+  const entry=entries[i],row=rows[ri],v=entry&&(j==null?preferred(entry):entry.variants[j]);
+  if(!v||!row)return;
+  const {state,g,t,i:turn}=match(v,ri,rot);
+  const d=$('preview'),ticket=++previewTicket;
+  previewContext={ri,i,j,rot,num:entry.variants.filter(o=>result(o,ri)).length};
+  selection=ri;observer?.disconnect();
+  const {lot,scale}=row;
+  const buttons=entry.variants.map((option,index)=>{
+   const r=result(option,ri);
+   const two=option.model.parts.length>1;
+   return '<div class="cm-combo"><span>'+esc(option.name)+'</span>'+Array.from({length:two?2:1},(_,k)=>{
+    const pressed=v===option&&turn===k,preferred=r?.state==='fits'&&r.pick.index===k&&two;
+    return '<button data-pose="'+index+','+k+'" aria-pressed="'+pressed+'" '+(!r?'disabled':'')+'><b>'+(preferred?'★ ':'')+(two?orientation(k):'Rectangle')+'</b>'+point(r?.items[k]?.state||r?.state||'waiting')+'</button>';
+   }).join('')+'</div>';
+  }).join('');
+  const name=entry.model.name,type=typeFor(project,entry);
+  const terrainNote=!t?.fit.fits?'':!t.terrain?'<p class="cm-caution">Check grades · No complete surface under this placement.</p>':
+    '<div class="cm-terrain"><strong>'+(type==='Unspecified'?'Footprint':type)+' · estimated elevation range</strong><span>Existing <b>'+rangeFt(t.terrain.existing)+'</b> &nbsp; Proposed <b>'+rangeFt(t.terrain.proposed)+'</b></span>'+
+    (flagSlab(project,entry,t)?'<p class="cm-caution">Review slab cost · Meets your '+project.communitySlabLimit+' ft threshold.</p>':'')+'</div>';
+  let msg=g?.issue||t?.reason||'';
+  if(g?.state==='fits'&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
+  const clear=t?.fit.rows.map(y=>'<tr><th>'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+fmt(y.distance)+'</td><td>'+fmt(y.setback)+'</td><td class="'+(y.clearance< -1e-6?'cm-bad':'')+'">'+(t.fit.inLot?fmt(y.clearance):'—')+'</td></tr>').join('');
+  d.innerHTML=`<div class="cm-dhead"><div><small>${esc(project.name)} · ${esc(row.code)} · ${esc(entry.source)}</small><h2>${esc(lot.name)} · ${esc(name)}</h2></div><button aria-label="Close preview" data-close>${icon('close')}</button></div>
+  <div class="cm-dbody"><div class="cm-drawing"><canvas role="img" aria-label="Lot and house with measured clearances" ${!t?'hidden':''}></canvas>${!t?'<p>'+esc(g?.issue||'Checking lot…')+'</p>':''}</div>
+   <div class="cm-side"><div class="cm-line">${point(state)}<b>${size(v.model)}</b></div>
+   ${buttons}
+   ${t?'<p><b>'+esc(t.fit&&v.model.parts.length>1?orientation(turn):'Box')+'</b>'+(v.model.parts.some(a=>a.kind==='garage')?' · '+esc(host.bearing(v.model,!!turn)):'')+' · '+(Math.abs(t.offset)<.05?'Street aligned':t.offset.toFixed(1)+'° from street')+'</p>':''}
+   ${msg?'<p>'+esc(msg)+'</p>':''}
+   ${clear?'<table><thead><tr><th>Lot line</th><th>Dist. (ft)</th><th>Setback</th><th>Clear</th></tr></thead><tbody>'+clear+'</tbody></table>':''}
+   ${terrainNote}
+   ${entry.model.reviewedOutline&&entry.model.parts.some(t=>t.kind==='garage'&&t.d===22.0625)||entry.sample&&entry.model.name==='Pinecrest'?'<p class="cm-caution">Pinecrest uses 60 ft before the porch. Check the ⅛″ difference in the garage dimension chain.</p>':''}
+   ${g?.pick?.detail?'<details><summary>Driveway grades</summary><p>'+esc(g.pick.detail)+'</p></details>':''}
+   ${advice(lot)?'<p class="cm-caution">'+esc(advice(lot))+'</p>':''}
+   ${entry.box?'<p>Preliminary box. Add the foundation outline to compare orientations and porch options.</p>':''}
+   <div class="cm-actions"><button data-close>Done</button>${t?'<button data-adjust class="cm-primary">'+(entry.planId?'Open in custom fits':entry.box?'Add details':'Copy to library')+'</button>':''}</div></div>
+  </div>`;
+  if(!d.open)d.showModal();
+  d.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-close'))d.close();
+   if(b.dataset.pose){
+    const [option,k]=b.dataset.pose.split(',').map(Number);show(ri,i,option,k);
+   }
+   if(b.hasAttribute('data-adjust')){
+    d.close();
+    if(entry.planId)host.adjust(entry.planId,ri,v.omit,turn);else host.addPlan(null,entry.model);
+   }
+  };
+  if(!t)return;
+  const canvas=d.querySelector('canvas');
+  let ref,lines=[];
+  function paint(){
+   if(ticket!==previewTicket||!d.open||!live()||!canvas.clientWidth||!canvas.clientHeight)return;
+   const ratio=Math.min(2,devicePixelRatio||1);
+   canvas.width=canvas.clientWidth*ratio;canvas.height=canvas.clientHeight*ratio;
+   drawLot(canvas,{lot,scale,model:v.model,pose:t.pose,result:t.fit,reverse:!!turn,labels:ref?.labels,sight:ref?.sight,contours:lines});
+  }
+  try{lines=contours(lot,scale);}catch{}
+  observer=new ResizeObserver(paint);observer.observe(canvas);paint();
+  host.reference(lot,scale).then(r=>{ref=r;paint();}).catch(()=>{});
+ }
+ $('preview').onclose=()=>{previewContext=null;observer?.disconnect();previewTicket++;refresh();};
+ function importer(){
+  const d=$('import');let pending=[];
+  editorChanges=false;
+  d.innerHTML=`<div class="cm-dhead"><h2>Add house boxes</h2><button data-close aria-label="Close">${icon('close')}</button></div>
+   <div class="cm-inner">
+   <p>Use the outside width and full depth in feet. Include any garage or projection that belongs in the box.</p>
+   <div class="cm-file"><b>Import a list</b><p>Excel, CSV or TSV · Name, Width (ft), Depth (ft). Optional column for Foundation type.</p>
+   <input hidden type="file" accept=".xlsx,.csv,.tsv" data-file>
+   <div class="cm-actions"><button data-upload class="cm-primary">${icon('upload')}Choose file</button><button data-template>CSV template</button></div></div>
+   <form><h3>Or enter one box</h3><div><label>House name<input required name="house" maxlength="80" autocomplete="off"></label><label>Width (ft)<input name="width" required inputmode="decimal" placeholder="40"></label><label>Depth (ft)<input name="depth" required inputmode="decimal" placeholder="60"></label><label>Foundation<select name="foundation">${optionTypes}</select></label></div><button type="submit">Preview box</button></form>
+   <div role="status" data-info></div><div data-preview></div>
+   <p class="cm-muted">Comparison boxes save with this project. Automatic house types and lot placements stay unchanged.</p>
+   <div class="cm-actions"><button data-close>Cancel</button><button class="cm-primary" data-add disabled>Add to library</button></div></div>`;
+  const get=s=>d.querySelector(s),file=get('[data-file]'),info=get('[data-info]'),review=get('[data-preview]'),add=get('[data-add]'),form=get('form');
+  function reset(){
+   fileTicket++;add.disabled=true;pending=[];editorChanges=true;info.textContent='';review.replaceChildren();
+  }
+  async function preview(file){
+   reset();const ticket=fileTicket;info.textContent='Reading '+file.name+'…';
+   try{
+    const fresh=await readBoxes(file);
+    if(ticket!==fileTicket||!d.open||!live())return;
+    const existing=project.communityBoxes||[];
+    const names=new Set(existing.map(b=>sameName(b.name)));
+    const prepared=fresh.map(b=>{
+     if(existing.some(a=>sameName(a.name)===sameName(b.name)&&a.width===b.width&&a.depth===b.depth&&(!b.foundation||(project.communityFoundations?.['box.'+a.id]||a.foundation||'Unspecified')===b.foundation)))return {...b,skip:true};
+     let name=b.name;
+     for(let i=2;names.has(sameName(name));i++)name=b.name.slice(0,70)+' ('+i+')';
+     names.add(sameName(name));return {...b,name,id:crypto.randomUUID()};
+    });
+    pending=prepared.filter(b=>!b.skip);
+    const skipped=prepared.length-pending.length;
+    info.className='';info.textContent=pending.length+' new '+(pending.length===1?'box':'boxes')+(skipped?' · '+skipped+' already saved':'')+' · '+file.name;
+    review.innerHTML='<table><thead><tr><th>House</th><th>Width (ft)</th><th>Depth (ft)</th><th>Foundation</th></tr></thead><tbody>'+prepared.map(b=>'<tr><th>'+esc(b.name)+(b.skip?' · Skip':'')+'</th><td>'+num(b.width)+'</td><td>'+num(b.depth)+'</td><td>'+esc(b.foundation||'—')+'</td></tr>').join('')+'</tbody></table>';
+    add.disabled=!pending.length;
+   }catch(e){if(ticket===fileTicket&&d.open){info.className='cm-caution';info.textContent=e.message||'Choose another file.';}}
+  }
+  form.oninput=reset;
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const values=new FormData(form);
+   preview(new File([csv([['Name','Width (ft)','Depth (ft)','Foundation type'],['house','width','depth','foundation'].map(k=>values.get(k))])],'Single box.csv'));
+  };
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f){form.reset();preview(f);}};
+  get('[data-upload]').onclick=()=>file.click();
+  get('[data-template]').onclick=()=>host.download('AcornDoor-House-Boxes.csv',new Blob([boxTemplate()],{type:'text/csv;charset=utf-8'}));
+  for(const b of d.querySelectorAll('[data-close]'))b.onclick=()=>d.close();
+  add.onclick=()=>{
+   if(!pending.length||!live()||!d.open)return;
+   project.communityBoxes=[...pending,...(project.communityBoxes||[])];
+   host.modified();editorChanges=false;d.close();paused=false;mode='map';updateInventory('box.'+pending[0].id);
+  };
+  d.onclose=()=>{fileTicket++;editorChanges=false;d.replaceChildren();};
+  d.showModal();
+ }
+ $('find').oninput=list;
+ $('type').onchange=()=>{
+  const e=current();if(!e)return;
+  const t=$('type').value;
+  if(!foundationTypes.includes(t))return;
+  (project.communityFoundations??={})[e.key]=t;
+  host.modified();saveStatus();renderTitle();refresh();
+ };
+ $('sort').onchange=()=>{lastGrid='';$('table').replaceChildren();refresh();};
+ $('apply').onclick=()=>{
+  const input=$('limit'),limit=input.valueAsNumber;
+  if(!(limit>0&&limit<=999&&input.validity.valid)){ $('limitError').hidden=false;return; }
+  project.communitySlabLimit=limit;host.modified();saveStatus();renderTitle();refresh();
+ };
+ $('cancelLimit').onclick=()=>{
+  delete project.communitySlabLimit;host.modified();saveStatus();renderTitle();refresh();
+ };
+ $('limit').onkeydown=ev=>{if(ev.key==='Enter')$('apply').click();};
+ $('list').onclick=event=>{
+  const b=event.target.closest('[data-house]');if(b)choose(+b.dataset.house);
+ };
+ $('load').onclick=()=>{
+  const key=samplePlans().find(m=>!host.models.some(e=>sameName(e.model.name)===sameName(m.name)))?.name;
+  examples=true;mode='map';updateInventory('ref.'+key,false);
+ };
+ $('table').onclick=event=>{
+  const b=event.target.closest('button');if(!b)return;
+  if(b.dataset.page){windowStart+=Number(b.dataset.page);lastGrid='';$('table').replaceChildren();refresh();return;}
+  if(b.dataset.result){
+   const [ri,i,j,k]=b.dataset.result.split(',');show(+ri,+i,+j,k);
+  }
+ };
+ for(const b of ui.querySelectorAll('[data-mode]'))b.onclick=()=>{
+  mode=b.dataset.mode;refresh();
+ };
+ $('stop').onclick=()=>{
+  paused=!paused;
+  if(paused){stop();refresh();}else if(ready)start();else initialize();
+ };
+ $('back').onclick=()=>host.navigate('home');
+ $('boxes').onclick=importer;
+ $('pdf').onclick=()=>host.addPlan();
+ $('edit').onclick=()=>{const e=current();if(e)host.addPlan(e.planId,e.planId?null:e.model);};
+ $('remove').onclick=()=>{
+  const e=current();
+  if(!e?.boxId||!confirm('Remove the comparison box “'+e.model.name+'” from this project?'))return;
+  project.communityBoxes=project.communityBoxes.filter(b=>b.id!==e.boxId);
+  if(project.communityFoundations)delete project.communityFoundations[e.key];
+  host.modified();updateInventory();
+ };
+ $('export').onclick=()=>{if(!$('export').disabled)exportData(host,entries,rows);};
+ $('porch').onclick=event=>{
+  const b=event.target.closest('[data-option]');if(!b)return;
+  include=b.dataset.option==='0';if($('filter').value==='base')$('filter').value='';renderTitle();refresh();
+ };
+ $('stats').onclick=event=>{
+  const b=event.target.closest('[data-stat]');if(!b)return;
+  const f=$('filter');f.value=f.value===b.dataset.stat?'':b.dataset.stat;refresh();
+ };
+ $('show').onclick=()=>{
+  if($('show').textContent==='Clear filters'){$('lot').value='';$('filter').value='';if(mode==='map')mode='lots';}
+  else mode=mode==='map'?'lots':'map';
+  refresh();
+ };
+ for(const [i,code] of sheets)$('sheet').add(new Option(code,String(i)));
+ $('filter').onchange=()=>{
+  const f=$('filter').value;
+  if(['per','rev','base'].includes(f)){
+   $('orientation').value='best';
+   if(f==='base'){include=false;renderTitle();}
+  }
+  refresh();
+ };
+ $('orientation').onchange=()=>{if(['per','rev','base'].includes($('filter').value))$('filter').value='';refresh();};
+ $('sheet').onchange=refresh;
+ $('lot').oninput=refresh;
+ async function initialize(){
+  if(initializing){progress();return;}
+  initializing=true;
+  failed=false;showError('');
+  try{
+   const [screened,surfaces]=await Promise.all([host.screen(rows),
+    Promise.all(sheets.map(async([i])=>[i,await host.gradeForProject(project,project.sheets[i])]))]);
+   const grades=new Map(surfaces);
+   if(!live())return;
+   rows=screened.map((r,i)=>{
+    let sample=null;
+    try{sample=host.lotSampler(grades.get(r.sheetIndex),r.lot);}catch{}
+    return {...rows[i],lot:r.lot,sample};
+   });
+   initializing=false;ready=true;refresh();start();
+  }catch{
+   if(live()){
+    initializing=false;paused=failed=true;showError('Couldn’t read all the lot lines. Check the plans, then tap Retry.');progress();
+   }
+  }
+ }
+ updateInventory('plan.'+project.customFits?.recentModel,false);initialize();
+ return {saveStatus,canLeave:()=>!editorChanges||confirm('Leave without adding these boxes?'),
+  suspend(){scroll=window.scrollY;suspended=true;},
+  resume(id,omit){suspended=false;
+   if(id||host.models.length!==entries.filter(e=>e.planId).length){mode='map';paused=false;updateInventory('plan.'+id,omit);}
+   else refresh();
+   requestAnimationFrame(()=>{if(live())window.scrollTo(0,id?0:scroll);});
+  },
+  destroy(){dead=true;fileTicket++;stop();observer?.disconnect();map.destroy();
+   for(const d of ui.querySelectorAll('dialog[open]'))d.close();
+   ui.remove();
+  }};
+}
+
+return {communityFit: communityFit};
+})();
+
+// takeoff-custom-fits.mjs
+const communityFit = __acf51_2.communityFit;
+
 // Custom fits own their models and placements. Lot geometry and yard assignments
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r50';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r50';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r50';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r51';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r51';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r51';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -52,14 +1465,18 @@ async function gradeForProject(project,sheet){
      .then(response=>{if(!response.ok)throw Error('Grades unavailable');return response.json();})
      .then(verifyGrid).then(checkLand).then(g=>{
        const cells=new Float64Array(g.w*g.h).fill(NaN);
-       for(const [x,y,,finish,area,,,quality] of g.cells){
-         if(!quality&&area===2500)cells[y*g.w+x]=finish/100;
+       const existing=new Float64Array(g.w*g.h).fill(NaN);
+       for(const [x,y,start,finish,area,,,quality] of g.cells){
+         if(quality===0&&area===2500){
+           existing[y*g.w+x]=start/100;
+           cells[y*g.w+x]=finish/100;
+         }
        }
-       return {g,cells};
+       return {g,cells,existing};
      }).catch(e=>{gradeSurface=null;throw e;});
-   const {g,cells}=await gradeSurface;
+   const {g,cells,existing}=await gradeSurface;
    if(g.plan!==basis.gradeHash)return null;
-   return {g,cells,matrix:basis.data.transforms[9]};
+   return {g,cells,existing,matrix:basis.data.transforms[9]};
  }catch{return null;}
 }
 function lotSampler(source,lot){
@@ -78,7 +1495,7 @@ function lotSampler(source,lot){
  },0))*.5*g.step**2;
  if(!(Math.abs(area/shape.a-1)<.035&&inside(shape.center,polygon)))return null;
  if(polygon.some(p=>edgeGap(p,shape.p)>2/g.step))return null;
- return point=>{
+ function sample(point){
    const at=gridPoint(point);
    if(!inside(at,shape.p))return NaN;
    // Bilinear interpolation of finish grades at cell centers. Reject any
@@ -87,7 +1504,15 @@ function lotSampler(source,lot){
    if(x<0||x+1>=g.w||y<0||y+1>=g.h)return NaN;
    const i=y*g.w+x,tx=u-x,ty=v-y;
    return (cells[i]*(1-tx)+cells[i+1]*tx)*(1-ty)+(cells[i+g.w]*(1-tx)+cells[i+g.w+1]*tx)*ty;
+ }
+ // Interpolation nodes are at cell centers, half a cell from the C-9
+ // grid origin. Share the registered surfaces across all lots and options.
+ if(source.existing)sample.grid={
+   w:g.w,h:g.h,scale:100/72,existing:source.existing,proposed:cells,
+   point(p){const [x,y]=gridPoint(p);return [x-.5,y-.5];},
+   contains(x,y){return inside([x+.5,y+.5],shape.p);}
  };
+ return sample;
 }
 function edgeGap(p,points,roles){
  let best=Infinity;
@@ -241,6 +1666,7 @@ function markup(project){
 
 export function customFits(root,host){
  const p=host.project,options=choices(p);
+ let comparison=null,library,fromLibrary=false;
  const saved=p.customFits, models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  const placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
  const initial=placed[0];
@@ -268,9 +1694,11 @@ export function customFits(root,host){
   return !!view&&(draftLabel||!same(poses,base));
  }
  function discard(){
+  if(comparison&&!library.hidden&&!comparison.canLeave())return false;
   return !pending&&(!(changed()||editorDirty)||confirm('Leave without saving your custom changes?'));
  }
  function saveStatus(warn=false){
+  comparison?.saveStatus(warn);
   const out=$('store');if(!out)return;
   const message=host.saved();out.textContent=message;
   out.classList.toggle('cf-attention',warn&&!message.startsWith('This session'));
@@ -296,9 +1724,9 @@ export function customFits(root,host){
   if(!discard()){pos=prev;$('lot').value=String(prev);return;}
   test();
  }
- async function foundation(edit=false){
+ async function foundation(edit=false,seed=null,upload=false){
   if(!discard())return;
-  const original=edit?models[mi]:null;
+  const original=seed?{model:seed}:edit?models[mi]:null;
   const priorOption=edit&&!!view?.omitPorch,priorTurn=edit&&view?turn:undefined;
   clear();const ticket=serial;root.textContent='Opening foundation…';window.scrollTo(0,0);
   let source=null,src=null;
@@ -308,7 +1736,7 @@ export function customFits(root,host){
     source={file:await host.source(src),name:src.name,page:original.page||1};
    }catch{
     if(!active(ticket))return;
-    if(!confirm('The saved foundation PDF is unavailable. Open a copy of the dimensions without it?')){desk();return;}
+    if(!confirm('The saved foundation PDF is unavailable. Open a copy of the dimensions without it?')){if(comparison)return back();desk();return;}
     src=null;
    }
   }
@@ -340,14 +1768,19 @@ export function customFits(root,host){
      if(files.length)p.foundationFiles=files;
      persist();
     }
-    pending=false;desk(null,choice?.omitPorch,priorTurn);
+    pending=false;
+    if(comparison)back(models[mi].id,choice?.omitPorch);else desk(null,choice?.omitPorch,priorTurn);
    }finally{pending=false;}
   };
-  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,omitPorch:priorOption,onCancel:()=>{if(!pending){if(models.length)desk();else{editorDirty=false;host.navigate('home');}}}});
+  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,omitPorch:priorOption,onCancel:()=>{if(!pending){if(comparison)return back();if(models.length)desk();else{editorDirty=false;host.navigate('home');}}}});
   root.addEventListener('input',onChange);
   root.addEventListener('click',trackEdit);
   function trackEdit(e){if(e.target.closest('button[data-fd^="sample"],button[data-fd="apply"]'))onChange();}
   editor=()=>{root.removeEventListener('input',onChange);root.removeEventListener('click',trackEdit);destroy?.();};
+  if(comparison){
+   for(const k of ['save','done'])root.querySelector('[data-fd="'+k+'"]').textContent='Check all lots';
+   if(upload)root.querySelector('input[data-fd=file]')?.click();
+  }
  }
  function openBook(){
   const dialog=document.createElement('dialog');dialog.className='cf-book';
@@ -367,6 +1800,10 @@ export function customFits(root,host){
  function desk(preferred=null,omitOverride,retainTurn){
   clear();root.innerHTML=markup(p);
   $('home').onclick=()=>host.navigate('home');
+  if(comparison){
+   $('home').textContent='‹  Community fit';
+   $('home').onclick=()=>{if(discard())back();};
+  }
   $('add').onclick=()=>foundation();$('edit').onclick=()=>foundation(true);$('pdf').onclick=pdf;$('keep').onclick=keep;
   $('book').onclick=openBook;$('book').disabled=!placed.length;$('count').textContent=placed.length||'';
   $('model').replaceChildren(...models.map((m,i)=>new Option(m.model.name+' · '+size(m.model),String(i))));
@@ -393,7 +1830,7 @@ export function customFits(root,host){
   };
   canvas=$('map');attachGestures();
   observer=new ResizeObserver(()=>{if(view)draw();});observer.observe(canvas);
-  saveStatus();test(preferred,omitOverride,retainTurn);window.scrollTo(0,0);
+  saveStatus();test(preferred,omitOverride,retainTurn,fromLibrary);fromLibrary=false;window.scrollTo(0,0);
  }
  function solve(lot,scale,model,ticket,done,fail){
   const local=()=>{
@@ -405,7 +1842,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r50',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r51',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -413,7 +1850,7 @@ export function customFits(root,host){
    worker.postMessage({lot,scale,model});
   }catch{local();}
  }
- async function test(preferred,omitOverride,retainTurn){
+ async function test(preferred,omitOverride,retainTurn,screenOnly=false){
   settle();const ticket=serial,q=options[pos],entry=models[mi];
   $('fit').hidden=true;$('pdf').disabled=true;$('lot').disabled=!q;
   $('lot').value=String(pos);$('prev').disabled=pos<=0;$('next').disabled=pos>=options.length-1;
@@ -455,7 +1892,7 @@ export function customFits(root,host){
      key=sig;auto=found;
      const records=placed.filter(r=>r.key===key&&r.model===entry.id);
      const savedFit=preferred&&records.includes(preferred)?preferred:records[0];
-     poses=auto.map((a,i)=>clone(records.find(v=>v.reverse===!!i)?.pose||a));
+     poses=auto.map((a,i)=>clone(screenOnly?a:records.find(v=>v.reverse===!!i)?.pose||a));
      base=clone(poses);undo=[[],[]];draftLabel=false;
      const defaults=ref&&/^berke?ley( estates)?$/i.test(p.name.trim())?'Berkeley Estates · Section Three':p.name||'Community';
      const defaultLabels={...ref?.labels};
@@ -476,6 +1913,7 @@ export function customFits(root,host){
       btn.querySelector('b + span').textContent=bearing(model,!!i);
      }
      details();recalc();
+     if(screenOnly&&records.length)message('Showing the community search. Your saved placements are available in Saved fits.');
      if(preferred&&preferred.key!==key)message('The lot or setbacks changed. Both options have been checked again.',true);
     }catch(e){fail(e);}
    };
@@ -709,6 +2147,24 @@ export function customFits(root,host){
   if(e.key==='Escape'&&$('fit')?.classList.contains('cf-wide'))$('wide').click();
  }
  document.addEventListener('keydown',escape);
- if(!models.length&&options.length)foundation();else desk();
- return {canLeave:discard,saveStatus,destroy(){closed=true;clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
+ function back(id,omit){
+  clear();root.hidden=true;library.hidden=false;comparison.resume(id,omit);
+ }
+ if(host.community){
+  const container=root;
+  library=document.createElement('div');root=document.createElement('div');root.hidden=true;
+  container.replaceChildren(library,root);
+  function enter(){comparison.suspend();library.hidden=true;root.hidden=false;}
+  comparison=communityFit(library,{...host,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,
+   addPlan(id,seed){
+    if(id!=null)mi=models.findIndex(m=>m.id===id);
+    enter();foundation(id!=null,seed,id==null&&!seed);
+   },
+   adjust(id,rowIndex,omit,reverse){
+    mi=models.findIndex(m=>m.id===id);pos=rowIndex;
+    if(mi<0||!options[pos])return;
+    enter();fromLibrary=true;desk(null,omit,+reverse);
+   }});
+ }else if(!models.length&&options.length)foundation();else desk();
+ return {canLeave:discard,saveStatus,destroy(){closed=true;comparison?.destroy();clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
 }

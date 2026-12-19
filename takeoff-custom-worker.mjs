@@ -1,9 +1,12 @@
 // A replaceable worker keeps the lot picker responsive on slower tablets.
-import {searchFit} from './takeoff-custom-geometry.mjs?v=r50';
+import {searchFit} from './takeoff-custom-geometry.mjs?v=r51';
 import {contours} from './takeoff-setbacks.mjs?v=lotgauge13';
-self.onmessage=({data:{lot,scale,model}})=>{
+self.onmessage=({data:{lot,scale,model,community=false}})=>{
  try{
-  const poses=[false,true].map(r=>searchFit(lot,scale,model,r));
-  self.postMessage({poses,lines:contours(lot,scale)});
- }catch(e){self.postMessage({error:e.message||'Unable to test this lot.'});}
+  // Avoid rendering contours in community searches, and avoid mirroring
+  // a simple rectangle. The single-lot editor always expects two poses.
+  const directions=community&&model.parts.length===1?[false]:[false,true];
+  const poses=directions.map(r=>searchFit(lot,scale,model,r));
+  self.postMessage(community?{community,poses}:{poses,lines:contours(lot,scale)});
+ }catch(e){self.postMessage({community,error:e.message||'Unable to test this lot.'});}
 };
