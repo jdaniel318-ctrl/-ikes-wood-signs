@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.255",
-  "release": "Best Plan",
-  "seal": "bestplan-8820255",
+  "build": "8.8.20.256",
+  "release": "Builder Mix",
+  "seal": "buildermix-8820256",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Best Plan",
-  "name": "Best Plan",
-  "releaseName": "Best Plan"
+  "release_name": "Builder Mix",
+  "name": "Builder Mix",
+  "releaseName": "Builder Mix"
 }

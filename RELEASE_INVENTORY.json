@@ -1,8 +1,8 @@
 {
-  "release": "Best Plan",
-  "name": "Best Plan",
-  "build": "8.8.20.255",
-  "seal": "bestplan-8820255",
+  "release": "Builder Mix",
+  "name": "Builder Mix",
+  "build": "8.8.20.256",
+  "seal": "buildermix-8820256",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

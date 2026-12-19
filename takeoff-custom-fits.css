@@ -1223,3 +1223,87 @@ body[data-acorn-page] #acSheetList button#pcRemove,#pcConfirm.remove #pcSwitch{c
  .cm-desk .cm-top [data-cm=stats] [data-stat]{flex-direction:row!important}
 }
 .cm-desk .cm-count-note{display:block;grid-column:1/-1;text-align:center;padding:7px 6px 1px;font-size:12px;color:var(--muted)}
+
+/* takeoff-choices.css */
+/* Project plan selection and porch alternatives */
+.cm-desk[data-best=true] .cm-top{grid-template-columns:minmax(0,1fr)}
+.cm-desk[data-best=true] .cm-top .cm-select{justify-content:space-between;max-width:none}
+.cm-desk [data-cm=planner],.cm-desk [data-cm=planner] label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.cm-top [data-cm=planner]{margin-left:auto}
+.cm-desk [data-cm=strategy]{color:#304a84;border-color:#b1c1e0;background-color:#f4f7ff;font-weight:650}
+.cm-desk [data-cm=editMix]{background:#fff;color:#3b5597;border-color:#b1c1e0}
+.cm-desk button[data-cm=better]{margin-left:auto;font-size:13px;border-color:#b3d5ce;background:#f1faf7;color:#166857;box-shadow:none;min-height:41px}
+.cm-desk button[data-cm=better][aria-pressed=true]{background:#156c5e;color:white;border-color:#115448}
+.cm-desk [data-cm=gains]{grid-column:1/-1;display:flex;align-items:center;gap:7px;overflow:auto;white-space:nowrap;scrollbar-width:thin}
+.cm-desk [data-cm=gains]>*{flex:none}
+.cm-desk [data-cm=gains] span{font-size:13px;font-weight:600;color:#185f56;margin-inline:3px}
+.cm-desk [data-porch-lot]{font-size:13px;min-height:40px;padding:5px 11px}
+.cm-desk .cm-porch-note{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:#ecf9f5;color:#166653;border:1px solid #b5ddd4;border-radius:11px;box-shadow:none;font-size:14px;line-height:1.36;padding:9px 11px}
+.cm-desk .cm-porch-note small{font-size:13px;color:#185f56}
+.cm-desk .cm-picks .cm-gain-row{font-size:12px;color:#166557}
+.cm-desk .cm-stage [data-stage-gains]:has([data-cm=gains]:not([hidden])){padding:4px 12px;background:white;flex:none}
+.cm-desk .cm-stage [data-cm=planner] label{font-size:0;gap:0}
+.cm-desk .cm-stage-controls [data-cm=switch]{max-width:240px}
+.cm-desk .cm-stage [data-stage-plan]:has([hidden][data-cm=planner]){display:none}
+.cm-desk .cm-stage .cm-select{gap:8px}
+.cm-desk .cm-stage .cm-select [data-cm=better]{margin-left:0}
+.cm-desk .cm-stage-controls [data-stage-options]{max-width:100%}
+.cm-desk[data-best=false] .cm-top:has([data-cm=better]:not([hidden])){grid-template-columns:minmax(0,1fr)}
+.cm-desk[data-best=false] .cm-select:has([data-cm=better]:not([hidden])){max-width:none;justify-content:space-between}
+.cm-desk .cm-mix[open]{display:flex;flex-direction:column;overflow:hidden;max-height:min(92dvh,830px);width:min(94vw,610px)}
+.cm-desk .cm-mix .cm-dhead{padding:17px 21px;flex:none}
+.cm-desk .cm-mix .cm-dhead h2{font-size:23px}
+.cm-desk .cm-mix .cm-dhead small{font-size:14px;overflow-wrap:anywhere}
+.cm-desk .cm-mix .cm-dhead button{flex:none}
+.cm-desk .cm-mix-body{overflow:auto;padding:0 21px;overscroll-behavior:contain}
+.cm-desk .cm-mix-body p{line-height:1.42;font-size:14px;color:#4b5a73;padding:14px 0}
+.cm-mix-row{display:grid;grid-template-columns:minmax(0,1fr) 94px 67px 76px;gap:12px;align-items:center;text-align:center;border-bottom:1px solid #dce4ef;padding:11px 0;font-weight:600;font-variant-numeric:tabular-nums}
+.cm-mix-row label,.cm-mix-head span:first-child{text-align:left}
+.cm-mix-row label{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere;line-height:1.28}
+.cm-desk .cm-mix-row .cm-plan{width:31px;height:43px}
+.cm-desk .cm-mix-row input{text-align:center;font-size:16px;background:#f9fbff}
+.cm-desk .cm-mix-row input[aria-invalid=true]{border-color:#bd4355;background:#fff3f5}
+.cm-desk .cm-mix-row strong{font-size:17px;color:#176a5d}
+.cm-desk .cm-mix-row .cm-short{color:#a55814}
+.cm-desk .cm-mix-row strong small{font-size:12px;margin:0}
+.cm-desk .cm-mix-head{background:#f0f4fb;border:0;border-radius:8px;font-size:13px;color:#485a79;padding-block:8px}
+.cm-mix-head span:first-child{padding-left:10px}
+.cm-mix-foot{border-top:1px solid var(--line);padding:15px 21px;display:grid;gap:14px;background:#fff;flex:none}
+.cm-mix-summary{background:#e7f6ef;color:#166455;border-radius:11px;padding:11px 13px;display:flex;gap:5px 10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.cm-mix-summary span{font-size:13px}
+.cm-mix[data-valid=false] .cm-mix-summary{color:#9a3a21;background:#fff1e8}
+@container cm (max-width:960px){
+ .cm-top [data-cm=planner] label{font-size:0;gap:0}
+ .cm-desk [data-cm=identity] span{font-size:12px}
+ .cm-desk .cm-top [data-cm=planner]{margin-left:0}
+ .cm-desk[data-best=true] .cm-meta{justify-content:space-between}
+ .cm-desk .cm-stage-controls{gap:6px}
+}
+@media(max-width:570px){
+ .cm-desk .cm-mix-body{padding-inline:12px}
+ .cm-mix-row{gap:5px;grid-template-columns:minmax(0,1fr) 73px 40px 54px;font-size:13px}
+ .cm-desk .cm-mix-row input{padding-inline:2px}
+ .cm-desk .cm-mix-row .cm-plan{display:none}
+ .cm-desk .cm-mix-head{font-size:12px}
+ .cm-mix-foot,.cm-desk .cm-mix .cm-dhead{padding:12px}
+ .cm-desk .cm-stage-controls{max-height:34dvh;overflow:auto}
+ .cm-desk button[data-cm=better]{margin-left:0}
+}
+.cm-desk .cm-map-sheet [data-kept=true] .cm-map-area{stroke:#334ec5;stroke-width:2.5px}
+.cm-desk .cm-keep{width:100%;flex:none;min-height:42px;color:#374f8a;border:1px solid #b1c4e8;background:#f5f8ff}
+.cm-desk .cm-keep[data-release]{border-color:#b4c4dc;color:#425477;background:white}
+.cm-desk .cm-choice-context{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:9px;background:#fff;border:1px solid #dae2ec;padding:10px 14px;border-radius:12px;font-size:14px}
+.cm-desk .cm-choice-context small{font-size:13px;overflow-wrap:anywhere}
+.cm-desk .cm-picks .cm-kept{color:#394fa4;font-weight:700}
+.cm-desk div.cm-porch-note{display:block}
+.cm-desk [data-cm=planner]{flex-wrap:wrap}
+.cm-desk .cm-values strong{white-space:nowrap}
+.cm-desk button[data-keep] svg{fill:#415d97}
+.cm-desk .cm-stage [data-cm=filter]{max-width:190px}
+@container cm (max-width:960px){
+ .cm-desk .cm-values{font-size:11.5px}
+ .cm-desk .cm-values strong{font-size:13px}
+ .cm-desk[data-best=true] [data-house] .cm-plan{width:27px}
+ .cm-desk .cm-tools [data-cm=filter]{font-size:13px}
+}
+
