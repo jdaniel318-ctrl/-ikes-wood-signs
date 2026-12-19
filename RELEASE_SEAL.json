@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.243",
-  "release": "Plan Reader",
-  "seal": "planreader-8820243",
+  "build": "8.8.20.244",
+  "release": "Quick Fit",
+  "seal": "quickfit-8820244",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Plan Reader",
-  "name": "Plan Reader",
-  "releaseName": "Plan Reader"
+  "release_name": "Quick Fit",
+  "name": "Quick Fit",
+  "releaseName": "Quick Fit"
 }

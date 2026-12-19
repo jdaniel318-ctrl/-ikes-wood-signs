@@ -15,7 +15,7 @@ function calculate(rows,models,allowTurns,progress){
     if(i%5===0){progress(i);await tick();}result.push(reviewLot(row.lot,row.scale,models,allowTurns));
    }if(allowTurns)softenReviews(rows,result);resolve(result);}catch(e){reject(e);}
   }
-  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r49',import.meta.url),{type:'module'});}
+  try{worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r50',import.meta.url),{type:'module'});}
   catch{local();return;}
   worker.onmessage=({data})=>{
    if(data.results){worker.terminate();resolve(data.results);}

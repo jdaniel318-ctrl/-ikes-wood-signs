@@ -337,6 +337,56 @@ function dimensionState(proof,rows){
   return {...entry,v,different:!Number.isFinite(v)||Math.abs(v-entry.ft)>1/384};
  });
 }
+
+// A match count alone says nothing about omitted dimensions. Require a
+// single complete CAD outline and account for each projection and offset.
+// Return the specific reason to pause, or an empty string for a direct test.
+function outlineException(c,count,proof,rows,anchor,detail){
+ const unresolved='I checked the scale, wall outline and projections against the drawing.';
+ if(c?.unmatchedPorch&&!rows.some(r=>r.kind==='porch'))return 'I checked the outline and want to test it without the unmatched porch.';
+ if(proof?.notes.length)return 'I reviewed the garage depth difference for this preliminary fit.';
+ if(!c||!anchor||!proof||c.scan||c.method!=='Dimension lines')return unresolved;
+ const checks=dimensionState(proof,rows);
+ const edited='I checked the changes to the footprint against the drawing.';
+ if(checks.some(q=>q.different))return edited;
+ if(count!==1||c.mainPanels!==1||c.incompletePage)return 'I checked the selected outline and elevation against the full sheet.';
+ if(c.unmatchedPorch||c.ambiguousPorch)return 'I checked the rear wall and porch option against the drawing.';
+ if(!(c.ppf>0&&c.matches>=2)||c.estimated||Math.abs(1/anchor.ratio-c.ppf)>1e-6)return unresolved;
+ const [L,T,W,D]=c.body;
+ const near=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.000002;
+ if(!near(L,anchor.left)||!near(T+D,anchor.bottom))return unresolved;
+ if(!!detail!==!!c.partial||detail&&(!c.porch||!near(detail.dx,c.partial[0]-c.porch[0])||
+   !near(detail.dy,c.partial[1]-c.porch[1])))return unresolved;
+ // Compare every field, even those with no dedicated printed label. This
+ // includes newly added sections and the position of a previously flush edge.
+ const expected=projectedRows(c,c.ppf);
+ if(expected.length!==rows.length||expected.some((q,i)=>q.kind!==rows[i].kind||
+   Object.keys(q).some(k=>k!=='kind'&&q[k]!==rows[i][k]&&!near(feet(q[k]),feet(rows[i][k])))))return edited;
+ const has=(kind,key)=>checks.some(q=>q.kind===kind&&q.key===key);
+ const aligned=r=>near(feet(r.x),0)||near(feet(r.x)+feet(r.w),feet(rows[0].w));
+ if(!has('body','w')||!has('body','d'))return unresolved;
+ for(const q of checks){
+  // A repeated label on the same pair of ticks must agree. Nearby interior
+  // dimensions on a different pair of ticks describe a different span.
+  if(!(q.ft>0&&Math.abs((q.b-q.a)/c.ppf-q.ft)<1/96))return unresolved;
+  if(c.chains.some(v=>v.vertical===q.vertical&&Math.abs(v.a-q.a)<c.ppf/96&&Math.abs(v.b-q.b)<c.ppf/96&&
+    Math.abs(v.axis-q.axis)<Math.max(W,D)*1.6&&Math.abs(v.ft-q.ft)>1/384))
+    return 'I checked the conflicting labels for '+q.name.toLowerCase()+'.';
+ }
+ if(c.extras.length>1)return unresolved;
+ for(const r of rows.slice(1)){
+  const k=r.kind,hasKey=key=>has(k,key);
+  const xKnown=aligned(r)||hasKey('x');
+  if(k==='garage'&&!(hasKey('w')&&hasKey('d')&&xKnown&&hasKey('door')&&
+     (near(feet(r.y),0)||hasKey('y')||hasKey('front'))))
+    return 'I checked the garage dimensions and position on the plan.';
+  if(k==='porch'&&!(hasKey('w')&&hasKey('d')&&xKnown&&near(feet(r.y),0)))
+    return 'I checked the porch dimensions and position on the plan.';
+  if(k==='extra'&&!(hasKey('w')&&xKnown&&(hasKey('d')||hasKey('span'))&&near(feet(r.y),-feet(r.d))))
+    return 'I checked the dimensions and position of the projection.';
+ }
+ return '';
+}
 export function withoutPorch(source){
  const parts=source.parts.filter(p=>p.kind!=='porch');
  if(!attached(parts))return null;
@@ -563,7 +613,7 @@ function template(){
     <div data-fd="parts"></div>
     <div class="acf-more"><div data-fd="more" class="acf-actions"></div><button type="button" class="acf-link" data-fd="restoreRead" hidden>Reset dimensions</button></div>
     <label data-fd="verify" class="acf-verify" hidden><input type="checkbox" data-fd="verified"><span>I checked the scale, outline and all projections against the plan.</span></label>
-    <div data-fd="check" class="acf-tip">Confirm wall and slab dimensions against the drawing before testing.</div>
+    <div data-fd="check" class="acf-tip">Use the outside of the foundation walls for the fit.</div>
     <div class="acf-actions acf-bottom">${btn('done','Test on lot','acf-action')}</div>
    </div>
   </div></div>`;
@@ -1755,6 +1805,9 @@ async function findInView(page,rotation,box,live,info){
  }
  function stamp(c){
   c.mainPanels=mains.length;c.panelCount=panels.length;
+  c.incompletePage=!!(box||info.trunc||c.incompletePage);
+  const options=panels.filter(p=>p.kind==='porch').length;
+  c.ambiguousPorch=options>1||!!(options&&c.porch&&!c.partial);
   if(panels.some(p=>p.kind==='porch')&&!c.porch){
     c.note='A separate porch detail could not be matched. This footprint excludes it.';
     c.unmatchedPorch=true;
@@ -1860,7 +1913,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
     if(ui.clientWidth<800)$('view').scrollIntoView({block:'center'});
   }else $('part'+i).scrollIntoView({block:'nearest'});
  }
- function syncInspection(m,preview,wait,none){
+ function syncInspection(m,preview,wait,none,exception){
   const drawing=!!current&&!!anchor&&!!pageNumber;
   const sourceVisible=drawing&&m&&!trace&&!wait;
   const porch=m?.parts.find(p=>p.kind==='porch');
@@ -1890,7 +1943,12 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   $('checkPrint').hidden=!checks.length||wait||scaling()||!!trace;
   $('printSummary').textContent=checks.length?(diff.length?diff.length+' value'+(diff.length===1?' differs':'s differ')+' from the PDF':checks.length+(checks.length===1?' dimension matches':' dimensions match')+' the PDF'):'';
   $('flagPrint').textContent=note?'Garage side totals '+architectural(Math.abs(note.delta))+(note.delta<0?' less':' more')+' than the overall depth.':diff.length?'Compare edited values with the drawing.':'Tap a measurement to see its location.';
-  $('checkPrint').classList.toggle('acf-issue',!!note||!!diff.length);
+  const conflict=exception?.match(/conflicting labels for (.+)\.$/);
+  if(conflict){
+    $('printSummary').textContent='Conflicting dimensions';
+    $('flagPrint').textContent='Check the '+conflict[1]+' labels on the drawing.';
+  }
+  $('checkPrint').classList.toggle('acf-issue',!!exception&&!checkingSource);
   $('ruler').classList.toggle('acf-has-checks',!!checks.length);
   $('editTip').hidden=!anchor||wait||!proof;
   $('tip').hidden=!!checks.length&&!!anchor;
@@ -1906,11 +1964,8 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
     $('shape').innerHTML=reviewDrawing(preview,visibleIndices.indexOf(focusPart),isHazel());
   }
   $('span').textContent=preview?preview.parts.length+' section'+(preview.parts.length===1?'':'s')+(preview!==m?' · No porch':' · Per plan'):'Per plan · Front at bottom';
-  $('verify').classList.toggle('acf-has-issue',!!note||!!diff.length);
-  $('verify').querySelector('span').textContent=(note||diff.length)?
-    'I reviewed the dimensions and differences for a preliminary fit.':'I checked the outline and dimensions against the plan.';
-  if(checkingSource)$('verify').querySelector('span').textContent='Checking printed dimensions on the saved PDF…';
-  if(selectedRead?.unmatchedPorch&&!rows.some(r=>r.kind==='porch'))$('verify').querySelector('span').textContent='I checked this outline and want to test it without a covered porch.';
+  $('verify').classList.toggle('acf-has-issue',!!exception);
+  $('verify').querySelector('span').textContent=exception;
   if(current&&!busy)$('fileinfo').textContent=isHazel()?'Hazel · A-3 · Detail 1':isK()?'A-3 · Elevation K · Left foundation':mode==='assembled'?'Per plan · Front at bottom':'Pinch to zoom · Drag to move';
  }
  function stopLens(){
@@ -2071,6 +2126,8 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
     prompt('A-3 · Full basement foundation','Detail 1 includes the garage and front stoop. Detail 5 shows the optional rear porch.',controls);
   }else if(isK()){
     prompt('Elevation K · Detail 1',c.partial?'Detail 3 adds the covered porch. The patio on the right belongs to Elevation L.':'Review the left drawing and check the separate rear porch detail.',controls);
+  }else if(!reviewReason()){
+    prompt('Foundation plan',c.partial?'The covered porch is a separate option.':'Tap a section to see it on the drawing.',controls);
   }else prompt(c.method+(c.mainPanels===1&&c.panelCount>1?' · Main plan identified':' · Check footprint'),msg,controls);
  }
  function applyScale(ppf,proofLabel,width){
@@ -2135,7 +2192,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   const id=++version,prior=current,oldRotation=reference.rotation;
   readID++;reading=false;
   current=null;busy=true;pageNumber=0;trace=null;mode='drawing';prompt();sourceLabel();report();refresh();
-  const stamp=initial&&model?.reviewedOutline;
+  const stamp=initial&&(model?.sourceOutline||model?.reviewedOutline);
   try{
    const result=await reference.load(item.file,item.page||1,[0,90,180,270].includes(stamp?.rotation)?stamp.rotation:0);
    if(id!==version||!valid()||!result)return;
@@ -2148,7 +2205,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
      anchor={left:stamp.left,bottom:stamp.bottom,ratio:stamp.ratio};
      if(Number.isFinite(stamp.dx)&&Number.isFinite(stamp.dy))detail={dx:stamp.dx,dy:stamp.dy};
     }
-    prompt('Saved foundation','Review your saved dimensions or read the sheet again.',[action('Read page',()=>{if(canChange())readPage();})]);
+    prompt('Saved foundation','Your saved dimensions are shown below.',[action('Read page',()=>{if(canChange())readPage();})]);
     mode='assembled';checkingSource=!!anchor;remember();parts(-1);refresh();
     // Recover the source callouts without replacing any saved user values.
     if(anchor){
@@ -2159,7 +2216,10 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
       const c=found.results.find(q=>Math.abs(q.body[0]-stampAnchor.left)<1&&Math.abs(q.body[1]+q.body[3]-stampAnchor.bottom)<1);
       if(!c)return;
       const info=planEvidence(c,1/stampAnchor.ratio);
-      if(info){proof=info;restore.proof=info;}
+      if(info&&restore){
+       proof=info;restore.proof=info;
+       restore.savedCandidate=c;detected=found.results;
+      }
      }).catch(()=>{}).finally(()=>{
        if(live()){checkingSource=false;invalidate();refresh();}
      });
@@ -2257,10 +2317,21 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   el.innerHTML=svg;
  }
  function scaling(){return !!selectedRead&&!$('calibration').hidden;}
+ // Re-evaluate for both buttons and for submission. A saved source anchor
+ // only locates the original sheet. It never grants automatic acceptance.
+ function reviewReason(){
+   if(!review)return '';
+   if(!current||!pageNumber)return 'I checked the foundation dimensions and offsets.';
+   return outlineException(selectedRead||restore?.savedCandidate,detected.length,proof,rows,anchor,detail);
+ }
+ function canTest(m,error,exception){
+   return !!m&&!error&&!checkingSource&&!busy&&!reading&&!saving&&!trace&&!scaling()&&
+    (!exception||$('verified').checked);
+ }
  function refresh(){
   if(!valid())return;
   const {model:m,error}=readModel($('name').value,rows);
-  const none=!busy&&!current,wait=busy||reading||saving,req=review&&(!$('verified').checked||!!error||!!trace||scaling());
+  const none=!busy&&!current,wait=busy||reading||saving,exception=reviewReason();
   if(!m&&mode==='assembled')mode='drawing';
   if(focusPart>=rows.length)focusPart=-1;
   $('empty').hidden=!none||!!m;
@@ -2289,8 +2360,8 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   const needWidth=selectedRead&&!anchor;
   $('parts').hidden=$('more').hidden=!!needWidth||reading;
   $('focus').hidden=!anchor&&!selectedRead;
-  $('verify').hidden=!review||wait||!m;
-  $('verified').disabled=checkingSource||!!error||!!trace||scaling();
+  $('verify').hidden=!exception||wait||checkingSource||!m||!!trace||scaling();
+  $('verified').disabled=$('verify').hidden||!!error;
   $('verify').classList.toggle('acf-confirmed',$('verified').checked);
   $('check').hidden=review;
   $('annotation').hidden=!current||!m||!anchor||mode!=='drawing'||!!trace;
@@ -2311,17 +2382,17 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   for(const key of ['upload','remove','save','done','choose','sample','spin'])$(key).disabled=wait;
   $('page').disabled=wait||checkingSource;
   if(checkingSource)$('upload').disabled=true;
-  $('save').disabled=$('done').disabled=checkingSource||wait||!!req||!!trace;
+  $('save').disabled=$('done').disabled=!canTest(m,error,exception);
   $('cancel').disabled=saving;
-  syncInspection(m,preview,wait,none);
-  reviewPanel(m,preview,wait,none,error);
+  syncInspection(m,preview,wait,none,exception);
+  reviewPanel(m,preview,wait,none,error,exception);
   if(proof&&anchor&&evidence.startsWith('Matched'))$('basis').textContent=Math.abs(1/anchor.ratio-18)<.001?'Drawing scale · ¼″ = 1′':'Scale from printed dimensions';
  }
 
 
  // The right rail presents source results. The editor is opt-in and
  // reuses the same draft, so changing mode never reparses a user's edit.
- function reviewPanel(m,preview,wait,none,error){
+ function reviewPanel(m,preview,wait,none,error,exception){
    const scaleNeeded=!!selectedRead&&!anchor&&scaling();
    const ready=!!m&&!manualEntry;
    const blank=!m&&!manualEntry&&!editing&&!scaleNeeded;
@@ -2341,7 +2412,9 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    $('enterBox').textContent=current?'Use manual entry':'Enter dimensions manually';
    $('reviewHead').hidden=pending||manualEntry||(!ready&&!edit);
    $('reviewName').textContent=m?.name||$('name').value.trim()||'Foundation';
-   $('reviewLabel').textContent=editing?'EDIT FOUNDATION':checkingSource?'CHECKING SOURCE':current?'PLAN REVIEW':'FOOTPRINT';
+   const direct=!!(current&&ready&&!exception&&!$('save').disabled);
+   $('reviewLabel').textContent=editing?'EDIT FOUNDATION':checkingSource?'CHECKING SOURCE':direct?'READY TO TEST':current?'PLAN REVIEW':'FOOTPRINT';
+   $('reviewLabel').classList.toggle('acf-ready',direct&&!editing);
    $('adjust').textContent=editing?'Done':'Adjust dimensions';
    $('adjust').setAttribute('aria-expanded',String(editing));
    $('adjust').disabled=wait||!!trace||checkingSource||!!(editing&&(!m||error||scaling()));
@@ -2353,14 +2426,14 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    $('editTip').hidden=!edit||!m||wait;
    $('check').hidden=review||!edit;
    $('done').closest('.acf-bottom').hidden=pending||blank||scaleNeeded;
-   $('save').disabled=$('done').disabled=$('save').disabled||!m||!!error;
    $('setscale').hidden=!anchor||!edit;
    $('ruler').hidden=pending||!selectedRead||(!scaleNeeded&&!edit&&!!proof);
    $('picked').hidden=!m||edit||pending;
-   $('limits').hidden=!m||!current||pending||!isHazel();
+   $('limits').hidden=!m||!current||pending;
    if(!$('limits').hidden){
-    $('limits').textContent='Fit uses foundation walls. A-3 shows the stoop slab 1½″ farther forward.'+
-      (preview?.parts.some(p=>p.kind==='porch')?' Check the rear piers beyond the porch framing.':'');
+    $('limits').textContent='Fit uses the foundation walls'+(preview?.parts.some(p=>p.kind==='porch')?' and porch outline.':'.')+
+      (isHazel()?' The stoop slab extends 1½″ farther forward.'+
+       (preview?.parts.some(p=>p.kind==='porch')?' Rear pier overhangs are excluded.':''):'');
    }
    if(!$('picked').hidden){
     const canInspect=!!(anchor&&current&&pageNumber);
@@ -2474,14 +2547,18 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  async function save(){
   if(checkingSource||saving||busy||reading||!valid())return;
   const {model:result,error}=readModel($('name').value,rows);
-  if(error||trace||review&&(!$('verified').checked||scaling())){
+  const exception=reviewReason();
+  if(!canTest(result,error,exception)){
    acknowledge=true;report(error||'Finish and confirm the outline before testing.');
    $('report').scrollIntoView({block:'nearest'});return;
   }
   if(current&&review){
-   result.reviewedOutline={rotation:reference.rotation,version:1};
-   if(anchor)Object.assign(result.reviewedOutline,anchor);
-   if(detail&&result.parts.some(r=>r.kind==='porch'))Object.assign(result.reviewedOutline,detail);
+   const registration={rotation:reference.rotation,version:1};
+   if(anchor)Object.assign(registration,anchor);
+   if(detail&&result.parts.some(r=>r.kind==='porch'))Object.assign(registration,detail);
+   // Keep machine matches separate from actual human review.
+   if(exception)result.reviewedOutline=registration;
+   else result.sourceOutline=registration;
   }
   saving=true;refresh();report('Saving foundation…',false);
   ui.inert=true;

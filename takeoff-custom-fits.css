@@ -47,6 +47,11 @@ body.cf-lock{overflow:hidden}
 .cf-desk [data-cf=motion] label{display:flex;align-items:center;white-space:nowrap;gap:8px}
 .cf-desk [data-cf=motion] select{width:auto}
 .cf-pad,.cf-spin{gap:3px}
+.cf-desk [data-cf=motion] [data-cf=align]{flex-direction:column;gap:1px;width:70px;padding:3px 4px;line-height:1.05;font-variant-numeric:tabular-nums}
+.cf-desk [data-cf=align] b{font-size:14px}
+.cf-desk [data-cf=align] small{font-size:11px}
+.cf-desk [data-cf=align]:disabled{opacity:1;background:#edf8f4;color:var(--cf-green);border-color:#bfded6}
+.cf-desk canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cf-desk [data-cf=motion] .cf-pad button{font-size:20px}
 .cf-side{display:grid;gap:13px}
 .cf-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -297,3 +302,11 @@ body[data-acorn-page=capacity] #appContent>:is(header,#planGrid,#quantityReport,
 .cf-desk .cf-porch input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;accent-color:var(--cf-green);width:21px;height:21px;min-height:21px;padding:0;margin:0;box-shadow:none;flex:none}
 .cf-porch small{font-size:12px;font-weight:550;color:var(--cf-sub);margin-left:auto;text-align:right}
 
+
+.cf-check .cf-recommend{color:#355294;font-size:13px;line-height:1.4;margin:7px 0 0;background:#f2f6fc;border-radius:10px}
+.cf-check .cf-recommend summary{padding:11px 12px;font-weight:640;min-height:44px}
+.cf-desk :is(.cf-recommend,.cf-options)>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.cf-desk :is(.cf-recommend,.cf-options)>summary::-webkit-details-marker{display:none}
+.cf-desk :is(.cf-recommend,.cf-options)>summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(-45deg);flex:none}
+.cf-desk :is(.cf-recommend,.cf-options)[open]>summary::before{transform:translateY(-1px) rotate(45deg)}
+.cf-check .cf-recommend p{color:var(--cf-sub);padding:0 12px 11px;font-size:12.5px}

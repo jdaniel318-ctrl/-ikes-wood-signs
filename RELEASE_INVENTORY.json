@@ -1,8 +1,8 @@
 {
-  "release": "Plan Reader",
-  "name": "Plan Reader",
-  "build": "8.8.20.243",
-  "seal": "planreader-8820243",
+  "release": "Quick Fit",
+  "name": "Quick Fit",
+  "build": "8.8.20.244",
+  "seal": "quickfit-8820244",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

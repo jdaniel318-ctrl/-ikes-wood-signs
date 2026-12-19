@@ -877,7 +877,7 @@ function capWorkspace(root,host,back,goLot){
    if(!active())return;
    worker?.terminate();worker=null;
    try{
-    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r49');
+    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r50');
     let start=performance.now();
     for(let i=0;i<list.length;i++){
      if(!active())return;
@@ -892,7 +892,7 @@ function capWorkspace(root,host,back,goLot){
    }
   }
   try{
-   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r49',import.meta.url),{type:'module'});
+   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r50',import.meta.url),{type:'module'});
    w.onmessage=({data})=>{
     if(!active()||w!==worker)return;
     if(!data?.result){fallback();return;}

@@ -192,8 +192,7 @@ function score(frame,ctx,x,y,frontGoal,turn){
      +Math.max(0,1.5-interior)*.65;
 }
 
-export function searchFit(lot,scale,model,reverse){
- const ctx=scenario(lot,scale,model,reverse),{boxes,f,width,depth}=ctx;
+function chordBearing(lot,f){
  // Pick the direction along the front that places the rear *inside* the
  // property. A change of polygon winding must never reverse the garage.
  let area=0;
@@ -201,7 +200,51 @@ export function searchFit(lot,scale,model,reverse){
    const a=lot.points[i],b=lot.points[(i+1)%lot.points.length];
    area+=(a[0]-f.origin[0])*(b[1]-f.origin[1])-(a[1]-f.origin[1])*(b[0]-f.origin[0]);
  }
- const bearing=wrap(Math.atan2(f.chord[1],f.chord[0])/radians+(area>0?180:0));
+ return wrap(Math.atan2(f.chord[1],f.chord[0])/radians+(area>0?180:0));
+}
+
+// A corner return can pull the full frontage chord toward the side street.
+// Find a continuous, nearly straight run around the length-weighted median
+// direction. A series of tiny curve segments mustn't outvote the long face.
+// Use the original chord on rounded or divided fronts without a clear run.
+function frontageTurn(lot,scale,f){
+ if(f.indices.length<2)return 0;
+ const edges=[],[cx,cy]=f.chord;
+ let total=0;
+ for(const i of f.indices){
+   const a=lot.points[i],b=lot.points[(i+1)%lot.points.length];
+   const x=b[0]-a[0],y=b[1]-a[1],len=Math.hypot(x,y);
+   if(!len)continue;
+   const angle=Math.atan2(cx*y-cy*x,cx*x+cy*y)/radians;
+   total+=len;
+   edges.push({x,y,len,angle});
+ }
+ if(!edges.length)return 0;
+ let mid=0,length=0;
+ for(const edge of edges.slice().sort((a,b)=>a.angle-b.angle)){
+   length+=edge.len;mid=edge.angle;
+   if(length>=total/2)break;
+ }
+ let x=0,y=0,best=0,turn=0;
+ for(const edge of edges){
+   if(Math.abs(edge.angle-mid)>2.5){x=y=0;continue;}
+   x+=edge.x;y+=edge.y;
+   const span=Math.hypot(x,y);
+   if(span>best){
+     best=span;
+     turn=Math.atan2(cx*y-cy*x,cx*x+cy*y)/radians;
+   }
+ }
+ return best>=total*.55&&best*scale>=20&&Math.abs(turn)<=25&&Math.abs(turn)>.01?turn:0;
+}
+export function streetBearing(lot,scale){
+ const f=frontDirection(lot);
+ return wrap(chordBearing(lot,f)+frontageTurn(lot,scale,f));
+}
+
+export function searchFit(lot,scale,model,reverse){
+ const ctx=scenario(lot,scale,model,reverse),{boxes,f,width,depth}=ctx;
+ const bearing=chordBearing(lot,f),target=frontageTurn(lot,scale,f);
  const base=makeFrame(lot,scale,ctx,bearing);
  const budget=boxes.length*lot.points.length;
  const coarse=budget>300;
@@ -218,6 +261,9 @@ export function searchFit(lot,scale,model,reverse){
    if(Math.abs(angle)<55&&!turns.some(t=>Math.abs(t-angle)<.01))turns.push(angle);
  }
  if(!coarse&&f.indices.length>=6)turns.push(50,-50,55,-55);
+ // Keep all prior search angles, including the full chord. Do not change
+ // the primary setback edges or assume that a parallel placement will fit.
+ if(target&&!turns.some(t=>Math.abs(t-target)<.001))turns.unshift(target);
  const frames=turns.map(t=>t?makeFrame(lot,scale,ctx,bearing+t):base);
  let best=null;
  function sweep(frame,x,frontGoal,sideGoal,focusY,step=0){
@@ -240,7 +286,7 @@ export function searchFit(lot,scale,model,reverse){
    for(let i=0;i<open.length;i+=2){
      const y=open[i],mid=(y+open[i+1])/2;
      if(!boxes.every(b=>inside([x+b.cx,mid+b.cy],frame.p)))continue;
-     const turn=frame.angle-bearing;
+     const turn=frame.angle-bearing-(frontGoal<0?0:target);
      const consider=depthAt=>{
        const cost=score(frame,ctx,x,depthAt,frontGoal,turn);
        if(!best||cost<best.cost-1e-8)best={x,y:depthAt,frame,cost};
@@ -272,7 +318,7 @@ export function searchFit(lot,scale,model,reverse){
    best=null;
    for(const frame of frames){
      if(frame.h<frame.l-1e-8||frame.v<frame.u-1e-8)continue;
-     if(best&&best.cost<Math.abs(frame.angle-bearing)*.15)continue;
+     if(best&&best.cost<Math.abs(frame.angle-bearing-target)*.15)continue;
      const passes=Math.max(1,Math.min(coarse?100:420,Math.ceil((frame.h-frame.l)/spacing)));
      // Include contact X positions explicitly on straight sides. A legal
      // exact-width fit can be much narrower than the sampling interval.
@@ -285,6 +331,15 @@ export function searchFit(lot,scale,model,reverse){
      }
      sweep(frame,(frame.l+frame.h)/2,frontGoal,sideGoal);
      for(let i=0;i<=passes;i++)sweep(frame,frame.l+(frame.h-frame.l)*(i/passes),frontGoal,sideGoal);
+     // Finish centering the parallel option before comparing its cost
+     // against adjacent angles sampled on slightly different X grids.
+     if(target&&frame===best?.frame&&Math.abs(frame.angle-bearing-target)<.001){
+       for(let step=spacing/2;step>.001;step/=2){
+         const x=best.x;
+         sweep(frame,x-step,frontGoal,sideGoal);
+         sweep(frame,x+step,frontGoal,sideGoal);
+       }
+     }
    }
    if(!best)continue;
    for(let step=spacing/2;step>.0001;step/=2){
