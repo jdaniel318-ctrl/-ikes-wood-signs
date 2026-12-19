@@ -431,10 +431,14 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   if(drive?.length>2)occupied.push(extent(drive));
   // Edge names follow the longest clear segment for each yard.
   const named=new Set();
+  // Keep the dimension and its clearance. Only add a front edge caption
+  // for a named road or a custom label, including on curved frontages.
+  const road=clean(labels?.front);
+  if(!road||/^front(?:\s*yard)?$/i.test(road))named.add('front');
   for(const e of [...edges].sort((a,b)=>b.length-a.length)){
     if(named.has(e.role))continue;
     const u=at(e.a),v=at(e.b),length=norm(u,v);
-    const label=clean(labels?.[e.role]||({a:'Side A',b:'Side B',street:'Street side',rear:'Rear yard',front:'Front yard',other:'Other frontage'})[e.role]).toUpperCase();
+    const label=clean(labels?.[e.role]||({a:'Side A',b:'Side B',street:'Street side',rear:'Rear yard',other:'Other frontage'})[e.role]).toUpperCase();
     if(!label||length<30)continue;
     const fs=Math.min(11.2,length*1.48/width(label,1,true));
     if(fs<7.8)continue;
@@ -451,7 +455,7 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   // A curved frontage may contain many individually tiny segments. Label
   // the tangent near its middle rather than leaving the orientation unclear.
   for(const row of rows)if(!named.has(row.role)){
-    const role=row.role,label=clean(labels?.[role]||({front:'Front yard',rear:'Rear yard',apex:'Rear tip'})[role]||row.label).toUpperCase();
+    const role=row.role,label=clean(labels?.[role]||({rear:'Rear yard',apex:'Rear tip'})[role]||row.label).toUpperCase();
     if(!label)continue;
     const start=Math.max(0,edges.findIndex((e,i)=>e.role===role&&edges[(i+n-1)%n].role!==role));
     const segs=[...edges.slice(start),...edges.slice(0,start)].filter(e=>e.role===role&&e.length>0);

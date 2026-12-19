@@ -24,18 +24,20 @@ export function communityStore(host, progress) {
     return {apikey:config.publishableKey, Authorization:'Bearer '+session.access_token};
   }
   const files = planFiles({base:config.url, owner, authHeaders, checkSession, progress});
-  async function request(query, method='GET', body) {
+  async function request(query, method='GET', body, target=endpoint) {
     const headers = await authHeaders();
-    const url = new URL(endpoint);
+    checkSession();
+    const url = new URL(target);
     for (const [name,value] of Object.entries(query)) url.searchParams.set(name,value);
     if (body !== undefined) Object.assign(headers, {'Content-Type':'application/json', Prefer:'return=representation'});
     const abort = new AbortController();
     const timer = setTimeout(()=>abort.abort(),60000);
     try {
-      const response = await fetch(url,{method,headers,body,signal:abort.signal,cache:'no-store'});
+      const response = await fetch(url,{method,headers,body,signal:abort.signal,cache:'no-store',redirect:'error'});
       checkSession();
       if (!response.ok) {
         const reason = response.status===401 || response.status===403 ? 'Check your Admiral sign-in.' :
+          response.status===409 && target!==endpoint ? 'That entry already exists.' :
           response.status===413 ? 'The project exceeds the service upload limit. Export a backup.' : 'Please retry.';
         const error = Error('Community service returned '+response.status+'. '+reason);
         error.status = response.status;
@@ -53,6 +55,114 @@ export function communityStore(host, progress) {
       rows.push(...page);
       if(page.length<200)return rows;
     }
+  }
+  // Read the signed-in user's plan definitions without opening any community.
+  // The active project's in-memory plans may be newer than its saved version.
+  async function libraryPlans(activeId) {
+    checkSession();
+    if (typeof activeId !== 'string' || !activeId) throw Error('Open a community first.');
+    const select = ['id','name','owner_id','models:project_data->customFits->models',
+      'communityBoxes:project_data->communityBoxes','housePlans:project_data->housePlans',
+      'communityFoundations:project_data->communityFoundations'].join(',');
+    const projects = [], seen = new Set([activeId]), limit = 100;
+    const array = value => Array.isArray(value) ? value : [];
+    for (let offset = 0; ; offset += limit) {
+      const page = await request({select,owner_id:'eq.'+owner,id:'neq.'+activeId,order:'id.asc',limit,offset});
+      if (!Array.isArray(page)) throw Error('Could not read saved plans. Try again.');
+      for (const row of page) {
+        if (row?.owner_id !== owner || typeof row.id !== 'string' || !row.id || seen.has(row.id)) continue;
+        seen.add(row.id);
+        const types = row.communityFoundations;
+        projects.push({
+          id:row.id, name:typeof row.name === 'string' ? row.name : '',
+          models:array(row.models).filter(m=>typeof m?.id === 'string' && m.model).map(({id,model})=>({id,model})),
+          communityBoxes:array(row.communityBoxes), housePlans:array(row.housePlans),
+          communityFoundations:types && typeof types === 'object' && !Array.isArray(types) ? types : {}
+        });
+      }
+      if (page.length < limit) break;
+    }
+    checkSession();
+    return projects;
+  }
+  // These lists are separate from project backups. The service enforces
+  // manager access, and we also check ownership and scope on every response.
+  const accounts = new URL('acorn_plan_accounts',endpoint);
+  const plans = new URL('acorn_library_plans',endpoint);
+  const accountFields = 'id,name,manager_id,active,member_id';
+  const planFields = 'id,account_id,name,foundation,parts,door_width,box_only';
+  const named = v => typeof v==='string' && !!v.trim();
+  function accountRecord(row){
+    if(row?.manager_id!==owner || row.active!==true || !named(row.id) || !named(row.name))return null;
+    return {id:row.id,name:row.name,linked:!!row.member_id};
+  }
+  function planFieldsOnly(plan){
+    if(!named(plan?.name) || !['Unspecified','Crawl','Slab','Basement'].includes(plan.foundation) ||
+       !Array.isArray(plan.parts) || !plan.parts.length || plan.parts.length>12 ||
+       (plan.door_width!=null && !Number.isFinite(plan.door_width)) ||
+       (plan.box_only!=null && typeof plan.box_only!=='boolean'))return null;
+    const parts=[];
+    for(const part of plan.parts){
+      if(!part || !['body','garage','porch','extra'].includes(part.kind))return null;
+      const {kind,x,y,w,d}=part;
+      if(![x,y,w,d].every(Number.isFinite) || x<0 || y<0 || w<=0 || d<=0)return null;
+      parts.push({kind,x,y,w,d});
+    }
+    return {name:plan.name.trim(),foundation:plan.foundation,parts,door_width:plan.door_width??null,box_only:plan.box_only??false};
+  }
+  function planRecord(row,accountId){
+    if(row?.account_id!==accountId || !named(row.id))return null;
+    const data=planFieldsOnly(row);
+    return data && {id:row.id,account_id:accountId,...data};
+  }
+  async function libraryRows(target,query,record){
+    const result=new Map(),limit=100;
+    for(let offset=0;;offset+=limit){
+      const page=await request({...query,order:'name.asc,id.asc',limit,offset},'GET',undefined,target);
+      if(!Array.isArray(page))throw Error('Could not read the builder library. Try again.');
+      for(const row of page){
+        const item=record(row);
+        if(item)result.set(item.id,item);
+      }
+      if(page.length<limit)break;
+    }
+    checkSession();
+    return [...result.values()];
+  }
+  function builderAccounts(){
+    return libraryRows(accounts,{select:accountFields,manager_id:'eq.'+owner,active:'eq.true'},accountRecord);
+  }
+  async function newBuilder(name){
+    checkSession();
+    if(!named(name))throw Error('Enter a builder name.');
+    const rows=await request({select:accountFields},'POST',JSON.stringify({name:name.trim()}),accounts);
+    const item=Array.isArray(rows)&&rows.length===1&&accountRecord(rows[0]);
+    checkSession();
+    if(!item)throw Error('Could not verify the new builder. Refresh the builder list.');
+    return item;
+  }
+  async function requireBuilder(accountId){
+    checkSession();
+    if(!named(accountId) || !(await builderAccounts()).some(b=>b.id===accountId)){
+      throw Error('Choose an active builder you manage.');
+    }
+    checkSession();
+  }
+  async function builderPlans(accountId){
+    await requireBuilder(accountId);
+    return libraryRows(plans,{select:planFields,account_id:'eq.'+accountId},row=>planRecord(row,accountId));
+  }
+  async function addBuilderPlan(accountId,plan){
+    checkSession();
+    const data=planFieldsOnly(plan);
+    if(!data)throw Error('Check the plan name, foundation and dimensions.');
+    await requireBuilder(accountId);
+    const body=JSON.stringify({account_id:accountId,...data});
+    const rows=await request({select:planFields},'POST',body,plans);
+    const item=Array.isArray(rows)&&rows.length===1&&planRecord(rows[0],accountId);
+    checkSession();
+    if(!item)throw Error('Could not verify the saved plan. Refresh the builder library.');
+    return item;
   }
   // Foundation PDFs use the same private file service as plans, in a separate
   // list. Download on demand so a missing foundation cannot block Project home.
@@ -135,5 +245,6 @@ export function communityStore(host, progress) {
       return JSON.parse(localStorage.getItem(key));
     }catch{return null;}
   }
-  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,readFoundation,trackSource:files.track};
+  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,readFoundation,trackSource:files.track,
+    libraryPlans,builderAccounts,newBuilder,builderPlans,addBuilderPlan,checkSession,isCurrent};
 }

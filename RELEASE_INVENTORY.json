@@ -1,8 +1,8 @@
 {
-  "release": "Street Fit",
-  "name": "Street Fit",
-  "build": "8.8.20.247",
-  "seal": "streetfit-8820247",
+  "release": "Community Plans",
+  "name": "Community Plans",
+  "build": "8.8.20.249",
+  "seal": "communityplans-8820249",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

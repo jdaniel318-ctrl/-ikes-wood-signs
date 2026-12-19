@@ -1,13 +1,13 @@
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r44';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r53';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r55';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r53';
+import {projectHome} from './takeoff-home.mjs?v=r55';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r42';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 import {bookmarkSheets,preferredSheet,sheetLabel} from './takeoff-sheet-routing.mjs?v=sheetpilot7';
 import {planIntake} from './takeoff-intake.mjs?v=planview11';
-import {communityStore} from './takeoff-communities.mjs?v=r53';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r53';
+import {communityStore} from './takeoff-communities.mjs?v=r55';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r55';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -444,6 +444,10 @@ function valid(p){
  if(Boolean(p.sources.length)!==Boolean(p.sheets.length))return false;
  if(p.housePlans!==undefined&&!validPlans(p.housePlans))return false;
  if(p.communityBoxes!==undefined&&!validPlans(p.communityBoxes))return false;
+ if(p.communityOfferedPlans!==undefined){
+  const ids=p.communityOfferedPlans;
+  if(!Array.isArray(ids)||!ids.every(key=>typeof key==='string'&&/^(plan|type|box)\.[\s\S]+$/.test(key))||new Set(ids).size!==ids.length)return false;
+ }
  if(p.communityFoundations!==undefined&&(!p.communityFoundations||typeof p.communityFoundations!=='object'||Array.isArray(p.communityFoundations)||!Object.values(p.communityFoundations).every(t=>['Unspecified','Crawl','Slab','Basement'].includes(t))))return false;
  if(p.communitySlabLimit!==undefined&&!(Number.isFinite(p.communitySlabLimit)&&p.communitySlabLimit>0&&p.communitySlabLimit<=999))return false;
  if(p.sheets.some(s=>s?.communityNoSlab!==undefined&&(!Array.isArray(s.communityNoSlab)||!s.communityNoSlab.every(k=>typeof k==='string'&&k.length<=150000))))return false;
@@ -646,11 +650,23 @@ async function customPage(page){
  root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r53');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r55');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
    community:page==='community',
+   account:store?{
+    current:()=>ticket===customRun&&p===project&&store.isCurrent(),
+    read:async()=>{
+     store.checkSession();
+     const id=activeId;
+     const list=await store.libraryPlans(id);
+     if(ticket!==customRun||p!==project||id!==activeId)throw Error('Project changed.');
+     return list;
+    },
+    builders:()=>store.builderAccounts(),create:name=>store.newBuilder(name),
+    plans:id=>store.builderPlans(id),add:(id,plan)=>store.addBuilderPlan(id,plan)
+   }:null,
    project:p,selected:lots.selected(),sheet:sheet(),screen:lots.screenRows,download,
    navigate:route=>home.navigate(route),active:()=>ticket===customRun&&project===p,
    source:async src=>{
@@ -731,6 +747,21 @@ for(const [id,target,label] of [['fpHome','#acPlan .ac-maphead','Full screen'],[
 atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.openDrawing(s),edit:recordEdit,refresh:scopeReport,download});
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
+// A shared device must not keep an old account's plans on screen.
+if(store){
+ let ended=false;
+ function checkAccount(){
+  if(ended)return;
+  try{if(store.isCurrent())return;}catch{}
+  ended=true;clearInterval(watch);clearTimeout(saveTimer);++customRun;
+  try{customDesk?.destroy();}catch{}
+  document.body.replaceChildren('Account changed. Reopen AcornDoor from the Engine Room.');
+  if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);
+ }
+ const watch=setInterval(checkAccount,750);
+ for(const event of ['storage','pageshow','focus'])window.addEventListener(event,checkAccount);
+ document.addEventListener('visibilitychange',checkAccount);
+}
 run(loadListWithStatus).then(async()=>{
  if(!resumeId||!revision||activeId!==resumeId||!communities.has(activeId))return;
  const quantities=document.querySelector('#acRail [data-route="quantity"]');

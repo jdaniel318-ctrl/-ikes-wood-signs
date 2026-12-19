@@ -1,98 +1,169 @@
-import {frontDirection as __acf53_5, inside as __acf53_6} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {inside as __acf53_8} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf53_11} from "./takeoff-custom-geometry.mjs?v=r53";
-import {contours as __acf53_12} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf53_14, makeFrame as __acf53_15, exclude as __acf53_16, dist as __acf53_17, chordBearing as __acf53_18, streetBearing as __acf53_19, evaluateFit as __acf53_20} from "./takeoff-custom-geometry.mjs?v=r53";
-import {inside as __acf53_21} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf53_22, streetBearing as __acf53_23, scenario as __acf53_24} from "./takeoff-custom-geometry.mjs?v=r53";
-import {ready as __acf53_27} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {simplePolygon as __acf53_28} from "./takeoff-model.mjs";
-import {searchFit as __acf53_29} from "./takeoff-custom-geometry.mjs?v=r53";
-import {attached as __acf53_30, withoutPorch as __acf53_31} from "./takeoff-custom-foundation.mjs?v=r53";
-import {evaluateFit as __acf53_34, streetBearing as __acf53_35} from "./takeoff-custom-geometry.mjs?v=r53";
-import {drawLot as __acf53_36} from "./takeoff-custom-sheet.mjs?v=r53";
-import {pinecrest as __acf53_37, withoutPorch as __acf53_38} from "./takeoff-custom-foundation.mjs?v=r53";
-import {contours as __acf53_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
-// takeoff-community-civil.mjs
-const __acf53_2 = (() => {
+import {frontDirection as __acf55_6, inside as __acf55_7} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {inside as __acf55_10} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {streetBearing as __acf55_13} from "./takeoff-custom-geometry.mjs?v=r55";
+import {contours as __acf55_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {scenario as __acf55_16, makeFrame as __acf55_17, exclude as __acf55_18, dist as __acf55_19, chordBearing as __acf55_20, streetBearing as __acf55_21, evaluateFit as __acf55_22} from "./takeoff-custom-geometry.mjs?v=r55";
+import {inside as __acf55_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {evaluateFit as __acf55_24, streetBearing as __acf55_25, scenario as __acf55_26} from "./takeoff-custom-geometry.mjs?v=r55";
+import {ready as __acf55_30} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {simplePolygon as __acf55_31} from "./takeoff-model.mjs";
+import {searchFit as __acf55_32} from "./takeoff-custom-geometry.mjs?v=r55";
+import {attached as __acf55_33, withoutPorch as __acf55_34} from "./takeoff-custom-foundation.mjs?v=r55";
+import {evaluateFit as __acf55_37, streetBearing as __acf55_38} from "./takeoff-custom-geometry.mjs?v=r55";
+import {drawLot as __acf55_39} from "./takeoff-custom-sheet.mjs?v=r55";
+import {pinecrest as __acf55_40, withoutPorch as __acf55_41} from "./takeoff-custom-foundation.mjs?v=r55";
+import {contours as __acf55_42} from "./takeoff-setbacks.mjs?v=lotgauge13";
+// takeoff-builder-plans.mjs
+const __acf55_3 = (() => {
 
-// Registered civil vectors in C-3 sheet points at 100 ft/in. Do not apply to revisions.
-// C-4/C-5 paving and curb polylines are shared with the quantities atlas.
-// Streets are label anchors between opposing pavement edges on straight runs.
-// Inlets are closed DI structure outlines from the registered C-8/9/10 drawings,
-// matched to the structure schedule. Keep the whole polygon as well as the face.
-// Waterline polygons trace the dashed 16 ft easement boundaries on C-4.
-async function civilFor(project,sheet,sourceDoc,pdfLib){
- if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
- try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r42');
-  const {sources,data,gradeHash}=await atlasBasis(project);
-  if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
-     ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
-  const paths=scope=>data.roadFeatures.filter(f=>f.scope===scope).map(f=>f.points);
-  const curbs=paths('curb'),pavement=paths('pave');
-  if(!curbs.length||!pavement.length)return null;
-  const streets=[
-  {"name":"Hackberry Drive","points":[[632.0,730.228],[764.52,728.451]]},
-  {"name":"Hackberry Drive","points":[[1117.038,632.632],[1286.357,564.861]]},
-  {"name":"Hackberry Drive","points":[[1877.722,594.403],[1986.87,553.603]]},
-  {"name":"Catalpa Terrace","points":[[974.929,684.984],[1008.238,826.042]]},
-  {"name":"Cypress Court","points":[[1038.349,996.888],[1141.638,891.454]]},
-  {"name":"Zelkova Drive","points":[[1422.978,577.705],[1452.423,783.262]]},
-  {"name":"Roberson Street","points":[[1802.987,542.214],[1843.652,429.384]]}
- ];
-  const inlets=[
-  {"id":"1","description":"DI-3B, L=10'","point":[822.8161,697.9625],"a":[826.8199,697.7966],"b":[819.579,701.5231],"poly":[[818.5888,699.6181],[823.363,697.1247],[823.0426,696.4875],[825.5031,695.2251],[826.8199,697.7966],[819.579,701.5231]],"sheet":"C-9"},
-  {"id":"3","description":"DI-3B, L=10'","point":[836.5832,724.613],"a":[839.0546,721.4411],"b":[831.7907,725.2032],"poly":[[832.7809,727.1083],[837.5907,724.6379],[837.911,725.275],[840.3714,724.0126],[839.0546,721.4411],[831.7907,725.2032]],"sheet":"C-9"},
-  {"id":"5","description":"DI-3B, L=6'","point":[928.4124,677.1669],"a":[925.3289,676.8548],"b":[930.0276,674.4388],"poly":[[928.884,678.2727],[928.5637,677.6356],[926.3255,678.7892],[925.3289,676.8548],[930.0276,674.4388],[931.3445,677.0103]],"sheet":"C-9"},
-  {"id":"7","description":"DI-3B, L=6'","point":[960.9731,692.1393],"a":[963.2002,694.281],"b":[962.0081,689.1365],"poly":[[959.8108,692.4901],[960.5149,692.3396],[961.1005,694.7913],[963.2002,694.281],[962.0081,689.1365],[959.2043,689.7974]],"sheet":"C-9"},
-  {"id":"9","description":"DI-4B, L=6'","point":[990.6797,685.4905],"a":[989.1322,688.153],"b":[987.9107,683.0148],"poly":[[991.2382,687.672],[989.1322,688.153],[987.9107,683.0148],[991.9991,682.0485],[992.8901,685.7848],[990.9077,686.2701]],"sheet":"C-9"},
-  {"id":"11","description":"DI-4B, L=6'","point":[1099.433,654.8061],"a":[1096.8226,653.1912],"b":[1101.9628,652.1228],"poly":[[1097.2449,655.3098],[1096.8226,653.1912],[1101.9628,652.1228],[1102.8348,656.2006],[1099.0797,657.0036],[1098.6531,655.0087]],"sheet":"C-9"},
-  {"id":"13","description":"DI-4C, L=8'","point":[1302.1855,576.6897],"a":[1298.335,575.6839],"b":[1304.7391,573.6395],"poly":[[1304.645,578.0773],[1300.9946,579.2261],[1300.3689,577.3044],[1298.9921,577.7522],[1298.335,575.6839],[1304.7391,573.6395],[1305.3961,575.7078],[1304.0131,576.1263]],"sheet":"C-10"},
-  {"id":"15","description":"DI-4B, L=8'","point":[1381.091,564.0453],"a":[1383.9587,561.4839],"b":[1377.2932,562.4492],"poly":[[1384.2637,563.6276],[1383.9587,561.4839],[1377.2932,562.4492],[1377.9075,566.6128],[1381.7128,566.0445],[1381.4098,564.0538]],"sheet":"C-10"},
-  {"id":"17","description":"DI-4B, L=8'","point":[1438.7558,580.0398],"a":[1437.1071,583.496],"b":[1436.1482,576.8598],"poly":[[1439.2508,583.191],[1437.1071,583.496],[1436.1482,576.8598],[1440.318,576.2749],[1440.8508,580.0571],[1438.8601,580.3601]],"sheet":"C-10"},
-  {"id":"19","description":"DI-4A","point":[1536.199,554.8808],"a":[1534.5531,552.5638],"b":[1538.3663,553.0368],"poly":[[1538.3663,553.0368],[1537.845,557.1978],[1534.0317,556.7248],[1534.5531,552.5638]],"sheet":"C-10"},
-  {"id":"21","description":"DI-4C, L=10'","point":[1777.6833,616.7984],"a":[1774.0824,613.9292],"b":[1782.0879,615.4998],"poly":[[1779.1655,619.1926],[1775.4194,618.4598],[1775.7869,616.4485],[1773.675,616.0411],[1774.0824,613.9292],[1782.0879,615.4998],[1781.6805,617.6117],[1779.5686,617.2043]],"sheet":"C-10"},
-  {"id":"23","description":"DI-4B, L=6'","point":[1859.2136,615.8844],"a":[1860.9639,613.3576],"b":[1855.7944,614.4324],"poly":[[1861.4156,615.4698],[1860.9639,613.3576],[1855.7944,614.4324],[1856.6727,618.5395],[1860.4278,617.7365],[1860.0074,615.7709]],"sheet":"C-10"},
-  {"id":"25","description":"DI-4C, L=8'","point":[2001.2506,564.4322],"a":[1997.3376,563.7619],"b":[2003.5345,561.1789],"poly":[[2003.805,565.6],[2000.2885,567.0883],[1999.4868,565.2043],[1998.1644,565.7632],[1997.3376,563.7619],[2003.5345,561.1789],[2004.355,563.1509],[2003.0327,563.7098]],"sheet":"C-10"},
-  {"id":"27","description":"DI-4B, L=6'","point":[2044.6004,538.479],"a":[2045.0277,535.4323],"b":[2040.9112,538.7056],"poly":[[2046.368,537.1091],[2045.0277,535.4323],[2040.9112,538.7056],[2043.5143,541.9837],[2046.5367,539.6193],[2045.2446,538.0243]],"sheet":"C-10"},
-  {"id":"29","description":"DI-4B, L=6'","point":[2074.7888,508.7639],"a":[2074.5292,505.6851],"b":[2071.242,509.824],"poly":[[2076.2006,507.0456],[2074.5292,505.6851],[2071.242,509.824],[2074.5306,512.434],[2076.9267,509.4367],[2075.3034,508.1579]],"sheet":"C-10"},
-  {"id":"31","description":"DI-3B, L=8'","point":[1021.9986,820.0466],"a":[1021.1651,823.896],"b":[1019.6426,817.3497],"poly":[[1023.0822,819.3752],[1022.3844,819.5551],[1023.2711,823.415],[1021.1651,823.896],[1019.6426,817.3497],[1022.4464,816.6888]],"sheet":"C-9"},
-  {"id":"33","description":"DI-3B, L=8'","point":[1075.883,903.4635],"a":[1077.2559,907.1581],"b":[1072.445,902.45],"poly":[[1076.4387,902.3323],[1075.9336,902.8391],[1078.7652,905.6082],[1077.2559,907.1581],[1072.445,902.45],[1074.4595,900.3933]],"sheet":"C-9"},
-  {"id":"35","description":"DI-3C, L=10'","point":[1114.5245,941.6361],"a":[1116.098,937.4457],"b":[1110.3858,943.2995],"poly":[[1114.3291,943.3767],[1116.2682,941.3975],[1115.732,940.8985],[1117.6248,938.9905],[1116.098,937.4457],[1110.3858,943.2995],[1111.9357,944.8088],[1113.8223,942.8715]],"sheet":"C-9"},
-  {"id":"37","description":"DI-3B, L=10'","point":[1024.6016,1028.6752],"a":[1026.6726,1025.2566],"b":[1019.9133,1029.8005],"poly":[[1021.1257,1031.5967],[1025.6046,1028.5835],[1026.0067,1029.1724],[1028.287,1027.6417],[1026.6726,1025.2566],[1019.9133,1029.8005]],"sheet":"C-9"},
-  {"id":"39","description":"DI-3B, L=10'","point":[1004.995,1005.6817],"a":[1008.9592,1005.1152],"b":[1002.1162,1009.5543],"poly":[[1000.9331,1007.7518],[1005.4833,1004.7848],[1005.0812,1004.1958],[1007.3972,1002.6882],[1008.9592,1005.1152],[1002.1162,1009.5543]],"sheet":"C-9"},
-  {"id":"41","description":"DI-3B, L=8'","point":[1054.8984,924.8852],"a":[1058.6205,926.1754],"b":[1053.8096,921.4672],"poly":[[1053.7744,925.463],[1054.2796,924.9561],[1057.1112,927.7252],[1058.6205,926.1754],[1053.8096,921.4672],[1051.7952,923.524]],"sheet":"C-9"},
-  {"id":"43","description":"DI-3B, L=8'","point":[992.8053,826.9436],"a":[995.2625,830.0178],"b":[993.7106,823.4777],"poly":[[991.5426,826.825],[992.2467,826.6745],[993.1628,830.5281],[995.2625,830.0178],[993.7106,823.4777],[990.9068,824.1386]],"sheet":"C-9"},
-  {"id":"45","description":"DI-3B, L=8'","point":[925.4272,644.9386],"a":[923.0407,648.077],"b":[929.0074,644.9911],"poly":[[925.2301,643.682],[925.5504,644.3191],[922.0442,646.1426],[923.0407,648.077],[929.0074,644.9911],[927.6905,642.4196]],"sheet":"C-9"},
-  {"id":"47","description":"DI-3A, L=2.5'","point":[929.5252,595.8718],"a":[930.3557,594.0529],"b":[931.3666,596.6284],"poly":[[931.3666,596.6284],[928.7093,597.6875],[927.6691,595.1182],[930.3557,594.0529]],"sheet":"C-9"},
-  {"id":"49","description":"DI-3A, L=2.5'","point":[956.9359,584.8948],"a":[958.7758,585.6441],"b":[956.1185,586.7032],"poly":[[955.0845,584.1633],[957.7649,583.0686],[958.7758,585.6441],[956.1185,586.7032]],"sheet":"C-9"},
-  {"id":"51","description":"DI-3B, L=8'","point":[1092.1502,625.2198],"a":[1088.9805,627.5644],"b":[1095.5707,626.2473],"poly":[[1092.3219,623.9662],[1092.4431,624.6765],[1088.5581,625.4459],[1088.9805,627.5644],[1095.5707,626.2473],[1095.0272,623.4184]],"sheet":"C-9"},
-  {"id":"53","description":"DI-3C, L=10'","point":[1290.8654,548.1791],"a":[1287.5356,551.1499],"b":[1295.3101,548.6283],"poly":[[1291.8369,546.7327],[1289.2238,547.5676],[1289.433,548.2591],[1286.8848,549.1109],[1287.5356,551.1499],[1295.3101,548.6283],[1294.6237,546.5662],[1292.0755,547.4179]],"sheet":"C-10"},
-  {"id":"55","description":"DI-3B, L=8'","point":[1815.0274,554.4413],"a":[1814.4283,550.5403],"b":[1812.5252,556.9909],"poly":[[1816.0607,555.1611],[1815.3757,554.9701],[1816.4961,551.1718],[1814.4283,550.5403],[1812.5252,556.9909],[1815.2781,557.8134]],"sheet":"C-10"},
-  {"id":"57","description":"DI-3B, L=8'","point":[1782.7857,557.8901],"a":[1785.3606,554.9158],"b":[1783.5518,561.3769],"poly":[[1781.5292,557.944],[1782.2143,558.135],[1783.2761,554.3492],[1785.3606,554.9158],[1783.5518,561.3769],[1780.7822,560.6194]],"sheet":"C-10"},
-  {"id":"59","description":"DI-3C, L=8'","point":[1990.4727,535.7673],"a":[1988.091,538.7424],"b":[1994.2753,536.1007],"poly":[[1991.3259,534.2158],[1988.7692,535.3147],[1989.0664,535.9875],[1987.2411,536.7766],[1988.091,538.7424],[1994.2753,536.1007],[1993.4191,534.1056],[1991.5938,534.8948]],"sheet":"C-10"},
-  {"id":"61","description":"DI-3B","point":[1466.5549,777.1446],"a":[1465.3957,780.9052],"b":[1464.4367,774.269],"poly":[[1467.6918,776.5793],[1466.9752,776.6712],[1467.5393,780.6001],[1465.3957,780.9052],[1464.4367,774.269],[1467.2907,773.8427]],"sheet":"C-10"},
-  {"id":"63","description":"DI-3B","point":[1436.8482,781.4011],"a":[1439.0207,784.6741],"b":[1438.0617,778.038],"poly":[[1435.6026,781.1715],[1436.3192,781.0796],[1436.8834,785.0085],[1439.0207,784.6741],[1438.0617,778.038],[1435.2015,778.4349]],"sheet":"C-10"},
-  {"id":"73","description":"DI-3B, L=10'","point":[2303.0207,260.2296],"a":[2306.5997,262.0464],"b":[2301.5192,255.6473],"poly":[[2299.8424,256.9876],[2303.1994,261.2089],[2302.623,261.6697],[2304.3403,263.818],[2306.5997,262.0464],[2301.5192,255.6473]],"sheet":"C-10"},
-  {"id":"75","description":"DI-3A, L=2.5'","point":[1448.9956,656.338],"a":[1450.5597,657.5911],"b":[1447.8105,657.9336],"poly":[[1447.8105,657.9336],[1447.4492,655.0964],[1450.1628,654.7309],[1450.5597,657.5911]],"sheet":"C-10"}
- ];
-  const water=[
-  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[1173.82541,788.41887],[1175.5054,782.44893],[1186.60531,785.5089],[1184.14535,794.35885],[1182.1337,792.75812],[1180.07135,791.46687],[1176.4146,789.45821]]},
-  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[768.94836,918.25799],[765.82837,913.00799],[775.7583,907.12798],[780.49826,915.16796],[779.63428,915.24596],[776.27209,915.80499],[770.45435,917.64594]]},
-  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[982.54678,1012.72722],[979.42678,1005.46734],[989.98672,1000.90734],[993.01669,1007.89727],[987.47276,1010.58526]]}
- ];
-  return {curbs,pavement,streets,inlets,water};
- }catch{return null;}
+// Isolated manager view. No managed library is merged into the project catalog.
+function builderPanel({d,account,plans,validSession,esc,size,preview}){
+ const panels=Array.from(d.children).filter(x=>!x.matches('header'));
+ const heading=d.querySelector('h2'),label=d.querySelector('header small'),entry=d.querySelector('[data-builders]');
+ const body=document.createElement('section');
+ body.className='ap-builders';body.hidden=true;d.append(body);
+ const close=d.querySelector('[data-cancel]');
+ const crumb='<button data-builder-back>‹ Back</button>';
+ let builder=null,items=[],revision=0,writing=false;
+ function current(id=revision){return id===revision&&validSession()&&!body.hidden;}
+ function lock(on){
+  writing=on;close.disabled=on;
+  for(const b of body.querySelectorAll('button,input'))b.disabled=on||b.hasAttribute('data-already');
+ }
+ d.addEventListener('cancel',e=>{if(writing)e.preventDefault();});
+ function paint(title,html,back){
+  ++revision;
+  heading.textContent=title;label.textContent=builder?builder.name:'Admiral · Private libraries';
+  d.setAttribute('aria-label',title);
+  body.innerHTML='<div class="ap-band">'+crumb+'<span role="status"></span></div>'+html;
+  body.scrollTop=0;
+  body.querySelector('[data-builder-back]').onclick=back;
+  body.querySelector('[data-builder-back]').focus({preventScroll:true});
+  return revision;
+ }
+ function note(s,bad=false){
+  const el=body.querySelector('[role=status]');el.textContent=s;el.classList.toggle('ap-bad',bad);
+ }
+ function home(){
+  revision++;builder=null;items=[];body.replaceChildren();body.hidden=true;
+  for(const node of panels)node.hidden=node.dataset.wasHidden==='yes';
+  entry.hidden=false;heading.textContent='My plan library';label.textContent='Signed-in account';
+  d.setAttribute('aria-label',heading.textContent);entry.focus();
+ }
+ function fail(err){
+  const msg=err.status===409?'This name is already in use. Choose a different name.':
+   [401,403].includes(err.status)?'This account cannot manage that library.':
+   'Could not verify this request. Reopen the library to check before trying again.';
+  note(msg,true);
+ }
+ async function accountList(){
+  builder=null;items=[];
+  const id=paint('Builder libraries','<p>Open one private library at a time. Creating a library leaves sign-in access unchanged.</p><div data-build-list></div>',home);
+  note('Loading libraries…');
+  try{
+   const accounts=await account.builders();
+   if(!current(id))return;
+   note(accounts.length===1?'1 library':accounts.length+' libraries');
+   const results=body.querySelector('[data-build-list]');
+   results.innerHTML='<div class="ap-bar"><button data-new-builder class="ap-primary">+ New builder library</button></div>'+
+    accounts.map(a=>'<article><div><b>'+esc(a.name)+'</b><small>'+(a.linked?'Linked account':'No sign-in linked')+'</small></div><button data-builder-id="'+esc(a.id)+'">Open</button></article>').join('');
+   results.querySelector('[data-new-builder]').onclick=create;
+   for(const b of results.querySelectorAll('[data-builder-id]'))b.onclick=()=>{
+    builder=accounts.find(a=>a.id===b.dataset.builderId);if(builder)detail();
+   };
+  }catch(err){if(current(id))fail(err);}
+ }
+ function create(){
+  const id=paint('New builder library','<form><label>Builder name<input data-builder-name required autocomplete="off" maxlength="70" placeholder="Builder or test account"></label><p>Only you can manage this new library. This does not create a login or send an invitation.</p><button class="ap-primary" data-create-builder>Create library</button></form>',accountList);
+  const input=body.querySelector('input');input.focus();
+  body.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();
+   if(!current(id)||writing)return;
+   const name=input.value.trim();
+   if(!name){note('Enter a builder name.',true);input.focus();return;}
+   lock(true);note('Creating library…');
+   try{
+    const result=await account.create(name);
+    if(current(id)){builder=result;lock(false);detail('Library created');}
+   }catch(err){if(current(id)){lock(false);fail(err);}}
+  };
+ }
+ function info(m,box){
+  const description=[m.foundationType,box?'House box':'Foundation',size(m),m.parts.some(p=>p.kind==='porch')?'Optional porch':''].join(' · ').replace(/ · $/,'');
+  return '<div><b>'+esc(m.name)+'</b><small>'+esc(description)+'</small></div>';
+ }
+ async function detail(message=''){
+  const selected=builder;
+  items=[];
+  const id=paint('Plans for '+selected.name,'<div data-builder-list></div>',accountList);
+  label.textContent='Builder library · '+(selected.linked?'Linked account':'No sign-in linked');
+  note('Loading plans…');
+  try{
+   const data=await account.plans(selected.id);
+   if(!current(id)||selected!==builder)return;
+   items=data;
+   note(message||(items.length===1?'1 plan':items.length+' plans'));
+   const list=body.querySelector('[data-builder-list]');
+   list.innerHTML='<div class="ap-bar"><button data-add-choice class="ap-primary" '+(plans.length?'':'disabled')+'>+ Add plan</button></div>'+
+    (!plans.length?'<p>First save a house box or foundation in one of your projects.</p>':'')+
+    (items.map((p,i)=>'<article>'+info({...p,foundationType:p.foundation},p.box_only)+(preview?'<button data-test-builder="'+i+'">Test on lot</button>':'')+'</article>').join('')||'<p>This library has no plans yet.</p>');
+   list.querySelector('[data-add-choice]').onclick=choose;
+   for(const button of list.querySelectorAll('[data-test-builder]'))button.onclick=async()=>{
+    if(!current(id)||writing||selected!==builder)return;
+    const key=items[+button.dataset.testBuilder].id;
+    lock(true);note('Checking library…');
+    try{
+     const fresh=await account.plans(selected.id);
+     if(!current(id)||selected!==builder)return;
+     lock(false);
+     if(!fresh.some(p=>p.id===key)){detail('Plan no longer available');return;}
+     preview(selected.name,fresh,key);
+    }catch(err){if(current(id)){lock(false);fail(err);}}
+   };
+  }catch(err){if(current(id))fail(err);}
+ }
+ function choose(){
+  const exists=m=>items.some(p=>p.name.toLowerCase()===m.name.toLowerCase());
+  const html=plans.map(({model,box,from},i)=>'<article><div>'+info(model,box)+'<small>'+esc(from)+'</small></div><button data-choose-plan="'+i+'">'+(exists(model)?'Rename copy':'Select')+'</button></article>').join('');
+  paint('Choose from my plans','<p>Only the plan you select will be copied to <b>'+esc(builder.name)+'</b>.</p>'+html,()=>detail());
+  for(const b of body.querySelectorAll('[data-choose-plan]'))b.onclick=()=>confirmPlan(plans[+b.dataset.choosePlan]);
+ }
+ function confirmPlan({model,box}){
+  const selected=builder;
+  const id=paint('Add to builder','<div class="ap-review"><small>Destination library</small><strong>'+esc(selected.name)+'</strong><article>'+info(model,box)+'</article></div>'+
+   '<form><label>Plan name in this library<input data-copy-name required maxlength="96" value="'+esc(model.name)+'"></label>'+
+   '<p>This adds an independent copy of the footprint and foundation options. The PDF, project name, lot information and offered list stay private.</p><button class="ap-primary" data-add-confirm>Add plan to '+esc(selected.name)+'</button></form>',choose);
+  const name=body.querySelector('input');
+  if(items.some(it=>it.name.toLowerCase()===name.value.trim().toLowerCase()))note('Choose a new name. Existing plans are kept.',true);
+  body.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();
+   if(!current(id)||writing||selected!==builder)return;
+   const n=name.value.trim();
+   if(!n||items.some(it=>it.name.toLowerCase()===n.toLowerCase())){note('Enter a unique plan name.',true);name.focus();return;}
+   const copy={name:n,foundation:model.foundationType,parts:model.parts,door_width:model.doorWidth??null,box_only:!!box};
+   lock(true);note('Saving plan…');
+   try{
+    await account.add(selected.id,copy);
+    if(current(id)){lock(false);detail(n+' added');}
+   }catch(err){if(current(id)){lock(false);fail(err);}}
+  };
+ }
+ entry.onclick=()=>{
+  if(!validSession())return;
+  for(const node of panels){node.dataset.wasHidden=node.hidden?'yes':'no';node.hidden=true;}
+  entry.hidden=true;body.hidden=false;accountList();
+ };
+ entry.hidden=false;
 }
 
-return {civilFor: civilFor};
+
+return {builderPanel: builderPanel};
 })();
 
 // takeoff-community-access.mjs
-const __acf53_4 = (() => {
-const frontDirection = __acf53_5;
-const inside = __acf53_6;
+const __acf55_5 = (() => {
+const frontDirection = __acf55_6;
+const inside = __acf55_7;
 // Straight, centered, door-width approaches. All output vertices are in the
 // registered lot sheet. Computations along the door and out to the road use ft.
 
@@ -291,8 +362,8 @@ return {drivewayAccess: drivewayAccess};
 })();
 
 // takeoff-siting.mjs
-const __acf53_3 = (() => {
-const drivewayAccess = __acf53_4.drivewayAccess;
+const __acf55_4 = (() => {
+const drivewayAccess = __acf55_5.drivewayAccess;
 // Lot-level restrictions live on the project sheet, outside the automatic
 // solver's input. Keep the same key through renaming, sorting and yard edits.
 
@@ -349,8 +420,179 @@ function preferAccess(pick,checks){
 return {slabLot: slabLot, setSlabLot: setSlabLot, foundationFor: foundationFor, accessFor: accessFor, waterNote: waterNote, inletNote: inletNote, accessNote: accessNote, ruleStatus: ruleStatus, preferAccess: preferAccess};
 })();
 
+// takeoff-account-plans.mjs
+const __acf55_2 = (() => {
+const builderPanel = __acf55_3.builderPanel;
+const foundationFor = __acf55_4.foundationFor;
+
+
+
+// Build a private, read-through index of plans saved in this account.
+// Copy only the selected dimensions. Source links, placements and selections
+// belong to their original project, even when the two homes have one name.
+function accountPicker({target,account,project,models,active,valid,esc,clean,size,shape,onUse,custom,onPreview}){
+ const d=document.createElement('dialog');
+ d.setAttribute('data-account-plans','');
+ d.setAttribute('aria-label','My plan library');
+ d.innerHTML=`<header><div><small>Signed-in account</small><h2>My plan library</h2></div><button data-builders hidden>Builder libraries</button><button data-cancel autofocus>Done</button></header>
+ <p>${custom?'Choose a footprint to test on this lot.':'Add a footprint to this community, then choose whether to offer it.'} Copies include the foundation type and options. PDFs and saved placements stay in their original project.</p>
+ <input type="search" placeholder="Find a plan or project" aria-label="Find a plan or project" hidden>
+ <section aria-live="polite">Loading saved plans…</section>`;
+ const list=d.querySelector('section'),search=d.querySelector('input'),plans=[],byShape=new Map();
+ function validSession(){return active()&&d.open&&d.isConnected&&account.current();}
+ function collect(p,here){
+  function add(key,model,box){
+   if(!valid(model))return;
+   const name=clean(model.name),type=foundationFor(p,key,model,box?.foundation);
+   const copy={name,foundationType:type,parts:model.parts.map(({kind,x,y,w,d})=>({kind,x,y,w,d}))};
+   if(model.doorWidth!=null)copy.doorWidth=model.doorWidth;
+   const signature=JSON.stringify([name.toLowerCase(),type,shape(copy),copy.doorWidth]);
+   const saved=byShape.get(signature);
+   if(saved){
+    if(here&&key.startsWith('plan.'))saved.local=key;
+    return;
+   }
+   const item={model:copy,local:here?key:'',from:clean(p.name)||'Untitled project',box:!!box||!!model.boxOnly};
+   byShape.set(signature,item);plans.push(item);
+  }
+  for(const m of p.models||[])if(m?.model)add('plan.'+m.id,m.model);
+  for(const [prefix,items] of [['box.',p.communityBoxes],['type.',p.housePlans]]){
+   for(const box of items||[]){
+    if(!box||typeof box.id!=='string'||(prefix==='type.'&&/^test-(harbor|ridge|cove)$/.test(box.id)&&/· test$/i.test(box.name)))continue;
+    add(prefix+box.id,{name:box.name,parts:[{kind:'body',x:0,y:0,w:box.width,d:box.depth}]},box);
+   }
+  }
+ }
+ function render(){
+  if(!validSession()){dispose();return;}
+  const query=search.value.trim().toLowerCase();
+  list.innerHTML=plans.map((item,i)=>{
+   const {model,from,local,box}=item;
+   if(![model.name,from,model.foundationType].join(' ').toLowerCase().includes(query))return '';
+   const description=[model.foundationType,box?'House box':'Foundation',size(model),model.parts.some(p=>p.kind==='porch')?'Porch':''].filter(Boolean).join(' · ');
+   const use=custom?'Test on lot':local?'In project':'Add to project';
+   return `<article><div><b>${esc(model.name)}</b><small>${esc(description)}</small><small>${local?'This project':esc(from)}</small></div>
+    <button data-use-plan="${i}" ${local&&!custom?'disabled':''}>${use}</button></article>`;
+  }).join('')||'<p>'+(plans.length?'No matching plans.':'Plans saved in your communities will appear here. Add a foundation or house box to get started.')+'</p>';
+ }
+ function dispose(){
+  if(d.open)d.close();
+  d.remove();plans.length=0;byShape.clear();
+ }
+ d.onclose=dispose;
+ d.querySelector('[data-cancel]').onclick=dispose;
+ search.oninput=render;
+ list.onclick=e=>{
+  const button=e.target.closest('[data-use-plan]');
+  if(!button||button.disabled)return;
+  if(!validSession()){dispose();return;}
+  const item=plans[+button.dataset.usePlan];
+  if(!item)return;
+  dispose();onUse(item);
+ };
+ target.append(d);d.showModal();
+ account.read().then(others=>{
+  if(!validSession()){dispose();return;}
+  collect({name:project.name,models,communityBoxes:project.communityBoxes,housePlans:project.housePlans,communityFoundations:project.communityFoundations},true);
+  for(const other of others)collect(other,false);
+  plans.sort((a,b)=>Number(!!a.local)-Number(!!b.local)||a.model.name.localeCompare(b.model.name,undefined,{numeric:true}));
+  search.hidden=plans.length<5;render();
+  const preview=custom&&onPreview?(name,records,key)=>{
+   if(!validSession())return;
+   const trial=records.map(p=>({id:'preview.'+p.id,model:{name:p.name,foundationType:p.foundation,parts:p.parts,doorWidth:p.door_width,boxOnly:p.box_only}})).filter(m=>valid(m.model));
+   const index=trial.findIndex(m=>m.id==='preview.'+key);
+   if(index<0)throw Error('Invalid plan');
+   dispose();onPreview(name,trial,index);
+  }:null;
+  if(account.builders)builderPanel({d,account,plans,validSession,esc,size,preview});
+ }).catch(()=>{
+  if(!validSession()){dispose();return;}
+  list.textContent='Could not load your account plans. Close this window and try again.';
+ });
+}
+
+
+return {accountPicker: accountPicker};
+})();
+
+// takeoff-community-civil.mjs
+const __acf55_8 = (() => {
+
+// Registered civil vectors in C-3 sheet points at 100 ft/in. Do not apply to revisions.
+// C-4/C-5 paving and curb polylines are shared with the quantities atlas.
+// Streets are label anchors between opposing pavement edges on straight runs.
+// Inlets are closed DI structure outlines from the registered C-8/9/10 drawings,
+// matched to the structure schedule. Keep the whole polygon as well as the face.
+// Waterline polygons trace the dashed 16 ft easement boundaries on C-4.
+async function civilFor(project,sheet,sourceDoc,pdfLib){
+ if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
+ try{
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r42');
+  const {sources,data,gradeHash}=await atlasBasis(project);
+  if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
+     ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
+  const paths=scope=>data.roadFeatures.filter(f=>f.scope===scope).map(f=>f.points);
+  const curbs=paths('curb'),pavement=paths('pave');
+  if(!curbs.length||!pavement.length)return null;
+  const streets=[
+  {"name":"Hackberry Drive","points":[[632.0,730.228],[764.52,728.451]]},
+  {"name":"Hackberry Drive","points":[[1117.038,632.632],[1286.357,564.861]]},
+  {"name":"Hackberry Drive","points":[[1877.722,594.403],[1986.87,553.603]]},
+  {"name":"Catalpa Terrace","points":[[974.929,684.984],[1008.238,826.042]]},
+  {"name":"Cypress Court","points":[[1038.349,996.888],[1141.638,891.454]]},
+  {"name":"Zelkova Drive","points":[[1422.978,577.705],[1452.423,783.262]]},
+  {"name":"Roberson Street","points":[[1802.987,542.214],[1843.652,429.384]]}
+ ];
+  const inlets=[
+  {"id":"1","description":"DI-3B, L=10'","point":[822.8161,697.9625],"a":[826.8199,697.7966],"b":[819.579,701.5231],"poly":[[818.5888,699.6181],[823.363,697.1247],[823.0426,696.4875],[825.5031,695.2251],[826.8199,697.7966],[819.579,701.5231]],"sheet":"C-9"},
+  {"id":"3","description":"DI-3B, L=10'","point":[836.5832,724.613],"a":[839.0546,721.4411],"b":[831.7907,725.2032],"poly":[[832.7809,727.1083],[837.5907,724.6379],[837.911,725.275],[840.3714,724.0126],[839.0546,721.4411],[831.7907,725.2032]],"sheet":"C-9"},
+  {"id":"5","description":"DI-3B, L=6'","point":[928.4124,677.1669],"a":[925.3289,676.8548],"b":[930.0276,674.4388],"poly":[[928.884,678.2727],[928.5637,677.6356],[926.3255,678.7892],[925.3289,676.8548],[930.0276,674.4388],[931.3445,677.0103]],"sheet":"C-9"},
+  {"id":"7","description":"DI-3B, L=6'","point":[960.9731,692.1393],"a":[963.2002,694.281],"b":[962.0081,689.1365],"poly":[[959.8108,692.4901],[960.5149,692.3396],[961.1005,694.7913],[963.2002,694.281],[962.0081,689.1365],[959.2043,689.7974]],"sheet":"C-9"},
+  {"id":"9","description":"DI-4B, L=6'","point":[990.6797,685.4905],"a":[989.1322,688.153],"b":[987.9107,683.0148],"poly":[[991.2382,687.672],[989.1322,688.153],[987.9107,683.0148],[991.9991,682.0485],[992.8901,685.7848],[990.9077,686.2701]],"sheet":"C-9"},
+  {"id":"11","description":"DI-4B, L=6'","point":[1099.433,654.8061],"a":[1096.8226,653.1912],"b":[1101.9628,652.1228],"poly":[[1097.2449,655.3098],[1096.8226,653.1912],[1101.9628,652.1228],[1102.8348,656.2006],[1099.0797,657.0036],[1098.6531,655.0087]],"sheet":"C-9"},
+  {"id":"13","description":"DI-4C, L=8'","point":[1302.1855,576.6897],"a":[1298.335,575.6839],"b":[1304.7391,573.6395],"poly":[[1304.645,578.0773],[1300.9946,579.2261],[1300.3689,577.3044],[1298.9921,577.7522],[1298.335,575.6839],[1304.7391,573.6395],[1305.3961,575.7078],[1304.0131,576.1263]],"sheet":"C-10"},
+  {"id":"15","description":"DI-4B, L=8'","point":[1381.091,564.0453],"a":[1383.9587,561.4839],"b":[1377.2932,562.4492],"poly":[[1384.2637,563.6276],[1383.9587,561.4839],[1377.2932,562.4492],[1377.9075,566.6128],[1381.7128,566.0445],[1381.4098,564.0538]],"sheet":"C-10"},
+  {"id":"17","description":"DI-4B, L=8'","point":[1438.7558,580.0398],"a":[1437.1071,583.496],"b":[1436.1482,576.8598],"poly":[[1439.2508,583.191],[1437.1071,583.496],[1436.1482,576.8598],[1440.318,576.2749],[1440.8508,580.0571],[1438.8601,580.3601]],"sheet":"C-10"},
+  {"id":"19","description":"DI-4A","point":[1536.199,554.8808],"a":[1534.5531,552.5638],"b":[1538.3663,553.0368],"poly":[[1538.3663,553.0368],[1537.845,557.1978],[1534.0317,556.7248],[1534.5531,552.5638]],"sheet":"C-10"},
+  {"id":"21","description":"DI-4C, L=10'","point":[1777.6833,616.7984],"a":[1774.0824,613.9292],"b":[1782.0879,615.4998],"poly":[[1779.1655,619.1926],[1775.4194,618.4598],[1775.7869,616.4485],[1773.675,616.0411],[1774.0824,613.9292],[1782.0879,615.4998],[1781.6805,617.6117],[1779.5686,617.2043]],"sheet":"C-10"},
+  {"id":"23","description":"DI-4B, L=6'","point":[1859.2136,615.8844],"a":[1860.9639,613.3576],"b":[1855.7944,614.4324],"poly":[[1861.4156,615.4698],[1860.9639,613.3576],[1855.7944,614.4324],[1856.6727,618.5395],[1860.4278,617.7365],[1860.0074,615.7709]],"sheet":"C-10"},
+  {"id":"25","description":"DI-4C, L=8'","point":[2001.2506,564.4322],"a":[1997.3376,563.7619],"b":[2003.5345,561.1789],"poly":[[2003.805,565.6],[2000.2885,567.0883],[1999.4868,565.2043],[1998.1644,565.7632],[1997.3376,563.7619],[2003.5345,561.1789],[2004.355,563.1509],[2003.0327,563.7098]],"sheet":"C-10"},
+  {"id":"27","description":"DI-4B, L=6'","point":[2044.6004,538.479],"a":[2045.0277,535.4323],"b":[2040.9112,538.7056],"poly":[[2046.368,537.1091],[2045.0277,535.4323],[2040.9112,538.7056],[2043.5143,541.9837],[2046.5367,539.6193],[2045.2446,538.0243]],"sheet":"C-10"},
+  {"id":"29","description":"DI-4B, L=6'","point":[2074.7888,508.7639],"a":[2074.5292,505.6851],"b":[2071.242,509.824],"poly":[[2076.2006,507.0456],[2074.5292,505.6851],[2071.242,509.824],[2074.5306,512.434],[2076.9267,509.4367],[2075.3034,508.1579]],"sheet":"C-10"},
+  {"id":"31","description":"DI-3B, L=8'","point":[1021.9986,820.0466],"a":[1021.1651,823.896],"b":[1019.6426,817.3497],"poly":[[1023.0822,819.3752],[1022.3844,819.5551],[1023.2711,823.415],[1021.1651,823.896],[1019.6426,817.3497],[1022.4464,816.6888]],"sheet":"C-9"},
+  {"id":"33","description":"DI-3B, L=8'","point":[1075.883,903.4635],"a":[1077.2559,907.1581],"b":[1072.445,902.45],"poly":[[1076.4387,902.3323],[1075.9336,902.8391],[1078.7652,905.6082],[1077.2559,907.1581],[1072.445,902.45],[1074.4595,900.3933]],"sheet":"C-9"},
+  {"id":"35","description":"DI-3C, L=10'","point":[1114.5245,941.6361],"a":[1116.098,937.4457],"b":[1110.3858,943.2995],"poly":[[1114.3291,943.3767],[1116.2682,941.3975],[1115.732,940.8985],[1117.6248,938.9905],[1116.098,937.4457],[1110.3858,943.2995],[1111.9357,944.8088],[1113.8223,942.8715]],"sheet":"C-9"},
+  {"id":"37","description":"DI-3B, L=10'","point":[1024.6016,1028.6752],"a":[1026.6726,1025.2566],"b":[1019.9133,1029.8005],"poly":[[1021.1257,1031.5967],[1025.6046,1028.5835],[1026.0067,1029.1724],[1028.287,1027.6417],[1026.6726,1025.2566],[1019.9133,1029.8005]],"sheet":"C-9"},
+  {"id":"39","description":"DI-3B, L=10'","point":[1004.995,1005.6817],"a":[1008.9592,1005.1152],"b":[1002.1162,1009.5543],"poly":[[1000.9331,1007.7518],[1005.4833,1004.7848],[1005.0812,1004.1958],[1007.3972,1002.6882],[1008.9592,1005.1152],[1002.1162,1009.5543]],"sheet":"C-9"},
+  {"id":"41","description":"DI-3B, L=8'","point":[1054.8984,924.8852],"a":[1058.6205,926.1754],"b":[1053.8096,921.4672],"poly":[[1053.7744,925.463],[1054.2796,924.9561],[1057.1112,927.7252],[1058.6205,926.1754],[1053.8096,921.4672],[1051.7952,923.524]],"sheet":"C-9"},
+  {"id":"43","description":"DI-3B, L=8'","point":[992.8053,826.9436],"a":[995.2625,830.0178],"b":[993.7106,823.4777],"poly":[[991.5426,826.825],[992.2467,826.6745],[993.1628,830.5281],[995.2625,830.0178],[993.7106,823.4777],[990.9068,824.1386]],"sheet":"C-9"},
+  {"id":"45","description":"DI-3B, L=8'","point":[925.4272,644.9386],"a":[923.0407,648.077],"b":[929.0074,644.9911],"poly":[[925.2301,643.682],[925.5504,644.3191],[922.0442,646.1426],[923.0407,648.077],[929.0074,644.9911],[927.6905,642.4196]],"sheet":"C-9"},
+  {"id":"47","description":"DI-3A, L=2.5'","point":[929.5252,595.8718],"a":[930.3557,594.0529],"b":[931.3666,596.6284],"poly":[[931.3666,596.6284],[928.7093,597.6875],[927.6691,595.1182],[930.3557,594.0529]],"sheet":"C-9"},
+  {"id":"49","description":"DI-3A, L=2.5'","point":[956.9359,584.8948],"a":[958.7758,585.6441],"b":[956.1185,586.7032],"poly":[[955.0845,584.1633],[957.7649,583.0686],[958.7758,585.6441],[956.1185,586.7032]],"sheet":"C-9"},
+  {"id":"51","description":"DI-3B, L=8'","point":[1092.1502,625.2198],"a":[1088.9805,627.5644],"b":[1095.5707,626.2473],"poly":[[1092.3219,623.9662],[1092.4431,624.6765],[1088.5581,625.4459],[1088.9805,627.5644],[1095.5707,626.2473],[1095.0272,623.4184]],"sheet":"C-9"},
+  {"id":"53","description":"DI-3C, L=10'","point":[1290.8654,548.1791],"a":[1287.5356,551.1499],"b":[1295.3101,548.6283],"poly":[[1291.8369,546.7327],[1289.2238,547.5676],[1289.433,548.2591],[1286.8848,549.1109],[1287.5356,551.1499],[1295.3101,548.6283],[1294.6237,546.5662],[1292.0755,547.4179]],"sheet":"C-10"},
+  {"id":"55","description":"DI-3B, L=8'","point":[1815.0274,554.4413],"a":[1814.4283,550.5403],"b":[1812.5252,556.9909],"poly":[[1816.0607,555.1611],[1815.3757,554.9701],[1816.4961,551.1718],[1814.4283,550.5403],[1812.5252,556.9909],[1815.2781,557.8134]],"sheet":"C-10"},
+  {"id":"57","description":"DI-3B, L=8'","point":[1782.7857,557.8901],"a":[1785.3606,554.9158],"b":[1783.5518,561.3769],"poly":[[1781.5292,557.944],[1782.2143,558.135],[1783.2761,554.3492],[1785.3606,554.9158],[1783.5518,561.3769],[1780.7822,560.6194]],"sheet":"C-10"},
+  {"id":"59","description":"DI-3C, L=8'","point":[1990.4727,535.7673],"a":[1988.091,538.7424],"b":[1994.2753,536.1007],"poly":[[1991.3259,534.2158],[1988.7692,535.3147],[1989.0664,535.9875],[1987.2411,536.7766],[1988.091,538.7424],[1994.2753,536.1007],[1993.4191,534.1056],[1991.5938,534.8948]],"sheet":"C-10"},
+  {"id":"61","description":"DI-3B","point":[1466.5549,777.1446],"a":[1465.3957,780.9052],"b":[1464.4367,774.269],"poly":[[1467.6918,776.5793],[1466.9752,776.6712],[1467.5393,780.6001],[1465.3957,780.9052],[1464.4367,774.269],[1467.2907,773.8427]],"sheet":"C-10"},
+  {"id":"63","description":"DI-3B","point":[1436.8482,781.4011],"a":[1439.0207,784.6741],"b":[1438.0617,778.038],"poly":[[1435.6026,781.1715],[1436.3192,781.0796],[1436.8834,785.0085],[1439.0207,784.6741],[1438.0617,778.038],[1435.2015,778.4349]],"sheet":"C-10"},
+  {"id":"73","description":"DI-3B, L=10'","point":[2303.0207,260.2296],"a":[2306.5997,262.0464],"b":[2301.5192,255.6473],"poly":[[2299.8424,256.9876],[2303.1994,261.2089],[2302.623,261.6697],[2304.3403,263.818],[2306.5997,262.0464],[2301.5192,255.6473]],"sheet":"C-10"},
+  {"id":"75","description":"DI-3A, L=2.5'","point":[1448.9956,656.338],"a":[1450.5597,657.5911],"b":[1447.8105,657.9336],"poly":[[1447.8105,657.9336],[1447.4492,655.0964],[1450.1628,654.7309],[1450.5597,657.5911]],"sheet":"C-10"}
+ ];
+  const water=[
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[1173.82541,788.41887],[1175.5054,782.44893],[1186.60531,785.5089],[1184.14535,794.35885],[1182.1337,792.75812],[1180.07135,791.46687],[1176.4146,789.45821]]},
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[768.94836,918.25799],[765.82837,913.00799],[775.7583,907.12798],[780.49826,915.16796],[779.63428,915.24596],[776.27209,915.80499],[770.45435,917.64594]]},
+  {"id":"16 ft waterline easement","sheet":"C-4","poly":[[982.54678,1012.72722],[979.42678,1005.46734],[989.98672,1000.90734],[993.01669,1007.89727],[987.47276,1010.58526]]}
+ ];
+  return {curbs,pavement,streets,inlets,water};
+ }catch{return null;}
+}
+
+return {civilFor: civilFor};
+})();
+
 // takeoff-community-terrain.mjs
-const __acf53_10 = (() => {
+const __acf55_12 = (() => {
 
 // Relief over the actual placed components, including any selected porch.
 // C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
@@ -447,10 +689,10 @@ return {relief: relief};
 })();
 
 // takeoff-grade-drawing.mjs
-const __acf53_9 = (() => {
-const relief = __acf53_10.relief;
-const streetBearing = __acf53_11;
-const contours = __acf53_12;
+const __acf55_11 = (() => {
+const relief = __acf55_12.relief;
+const streetBearing = __acf55_13;
+const contours = __acf55_14;
 // Proposed surface, elevations and lot geometry share the same registered sheet coordinates.
 
 
@@ -830,18 +1072,18 @@ return {drawGrades: drawGrades};
 })();
 
 // takeoff-grade-search.mjs
-const __acf53_13 = (() => {
-const scenario = __acf53_14;
-const makeFrame = __acf53_15;
-const exclude = __acf53_16;
-const dist = __acf53_17;
-const chordBearing = __acf53_18;
-const streetBearing = __acf53_19;
-const evaluateFit = __acf53_20;
-const relief = __acf53_10.relief;
-const drivewayAccess = __acf53_4.drivewayAccess;
-const ruleStatus = __acf53_3.ruleStatus;
-const inside = __acf53_21;
+const __acf55_15 = (() => {
+const scenario = __acf55_16;
+const makeFrame = __acf55_17;
+const exclude = __acf55_18;
+const dist = __acf55_19;
+const chordBearing = __acf55_20;
+const streetBearing = __acf55_21;
+const evaluateFit = __acf55_22;
+const relief = __acf55_12.relief;
+const drivewayAccess = __acf55_5.drivewayAccess;
+const ruleStatus = __acf55_4.ruleStatus;
+const inside = __acf55_23;
 // Explore both garage hands independently. Placement is local to this preview.
 // Depth means distance into the parcel along a rotated model axis, in feet.
 
@@ -855,7 +1097,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R53 cell clipping and setback evaluation.
+// always gets the complete R55 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -873,7 +1115,7 @@ function bounds(grid){
  };
 }
 
-// Three R53 straight approach rays, plus each door jamb when width is known.
+// Three R55 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -1093,18 +1335,18 @@ return {avoidsDrive: avoidsDrive, searchGrades: searchGrades};
 })();
 
 // takeoff-grade-view.mjs
-const __acf53_7 = (() => {
-const drivewayAccess = __acf53_4.drivewayAccess;
-const ruleStatus = __acf53_3.ruleStatus;
-const waterNote = __acf53_3.waterNote;
-const inside = __acf53_8;
-const drawGrades = __acf53_9.drawGrades;
-const searchGrades = __acf53_13.searchGrades;
-const avoidsDrive = __acf53_13.avoidsDrive;
-const relief = __acf53_10.relief;
-const evaluateFit = __acf53_22;
-const streetBearing = __acf53_23;
-const scenario = __acf53_24;
+const __acf55_9 = (() => {
+const drivewayAccess = __acf55_5.drivewayAccess;
+const ruleStatus = __acf55_4.ruleStatus;
+const waterNote = __acf55_4.waterNote;
+const inside = __acf55_10;
+const drawGrades = __acf55_11.drawGrades;
+const searchGrades = __acf55_15.searchGrades;
+const avoidsDrive = __acf55_15.avoidsDrive;
+const relief = __acf55_12.relief;
+const evaluateFit = __acf55_24;
+const streetBearing = __acf55_25;
+const scenario = __acf55_26;
 // All adjustments live here until the user previews one in Custom lot fits.
 
 
@@ -1442,13 +1684,103 @@ function openGradeView({project,lot,model,sample,scale,turn,poses,type,labels,ci
 return {gradeAccess: gradeAccess, openGradeView: openGradeView};
 })();
 
+// takeoff-community-plans.mjs
+const __acf55_28 = (() => {
+
+// Offered plans are a project choice. The library and placement cache keep
+// their own stable keys. Filtered indices must never be used as plan IDs.
+function offeredIndices(entries,keys){
+ const offered=new Set(keys||[]);
+ return entries.flatMap((e,i)=>!e.sample&&offered.has(e.key)?[i]:[]);
+}
+
+function lotNumber(value){
+ const raw=String(value||'').trim().toLowerCase().replace(/^lot\s*#?\s*|^#\s*/,'');
+ return /^\d+$/.test(raw)?raw.replace(/^0+(?=\d)/,''):raw;
+}
+
+function offerEditor(d,{project,entries,esc,icon,thumb,typeOf,size,onSave}){
+ const selected=new Set(project.communityOfferedPlans||[]);
+ const plans=entries.flatMap((entry,i)=>entry.sample?[]:[i]);
+ const options=plans.map(i=>{
+  const e=entries[i],base=e.variants[0];
+  const meta=[typeOf(e),e.source,size(base.model)].join(' · ');
+  return '<label class="cm-choice"><input type="checkbox" data-offer="'+i+'" '+(selected.has(e.key)?'checked':'')+'>'+thumb(e.model)+
+   '<span><b>'+esc(e.model.name)+'</b><small>'+esc(meta)+'</small></span>'+
+   (e.variants.length>1?'<span class="cm-optional">Optional porch</span>':'')+'</label>';
+ }).join('');
+ d.innerHTML='<div class="cm-dhead"><div><small>'+esc(project.name)+'</small><h2>Offered plans</h2></div><button data-close aria-label="Cancel plan selection">'+icon('close')+'</button></div>'+
+  '<p class="cm-help">Choose the plans to compare and export for this community. Each plan includes all its porch options. Unchecked plans stay in the library.</p>'+
+  '<div class="cm-select-tools"><strong role="status" data-count></strong><button class="cm-link" data-set="all">Select all</button><button class="cm-link" data-set="none">Clear</button></div>'+
+  '<div class="cm-choices">'+(options||'<p>Add a house box or save a foundation to your library first.</p>')+'</div>'+
+  (entries.some(e=>e.sample)?'<p class="cm-help">Copy example plans to the library before offering them.</p>':'')+
+  '<div class="cm-actions cm-savebar"><button data-close>Cancel</button><button class="cm-primary" data-save-offers>Save plans</button></div>';
+ const checks=Array.from(d.querySelectorAll('[data-offer]'));
+ const read=()=>checks.filter(c=>c.checked).map(c=>entries[+c.dataset.offer].key);
+ const count=()=>{
+  const n=read().length;
+  d.querySelector('[data-count]').textContent=n+' of '+checks.length+' selected';
+  d.querySelector('[data-save-offers]').disabled=!checks.length;
+ };
+ d.onchange=count;
+ d.onclick=ev=>{
+  const b=ev.target.closest('button');
+  if(!b)return;
+  if(b.hasAttribute('data-close'))d.close();
+  else if(b.dataset.set){
+   for(const c of checks)c.checked=b.dataset.set==='all';
+   count();
+  }else if(b.hasAttribute('data-save-offers')){
+   const keys=read();
+   d.close();
+   onSave(keys);
+  }
+ };
+ count();
+ d.showModal();
+}
+
+// One source of truth for every result, including current project rules,
+// rather than computing another fit for the comparison.
+function comparisonRows({indices,entries,ri,rows,typeOf,match,flag,fmt,size,thumb,esc,point,title}){
+ const lot=rows[ri].lot.name;
+ let count=0;
+ const cards=indices.map(i=>{
+  const e=entries[i],type=typeOf(e);
+  if(e.variants.some(v=>v.results[ri]?.state==='fits'))count++;
+  const options=e.variants.map((v,j)=>{
+   const both=v.model.parts.length>1,group=v.results[ri];
+   const poses=(both?[0,1]:[0]).map(k=>{
+    const {state,t}=match(v,ri,k);
+    const hand=both?(k?'Reverse':'Per plan'):'Rectangle';
+    const preferred=both&&state==='fits'&&group?.pick?.index===k;
+    const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet #'+(t?.access?.hits||[]).join(', #'):
+     group?.rule?'Set foundation':group?.issue?'Check setup':t?.access?.status==='unknown'?'Check access':
+     t?.fit?.fits&&flag(e,t)?'Slab cost review':t?.fit?.fits&&t?.access?.water?.length?'Waterline note':
+     t?.fit?.inLot?'Min '+fmt(t.fit.margin)+' ft':t?'Off lot':'';
+    const label=[lot,e.model.name,v.name,hand,title[state],preferred?'Preferred':'',info].filter(Boolean).join(' · ');
+    return '<button data-pose="'+[i,j,k].join(',')+'" class="cm-outcome" aria-label="'+esc(label)+'" data-state="'+state+'" '+(!group?'disabled':'')+'>'+
+     '<span class="cm-hand">'+(preferred?'★ ':'')+hand+'</span>'+point(state,state==='no'?'No fit':title[state])+
+     (info?'<small>'+esc(info)+'</small>':'')+'</button>';
+   }).join('');
+   return '<div class="cm-version"><div><b>'+esc(v.name)+'</b><span>'+size(v.model)+'</span></div><div class="cm-poses">'+poses+'</div></div>';
+  }).join('');
+  return '<article data-compare-plan="'+i+'"><div class="cm-product">'+thumb(e.model)+'<div><h3>'+esc(e.model.name)+'</h3><small>'+esc(type)+' · '+esc(e.source)+'</small></div></div>'+
+   '<div class="cm-versions">'+options+'</div></article>';
+ }).join('');
+ return {count,cards};
+}
+
+return {offeredIndices: offeredIndices, lotNumber: lotNumber, offerEditor: offerEditor, comparisonRows: comparisonRows};
+})();
+
 // takeoff-community-engine.mjs
-const __acf53_26 = (() => {
-const ready = __acf53_27;
-const simplePolygon = __acf53_28;
-const searchFit = __acf53_29;
-const attached = __acf53_30;
-const basePlan = __acf53_31;
+const __acf55_29 = (() => {
+const ready = __acf55_30;
+const simplePolygon = __acf55_31;
+const searchFit = __acf55_32;
+const attached = __acf55_33;
+const basePlan = __acf55_34;
 // Stream one lot and option at a time. Only the checked geometry goes to the
 // workers. A proposal may be a near miss; the caller must evaluate every pose.
 
@@ -1494,7 +1826,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r53',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r55',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -1566,7 +1898,7 @@ return {runFits: runFits};
 })();
 
 // takeoff-community-map.mjs
-const __acf53_32 = (() => {
+const __acf55_35 = (() => {
 
 // All polygons and building outlines use the source sheet's own coordinates.
 // Updating results never moves the sheet under the user's fingers.
@@ -1604,7 +1936,7 @@ function communityMap(root,onPick){
  const highlight=make('path',{class:'cm-map-pick cm-map-ink','aria-hidden':true},svg);
  const pointers=new Map();
  let width=0,height=0,left,top,right,bottom,unit=1,zoom=1,cx=0,cy=0,gesture=null,queued=0;
- let parcels=new Map(),key='',chosen=null,rover=null,dead=false,offset=0;
+ let parcels=new Map(),key='',chosen=null,rover=null,spotlight=null,dead=false,offset=0;
  let civil=null,markers=[],streetText=[],conflicts=[],jumped=-1;
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
  const line=p=>Array.isArray(p)&&p.length>=2&&p.every(point);
@@ -1634,7 +1966,7 @@ function communityMap(root,onPick){
  };
  toggle.onclick=()=>showMenu(menu.hidden);
  pane.onkeydown=e=>{
-  if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();showMenu(false);toggle.focus({preventScroll:true});}
+  if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();showMenu(false);toggle.focus({preventScroll:true});}
  };
  pane.addEventListener('focusout',e=>{if(e.relatedTarget&&!pane.contains(e.relatedTarget))showMenu(false);});
  function layerNote(id,n,off='Unavailable'){
@@ -1724,13 +2056,13 @@ function communityMap(root,onPick){
  }
  nextHit.onclick=()=>{
   if(!conflicts.length)return;
-  reset();showMenu(false);setLayer('drives',true);setLayer('inlets',true);
+  spotlight=null;reset();showMenu(false);setLayer('drives',true);setLayer('inlets',true);
   jumped=(jumped+1)%conflicts.length;
   const p=parcels.get(conflicts[jumped]);if(!p)return;
   const {x,y,x0,y0,x1,y1}=p.loc;
   zoom=clamp(.63*Math.min(width/(x1-x0),height/(y1-y0))/unit,1,14);
   cx=x;cy=y;draw();
-  p.g.focus({preventScroll:true});
+  setRover(conflicts[jumped]).focus({preventScroll:true});
  };
  // Interior label anchors, also for triangular and concave parcels. Prefer
  // the center of the front yard once zoomed in enough to show the footprint.
@@ -1841,7 +2173,7 @@ function communityMap(root,onPick){
    const {x,y,room,front,near}=p.loc;
    const chars=Math.max(1,Array.from(p.short).length)*.66;
    const fx=near*scale>Math.max(10,10*chars)&&p.house;
-   const sz=Math.min(17/scale,(fx?near:room)*1.76/Math.max(1.65,chars));
+   const sz=Math.min((p.selected?21:17)/scale,(fx?near:room)*1.76/Math.max(1.65,chars));
    const label=p.label;
    if(p.front!==fx){
     label.setAttribute('x',fx?front[0]:x);
@@ -1860,13 +2192,26 @@ function communityMap(root,onPick){
   const d=p&&!p.muted?p.d:'';
   highlight.setAttribute('d',d);focusLine.setAttribute('d',d);
  }
+ // WebKit can give the first SVG group with tabindex="-1" focus when a
+ // modal opens. Make only the current keyboard target focusable.
+ function setRover(id){
+  if(id!==rover)parcels.get(rover)?.g.removeAttribute('tabindex');
+  rover=id;
+  const g=parcels.get(id)?.g;
+  g?.setAttribute('tabindex','0');
+  return g;
+ }
  function draw(){
   queued=0;
   if(!width||!height||!parcels.size||dead)return;
   const w=width/(unit*zoom),h=height/(unit*zoom);
   const margin=offset/(unit*zoom);
-  cx=clamp(cx,Math.min((left+right)/2,left+.35*w),Math.max((left+right)/2,right-.35*w));
-  cy=clamp(cy,Math.min((top+bottom)/2,top+.35*(h-margin)),Math.max((top+bottom)/2,bottom-.35*(h-margin)));
+  // Allow end lots to be centered, including on the first drag after a jump.
+  const pad=.35*clamp(2-zoom,0,1);
+  if(spotlight===null){
+   cx=clamp(cx,Math.min((left+right)/2,left+pad*w),Math.max((left+right)/2,right-pad*w));
+   cy=clamp(cy,Math.min((top+bottom)/2,top+pad*(h-margin)),Math.max((top+bottom)/2,bottom-pad*(h-margin)));
+  }
   svg.setAttribute('viewBox',[cx-w/2,cy-(h-margin)/2,w,h].join(' '));
   minus.disabled=zoom<=1;plus.disabled=zoom>=14;
   svg.classList.toggle('cm-map-zoomed',zoom>1);
@@ -1874,9 +2219,10 @@ function communityMap(root,onPick){
  }
  function layout(reset){
   width=pane.clientWidth;height=pane.clientHeight;
-  if(!width||!height||!parcels.size)return;
-  const dx=right-left,dy=bottom-top;
+  if(!parcels.size)return;
   if(reset){cx=(left+right)/2;cy=(top+bottom)/2;zoom=1;}
+  if(!width||!height)return;
+  const dx=right-left,dy=bottom-top;
   const fitScale=h=>Math.min(Math.max(1,width-32)/dx,Math.max(1,h-32)/dy);
   offset=0;unit=fitScale(height);
   // Reserve space only when the zoom controls would cover the fitted sheet.
@@ -1885,6 +2231,18 @@ function communityMap(root,onPick){
    (p.loc.y1-(top+bottom)/2)*unit>height/2-tools.offsetHeight-15){
     offset=tools.offsetHeight+10;unit=fitScale(height-offset);break;
    }
+  // Recompute the search framing on rotation or a full-screen transition.
+  // Include the curb opening, adjacent lots and room for the map controls.
+  const target=parcels.get(spotlight);
+  if(target){
+   let {x0,x1,y0,y1}=target.loc;
+   for(const [x,y] of target.apron||[]){
+    x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+   }
+   const available=Math.min(height*.59,Math.max(height*.4,height-132));
+   zoom=clamp(Math.min(width*.58/(x1-x0),available/(y1-y0))/unit,1,14);
+   cx=(x0+x1)/2;cy=(y0+y1)/2-offset/(2*unit*zoom);
+  }
   draw();
  }
  function reset(){
@@ -1899,7 +2257,7 @@ function communityMap(root,onPick){
   const next=valid.map(r=>r.rowIndex+'/'+path(r.lot.points)).join('|');
   const changed=next!==key;
   if(changed){
-   reset();key=next;
+   spotlight=null;reset();key=next;
    for(const p of parcels.values())p.g.remove();
    parcels.clear();left=top=Infinity;right=bottom=-Infinity;
    for(const {rowIndex:id,lot} of valid){
@@ -1918,6 +2276,7 @@ function communityMap(root,onPick){
    svg.append(water,streetNames,focusLine,highlight,grates);
   }
   chosen=selectedIndex;
+  if(spotlight!==chosen)spotlight=null;
   for(const row of valid){
    const p=parcels.get(row.rowIndex);if(!p)continue;
    const [tone,color,state]=Object.hasOwn(palette,row.state)?palette[row.state]:palette.waiting;
@@ -1930,7 +2289,7 @@ function communityMap(root,onPick){
    if(p.status===status&&p.drivePath===drive&&p.noSlab===noSlab&&p.inletIds===inletIds&&p.crossing===crossing&&p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
    p.short=name.replace(/^\s*lot\s*#?\s*/i,'').trim()||name;
    Object.assign(p,{name,muted,selected,shape,color,house:!!shape,front:null});
-   Object.assign(p,{status,noSlab,inletIds,crossing,drivePath:drive});
+   Object.assign(p,{status,noSlab,inletIds,crossing,drivePath:drive,apron:drive?row.access.drive:null});
    p.g.setAttribute('data-state',row.state);p.g.setAttribute('data-no-slab',String(noSlab));
    if(noSlab&&!p.badge)addBadge(p);
    if(p.badge)visible(p.badge,noSlab);
@@ -1950,10 +2309,22 @@ function communityMap(root,onPick){
   toggle.parentElement.hidden=!parcels.size;if(!parcels.size)showMenu(false);
   empty.hidden=!!parcels.size;tools.hidden=!parcels.size;
   const active=[...parcels.keys()].filter(id=>!parcels.get(id).muted);
-  if(!active.includes(rover)||!svg.contains(document.activeElement))rover=active.includes(chosen)?chosen:active[0];
-  for(const [id,p] of parcels)p.g.setAttribute('tabindex',id===rover?'0':'-1');
+  if(!active.includes(rover)||!svg.contains(document.activeElement))setRover(active.includes(chosen)?chosen:active[0]);
+  if(parcels.get(spotlight)?.muted)spotlight=null;
   pickLine();
   if(parcels.size&&(!width||changed))layout(true);else renderLabels();
+ }
+
+ function focusLot(rowIndex){
+  const p=parcels.get(rowIndex);
+  if(dead||!p||p.muted)return false;
+  showMenu(false);reset();
+  const old=parcels.get(chosen);
+  if(old&&old!==p){old.selected=false;old.g.setAttribute('aria-pressed','false');}
+  spotlight=chosen=rowIndex;
+  p.selected=true;p.g.setAttribute('aria-pressed','true');setRover(rowIndex);
+  if(svg.contains(document.activeElement))p.g.focus({preventScroll:true});
+  pickLine();layout(false);return true;
  }
 
  function local(e){
@@ -1965,6 +2336,7 @@ function communityMap(root,onPick){
   return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])];
  }
  function move(x,y,z,u,v){
+  spotlight=null;
   zoom=clamp(z,1,14);cx=u-x/(unit*zoom);cy=v-y/(unit*zoom);
   if(zoom===1){cx=(left+right)/2;cy=(top+bottom)/2;}
   if(!queued)queued=requestAnimationFrame(draw);
@@ -2013,7 +2385,7 @@ function communityMap(root,onPick){
  },{passive:false});
  svg.onfocusin=e=>{
   const id=from(e),p=parcels.get(id);if(!p||p.muted)return;
-  parcels.get(rover)?.g.setAttribute('tabindex','-1');rover=id;p.g.setAttribute('tabindex','0');
+  setRover(id);
   pickLine();
  };
  svg.onfocusout=()=>queueMicrotask(()=>{if(!dead)pickLine();});
@@ -2025,16 +2397,17 @@ function communityMap(root,onPick){
   e.preventDefault();
   const active=[...parcels.keys()].filter(k=>!parcels.get(k).muted);
   if(!active.length)return;
-  const p=parcels.get(active[(active.indexOf(id)+delta+active.length)%active.length]);
+  const next=active[(active.indexOf(id)+delta+active.length)%active.length],p=parcels.get(next);
   if(zoom>1)move(0,0,zoom,p.loc.x,p.loc.y);
-  p.g.focus({preventScroll:true});
+  setRover(next).focus({preventScroll:true});
  };
- fit.onclick=()=>{showMenu(false);reset();layout(true);};
+ function fitMap(){spotlight=null;showMenu(false);reset();layout(true);}
+ fit.onclick=fitMap;
  function step(factor){showMenu(false);reset();move(0,0,zoom*factor,cx,cy);}
  minus.onclick=()=>step(1/1.6);plus.onclick=()=>step(1.6);
  const observer=new ResizeObserver(()=>{reset();layout(false);});observer.observe(pane);
  window.addEventListener('blur',reset);
- return {update,destroy(){
+ return {update,focusLot,fit:fitMap,destroy(){
   dead=true;observer.disconnect();window.removeEventListener('blur',reset);
   reset();parcels.clear();pane.remove();
  }};
@@ -2044,7 +2417,7 @@ return {communityMap: communityMap};
 })();
 
 // takeoff-house-import.mjs
-const __acf53_33 = (() => {
+const __acf55_36 = (() => {
 
 // Parse house lists locally. No rows are committed until the caller reviews the full result.
 function boxTemplate(){
@@ -2299,28 +2672,33 @@ return {boxTemplate: boxTemplate, readBoxes: readBoxes};
 })();
 
 // takeoff-community-fit.mjs
-const __acf53_25 = (() => {
-const foundationFor = __acf53_3.foundationFor;
-const accessFor = __acf53_3.accessFor;
-const accessNote = __acf53_3.accessNote;
-const inletNote = __acf53_3.inletNote;
-const waterNote = __acf53_3.waterNote;
-const ruleStatus = __acf53_3.ruleStatus;
-const slabLot = __acf53_3.slabLot;
-const setSlabLot = __acf53_3.setSlabLot;
-const preferAccess = __acf53_3.preferAccess;
-const openGradeView = __acf53_7.openGradeView;
-const relief = __acf53_10.relief;
-const runFits = __acf53_26.runFits;
-const communityMap = __acf53_32.communityMap;
-const readBoxes = __acf53_33.readBoxes;
-const boxTemplate = __acf53_33.boxTemplate;
-const evaluateFit = __acf53_34;
-const streetBearing = __acf53_35;
-const drawLot = __acf53_36;
-const pinecrest = __acf53_37;
-const withoutPorch = __acf53_38;
-const contours = __acf53_39;
+const __acf55_27 = (() => {
+const offeredIndices = __acf55_28.offeredIndices;
+const offerEditor = __acf55_28.offerEditor;
+const lotNumber = __acf55_28.lotNumber;
+const comparisonRows = __acf55_28.comparisonRows;
+const foundationFor = __acf55_4.foundationFor;
+const accessFor = __acf55_4.accessFor;
+const accessNote = __acf55_4.accessNote;
+const inletNote = __acf55_4.inletNote;
+const waterNote = __acf55_4.waterNote;
+const ruleStatus = __acf55_4.ruleStatus;
+const slabLot = __acf55_4.slabLot;
+const setSlabLot = __acf55_4.setSlabLot;
+const preferAccess = __acf55_4.preferAccess;
+const openGradeView = __acf55_9.openGradeView;
+const relief = __acf55_12.relief;
+const runFits = __acf55_29.runFits;
+const communityMap = __acf55_35.communityMap;
+const readBoxes = __acf55_36.readBoxes;
+const boxTemplate = __acf55_36.boxTemplate;
+const evaluateFit = __acf55_37;
+const streetBearing = __acf55_38;
+const drawLot = __acf55_39;
+const pinecrest = __acf55_40;
+const withoutPorch = __acf55_41;
+const contours = __acf55_42;
+
 
 
 // Community screening owns no automatic placement, approval or saved pose.
@@ -2360,7 +2738,7 @@ const gradeText=(p,e,t)=>{
  if(!t.terrain)return 'Check grades';
  return flagSlab(p,e,t)?'Slab cost review':'';
 };
-const glyphs={grade:'M2 19h20M3 15l5-7 4 5 4-8 5 10M3 4h5',box:'M3 3h18v18H3z M8 3v4 M13 3v3 M18 3v4 M3 9h4 M3 14h3 M3 19h4',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',export:'M12 3v13l-5-5m5 5 5-5M4 15v6h16v-6',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+const glyphs={search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1 5 6 6',next:'m9 5 7 7-7 7',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',collapse:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',offers:'m3 6 2 2 4-5m-6 11 2 2 4-5M12 6h9m-9 8h9M3 21h18',grade:'M2 19h20M3 15l5-7 4 5 4-8 5 10M3 4h5',box:'M3 3h18v18H3z M8 3v4 M13 3v3 M18 3v4 M3 9h4 M3 14h3 M3 19h4',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',export:'M12 3v13l-5-5m5 5 5-5M4 15v6h16v-6',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
  list:'M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14',mix:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',close:'m6 6 12 12M6 18 18 6',back:'M15 5l-7 7 7 7',check:'m4 12 5 5 11-11',plus:'M5 12h14M12 5v14',flag:'M5 21V4c4-4 9 4 15 0v10c-6 4-11-4-15 0'};
 const icon=k=>'<svg aria-hidden="true" class="cm-i" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>';
@@ -2379,7 +2757,7 @@ function catalog(host,examples){
   const foundation=foundationFor({},key,model,opts.foundation);
   all.push({key,model,source,variants,...opts,foundation:foundationTypes.includes(foundation)?foundation:'Unspecified'});
  }
- for(const m of host.models)entry('plan.'+m.id,m.model,Number.isInteger(m.file)?'Foundation PDF':'Custom plan',{planId:m.id});
+ for(const m of host.models)entry('plan.'+m.id,m.model,m.model.boxOnly?'House box':Number.isInteger(m.file)?'Foundation PDF':'Custom plan',{planId:m.id,box:!!m.model.boxOnly});
  if(examples)for(const m of samplePlans())if(!all.some(e=>sameName(e.model.name)===sameName(m.name)))entry('ref.'+m.name,m,'Example plan',{sample:true});
  for(const b of host.project.communityBoxes||[])entry('box.'+b.id,boxModel(b),'House box',{box:true,boxId:b.id,foundation:b.foundation});
  for(const b of host.project.housePlans||[])entry('type.'+b.id,boxModel(b),'House type',{box:true});
@@ -2447,13 +2825,20 @@ function advice(lot){
 function frame(name){
  return `<div class="cm-desk">
  <div class="cm-heading"><div><button class="cm-link" data-cm="back">${icon('back')}${esc(name||'Project home')}</button><h1>Community fit</h1></div>
+ <div data-search-home><form class="cm-search" data-cm="search" role="search" autocomplete="off">
+ <label>${icon('search')}Find lot<input type="search" inputmode="numeric" enterkeyhint="go" data-cm="lot" aria-label="Find a lot" placeholder="Lot #" maxlength="80"></label>
+ <button type="submit" data-cm="go" class="cm-primary" aria-label="Go to lot">Go ${icon('next')}</button>
+ <section data-cm="matches" role="status" hidden></section></form></div>
  <div class="cm-actions"><button data-cm="export" disabled>${icon('export')}Export CSV</button><button data-cm="boxes">${icon('box')}Add boxes</button><button data-cm="pdf" class="cm-primary">${icon('upload')}Foundation PDF</button></div></div>
  <div data-cm="error" role="alert" class="cm-caution" hidden></div>
  <div class="cm-layout">
  <aside class="cm-library ac-surface">
- <div class="cm-lhead"><h2>House library</h2><span data-cm="n"></span></div>
+ <div class="cm-lhead"><h2>Project plans</h2><span data-cm="n"></span></div>
+ <div class="cm-roster-bar"><button data-cm="offers" aria-haspopup="dialog">${icon('offers')}Offered plans <b data-cm="offercount"></b>${icon('next')}</button></div>
+ <div data-cm="scope" class="cm-tabs" role="group" aria-label="Plans to compare and export" hidden><button data-scope="offered">Offered</button><button data-scope="all">All plans</button></div>
  <input type="search" data-cm="find" aria-label="Find a house" placeholder="Find a house" hidden>
  <div data-cm="list"></div>
+ <div class="cm-account" hidden><button data-cm="account" class="cm-link" aria-haspopup="dialog">${icon('offers')}My plan library</button><small data-cm="added" role="status"></small></div>
  <div data-cm="examples" hidden><button class="cm-link" data-cm="load"></button></div>
  <div class="cm-progress"><div><span data-cm="progress" role="status"></span><button class="cm-link" data-cm="stop">Pause</button></div><progress data-cm="bar" max="1" value="0"></progress></div>
  </aside>
@@ -2465,8 +2850,8 @@ function frame(name){
  </div>
  <div class="cm-board ac-surface">
  <div class="cm-tools"><div class="cm-tabs" role="group" aria-label="View">
- <button data-mode="map">${icon('map')}Map</button><button data-mode="lots">${icon('list')}Lots</button><button data-mode="grade">${icon('grade')}Grades</button><button data-mode="all">${icon('mix')}All houses</button></div>
- <div class="cm-actions"><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="blocked">Inlet conflict</option><option value="inlet">Driveway hits inlet</option><option value="noslab">No slab lots</option><option value="excluded">Slab excluded</option><option value="water">Waterline notes</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><input type="search" placeholder="Lot #" data-cm="lot" aria-label="Find a lot"></div></div>
+ <button data-mode="map">${icon('map')}Map</button><button data-mode="lots">${icon('list')}Lots</button><button data-mode="grade">${icon('grade')}Grades</button><button data-mode="all">${icon('mix')}Compare</button></div>
+ <div class="cm-actions" data-map-home><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="blocked">Inlet conflict</option><option value="inlet">Driveway hits inlet</option><option value="noslab">No slab lots</option><option value="excluded">Slab excluded</option><option value="water">Waterline notes</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><button data-cm="full" aria-haspopup="dialog" aria-label="Full screen map">${icon('expand')}<span>Full screen</span></button></div></div>
  <section data-cm="gradebar" hidden>
  <div class="cm-line"><h3 data-cm="gradeTitle"></h3><select data-cm="sort" aria-label="Order by grade range"><option value="proposed">Proposed · high first</option><option value="proposed-up">Proposed · low first</option><option value="existing">Existing · high first</option><option value="existing-up">Existing · low first</option><option value="lot">Lot number</option></select></div>
  <p>Estimated high to low across the selected footprint on the 5 ft grid. Gaps need a grade check.</p>
@@ -2474,7 +2859,7 @@ function frame(name){
  <p data-cm="limitError" role="alert" class="cm-bad" hidden>Enter feet to two decimal places, from 0.01 to 999.</p>
  <div data-cm="gradeCount"></div>
  </section>
- <div data-cm="map"></div><div data-cm="table" hidden></div><div data-cm="empty" hidden></div>
+ <div data-cm="map"></div><div data-cm="comparebar" class="cm-matrix-title" hidden></div><div data-cm="table" hidden></div><div data-cm="empty" hidden></div>
  <div class="cm-foot"><span data-cm="caption"></span><button class="cm-link" data-cm="show">View lot list</button></div>
  </div>
  <details class="cm-basis"><summary data-cm="basis">Fit criteria</summary>
@@ -2486,6 +2871,13 @@ function frame(name){
  <p>Boxes use the full rectangle. A stepped foundation can fit even if its box fails. Each foundation uses the selected wall outline and projections. A porch that connects other sections stays in place.</p>
  </details></section></div><div class="cm-save" data-cm="store"></div>
  <dialog data-cm="import" class="cm-dialog" aria-label="Add house boxes"></dialog>
+ <dialog data-cm="roster" class="cm-dialog cm-roster" aria-label="Offered plans"></dialog>
+ <dialog data-cm="stage" class="cm-stage" aria-label="Full screen community map">
+ <div class="cm-stage-head"><div class="cm-stitle"><small>${esc(name)}</small><h2>Community fit</h2></div><div data-search-away></div>
+ <button data-cm="exit" autofocus>${icon('collapse')}Done</button></div>
+ <div class="cm-stage-controls"><select data-cm="switch" aria-label="Map plan"></select><div data-stage-options></div><div data-stage-filters></div></div>
+ <div class="cm-stage-map"></div><div class="cm-stage-foot"></div>
+ </dialog>
  <dialog data-cm="preview" class="cm-dialog cm-preview" aria-label="Placement preview"></dialog>
  </div>`;
 }
@@ -2522,6 +2914,11 @@ function communityFit(root,host){
  let rows=host.options.map(({sheetIndex,lotIndex,lot,code,s})=>({sheetIndex,lotIndex,lot,code,scale:s.scale,noSlab:slabLot(s,lot),civil:null}));
  const sheets=Array.from(new Map(rows.map(r=>[r.sheetIndex,r.code])));
  const cache=new Map();
+ let offered=[],onlyOffered=Array.isArray(project.communityOfferedPlans);
+ const typeOf=e=>typeFor(project,e);
+ const indices=()=>onlyOffered?offered:entries.map((_,i)=>i);
+ const order=()=>rows.map((_,i)=>i).sort((a,b)=>rows[a].sheetIndex-rows[b].sheetIndex||
+   rows[a].lot.name.localeCompare(rows[b].lot.name,undefined,{numeric:true,sensitivity:'base'}));
  let entries=[],selected=0,include=true,mode='map',selection=null,controller=null,timer,scroll=0;
  let fileTicket=0,editorChanges=false,previewTicket=0,observer=null,windowStart=0;
  let lastGrid='',lastStat='',lastList='',previewContext=null,initializing=false;
@@ -2568,7 +2965,11 @@ function communityFit(root,host){
  }
  function updateInventory(key,omit){
   entries=catalog(host,examples);
-  selected=Math.max(0,entries.findIndex(e=>e.key===key));
+  offered=offeredIndices(entries,project.communityOfferedPlans);
+  selected=entries.findIndex(e=>e.key===key);
+  if(selected<0||onlyOffered&&!offered.includes(selected)&&!ready)selected=indices()[0]??-1;
+  if(ready&&onlyOffered&&!offered.includes(selected)&&key)onlyOffered=false;
+  renderScope();
   if(omit!=null)include=!omit;
   for(const entry of entries)for(const v of entry.variants){
    const hash=JSON.stringify([entry.key,v.omit,v.model.parts,v.model.doorWidth]);
@@ -2577,10 +2978,9 @@ function communityFit(root,host){
   }
   recheck();
   const missing=samplePlans().filter(m=>!host.models.some(e=>sameName(e.model.name)===sameName(m.name)));
-  $('examples').hidden=!missing.length||examples;
+  $('examples').hidden=!!host.account||!missing.length||examples;
   $('load').textContent='Try '+missing.map(m=>m.name).join(' & ');
-  $('n').textContent=entries.length;
-  $('find').hidden=entries.length<7;$('find').value='';windowStart=0;
+  $('find').value='';windowStart=0;
   $('orientation').value='best';$('filter').value='';$('lot').value='';selection=null;
   choose(selected,false);saveStatus();
   if(ready)start();
@@ -2592,11 +2992,12 @@ function communityFit(root,host){
  }
  function list(){
   const needle=$('find').value.trim().toLowerCase();
-  const html=entries.map((e,i)=>{
+  const html=indices().map(i=>{
+   const e=entries[i];
    if(!e.model.name.toLowerCase().includes(needle))return '';
    const values=e.variants.map(v=>'<span>'+esc(v.name)+' <strong>'+count(v)+'</strong></span>').join('');
-   return '<button data-house="'+i+'" aria-pressed="'+(selected===i)+'">'+thumb(e.model)+'<span><b>'+esc(e.model.name)+'</b><small>'+e.source+(typeFor(project,e)==='Unspecified'||e.model.name.endsWith(' · '+typeFor(project,e))?'':' · '+typeFor(project,e))+'</small><span class="cm-values">'+values+'</span></span></button>';
-  }).join('')||'<p>'+(entries.length?'No matching houses.':'Add a box list or choose a foundation PDF.')+'</p>';
+   return '<button data-house="'+i+'" aria-pressed="'+(selected===i)+'">'+thumb(e.model)+'<span><b>'+esc(e.model.name)+'</b>'+(!onlyOffered&&offered.includes(i)?'<i class="cm-offered-tick" aria-label="Offered" title="Offered">✓</i>':'')+'<small>'+e.source+(typeFor(project,e)==='Unspecified'||e.model.name.endsWith(' · '+typeFor(project,e))?'':' · '+typeFor(project,e))+'</small><span class="cm-values">'+values+'</span></span></button>';
+  }).join('')||'<p>'+(onlyOffered&&!offered.length?'Choose the plans you offer.':entries.length?'No matching houses.':'Add a box list or choose a foundation PDF.')+'</p>';
   if(lastList!==html){
    const focus=$('list').contains(document.activeElement)?document.activeElement.dataset.house:null;
    $('list').innerHTML=lastList=html;
@@ -2604,7 +3005,7 @@ function communityFit(root,host){
   }
  }
  function choose(i,user=true){
-  selected=i;const e=current();selection=null;
+  selected=i;const e=current();
   if(user){
    $('orientation').value='best';$('filter').value='';
    if(mode==='all')mode='map';
@@ -2647,8 +3048,8 @@ function communityFit(root,host){
   const over=done===total;
   $('bar').max=total||1;$('bar').value=done;$('bar').hidden=over;
   $('stop').hidden=over;$('stop').textContent=failed?'Retry':paused?'Resume':'Pause';
-  $('progress').textContent=!total?'':over?rows.length+' lots checked · '+entries.length+' houses':!ready?'Reading lot lines…':(paused?'Paused · ':'Checking ')+done+' of '+total;
-  $('export').disabled=!total||!over||!ready;
+  $('progress').textContent=!total?'':over?rows.length+(rows.length===1?' lot checked · ':' lots checked · ')+(onlyOffered?offered.length+' offered':entries.length+(entries.length===1?' house':' houses')):!ready?'Reading lot lines…':(paused?'Paused · ':'Checking ')+done+' of '+total;
+  $('export').disabled=!total||!over||!ready||!indices().length;
   ui.dataset.status=over&&ready?'done':paused?'paused':'working';
  }
  function stop(){
@@ -2697,14 +3098,15 @@ function communityFit(root,host){
   return '<button class="cm-cell" aria-label="'+esc(desc)+'" data-result="'+[ri,i,vindex,rot].join(',')+'" data-state="'+state+'" '+(!g?'disabled':'')+'><b>'+(star?'<span aria-hidden="true">★ </span>':'')+label+'</b><small>'+info+'</small></button>';
  }
  function grid(filtered){
-  const everything=mode==='all',subset=everything?entries.slice(windowStart,windowStart+6):[current()];
-  const cols=subset.flatMap((e,i)=>e.variants.flatMap((v,j)=>{
+  const everything=mode==='all',active=indices(),subset=everything?active.slice(windowStart,windowStart+6):[selected];
+  const cols=subset.flatMap(i=>entries[i].variants.flatMap((v,j)=>{
+   const e=entries[i];
    const per=everything||v.model.parts.length===1?['best']:[0,1];
-   return per.map(rot=>({j,rot,i:everything?i+windowStart:selected,title:everything?e.model.name:rot==='best'?'Rectangle':orientation(rot),subtitle:everything?e.source+' · '+v.name:v.name}));
+   return per.map(rot=>({j,rot,i,title:everything?e.model.name:rot==='best'?'Rectangle':orientation(rot),subtitle:everything?e.source+' · '+v.name:v.name}));
   }));
-  const page=everything&&entries.length>6?'<div class="cm-pages"><button data-page="-6" '+(!windowStart?'disabled':'')+'>Previous</button><span>Houses '+(1+windowStart)+'–'+(windowStart+subset.length)+' of '+entries.length+'</span><button data-page="6" '+(windowStart+6>=entries.length?'disabled':'')+'>Next</button></div>':'';
+  const page=everything&&active.length>6?'<div class="cm-pages"><button data-page="-6" '+(!windowStart?'disabled':'')+'>Previous</button><span>Houses '+(1+windowStart)+'–'+(windowStart+subset.length)+' of '+active.length+'</span><button data-page="6" '+(windowStart+6>=active.length?'disabled':'')+'>Next</button></div>':'';
   const html=page+'<div class="cm-scroll"><table><thead><tr><th scope="col">Lot</th>'+cols.map(c=>'<th scope="col">'+esc(c.title)+'<small>'+esc(c.subtitle)+'</small></th>').join('')+'</tr></thead><tbody>'+
-   filtered.map(ri=>'<tr><th scope="row">'+esc(rows[ri].lot.name)+(sheets.length>1?'<small>'+esc(rows[ri].code)+'</small>':'')+flags(ri)+'</th>'+cols.map(c=>'<td>'+tile(ri,c.i,c.j,c.rot,everything)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+   filtered.map(ri=>'<tr><th scope="row">'+'<button class="cm-link cm-row-lot" data-compare-lot="'+ri+'" aria-label="Compare plans on '+esc(rows[ri].lot.name)+'">'+esc(rows[ri].lot.name)+icon('next')+'</button>'+(sheets.length>1?'<small>'+esc(rows[ri].code)+'</small>':'')+flags(ri)+'</th>'+cols.map(c=>'<td>'+tile(ri,c.i,c.j,c.rot,everything)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   if(lastGrid!==html){
    const sc=$('table').querySelector('.cm-scroll'),left=sc?.scrollLeft||0,top=sc?.scrollTop||0;
    const active=document.activeElement.dataset?.result;
@@ -2761,20 +3163,21 @@ function communityFit(root,host){
  function refresh(){
   if(!live()||suspended)return;
   list();progress();
-  if(previewContext&&$('preview').open){
+  if(previewContext?.compare&&$('preview').open)compare(previewContext.ri,true);
+  else if(previewContext&&$('preview').open){
    const {ri,i,j,rot,num}=previewContext;
    if(entries[i].variants.filter(o=>result(o,ri)).length!==num)show(ri,i,j,rot);
   }
   const e=current(),v=e&&preferred(e),rot=$('orientation').value,filter=$('filter').value;
   const isMap=mode==='map',sheet=Number($('sheet').value);
   const count={fits:0,review:0,no:0,waiting:0,blocked:0,excluded:0},filtered=[],parcels=[];
-  const needle=$('lot').value.trim().toLowerCase().replace(/^lot\s*#?\s*/,'');
+  const needle=lotNumber($('lot').value);
   let yards=0;
   if(v)for(const [ri,r] of rows.entries()){
    const {state,t}=match(v,ri,rot);
    count[state]++;
    const flag=!!yardNote(r.lot);if(flag)yards++;
-   const name=r.lot.name.trim().toLowerCase().replace(/^lot\s*#?\s*/,'');
+   const name=lotNumber(r.lot.name);
    const pair=result(v,ri)?.items;
    const special=filter==='per'||filter==='rev'?pair?.length===2&&pair[+(filter==='rev')].state==='fits'&&pair[+(filter==='per')].state!=='fits':
     filter==='base'?result(e.variants[0],ri)?.state==='fits'&&!!result(e.variants[1],ri)&&result(e.variants[1],ri).state!=='fits':
@@ -2796,18 +3199,87 @@ function communityFit(root,host){
   $('sheet').hidden=!isMap||sheets.length<=1;
   for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   $('map').hidden=!isMap||!rows.length||!e;
+  $('full').hidden=$('map').hidden;
+  $('switch').value=String(selected);
+  $('comparebar').hidden=mode!=='all';
+  if(mode==='all')$('comparebar').innerHTML='<span>'+(onlyOffered?'Offered plans':'All library plans')+' · '+indices().length+'<small>Tap a lot number to compare every option.</small></span><button data-manage>Choose plans</button>';
+  $('go').disabled=!rows.length||!e;
   $('table').hidden=isMap||!filtered.length;
   $('gradebar').hidden=mode!=='grade'||!e;
   if(mode==='grade'&&e)grades(filtered,v,rot);
   $('empty').hidden=!!(e&&rows.length&&(filtered.length||isMap));
-  $('empty').textContent=!rows.length?'Add a scaled plan with lots in Lot fit to begin.':!e?'Choose a foundation or add house boxes.':'No lots match these filters.';
+  $('empty').textContent=!rows.length?'Add a scaled plan with lots in Lot fit to begin.':!e?onlyOffered?'No offered plans. Choose plans or switch to All plans.':'Choose a foundation or add house boxes.':'No lots match these filters.';
   $('show').hidden=!rows.length||!e;
-  const summary=filtered.length+' of '+rows.length+' lots';
+  const summary=filtered.length+' of '+rows.length+(rows.length===1?' lot':' lots');
   $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':filter==='inlet'&&rot==='best'?' · Showing the affected orientation':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
   $('show').textContent=!filtered.length?'Clear filters':isMap?'View lot list':'View map';
   if(!$('map').hidden)map.update(parcels,selection);
   if(!$('table').hidden&&mode!=='grade')grid(filtered);
  }
+
+ function lotHeading(ri,entry){
+  const row=rows[ri],l=row.lot,nav=order(),pos=nav.indexOf(ri);
+  const label=entry?entry.source:onlyOffered?'Offered plans':'All library plans';
+  return `<div class="cm-dhead cm-lothead">
+   <div class="cm-lot-arrows"><button aria-label="Previous lot" data-prev-lot ${pos<=0?'disabled':''}>${icon('back')}</button><button aria-label="Next lot" data-next-lot ${pos>=nav.length-1?'disabled':''}>${icon('next')}</button></div>
+   <div class="cm-lotname"><small>${esc(project.name)} · ${esc(row.code)} · ${esc(label)}</small><h2>${esc(l.name)} · ${entry?esc(entry.model.name):'Compare plans'}</h2></div>
+   ${entry?'<button data-compare>'+icon('mix')+'Compare plans</button>':'<button data-manage>'+icon('offers')+'Offered plans</button>'}
+   <button type="button" data-noslab aria-pressed="${row.noSlab}" aria-label="No slab on ${esc(l.name)}"><span aria-hidden="true">${row.noSlab?'✓':''}</span>No slab</button>
+   <button aria-label="Close preview" autofocus data-close>${icon('close')}</button></div>`;
+ }
+ function navigatePreview(b,ri,comparing){
+  if(b.hasAttribute('data-close')){$('preview').close();return true;}
+  if(b.hasAttribute('data-manage')){editRoster();return true;}
+  if(b.hasAttribute('data-compare')){compare(ri);return true;}
+  const prev=b.hasAttribute('data-prev-lot');
+  if(!prev&&!b.hasAttribute('data-next-lot'))return false;
+  const nav=order(),next=nav[nav.indexOf(ri)+(prev?-1:1)];
+  if(next!=null){
+   const {i,j,rot}=previewContext;
+   // Follow the chosen hand and option through neighboring lots. The
+   // overview controls are independent of an individual drill-down.
+   previewContext=null;
+   locate(next);
+   if(comparing)compare(next);else show(next,i,j,rot);
+   $('preview').querySelector(prev?'[data-prev-lot]':'[data-next-lot]')?.focus({preventScroll:true});
+  }
+  return true;
+ }
+ function compare(ri,updating=false){
+  const row=rows[ri],d=$('preview');
+  if(!row)return;
+  const ids=indices();
+  const {count,cards}=comparisonRows({indices:ids,entries,ri,rows,typeOf,match,flag:(e,t)=>flagSlab(project,e,t),fmt,size,thumb,esc,point,title});
+  const pending=ids.some(i=>entries[i].variants.some(v=>!v.results[ri]));
+  const main=cards||'<p class="cm-none">Choose offered plans to compare them on this lot.</p>';
+  const html=lotHeading(ri)+`<div class="cm-comparison">
+   <div class="cm-compare-summary"><b>${pending?'Checking plans…':ids.length===1?(count?'1 plan fits':'No plans marked as fitting'):count+' of '+ids.length+' plans fit'}</b><span>★ Preferred orientation</span></div>
+   ${row.noSlab?'<p class="cm-noslab-note">No slab on this lot. Crawl and basement plans are checked separately.</p>':''}
+   ${main}
+   ${advice(row.lot)?'<p class="cm-caution">'+esc(advice(row.lot))+'</p>':''}
+   </div><div class="cm-savebar cm-actions"><span>Tap a result to see the placement and clearances.</span><button data-close class="cm-primary">Done</button></div>`;
+  if(updating&&previewContext?.html===html)return;
+  selection=ri;observer?.disconnect();previewTicket++;
+  previewContext={ri,compare:true,html};
+  const scrollTop=updating?d.scrollTop:0;
+  d.classList.add('cm-comparing');
+  d.innerHTML=html;
+  if(!d.open)d.showModal();
+  d.scrollTop=scrollTop;
+  d.onclick=event=>{
+   const b=event.target.closest('button');
+   if(!b||navigatePreview(b,ri,true))return;
+   if(b.hasAttribute('data-noslab')){
+    toggleLot(ri);
+    d.querySelector('[data-noslab]')?.focus({preventScroll:true});return;
+   }
+   if(b.dataset.pose){
+    const [i,j,k]=b.dataset.pose.split(',').map(Number);
+    show(ri,i,j,k);
+   }
+  };
+ }
+
 
  function show(ri,i=selected,j,rot=$('orientation').value){
   const entry=entries[i],row=rows[ri],v=entry&&(j==null?preferred(entry):entry.variants[j]);
@@ -2833,8 +3305,8 @@ function communityFit(root,host){
   let msg=g?.issue||t?.geometry.reason||'';
   if(g?.state==='fits'&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
   const clear=t?.fit.rows.map(y=>'<tr><th>'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+fmt(y.distance)+'</td><td>'+fmt(y.setback)+'</td><td class="'+(y.clearance< -1e-6?'cm-bad':'')+'">'+(t.fit.inLot?fmt(y.clearance):'—')+'</td></tr>').join('');
-  d.innerHTML=`<div class="cm-dhead"><div><small>${esc(project.name)} · ${esc(row.code)} · ${esc(entry.source)}</small><h2>${esc(lot.name)} · ${esc(name)}</h2></div>
-   <button type="button" data-noslab aria-pressed="${row.noSlab}" aria-label="No slab on ${esc(lot.name)}"><span aria-hidden="true">${row.noSlab?'✓':''}</span>No slab</button><button aria-label="Close preview" autofocus data-close>${icon('close')}</button></div>
+  d.classList.remove('cm-comparing');
+  d.innerHTML=`${lotHeading(ri,entry)}
   <div class="cm-dbody"><div class="cm-drawing"><canvas role="img" aria-label="Lot and house with measured clearances" ${!t?'hidden':''}></canvas>${!t?'<p>'+esc(g?.issue||'Checking lot…')+'</p>':''}</div>
    <div class="cm-side"><div class="cm-line">${point(state)}<b>${size(v.model)}</b></div>
    ${buttons}
@@ -2853,9 +3325,10 @@ function communityFit(root,host){
    <div class="cm-actions"><button data-close>Done</button>${t&&!rule?'<button data-adjust class="cm-primary">'+(entry.planId?(access?.blocked?'Move to clear inlet':'Open in custom fits'):entry.box?'Add details':'Copy to library')+'</button>':''}</div></div>
   </div>`;
   if(!d.open)d.showModal();
+  d.scrollTop=0;
   d.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.hasAttribute('data-close'))d.close();
+   if(navigatePreview(b,ri,false))return;
    if(b.hasAttribute('data-noslab')){
     toggleLot(ri);show(ri,i,j,rot);
     d.querySelector('[data-noslab]')?.focus({preventScroll:true});
@@ -2960,12 +3433,19 @@ function communityFit(root,host){
  $('list').onclick=event=>{
   const b=event.target.closest('[data-house]');if(b)choose(+b.dataset.house);
  };
+ $('account').parentElement.hidden=!host.account;
+ $('account').onclick=()=>host.openAccount((key,name)=>{
+  if(!live())return;
+  updateInventory(onlyOffered?current()?.key:key);
+  $('added').textContent=name+' added to this project. Use Offered plans to include it.';
+ });
  $('load').onclick=()=>{
   const key=samplePlans().find(m=>!host.models.some(e=>sameName(e.model.name)===sameName(m.name)))?.name;
   examples=true;mode='map';updateInventory('ref.'+key,false);
  };
  $('table').onclick=event=>{
   const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-compare-lot')){compare(+b.dataset.compareLot);return;}
   if(b.hasAttribute("data-rule")){const ri=+b.dataset.rule;toggleLot(ri);$('table').querySelector('[data-rule="'+ri+'"]')?.focus({preventScroll:true});return;}
   if(b.dataset.page){windowStart+=Number(b.dataset.page);lastGrid='';$('table').replaceChildren();refresh();return;}
   if(b.dataset.grade){gradeView(...b.dataset.grade.split(',').map(Number));return;}
@@ -2989,9 +3469,10 @@ function communityFit(root,host){
   if(!e?.boxId||!confirm('Remove the comparison box “'+e.model.name+'” from this project?'))return;
   project.communityBoxes=project.communityBoxes.filter(b=>b.id!==e.boxId);
   if(project.communityFoundations)delete project.communityFoundations[e.key];
+  if(project.communityOfferedPlans)project.communityOfferedPlans=project.communityOfferedPlans.filter(k=>k!==e.key);
   host.modified();updateInventory();
  };
- $('export').onclick=()=>{if(!$('export').disabled)exportData(host,entries,rows);};
+ $('export').onclick=()=>{if(!$('export').disabled)exportData(host,indices().map(i=>entries[i]),rows);};
  $('porch').onclick=event=>{
   const b=event.target.closest('[data-option]');if(!b)return;
   include=b.dataset.option==='0';if($('filter').value==='base')$('filter').value='';renderTitle();refresh();
@@ -3016,7 +3497,121 @@ function communityFit(root,host){
  };
  $('orientation').onchange=()=>{if(['per','rev','base'].includes($('filter').value))$('filter').value='';refresh();};
  $('sheet').onchange=refresh;
- $('lot').oninput=refresh;
+ function renderScope(){
+  const active=indices();
+  $('scope').hidden=!Array.isArray(project.communityOfferedPlans);
+  $('offercount').textContent=offered.length||'Choose';
+  $('n').textContent=entries.length;
+  $('find').hidden=active.length<7;
+  for(const b of $('scope').children)b.setAttribute('aria-pressed',String((b.dataset.scope==='offered')===onlyOffered));
+  $('switch').replaceChildren(...active.map(i=>new Option(entries[i].model.name,String(i))));
+  $('export').title=onlyOffered?'Export offered plans for all lots':'Export all library plans for all lots';
+  $('export').setAttribute('aria-label',$('export').title);
+ }
+ function changeScope(value){
+  onlyOffered=value;
+  windowStart=0;
+  $('find').value='';
+  const ids=indices();
+  renderScope();
+  const wasSelected=ids.includes(selected);
+  if(!wasSelected){
+   $('orientation').value='best';$('filter').value='';
+  }
+  choose(wasSelected?selected:ids[0]??-1,false);
+  $('list').scrollTop=0;$('list').scrollLeft=0;
+  if(!wasSelected&&current()&&ready&&!paused&&current().variants.some(v=>v.results.includes(undefined)))start();
+ }
+ function editRoster(){
+  offerEditor($('roster'),{project,entries,esc,icon,thumb,typeOf,size,onSave(keys){
+   if(!live())return;
+   $('added').textContent='';
+   const previous=project.communityOfferedPlans;
+   if(JSON.stringify(previous)!==JSON.stringify(keys)){
+    project.communityOfferedPlans=keys;
+    host.modified();saveStatus();
+   }
+   offered=offeredIndices(entries,keys);
+   changeScope(true);
+   if(!keys.length&&$('stage').open)exitMap();
+  }});
+ }
+ $('offers').onclick=editRoster;
+ $('comparebar').onclick=e=>{if(e.target.closest('[data-manage]'))editRoster();};
+ $('scope').onclick=e=>{
+  const b=e.target.closest('[data-scope]');
+  if(b)changeScope(b.dataset.scope==='offered');
+ };
+
+ // Search by exact lot ID on submit. An active status filter or another
+ // sheet should never hide a requested lot. Ask which sheet on duplicates.
+ const field=$('lot'),matches=$('matches');
+ if(rows.some(r=>!/^\d+$/.test(lotNumber(r.lot.name))))field.inputMode='text';
+ const hideChoices=()=>{matches.hidden=true;matches.replaceChildren();field.removeAttribute('aria-invalid');};
+ function locate(ri){
+  const row=rows[ri];if(!row)return;
+  hideChoices();field.value='';selection=ri;
+  $('sheet').value=String(row.sheetIndex);
+  $('filter').value='';
+  refresh();
+  if(mode==='map')map.focusLot(ri);
+ }
+ function jump(ri){
+  field.blur();locate(ri);compare(ri);
+ }
+ function findLot(ev){
+  ev.preventDefault();
+  if(!current()||!rows.length)return;
+  const q=lotNumber(field.value);
+  const found=rows.flatMap((r,ri)=>q&&lotNumber(r.lot.name)===q?[ri]:[]);
+  hideChoices();
+  if(found.length===1)return jump(found[0]);
+  matches.hidden=false;
+  if(!found.length){
+   matches.textContent=q?'No matching lot in this community.':'Enter a lot number.';
+   field.setAttribute('aria-invalid','true');field.focus();field.select();
+  }else{
+   matches.innerHTML='<strong>Choose a sheet</strong>'+found.map(ri=>'<button type="button" data-jump="'+ri+'">'+esc(rows[ri].lot.name)+' · '+esc(rows[ri].code)+' · Sheet '+(rows[ri].sheetIndex+1)+'</button>').join('');
+  }
+ }
+ $('search').onsubmit=findLot;
+ matches.onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jump(+b.dataset.jump);};
+ field.oninput=()=>{hideChoices();refresh();};
+ $('search').onkeydown=e=>{if(e.key==='Escape'&&!matches.hidden){e.preventDefault();e.stopPropagation();hideChoices();}};
+ $('search').onfocusout=ev=>{
+  if(ev.relatedTarget&&!$('search').contains(ev.relatedTarget))hideChoices();
+ };
+ ui.addEventListener('pointerdown',e=>{if(!matches.hidden&&!$('search').contains(e.target))hideChoices();});
+
+ // Use the same interactive map in a native, viewport-sized modal. Safari
+ // keeps layer settings, gesture state and search, even without Fullscreen API.
+ const stage=$('stage'),slots=[];
+ function place(el,target){
+  const slot=document.createComment('community map control');
+  el.before(slot);slots.push([el,slot]);stage.querySelector(target).append(el);
+ }
+ function releaseStage(){
+  for(const [el,slot] of slots.splice(0))slot.replaceWith(el);
+ }
+ function exitMap(){
+  if(stage.open)stage.close();
+  releaseStage();hideChoices();
+ }
+ $('full').onclick=()=>{
+  if(stage.open||!current()||mode!=='map')return;
+  hideChoices();
+  place($('search'),'[data-search-away]');
+  place(ui.querySelector('.cm-select'),'[data-stage-options]');
+  place($('sheet'),'[data-stage-filters]');place($('filter'),'[data-stage-filters]');
+  place($('map'),'.cm-stage-map');
+  place($('stats'),'.cm-stage-foot');
+  stage.showModal();
+ };
+ $('exit').onclick=exitMap;
+ stage.onclose=()=>{if(!stage.open)releaseStage();};
+ $('switch').onchange=()=>{if(entries[+$('switch').value])choose(+$('switch').value);};
+
+
  async function initialize(){
   if(initializing){progress();return;}
   initializing=true;
@@ -3041,13 +3636,13 @@ function communityFit(root,host){
  }
  updateInventory('plan.'+project.customFits?.recentModel,false);initialize();
  return {saveStatus,canLeave:()=>!editorChanges||confirm('Leave without adding these boxes?'),
-  suspend(){scroll=window.scrollY;suspended=true;},
+  suspend(){if($('stage').open)exitMap();scroll=window.scrollY;suspended=true;},
   resume(id,omit){suspended=false;
    if(id||host.models.length!==entries.filter(e=>e.planId).length){mode='map';paused=false;updateInventory('plan.'+id,omit);}
    else refresh();
    requestAnimationFrame(()=>{if(live())window.scrollTo(0,id?0:scroll);});
   },
-  destroy(){dead=true;closeGrades?.();fileTicket++;stop();observer?.disconnect();map.destroy();
+  destroy(){dead=true;releaseStage();closeGrades?.();fileTicket++;stop();observer?.disconnect();map.destroy();
    for(const d of ui.querySelectorAll('dialog[open]'))d.close();
    ui.remove();
   }};
@@ -3057,18 +3652,20 @@ return {communityFit: communityFit};
 })();
 
 // takeoff-custom-fits.mjs
-const civilFor = __acf53_2.civilFor;
-const slabLot = __acf53_3.slabLot;
-const foundationFor = __acf53_3.foundationFor;
-const accessFor = __acf53_3.accessFor;
-const accessNote = __acf53_3.accessNote;
-const inletNote = __acf53_3.inletNote;
-const waterNote = __acf53_3.waterNote;
-const ruleStatus = __acf53_3.ruleStatus;
-const preferAccess = __acf53_3.preferAccess;
-const openGradeView = __acf53_7.openGradeView;
-const relief = __acf53_10.relief;
-const communityFit = __acf53_25.communityFit;
+const accountPicker = __acf55_2.accountPicker;
+const civilFor = __acf55_8.civilFor;
+const slabLot = __acf55_4.slabLot;
+const foundationFor = __acf55_4.foundationFor;
+const accessFor = __acf55_4.accessFor;
+const accessNote = __acf55_4.accessNote;
+const inletNote = __acf55_4.inletNote;
+const waterNote = __acf55_4.waterNote;
+const ruleStatus = __acf55_4.ruleStatus;
+const preferAccess = __acf55_4.preferAccess;
+const openGradeView = __acf55_9.openGradeView;
+const relief = __acf55_12.relief;
+const communityFit = __acf55_27.communityFit;
+
 
 
 
@@ -3078,9 +3675,9 @@ const communityFit = __acf53_25.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r53';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r53';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r53';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r55';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r55';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r55';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -3296,7 +3893,7 @@ function markup(project){
  return `<div class="cf-desk">
  <div class="cf-heading"><div><button class="cf-crumb" data-cf="home">‹ &nbsp; ${esc(project.name||'Project home')}</button>
  <h1>Custom lot fits</h1></div>
- <div class="cf-commands"><button data-cf="add">${icon('add')}New foundation</button><button data-cf="book">${icon('save')}Saved fits<span data-cf="count"></span></button>
+ <div class="cf-commands"><button data-cf="account" aria-haspopup="dialog" hidden>My plan library</button><button data-cf="add">${icon('add')}New foundation</button><button data-cf="book">${icon('save')}Saved fits<span data-cf="count"></span></button>
  <button class="cf-primary" data-cf="pdf" disabled>${icon('pdf')}Lot PDF</button></div></div>
  <div class="cf-pickers">
  <div class="cf-selectlot"><button aria-label="Previous lot" data-cf="prev">${forward}</button><label>Lot<select data-cf="lot"></select></label><button aria-label="Next lot" data-cf="next">${forward}</button></div>
@@ -3353,8 +3950,9 @@ export function customFits(root,host){
   return civilCache.get(sheet);
  }
  let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null;
- const saved=p.customFits, models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
- const placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
+ const saved=p.customFits;
+ let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
+ let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
  const initial=placed[0];
  let pos=options.findIndex(q=>q.lot===host.selected);
  if(pos<0&&initial)pos=options.findIndex(q=>q.sheetIndex===initial.sheet&&q.lot.name===initial.lot);
@@ -3382,11 +3980,12 @@ export function customFits(root,host){
  }
  function discard(){
   if(comparison&&!library.hidden&&!comparison.canLeave())return false;
-  return !pending&&(!(changed()||editorDirty)||confirm('Leave without saving your custom changes?'));
+  return !pending&&(trial!==null||!(changed()||editorDirty)||confirm('Leave without saving your custom changes?'));
  }
  function saveStatus(warn=false){
   comparison?.saveStatus(warn);
   const out=$('store');if(!out)return;
+  if(trial){out.textContent='Preview only · Changes are temporary';return;}
   const message=host.saved();out.textContent=message;
   out.classList.toggle('cf-attention',warn&&!message.startsWith('This session'));
   if(message.startsWith('This session')){
@@ -3394,6 +3993,7 @@ export function customFits(root,host){
   }
  }
  function persist(){
+  if(trial)return;
   p.customFits={version:1,models:models.slice(),placements:placed.slice(),recentModel:models[mi]?.id};
   host.modified();saveStatus();
  }
@@ -3406,12 +4006,46 @@ export function customFits(root,host){
    const b=document.createElement('button');b.textContent=button;b.onclick=action;el.append(b);
   }
  }
+ function openAccount(isCustom,onAdded){
+  if(trial||!host.account?.current()||isCustom&&!discard())return;
+  const ticket=serial;
+  accountPicker({target:isCustom?root:library,account:host.account,project:p,models,active:()=>active(ticket),
+   valid:liveModel,esc,clean,size,shape:shapeKey,custom:isCustom,
+   onPreview(name,items,index){
+    if(!active(ticket)||!host.account.current()||!isCustom||trial)return;
+    trial={name,models,placed,mi,pos};models=items;placed=[];mi=index;
+    desk();
+   },
+   onUse:({model,local,box})=>{
+    if(!active(ticket)||!host.account.current())return;
+    if(local.startsWith('plan.')){
+     const index=models.findIndex(m=>'plan.'+m.id===local);
+     if(index>=0){mi=index;desk();}
+     return;
+    }
+    const id=crypto.randomUUID();
+    if(box&&!isCustom){
+     const {w:width,d:depth}=model.parts[0];
+     (p.communityBoxes??=[]).push({id,name:model.name,width,depth,foundation:model.foundationType});
+     host.modified();onAdded('box.'+id,model.name);return;
+    }
+    if(box)model.boxOnly=true;
+    const original=model.name;
+    for(let n=2;models.some(m=>m.model.name.toLowerCase()===model.name.toLowerCase());n++){
+     const suffix=' ('+n+')';model.name=original.slice(0,96-suffix.length)+suffix;
+    }
+    models.unshift({id,model,file:null,page:1});mi=0;persist();
+    if(isCustom)desk();else onAdded('plan.'+id,model.name);
+   }
+  });
+ }
  function modelFromSelection(i){
   const prev=pos;pos=i;
   if(!discard()){pos=prev;$('lot').value=String(prev);return;}
   test();
  }
  async function foundation(edit=false,seed=null,upload=false){
+  if(trial)return;
   if(!discard())return;
   const original=seed?{model:seed}:edit?models[mi]:null;
   const priorOption=edit&&!!view?.omitPorch,priorTurn=edit&&view?turn:undefined;
@@ -3487,12 +4121,26 @@ export function customFits(root,host){
  function desk(preferred=null,omitOverride,retainTurn){
   clear();root.innerHTML=markup(p);
   $('home').onclick=()=>host.navigate('home');
+  $('account').hidden=!!trial||!host.account||!!comparison;
+  $('account').onclick=()=>openAccount(true);
   if(comparison){
    $('home').textContent='‹  Community fit';
    $('home').onclick=()=>{if(discard())back();};
   }
   $('add').onclick=()=>foundation();$('edit').onclick=()=>foundation(true);$('pdf').onclick=pdf;$('keep').onclick=keep;
   $('book').onclick=openBook;$('book').disabled=!placed.length;$('count').textContent=placed.length||'';
+  if(trial){
+   const heading=root.querySelector('.cf-heading');
+   const tools=root.querySelector('.cf-commands');
+   tools.hidden=true;$('edit').hidden=true;$('keep').hidden=true;root.querySelector('.cf-options').hidden=true;
+   const banner=document.createElement('div');
+   banner.setAttribute('data-builder-preview','');
+   banner.innerHTML='<div><b>'+esc(trial.name)+'</b><small>Private preview · No changes saved to this project</small></div><button data-exit-preview>End preview</button>';
+   heading.append(banner);
+   banner.querySelector('button').onclick=()=>{
+    ({models,placed,mi,pos}=trial);trial=null;desk();
+   };
+  }
   $('model').replaceChildren(...models.map((m,i)=>new Option(m.model.name+' · '+size(m.model),String(i))));
   $('model').value=String(mi);$('model').onchange=e=>{if(!discard()){e.target.value=String(mi);return;}mi=Number(e.target.value);test();};
   $('lot').replaceChildren(...options.map((q,i)=>new Option(q.lot.name+' · '+q.code,String(i))));
@@ -3542,7 +4190,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r53',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r55',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -3719,7 +4367,8 @@ export function customFits(root,host){
   const unchanged=saved&&same(saved.pose,poses[turn])&&!draftLabel;
   $('keep').innerHTML=unchanged?icon('check')+'Saved':icon('save')+(saved?'Update fit':'Save fit');
   $('keep').disabled||=!!unchanged;
-  if(!printing)message(!r.fits?'Adjust the placement to save a fit or create a PDF.':!same(poses[turn],base[turn])?'Unsaved adjustment':draftLabel?'Save the fit to keep these labels.':'');
+  if(trial)message('Adjustments reset when you change plans or lots.');
+  else if(!printing)message(!r.fits?'Adjust the placement to save a fit or create a PDF.':!same(poses[turn],base[turn])?'Unsaved adjustment':draftLabel?'Save the fit to keep these labels.':'');
   draw();
  }
  function history(before=poses[turn]){
@@ -3846,7 +4495,7 @@ export function customFits(root,host){
   return true;
  }
  function keep(){
-  if(!review())return;
+  if(trial||!review())return;
   const match=placed.findIndex(f=>f.key===key&&f.reverse===!!turn);
   if(match>=0)placed.splice(match,1);
   // Share address labels for this house and parcel, preserving the other pose.
@@ -3863,7 +4512,7 @@ export function customFits(root,host){
   message(changed()?'Saved this option. The other orientation still has unsaved changes.':'Saved to custom fits.');
  }
  async function pdf(){
-  if(printing||!review())return;
+  if(trial||printing||!review())return;
   const ticket=serial,snapshot=clone(data());
   printing=true;$('pdf').disabled=true;message('Preparing one-page lot plan…');
   try{
@@ -3887,6 +4536,7 @@ export function customFits(root,host){
   container.replaceChildren(library,root);
   function enter(){comparison.suspend();library.hidden=true;root.hidden=false;}
   comparison=communityFit(library,{...host,civilFor:civilSheet,options,models,reference,gradeForProject,lotSampler,chooseOrientation,bearing,driveway,
+   openAccount:done=>openAccount(false,done),
    addPlan(id,seed){
     if(id!=null)mi=models.findIndex(m=>m.id===id);
     enter();foundation(id!=null,seed,id==null&&!seed);
@@ -3896,6 +4546,6 @@ export function customFits(root,host){
     if(mi<0||!options[pos])return;
     gradeSeed=placement;enter();fromLibrary=true;desk(null,omit,+reverse);
    }});
- }else if(!models.length&&options.length)foundation();else desk();
+ }else if(!models.length&&options.length&&!host.account)foundation();else desk();
  return {canLeave:discard,saveStatus,destroy(){closed=true;comparison?.destroy();clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
 }
