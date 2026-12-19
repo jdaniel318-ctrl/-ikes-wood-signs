@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.254",
-  "release": "Inlet Check",
-  "seal": "inletcheck-8820254",
+  "build": "8.8.20.255",
+  "release": "Best Plan",
+  "seal": "bestplan-8820255",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Inlet Check",
-  "name": "Inlet Check",
-  "releaseName": "Inlet Check"
+  "release_name": "Best Plan",
+  "name": "Best Plan",
+  "releaseName": "Best Plan"
 }

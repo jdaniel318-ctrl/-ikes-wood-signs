@@ -1,8 +1,105 @@
-import {sheetText as __acf60_4} from "./takeoff-plan-reader.mjs?v=planview11";
-import {sheetText as __acf60_6} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf61_5} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf61_7} from "./takeoff-plan-reader.mjs?v=planview11";
+// takeoff-best-plan.mjs
+const __acf61_2 = (() => {
+
+// Community Fit policy. Keep the setbacks, restrictions and access evidence
+// separate so a new offer or foundation choice can reuse the same placements.
+const fitBucket=state=>['blocked','no','excluded'].includes(state)?'conflict':state;
+const acceptable=state=>state==='fits'||state==='tight';
+const priority={fits:6,tight:5,review:4,blocked:3,no:2,excluded:1,waiting:0};
+
+function classifyGeometry(fit){
+ if(!fit.fits)return {state:'no',reason:!fit.inLot?'Crosses the property line':'Setback conflict'};
+ const front=fit.rows.find(y=>y.role==='front');
+ if(!front||!fit.rows.every(y=>Number.isFinite(y.clearance)))return {state:'review',reason:'Check lot measurements'};
+ if(front.clearance<=.500001)return {state:'tight',reason:'Front clearance at or below 6 in'};
+ if(front.clearance>1.000001)return {state:'tight',reason:'More than 1 ft behind front setback'};
+ const tight=fit.rows.find(y=>y.role!=='front'&&y.clearance<.999999);
+ if(tight)return {state:'tight',reason:tight.label+' buffer under 1 ft'};
+ return {state:'fits',reason:''};
+}
+
+function placementPolicy(t,row,rule,slab,accessNote,inletNote){
+ if(slab)return {state:'excluded',reason:rule};
+ if(t.access?.blocked||t.access?.status==='blocked')return {state:'blocked',reason:inletNote(t.access)};
+ if(!t.fit.fits)return t.geometry;
+ const checks=[];
+ if(rule)checks.push(rule);
+ if(!t.access)checks.push('No garage to check driveway access');
+ else if(t.access.status!=='clear')checks.push(accessNote(t.access)||'Check driveway access');
+ if(row.lot.yardEdgesUncertain)checks.push('Confirm yard edges');
+ if(checks.length)return {state:'review',reason:[...checks,t.geometry.reason].filter(Boolean).join(' · ')};
+ return t.geometry;
+}
+
+// Compare the union of the actual foundation rectangles. Do not count a
+// garage twice when it intersects the body, or use the bounding box as area.
+const areas=new WeakMap();
+function footprintArea(model){
+ if(areas.has(model))return areas.get(model);
+ const rects=model.parts, xs=[...new Set(rects.flatMap(p=>[p.x,p.x+p.w]))].sort((a,b)=>a-b);
+ let area=0;
+ for(let i=1;i<xs.length;i++){
+  const spans=rects.filter(p=>p.x<xs[i]&&p.x+p.w>xs[i-1]).sort((a,b)=>a.y-b.y);
+  let end=-Infinity;
+  for(const p of spans){
+   const high=p.y+p.d;
+   area+=(xs[i]-xs[i-1])*Math.max(0,high-Math.max(end,p.y));
+   end=Math.max(end,high);
+  }
+ }
+ areas.set(model,area);
+ return area;
+}
+function score(t){
+ const margin=t.fit?.margin;
+ return [priority[t.state]??0,+(t.access?.status==='clear'),+(t.access!=null),
+  +(t.geometry?.state==='fits'),margin>.500001?2:margin>=.499999?1:0];
+}
+function delta(a,b){
+ for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
+ return 0;
+}
+function chooseHand(items,pick){
+ if(items.length<2)return pick;
+ const current=items[pick.index],alt=items[1-pick.index];
+ if(delta(score(alt),score(current))<=0)return pick;
+ const reason=alt.access?.status==='clear'&&current.access?.status!=='clear'?'Clearer driveway access':'Better setback clearance';
+ return {index:1-pick.index,reason};
+}
+
+// The displayed hand is already the preferred hand in each plan. The stable
+// plan key is used only as a last tie break, independent of worker timing.
+function bestForLot(entries,offered,ri,include){
+ let best=null,rank=null;
+ for(const index of offered){
+  const e=entries[index];
+  if(!e||e.sample)continue;
+  const variant=e.variants.find(v=>v.omit!==include)||e.variants[0],g=variant?.results[ri];
+  // Don't announce a winner until the final offered plan finishes.
+  if(!g)return {state:'waiting'};
+  const i=g.pick?.index??0,t=g.items[i],state=t?.state||g.state;
+  const usable=!!(t?.fit.fits&&!g.rule&&(acceptable(state)||state==='review'));
+  const area=usable?footprintArea(variant.model):0;
+  const primary=t?score(t):[priority[state]??0,0,0,0,0];
+  const weights=[primary[0],+usable,...primary.slice(1),Math.round(area*100),
+   Math.round((t?.fit.margin??-1)*10000),Math.round((t?.fit.rows.find(y=>y.role==='rear')?.clearance??-1)*1000)];
+  const cmp=rank?delta(weights,rank):1;
+  if(cmp>0||cmp===0&&e.key<best.e.key){
+   rank=weights;
+   best={state,index,e,v:variant,j:e.variants.indexOf(variant),g,t,i,area,usable};
+  }
+ }
+ return best||{state:'waiting'};
+}
+
+return {fitBucket: fitBucket, acceptable: acceptable, classifyGeometry: classifyGeometry, placementPolicy: placementPolicy, footprintArea: footprintArea, chooseHand: chooseHand, bestForLot: bestForLot};
+})();
+
 // takeoff-road-register.mjs
-const __acf60_3 = (() => {
-const sheetText = __acf60_4;
+const __acf61_4 = (() => {
+const sheetText = __acf61_5;
 
 
 // All points here are in the displayed PDF.js viewport at scale 1. The
@@ -168,8 +265,8 @@ return {registerCivil: registerCivil};
 })();
 
 // takeoff-civil-paths.mjs
-const __acf60_5 = (() => {
-const sheetText = __acf60_6;
+const __acf61_6 = (() => {
+const sheetText = __acf61_7;
 
 const multiply=(a,b)=>[
  a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],
@@ -249,7 +346,7 @@ return {civilPaths: civilPaths};
 })();
 
 // takeoff-civil-curbs.mjs
-const __acf60_7 = (() => {
+const __acf61_8 = (() => {
 
 // Geometry in viewport points, calibration in feet per point. Detect both
 // sides of an actual gutter band and require a second band across the road.
@@ -499,7 +596,7 @@ return {readCurbs: readCurbs};
 })();
 
 // takeoff-civil-inlets.mjs
-const __acf60_8 = (() => {
+const __acf61_9 = (() => {
 
 // Read only observable CAD symbols. A number belongs to the symbol touched
 // by its leader, never to a nearby lot, pipe number or schedule row.
@@ -753,11 +850,11 @@ return {readInlets: readInlets};
 })();
 
 // takeoff-inlet-map.mjs
-const __acf60_2 = (() => {
-const registerCivil = __acf60_3.registerCivil;
-const civilPaths = __acf60_5.civilPaths;
-const readCurbs = __acf60_7.readCurbs;
-const readInlets = __acf60_8.readInlets;
+const __acf61_3 = (() => {
+const registerCivil = __acf61_4.registerCivil;
+const civilPaths = __acf61_6.civilPaths;
+const readCurbs = __acf61_8.readCurbs;
+const readInlets = __acf61_9.readInlets;
 // Read each of the user's road drawings locally. Only a matched lot label,
 // the adjacent curb and recognizable inlet symbology qualify a road sheet.
 
@@ -909,27 +1006,34 @@ function resolveRoadFront(lot,original,civil,scale){
 return {readRoadMap: readRoadMap, roadEvidence: roadEvidence, resolveRoadFront: resolveRoadFront};
 })();
 
-const readRoadMap = __acf60_2.readRoadMap;
-const roadEvidence = __acf60_2.roadEvidence;
-const resolveRoadFront = __acf60_2.resolveRoadFront;
+const fitBucket = __acf61_2.fitBucket;
+const acceptable = __acf61_2.acceptable;
+const classifyGeometry = __acf61_2.classifyGeometry;
+const placementPolicy = __acf61_2.placementPolicy;
+const chooseHand = __acf61_2.chooseHand;
+const bestForLot = __acf61_2.bestForLot;
+const readRoadMap = __acf61_3.readRoadMap;
+const roadEvidence = __acf61_3.roadEvidence;
+const resolveRoadFront = __acf61_3.resolveRoadFront;
 
-import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r60';
+
+import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r61';
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r60";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r61";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r60";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r61";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r60";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r61";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r60";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r61";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r60";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r60";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r60";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r60";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r60";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r61";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r61";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r61";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r61";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r61";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -1478,7 +1582,7 @@ function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
    candidates.push({frame,x,y,yard,merit,original});
  }
  trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
- // The R60 pose stays in the pool. Each alternate must pass the regular
+ // The R61 pose stays in the pool. Each alternate must pass the regular
  // front and side buffers and every exact component and driveway check.
  const turns=new Set([wrap(initial.angle-bearing)]);
  for(let t=-50;t<=50;t+=2.5)turns.add(t);
@@ -1848,7 +1952,7 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r60');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r61');
   const {sources,data,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -2321,7 +2425,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R60 cell clipping and setback evaluation.
+// always gets the complete R61 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -2339,7 +2443,7 @@ function bounds(grid){
  };
 }
 
-// Three R60 straight approach rays, plus each door jamb when width is known.
+// Three R61 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -2971,22 +3075,23 @@ function comparisonRows({indices,entries,ri,rows,typeOf,match,flag,fmt,size,thum
  let count=0;
  const cards=indices.map(i=>{
   const e=entries[i],type=typeOf(e);
-  if(e.variants.some(v=>v.results[ri]?.state==='fits'))count++;
+  if(e.variants.some(v=>acceptable(v.results[ri]?.state)))count++;
   const options=e.variants.map((v,j)=>{
    const both=v.model.parts.length>1,group=v.results[ri];
    const poses=(both?[0,1]:[0]).map(k=>{
     const {state,t}=match(v,ri,k);
     const hand=both?(k?'Reverse':'Per plan'):'Rectangle';
-    const preferred=both&&state==='fits'&&group?.pick?.index===k;
+    const preferred=both&&acceptable(state)&&group?.pick?.index===k;
     const sides=t?.fit?.rows?.filter(y=>['a','b'].includes(y.role))||[];
-    const tight=state==='review'&&!group?.rule&&t?.access?.status!=='unknown'&&
+    const tight=state==='tight'&&!group?.rule&&t?.access?.status!=='unknown'&&
      /^Side [AB] buffer/.test(t?.geometry?.reason)&&sides.length===2;
     const balanced=tight&&Math.abs(sides[0].clearance-sides[1].clearance)<.0001;
-    const name=tight?(balanced?'Tight sides':'Tight side'):state==='no'?'No fit':title[state];
+    const name=title[state];
     const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet #'+(t?.access?.hits||[]).join(', #'):
      group?.rule?'Set foundation':group?.issue?'Check setup':t?.access?.status==='unknown'?'Check access':
      tight?'+'+fmt(12*Math.min(...sides.map(y=>y.clearance)))+(balanced?' in each side':' in at side'):
-     t?.fit?.fits&&t.geometry?.state==='review'?t.geometry.reason:
+     state==='review'&&!t?.access?'Check garage':state==='review'&&rows[ri].lot.yardEdgesUncertain?'Check yards':
+     state==='no'?'Outside setbacks':state==='tight'&&t?.geometry?.reason?t.geometry.reason:
      t?.fit?.fits&&flag(e,t)?'Slab cost review':t?.fit?.fits&&t?.access?.water?.length?'Waterline note':
      t?.fit?.inLot?'Min '+fmt(t.fit.margin)+' ft':t?'Off lot':'';
     const label=[lot,e.model.name,v.name,hand,name,preferred?'Preferred':'',info].filter(Boolean).join(' · ');
@@ -3057,7 +3162,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r60',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r61',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -3136,9 +3241,11 @@ const __acf56_44 = (() => {
 function communityMap(root,onPick){
  const palette={
   fits:['#cdebe2','#207967','Fits'],
-  review:['#fae4b9','#B5741D','Review'],
-  no:['#f8c9ca','#B44F52','No fit found'],
-  blocked:['#ffdacf','#aa392b','Inlet conflict'],
+  tight:['#ffedb8','#936705','Fits tight'],
+  review:['#ffd5ad','#bf511c','Review'],
+  no:['#f8c9ca','#ac3949','Conflict'],
+  conflict:['#f8c9ca','#ac3949','Conflict'],
+  blocked:['#ffc4c2','#ab2e37','Inlet conflict'],
   excluded:['#dedcf0','#66588e','No slab'],
   waiting:['#e6ebf3','#8795a9','Checking']
  };
@@ -3177,7 +3284,7 @@ function communityMap(root,onPick){
   else if(!node.hasAttribute('display'))node.setAttribute('display','none');
  };
  const fitLegend=[
-  ['streets','Streets'],['inlets','Inlets'],['drives','Driveways'],['water','Waterline easements']
+  ['streets','Streets'],['inlets','Inlets'],['drives','Driveways'],['water','Waterline easements'],['plans','Plan labels']
  ];
  function setLayer(id,show){
   layers[id]=show;
@@ -3191,6 +3298,8 @@ function communityMap(root,onPick){
   b.onclick=()=>{setLayer(id,!layers[id]);renderLabels();};
   switches[id]=b;menu.append(b);setLayer(id,true);
  }
+ switches.plans.hidden=true;
+ switches.plans.querySelector('i').style.cssText='background:#263b55;border:0;border-radius:3px';
  const note=document.createElement('p');menu.append(note);
  const showMenu=open=>{
   toggle.setAttribute('aria-expanded',String(open));menu.hidden=!open;
@@ -3255,9 +3364,10 @@ function communityMap(root,onPick){
  }
  function updateLayers(rows){
   const hits=new Set(),blocked=[];
-  let drives=0,unchecked=0;
+  let drives=0,unchecked=0,plans=0;
   for(const row of rows){
    if(row.muted)continue;
+   if(row.best&&row.planName)plans++;
    const a=row.access;
    if(ring(a?.drive))drives++;
    if(a?.status==='unknown')unchecked++;
@@ -3279,8 +3389,10 @@ function communityMap(root,onPick){
   layerNote('inlets',markers.length);
   layerNote('drives',drives,'None shown');
   layerNote('water',water.childElementCount);
+  switches.plans.hidden=!rows.some(r=>r.best);
+  layerNote('plans',plans,'No picks');
   const info=[markers.length?'Zoom for inlet numbers.':'No registered inlets on this sheet.',
-   drives?'Driveways are projections.':'',unchecked?'Dashed drives need review.':'',
+   plans?'Zoom for plan names and garage sides.':'',drives?'Driveways are projections.':'',unchecked?'Dashed drives need review.':'',
    water.childElementCount?'Waterline crossings are notes only.':'',
    'Hiding layers keeps checks active.'].filter(Boolean).join(' ');
   if(note.textContent!==info)note.textContent=info;
@@ -3363,7 +3475,7 @@ function communityMap(root,onPick){
    }
    occupied.push([m.x*scale+x,m.y*scale+y,w/2+1,h/2+1]);
   }
-  if(!layers.streets)return;
+  if(!layers.streets)return occupied;
   for(const m of streetText){
    const {label,x,y,len,angle,name,short}=m;
    const content=len*scale>=name.length*6?name:short,chars=content.length;
@@ -3380,6 +3492,7 @@ function communityMap(root,onPick){
     label.setAttribute('font-size',size/scale);
    }
   }
+  return occupied;
  }
  function slabBadge(p,scale){
   if(!p.noSlab)return;
@@ -3397,8 +3510,65 @@ function communityMap(root,onPick){
   make('rect',{x:-29,y:-8,rx:4,width:58,height:16},p.tag);
   make('text',{'text-anchor':'middle',dy:'.35em'},p.tag).textContent='No slab';
  }
+ // Plan labels stay inside the largest known clear circle at each lot
+ // anchor. Measure once per plan and use screen pixels for pinch zoom.
+ let measure;
+ const nameWidths=new Map();
+ function planWidth(text,px){
+  if(!text)return 0;
+  const key=px+'/'+text;
+  if(!nameWidths.has(key)){
+   measure??=document.createElement('canvas').getContext('2d');
+   if(!measure)return text.length*px;
+   measure.font='bold '+px+'px system-ui, sans-serif';
+   nameWidths.set(key,Math.ceil(measure.measureText(text).width)+2);
+  }
+  return nameWidths.get(key);
+ }
+ function planLabel(p,scale,sz,fx,occupied){
+  const {x,y,room,front}=p.loc;
+  const radius=room*scale;
+  if(!p.planName||!layers.plans||!fx||p.muted||radius<19){
+   if(p.tagPlan)visible(p.tagPlan,false);
+   return;
+  }
+  const side=p.handName.replace(/^Garage (left|right)$/i,(_,s)=>s[0].toUpperCase()+s.slice(1));
+  const dy=p.noSlab?15:0,u=x*scale,v=y*scale+dy;
+  const choices=[[p.planName,p.handName,13,11]];
+  if(p.planCode)choices.push([p.planCode,side,12,10]);
+  for(const [name,hand,font,small] of choices){
+   const w=Math.max(planWidth(name,font),planWidth(hand,small))+12;
+   const h=hand?font+small+10:font+8;
+   if(Math.hypot(w/2,h/2+dy)+2>radius)continue;
+   // Do not displace lot numbers, the no-slab tag or inlet markers.
+   if(Math.abs(front[0]*scale-u)<w/2+sz*scale*p.short.length*.47+3&&
+      Math.abs(front[1]*scale-v)<h/2+sz*scale*.75+3)continue;
+   if(occupied.some(([a,b,c,d])=>Math.abs(a-u)<c+w/2+2&&Math.abs(b-v)<d+h/2+2))continue;
+   if(!p.tagPlan){
+    p.tagPlan=make('g',{class:'cm-map-plan','aria-hidden':true,'pointer-events':'none'},p.g);
+    p.tagBox=make('rect',{rx:5,fill:'#203651','fill-opacity':.96,stroke:'#ffffff','stroke-width':1},p.tagPlan);
+    const line=fill=>make('text',{dy:'.34em','text-anchor':'middle',fill,stroke:'none',style:'font-family:system-ui,sans-serif;font-weight:700'},p.tagPlan);
+    p.tagName=line('#fff');p.tagHand=line('#d7ebff');
+   }
+   visible(p.tagPlan,true);
+   if(p.tagName.textContent!==name||p.tagHand.textContent!==hand||p.tagFont!==font){
+    p.tagFont=font;
+    for(const [key,val] of Object.entries({x:-w/2,y:-h/2,width:w,height:h}))p.tagBox.setAttribute(key,val);
+    p.tagName.textContent=name;p.tagName.setAttribute('font-size',font);
+    p.tagName.setAttribute('y',hand?-(small+2)/2:0);
+    p.tagHand.textContent=hand;p.tagHand.setAttribute('font-size',small);
+    p.tagHand.setAttribute('y',(font+2)/2);
+   }
+   if(p.tagScale!==scale||p.tagDy!==dy){
+    p.tagPlan.setAttribute('transform','translate('+x+' '+(y+dy/scale)+') scale('+(1/scale)+')');
+    p.tagScale=scale;p.tagDy=dy;
+   }
+   return;
+  }
+  if(p.tagPlan)visible(p.tagPlan,false);
+ }
  function renderLabels(){
-  const scale=unit*zoom;
+  const scale=unit*zoom,occupied=annotate(scale);
   for(const p of parcels.values()){
    slabBadge(p,scale);
    const {x,y,room,front,near}=p.loc;
@@ -3414,8 +3584,8 @@ function communityMap(root,onPick){
     p.front=fx;
    }
    if(p.size!==sz){p.size=sz;label.setAttribute('font-size',sz);}
+   if(p.planName||p.tagPlan)planLabel(p,scale,sz,fx,occupied);
   }
-  annotate(scale);
  }
  function pickLine(){
   const current=parcels.get(rover);
@@ -3485,7 +3655,8 @@ function communityMap(root,onPick){
   const valid=rows.filter(r=>Number.isInteger(r.rowIndex)&&ring(r.lot?.points));
   updateCivil(valid[0]?.civil||null);
   updateLayers(valid);
-  const next=valid.map(r=>r.rowIndex+'/'+path(r.lot.points)).join('|');
+  // Road screening may resolve the front after the first draw, without moving any vertices.
+  const next=valid.map(r=>r.rowIndex+'/'+path(r.lot.points)+'/'+(r.lot.roles||[]).join(',')).join('|');
   const changed=next!==key;
   if(changed){
    spotlight=null;reset();key=next;
@@ -3517,16 +3688,19 @@ function communityMap(root,onPick){
    const drive=ring(row.access?.drive)?path(row.access.drive):'';
    const status=row.access?.status||'none',noSlab=!!row.noSlab;
    const inletIds=(row.access?.hits||[]).join(', '),crossing=!!row.access?.water?.length;
-   if(p.status===status&&p.drivePath===drive&&p.noSlab===noSlab&&p.inletIds===inletIds&&p.crossing===crossing&&p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
+   const planName=row.best&&row.planName?String(row.planName):'';
+   const handName=planName?String(row.handName||''):'',planCode=planName?String(row.planCode||''):'';
+   if(p.planName===planName&&p.handName===handName&&p.planCode===planCode&&p.state===row.state&&
+      p.status===status&&p.drivePath===drive&&p.noSlab===noSlab&&p.inletIds===inletIds&&p.crossing===crossing&&p.color===color&&p.muted===muted&&p.shape===shape&&p.name===name&&p.selected===selected)continue;
    p.short=name.replace(/^\s*lot\s*#?\s*/i,'').trim()||name;
-   Object.assign(p,{name,muted,selected,shape,color,house:!!shape,front:null});
+   Object.assign(p,{name,muted,selected,shape,color,house:!!shape,front:null,planName,handName,planCode,state:row.state});
    Object.assign(p,{status,noSlab,inletIds,crossing,drivePath:drive,apron:drive?row.access.drive:null});
    p.g.setAttribute('data-state',row.state);p.g.setAttribute('data-no-slab',String(noSlab));
    if(noSlab&&!p.badge)addBadge(p);
    if(p.badge)visible(p.badge,noSlab);
    if(drive)p.drive.setAttribute('d',drive);else p.drive.removeAttribute('d');
    p.drive.setAttribute('data-access',status);
-   const caption=name+' · '+state+(inletIds?' · Inlet '+inletIds:'')+
+   const caption=name+' · '+state+(planName?' · '+planName+(handName?' · '+handName:''):'')+(inletIds?' · Inlet '+inletIds:'')+
     (noSlab&&row.state!=='excluded'?' · No slab':'')+
     (status==='unknown'?' · Check driveway access':'')+
     (crossing?' · Driveway crosses a waterline easement':'');
@@ -3646,6 +3820,7 @@ function communityMap(root,onPick){
 
 return {communityMap: communityMap};
 })();
+
 
 // takeoff-house-import.mjs
 const __acf56_45 = (() => {
@@ -3950,8 +4125,7 @@ const num=n=>String(+n.toFixed(5));
 const dim=m=>[Math.max(...m.parts.map(t=>t.x+t.w)),Math.max(...m.parts.map(t=>t.y+t.d))];
 const size=m=>dim(m).map(num).join(' × ')+' ft';
 const orientation=i=>['Per plan','Reverse'][i];
-const title={fits:'Fits',review:'Review',no:'No fit found',blocked:'Inlet conflict',excluded:'No slab',waiting:'Checking'};
-const priority={fits:4,review:3,blocked:2,no:1,waiting:0,excluded:0};
+const title={fits:'Fits',tight:'Fits tight',review:'Review',conflict:'Conflict',no:'Conflict',blocked:'Inlet conflict',excluded:'No slab',waiting:'Checking'};
 const boxModel=b=>({name:b.name,parts:[{kind:'body',x:0,y:0,w:b.width,d:b.depth}]});
 const fmt=n=>!Number.isFinite(n)?'—':Math.abs(n)<1e-6?'0.00':Math.abs(n)<.005?(n<0?'−':'')+'<0.01':n.toFixed(Math.abs(Math.abs(n)-.5)<.005&&Math.abs(Math.abs(n)-.5)>1e-6?3:2);
 const q=v=>'"'+(typeof v==='string'&&/^[\s\u0000-\u001f]*[=+@-]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"';
@@ -3971,7 +4145,7 @@ const gradeText=(p,e,t)=>{
  if(!t.terrain)return 'Check grades';
  return flagSlab(p,e,t)?'Slab cost review':'';
 };
-const glyphs={search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1 5 6 6',next:'m9 5 7 7-7 7',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',collapse:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',offers:'m3 6 2 2 4-5m-6 11 2 2 4-5M12 6h9m-9 8h9M3 21h18',grade:'M2 19h20M3 15l5-7 4 5 4-8 5 10M3 4h5',box:'M3 3h18v18H3z M8 3v4 M13 3v3 M18 3v4 M3 9h4 M3 14h3 M3 19h4',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',export:'M12 3v13l-5-5m5 5 5-5M4 15v6h16v-6',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+const glyphs={best:'M12 2.5l2.88 5.88 6.49.95-4.68 4.57 1.1 6.45L12 17.3l-5.79 3.05 1.1-6.45-4.68-4.57 6.49-.95z',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1 5 6 6',next:'m9 5 7 7-7 7',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',collapse:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',offers:'m3 6 2 2 4-5m-6 11 2 2 4-5M12 6h9m-9 8h9M3 21h18',grade:'M2 19h20M3 15l5-7 4 5 4-8 5 10M3 4h5',box:'M3 3h18v18H3z M8 3v4 M13 3v3 M18 3v4 M3 9h4 M3 14h3 M3 19h4',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',export:'M12 3v13l-5-5m5 5 5-5M4 15v6h16v-6',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
  list:'M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14',mix:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',close:'m6 6 12 12M6 18 18 6',back:'M15 5l-7 7 7 7',check:'m4 12 5 5 11-11',plus:'M5 12h14M12 5v14',flag:'M5 21V4c4-4 9 4 15 0v10c-6 4-11-4-15 0'};
 const icon=k=>'<svg aria-hidden="true" class="cm-i" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>';
@@ -3996,16 +4170,7 @@ function catalog(host,examples){
  for(const b of host.project.housePlans||[])entry('type.'+b.id,boxModel(b),'House type',{box:true});
  return all;
 }
-function classify(fit){
- if(!fit.fits)return {state:'no',reason:!fit.inLot?'Crosses the property line':'Setback conflict'};
- const front=fit.rows.find(y=>y.role==='front');
- if(!front)return {state:'review',reason:'Check frontage'};
- if(front.clearance<=.500001)return {state:'review',reason:'Front clearance at or below 6 in'};
- if(front.clearance>1.000001)return {state:'review',reason:'More than 1 ft behind front setback'};
- const tight=fit.rows.find(y=>y.role!=='front'&&y.clearance<.999999);
- if(tight)return {state:'review',reason:tight.label+' buffer under 1 ft'};
- return {state:'fits',reason:''};
-}
+const classify=classifyGeometry;
 function evaluate(host,row,variant,poses,issue){
  if(issue||!poses.length)return {state:'review',issue:issue||'Check plan setup',items:[]};
  try{
@@ -4034,21 +4199,10 @@ function classifyGroup(group,row,type){
   group.state=rule&&type==='Slab'?'excluded':'review';
   return;
  }
- for(const t of group.items){
-  Object.assign(t,t.geometry);
-  if(rule&&type==='Slab'){t.state='excluded';t.reason=rule;}
-  else if(t.access?.blocked){t.state='blocked';t.reason=inletNote(t.access);}
-  else if(t.fit.fits&&(rule||t.access?.status==='unknown')){
-    t.state='review';t.reason=[rule,t.reason,t.access?.status==='unknown'?accessNote(t.access):''].filter(Boolean).join(' · ');
-  }
- }
- let pick=preferAccess(group.initial,group.items.map(t=>t.access));
- const alt=group.items[1-pick.index];
- if(alt&&priority[alt.state]>priority[group.items[pick.index].state]){
-  pick={index:1-pick.index,reason:'Preferred setback buffers',detail:''};
- }
+ for(const t of group.items)Object.assign(t,placementPolicy(t,row,rule,rule&&type==='Slab',accessNote,inletNote));
+ const pick=chooseHand(group.items,preferAccess(group.initial,group.items.map(t=>t.access)));
  group.state=group.items[pick.index].state;
- group.pick=group.state==='fits'?pick:{index:pick.index,reason:'',detail:''};
+ group.pick=acceptable(group.state)?pick:{index:pick.index,reason:'',detail:''};
 }
 function yardNote(lot){
  return lot.yardEdgesUncertain?(lot.screeningNote||'Verify yard edges against the plat.'):'';
@@ -4069,8 +4223,10 @@ function frame(name){
  <aside class="cm-library ac-surface">
  <div class="cm-lhead"><h2>Project plans</h2><span data-cm="n"></span></div>
  <div class="cm-roster-bar"><button data-cm="offers" aria-haspopup="dialog">${icon('offers')}Offered plans <b data-cm="offercount"></b>${icon('next')}</button></div>
+ <button type="button" data-cm="best" aria-pressed="false">${icon('best')}Best plan per lot</button>
  <div data-cm="scope" class="cm-tabs" role="group" aria-label="Plans to compare and export" hidden><button data-scope="offered">Offered</button><button data-scope="all">All plans</button></div>
  <input type="search" data-cm="find" aria-label="Find a house" placeholder="Find a house" hidden>
+ <small class="cm-count-note" data-cm="countNote" hidden>Counts include Fits and Fits tight</small>
  <div data-cm="list"></div>
  <div class="cm-account" hidden><button data-cm="account" class="cm-link" aria-haspopup="dialog">${icon('offers')}My plan library</button><small data-cm="added" role="status"></small></div>
  <div data-cm="examples" hidden><button class="cm-link" data-cm="load"></button></div>
@@ -4086,7 +4242,7 @@ function frame(name){
  <div class="cm-board ac-surface">
  <div class="cm-tools"><div class="cm-tabs" role="group" aria-label="View">
  <button data-mode="map">${icon('map')}Map</button><button data-mode="lots">${icon('list')}Lots</button><button data-mode="grade">${icon('grade')}Grades</button><button data-mode="all">${icon('mix')}Compare</button></div>
- <div class="cm-actions" data-map-home><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="review">Review</option><option value="no">No fit found</option><option value="blocked">Inlet conflict</option><option value="inlet">Driveway hits inlet</option><option value="noslab">No slab lots</option><option value="excluded">Slab excluded</option><option value="water">Waterline notes</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><button data-cm="full" aria-haspopup="dialog" aria-label="Full screen map">${icon('expand')}<span>Full screen</span></button></div></div>
+ <div class="cm-actions" data-map-home><select data-cm="sheet" aria-label="Map sheet" hidden></select><select data-cm="filter" aria-label="Filter lots"><option value="">All lots</option><option value="fits">Fits</option><option value="tight">Fits tight</option><option value="review">Review</option><option value="conflict">Conflict</option><option value="no">Setback conflict</option><option value="blocked">Inlet conflict</option><option value="inlet">Driveway hits inlet</option><option value="noslab">No slab lots</option><option value="excluded">Slab excluded</option><option value="water">Waterline notes</option><option value="yards">Check yards</option><option value="per">Per plan only</option><option value="rev">Reverse only</option><option value="base">Needs porch off</option><option value="missing">Check grades</option><option value="slab">Slab cost review</option></select><button data-cm="full" aria-haspopup="dialog" aria-label="Full screen map">${icon('expand')}<span>Full screen</span></button></div></div>
  <section data-cm="gradebar" hidden>
  <div class="cm-line"><h3 data-cm="gradeTitle"></h3><select data-cm="sort" aria-label="Order by grade range"><option value="proposed">Proposed · high first</option><option value="proposed-up">Proposed · low first</option><option value="existing">Existing · high first</option><option value="existing-up">Existing · low first</option><option value="lot">Lot number</option></select></div>
  <p>Estimated high to low across the selected footprint on the 5 ft grid. Gaps need a grade check.</p>
@@ -4098,7 +4254,9 @@ function frame(name){
  <div class="cm-foot"><span data-cm="caption"></span><button class="cm-link" data-cm="show">View lot list</button></div>
  </div>
  <details class="cm-basis"><summary data-cm="basis">Fit criteria</summary>
- <p>Fits means the tested outline clears the assigned setbacks with more than 6 inches and up to 1 ft in front, and at least 1 ft on every other edge. Review includes tight or deeper placements and incomplete lot data. No fit found means the search found no qualifying placement inside the setbacks.</p>
+ <p><b>Fits</b> clears the setbacks by more than 6 inches and up to 1 ft in front, with at least 1 ft extra on the other edges. <b>Fits tight</b> is within setbacks but has a smaller buffer or a deeper front placement. Check any margin of 6 inches or less before proceeding.</p>
+ <p><b>Review</b> means the driveway, lot edges or plan details still need checking. <b>Conflict</b> means the search found a setback conflict, an inlet overlap or a foundation restriction. Use the lot filter to see each cause.</p>
+ <p><b>Best plan per lot</b> tests only your offered plans for the selected porch option. Fixed plans keep their only layout. The map favors Fits, then Fits tight. With similar results, it favors a margin above 6 inches, then a larger footprint, then clearance. Review candidates are preliminary. Conflicts have no recommended plan. Saved custom fits stay separate.</p>
  <p>Projected drives extend from garage doors to the mapped curb. Any contact with an inlet blocks that placement. A gap of 6 inches or less needs review. Switch orientations or adjust the house to clear it. Check access when a door, frontage or curb cannot be verified. A waterline crossing is a note only.</p>
  <p>No slab applies to all slab plans and both porch options on that lot. Other foundation types stay eligible. Set an unspecified type to check eligibility. Use the lot toggle again to remove the restriction. Box checks omit the driveway when there is no garage.</p>
  <p>Check yards marks uncertain frontage or side assignments. Confirm plat restrictions, easements and driveway access separately. Orientation preferences use comparable proposed grades when available, corner distance, street alignment and clearance.</p>
@@ -4123,7 +4281,7 @@ function exportData(host,entries,rows){
   const group=v.results[ri],{items,pick,issue}=group;
   const n=v.model.parts.length===1?1:2;
   for(let i=0;i<n;i++){
-   const t=items[i],best=group.state==='fits'&&pick?.index===i&&n===2;
+   const t=items[i],best=acceptable(group.state)&&pick?.index===i&&n===2;
    const clear=key=>{
     const line=t?.fit.inLot&&t.fit.rows.find(y=>y.role===key);
     return line?+line.clearance.toFixed(5):'';
@@ -4157,6 +4315,87 @@ function communityFit(root,host){
  let entries=[],selected=0,include=true,mode='map',selection=null,controller=null,timer,scroll=0;
  let fileTicket=0,editorChanges=false,previewTicket=0,observer=null,windowStart=0;
  let lastGrid='',lastStat='',lastList='',previewContext=null,initializing=false;
+ // Best plan is a view of the current project only. No saved placement changes.
+ let bestMode=false,requestBest=false;
+ const winner=ri=>bestForLot(entries,offered,ri,include);
+ const hand=w=>w?.t&&w.v.model.parts.some(p=>p.kind==='garage')?host.bearing(w.v.model,!!w.i):'No garage';
+ const orderLabel=w=>w.v.model.parts.length===1?'Box':orientation(w.i);
+ const chip=w=>w.state==='review'?'Review candidate':'Best plan';
+ const codeFor=i=>{
+  const base=k=>entries[k].model.name.trim().slice(0,3).toUpperCase();
+  const name=base(i);
+  return offered.some(k=>k!==i&&base(k)===name)?'P'+(offered.indexOf(i)+1):name;
+ };
+ function bestReason(w){
+  if(!w?.g)return 'Checking offered plans…';
+  const {g,t,state}=w;
+  if(state==='excluded')return 'No eligible foundation · No slab';
+  if(g.issue)return g.issue;
+  if(g.rule)return g.rule;
+  if(state==='blocked')return inletNote(t.access);
+  if(state==='no')return 'No tested placement cleared the setbacks';
+  if(!t)return 'Check the lot setup';
+  if(state==='review')return t.reason||'Confirm the placement';
+  const lines=t.fit.rows,weak=lines.reduce((a,b)=>b.clearance<a.clearance?b:a);
+  const sides=lines.filter(l=>['a','b'].includes(l.role));
+  const even=sides.length===2&&sides.includes(weak)&&Math.abs(sides[0].clearance-sides[1].clearance)<.0001;
+  const buffer=fmt(12*weak.clearance)+' in extra '+(even?'on each side':'at '+weak.label.toLowerCase());
+  if(state==='tight')return t.geometry.reason.startsWith('More than')?'Deeper front placement · '+buffer:buffer;
+  return 'Meets preferred buffers';
+ }
+ function openBest(ri){
+  const w=winner(ri);
+  if(w.usable)show(ri,w.index,w.j,w.i);
+  else compare(ri);
+ }
+ function bestNotice(ri,index,j,k){
+  if(!bestMode)return '';
+  const w=winner(ri);
+  if(!w.usable)return index==null?'<div class="cm-pick-note cm-hold">'+esc(bestReason(w))+'</div>':'';
+  const here=index===w.index&&j===w.j&&k===w.i;
+  const label=chip(w);
+  const description=w.e.model.name+' · '+orderLabel(w)+' · '+hand(w);
+  if(!here)return '<button type="button" class="cm-pick-note cm-pick-link" data-best-link><span><b>'+label+'</b> · '+esc(description)+'</span>'+icon('next')+'</button>';
+  const note=acceptable(w.state)?Math.round(w.area).toLocaleString('en-US')+' sq ft footprint · '+bestReason(w):'Confirm before using this placement';
+  return '<div class="cm-pick-note'+(w.state==='review'?' cm-hold':'')+'"><b>'+label+' of '+offered.length+' offered</b><small>'+esc(note)+'</small></div>';
+ }
+ function bestGrid(filtered){
+  const body=filtered.map(ri=>{
+   const w=winner(ri),r=rows[ri],ready=w.usable;
+   const label=ready?w.e.model.name:w.state==='waiting'?'Checking…':'Compare options';
+   const info=ready?'<small>'+esc(w.v.name)+' · '+esc(typeOf(w.e))+'</small>':'';
+   const placement=ready?esc(hand(w))+'<small>'+orderLabel(w)+'</small>':'—';
+   return '<tr><th scope="row"><button data-compare-lot="'+ri+'" class="cm-link cm-row-lot">'+esc(r.lot.name)+icon('next')+'</button>'+(sheets.length>1?'<small>'+esc(r.code)+'</small>':'')+flags(ri)+'</th>'+
+    '<td><button class="cm-link" data-best-row="'+ri+'">'+esc(label)+icon('next')+'</button>'+info+'</td><td>'+placement+'</td>'+
+    '<td>'+point(w.state, title[fitBucket(w.state)])+'<small>'+esc(bestReason(w))+'</small></td></tr>';
+  }).join('');
+  const html='<div class="cm-scroll cm-picks"><table><thead><tr><th>Lot</th><th>Offered plan</th><th>Orientation</th><th>Lot check</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  if(lastGrid===html)return;
+  const old=$('table').firstElementChild,top=old?.scrollTop||0,left=old?.scrollLeft||0;
+  $('table').innerHTML=lastGrid=html;
+  const sc=$('table').firstElementChild;sc.scrollTop=top;sc.scrollLeft=left;
+ }
+ function exportBest(){
+  const data=[['Community','Sheet','Lot','Result','Use','House','Foundation','Option','Orientation','Garage','Reason','Footprint sq ft','Minimum extra ft','Front extra ft','Rear extra ft','Side A extra ft','Side B extra ft','Driveway','Inlets on frontage','Access detail','Grade check','Lot note','No slab']];
+  for(const ri of order()){
+   const w=winner(ri),r=rows[ri],ok=w.usable,t=ok?w.t:null;
+   const margin=key=>{
+    const c=t?.fit.rows.find(y=>y.role===key)?.clearance;
+    return Number.isFinite(c)?+c.toFixed(5):'';
+   };
+   data.push([project.name,r.code,r.lot.name,title[fitBucket(w.state)],ok?chip(w):'No pick',ok?w.e.model.name:'',ok?typeOf(w.e):'',ok?w.v.name:'',ok?orderLabel(w):'',ok?hand(w):'',bestReason(w),ok?+w.area.toFixed(2):'',t?+t.fit.margin.toFixed(5):'',
+    ...['front','rear','a','b'].map(margin),t?.access?.status||'',frontageInlets(r.civil,r.lot,r.scale).join(' / '),accessNote(t?.access),ok?gradeText(project,w.e,t):'',advice(r.lot),r.noSlab?'Yes':'No']);
+  }
+  host.download((project.name||'Project').replace(/[^\w -]/g,'_').slice(0,70)+'-Best-plan-per-lot.csv',new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
+ }
+ function switchBest(on){
+  if(on&&!offered.length){requestBest=true;editRoster();return;}
+  bestMode=!!on;mode='map';$('orientation').value='best';$('filter').value='';
+  field.value='';selection=null;
+  if(bestMode)changeScope(true);
+  else choose(selected,false);
+ }
+ $('best').onclick=()=>switchBest(!bestMode);
  // Inlet filter shows the problem hand when either hand is selected. The
  // preferred option and export always reflect the full comparison.
  function displayHand(v,ri,rot){
@@ -4164,7 +4403,7 @@ function communityFit(root,host){
   const n=v?.results[ri]?.items.findIndex(t=>t.access?.blocked);
   return n>=0?String(n):rot;
  }
- const map=communityMap($('map'),ri=>show(ri,selected,undefined,displayHand(preferred(current()),ri,$('orientation').value)));
+ const map=communityMap($('map'),ri=>bestMode?openBest(ri):show(ri,selected,undefined,displayHand(preferred(current()),ri,$('orientation').value)));
  const variants=()=>entries.flatMap(e=>e.variants);
  const current=()=>entries[selected];
  const preferred=e=>e.variants.find(t=>t.omit!==include)||e.variants[0];
@@ -4199,7 +4438,7 @@ function communityFit(root,host){
   host.modified();saveStatus();refresh();
  }
  function updateInventory(key,omit){
-  entries=catalog(host,examples);
+  bestMode=false;entries=catalog(host,examples);
   offered=offeredIndices(entries,project.communityOfferedPlans);
   selected=entries.findIndex(e=>e.key===key);
   if(selected<0||onlyOffered&&!offered.includes(selected)&&!ready)selected=indices()[0]??-1;
@@ -4222,16 +4461,21 @@ function communityFit(root,host){
  }
  function count(v){
   let n=0,done=0;
-  for(const group of v.results)if(group){done++;if(group.state==='fits')n++;}
+  for(const group of v.results)if(group){done++;if(acceptable(group.state))n++;}
   return !done?'—':(done===rows.length?'':'… ')+n;
  }
  function list(){
   const needle=$('find').value.trim().toLowerCase();
+  const mix=new Map();
+  if(bestMode)for(let ri=0;ri<rows.length;ri++){
+   const w=winner(ri);
+   if(acceptable(w.state))mix.set(w.index,(mix.get(w.index)||0)+1);
+  }
   const html=indices().map(i=>{
    const e=entries[i];
    if(!e.model.name.toLowerCase().includes(needle))return '';
-   const values=e.variants.map(v=>'<span>'+esc(v.name)+' <strong>'+count(v)+'</strong></span>').join('');
-   return '<button data-house="'+i+'" aria-pressed="'+(selected===i)+'">'+thumb(e.model)+'<span><b>'+esc(e.model.name)+'</b>'+(!onlyOffered&&offered.includes(i)?'<i class="cm-offered-tick" aria-label="Offered" title="Offered">✓</i>':'')+'<small>'+e.source+(typeFor(project,e)==='Unspecified'||e.model.name.endsWith(' · '+typeFor(project,e))?'':' · '+typeFor(project,e))+'</small><span class="cm-values">'+values+'</span></span></button>';
+   const values=bestMode?'<span>Picked on <strong>'+(mix.get(i)||0)+(mix.get(i)===1?' lot':' lots')+'</strong></span>':e.variants.map(v=>'<span>'+esc(v.name)+' <strong>'+count(v)+'</strong></span>').join('');
+   return '<button data-house="'+i+'" aria-pressed="'+(!bestMode&&selected===i)+'">'+thumb(e.model)+'<span><b>'+(bestMode?'<i class="cm-plan-code">'+esc(codeFor(i))+'</i>':'')+esc(e.model.name)+'</b>'+(!onlyOffered&&offered.includes(i)?'<i class="cm-offered-tick" aria-label="Offered" title="Offered">✓</i>':'')+'<small>'+e.source+(typeFor(project,e)==='Unspecified'||e.model.name.endsWith(' · '+typeFor(project,e))?'':' · '+typeFor(project,e))+'</small><span class="cm-values">'+values+'</span></span></button>';
   }).join('')||'<p>'+(onlyOffered&&!offered.length?'Choose the plans you offer.':entries.length?'No matching houses.':'Add a box list or choose a foundation PDF.')+'</p>';
   if(lastList!==html){
    const focus=$('list').contains(document.activeElement)?document.activeElement.dataset.house:null;
@@ -4240,6 +4484,7 @@ function communityFit(root,host){
   }
  }
  function choose(i,user=true){
+  if(user)bestMode=false;
   selected=i;const e=current();
   if(user){
    $('orientation').value='best';$('filter').value='';
@@ -4259,12 +4504,28 @@ function communityFit(root,host){
   $('limit').value=project.communitySlabLimit||'';
   $('limitError').hidden=true;
   $('slabline').hidden=type!=='Slab';
+  ui.dataset.best=String(bestMode);
+  $('best').setAttribute('aria-pressed',String(bestMode));
+  $('best').title=bestMode?'Return to one plan':'Compare offered plans on every lot';
+  $('export').title=bestMode?'Export best plan per lot':onlyOffered?'Export offered plans for all lots':'Export all library plans for all lots';
+  $('export').setAttribute('aria-label',$('export').title);
+  $('identity').nextElementSibling.hidden=bestMode;
+  $('countNote').hidden=bestMode||!e;
   for(const opt of $('filter').options){
-   opt.disabled=opt.value==='slab'?(type!=='Slab'||!project.communitySlabLimit):opt.value==='base'?e?.variants.length!==2:
+   opt.disabled=bestMode?['per','rev','base','inlet'].includes(opt.value)||opt.value==='slab'&&!project.communitySlabLimit:
+    opt.value==='slab'?(type!=='Slab'||!project.communitySlabLimit):opt.value==='base'?e?.variants.length!==2:
     ['per','rev'].includes(opt.value)?!(v?.model.parts.length>1):false;
    opt.hidden=opt.disabled;
   }
   if($('filter').selectedOptions[0]?.disabled)$('filter').value='';
+  if(bestMode){
+   $('identity').innerHTML='<div class="cm-best-mark">'+icon('best')+'</div><div><h2>Best plan per lot</h2><span>'+offered.length+' offered '+(offered.length===1?'plan':'plans')+' · Both orientations</span></div>';
+   $('porch').innerHTML=['Without porch','With porch'].map((name,k)=>'<button data-option="'+(1-k)+'" aria-pressed="'+(include===!!k)+'">'+name+'</button>').join('');
+   $('porch').hidden=!offered.some(i=>entries[i].variants.length>1);
+   $('orientation').hidden=true;$('orientation').value='best';
+   ui.querySelector('.cm-select').hidden=$('porch').hidden;
+   return;
+  }
   $('identity').innerHTML=e?thumb(v.model)+'<div><h2>'+esc(e.model.name)+'</h2><span>'+e.source+' · '+size(v.model)+'</span></div>':'<h2>Choose a house</h2>';
   $('porch').innerHTML=e?.variants.length>1?e.variants.map(t=>'<button data-option="'+(+t.omit)+'" aria-pressed="'+(t===v)+'">'+t.name+'</button>').join(''):'';
   $('porch').hidden=!e||e.variants.length<2;
@@ -4298,7 +4559,8 @@ function communityFit(root,host){
   if(paused||!ready||!live()||!rows.length)return;
   const c=controller=new AbortController();
   const todo=entries.filter(e=>e.variants.some(v=>v.results.includes(undefined)));
-  todo.sort((a,b)=>Number(b===current())-Number(a===current()));
+  const activeSet=new Set(offered.map(i=>entries[i]));
+  todo.sort((a,b)=>Number(activeSet.has(b))-Number(activeSet.has(a))||Number(b===current())-Number(a===current()));
   progress();
   try{
    await runFits({rows,models:todo.map(e=>e.model),signal:c.signal,onResult:({rowIndex,modelIndex,omitPorch,poses,issue})=>{
@@ -4326,9 +4588,9 @@ function communityFit(root,host){
  }
  function tile(ri,i,vindex,rot,all=false){
   const v=entries[i].variants[vindex],{state,g,i:turn,t}=match(v,ri,rot);
-  const star=g?.state==='fits'&&g.items.length===2&&g.pick.index===turn;
-  const label=state==='no'?'No fit':title[state];
-  const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet '+esc(t.access.hits.join(', ')):g?.rule?'Set foundation':t?.access?.status==='unknown'?'Check access':g?.issue?'Lot setup':state==='review'&&/^Side [AB] buffer/.test(t?.geometry?.reason)?'Tight side buffer':all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
+  const star=acceptable(g?.state)&&g.items.length===2&&g.pick.index===turn;
+  const label=title[state];
+  const info=state==='excluded'?'Slab excluded':state==='blocked'?'Inlet '+esc(t.access.hits.join(', ')):g?.rule?'Set foundation':t?.access?.status==='unknown'?'Check access':g?.issue?'Lot setup':state==='review'&&!t?.access?'Check garage':state==='review'&&rows[ri].lot.yardEdgesUncertain?'Check yards':state==='no'?'Outside setbacks':state==='tight'?(t?.geometry?.reason?.replace('More than 1 ft behind front setback','Deeper placement')||'Check buffer'):all&&t&&g.items.length>1&&state!=='no'?orientation(turn):star?'Preferred':t?.fit.inLot?'Min '+esc(fmt(t.fit.margin))+' ft':t?'Off lot':'';
   const desc=[rows[ri].lot.name,entries[i].model.name,v.name,rot==='best'?'':orientation(rot),title[state],info].join(' ');
   return '<button class="cm-cell" aria-label="'+esc(desc)+'" data-result="'+[ri,i,vindex,rot].join(',')+'" data-state="'+state+'" '+(!g?'disabled':'')+'><b>'+(star?'<span aria-hidden="true">★ </span>':'')+label+'</b><small>'+info+'</small></button>';
  }
@@ -4381,7 +4643,7 @@ function communityFit(root,host){
   const body=ranked.map(({ri,t,state,i,g})=>{
    const label=gradeText(project,e,t),r=rows[ri];
    const alt=g.items[1-i];
-   const other=alt?.state==='fits'&&alt.terrain?'<button class="cm-link cm-alt" data-result="'+[ri,selected,id,1-i].join(',')+'">'+orientation(1-i)+' · '+rangeFt(alt.terrain.proposed)+' ›</button>':'';
+   const other=acceptable(alt?.state)&&alt.terrain?'<button class="cm-link cm-alt" data-result="'+[ri,selected,id,1-i].join(',')+'">'+orientation(1-i)+' · '+rangeFt(alt.terrain.proposed)+' ›</button>':'';
    return '<tr><th scope="row">'+esc(r.lot.name)+(sheets.length>1?'<small>'+esc(r.code)+'</small>':'')+flags(ri)+'</th><td><button class="cm-link" data-result="'+[ri,selected,id,i].join(',')+'">'+(v.model.parts.length===1?'Rectangle':orientation(i))+' ›</button>'+point(state)+'</td>'+
     '<td>'+rangeFt(t.terrain?.existing)+'</td><td>'+rangeFt(t.terrain?.proposed)+other+'</td>'+
     '<td>'+(t.access?.blocked?'<b class="cm-bad">'+esc(inletNote(t.access))+'</b>':t.access?.status==='unknown'?'<b class="cm-flag">Check access</b>':'')+
@@ -4405,39 +4667,48 @@ function communityFit(root,host){
   }
   const e=current(),v=e&&preferred(e),rot=$('orientation').value,filter=$('filter').value;
   const isMap=mode==='map',sheet=Number($('sheet').value);
-  const count={fits:0,review:0,no:0,waiting:0,blocked:0,excluded:0},filtered=[],parcels=[];
+  const count={fits:0,tight:0,review:0,conflict:0,waiting:0},filtered=[],parcels=[];
   const needle=lotNumber($('lot').value);
   let yards=0;
   if(v)for(const [ri,r] of rows.entries()){
-   const {state,t}=match(v,ri,rot);
-   count[state]++;
+   const pick=bestMode?winner(ri):match(v,ri,rot);
+   const {state,t}=pick;
+   count[fitBucket(state)]++;
    const flag=!!yardNote(r.lot);if(flag)yards++;
    const name=lotNumber(r.lot.name);
-   const pair=result(v,ri)?.items;
-   const special=filter==='per'||filter==='rev'?pair?.length===2&&pair[+(filter==='rev')].state==='fits'&&pair[+(filter==='per')].state!=='fits':
-    filter==='base'?result(e.variants[0],ri)?.state==='fits'&&!!result(e.variants[1],ri)&&result(e.variants[1],ri).state!=='fits':
+   const pair=pick.g?.items;
+   const special=filter==='per'||filter==='rev'?pair?.length===2&&acceptable(pair[+(filter==='rev')].state)&&!acceptable(pair[+(filter==='per')].state):
+    filter==='base'?acceptable(result(e.variants[0],ri)?.state)&&!!result(e.variants[1],ri)&&!acceptable(result(e.variants[1],ri).state):
     filter==='noslab'?r.noSlab:filter==='inlet'?(rot==='best'?pair?.some(t=>t.access?.blocked):t?.access?.blocked):filter==='water'?!!t?.access?.water?.length:
-    filter==='missing'?t?.fit.fits&&!t.terrain:filter==='slab'?flagSlab(project,e,t):false;
-   const hit=(!filter||filter===state||filter==='yards'&&flag||special)&&(!needle||(/^\d+$/.test(needle)?name===needle:name.includes(needle)));
+    filter==='missing'?t?.fit.fits&&!t.terrain:filter==='slab'?flagSlab(project,pick.e||e,t):false;
+   const hit=(!filter||filter===fitBucket(state)||filter===state||filter==='yards'&&flag||special)&&(!needle||(/^\d+$/.test(needle)?name===needle:name.includes(needle)));
    if(isMap&&sheet!==r.sheetIndex)continue;
    if(hit)filtered.push(ri);
    if(isMap){
-    const item=match(v,ri,displayHand(v,ri,rot));
-    parcels.push({rowIndex:ri,lot:r.lot,state:item.state,muted:!hit,civil:r.civil,scale:r.scale,access:item.t?.access,noSlab:r.noSlab,footprint:item.t?.fit.fits?item.t.fit.rings:null});
+    const item=bestMode?pick:match(v,ri,displayHand(v,ri,rot));
+    const depict=!bestMode||pick.usable||state==='blocked';
+    parcels.push({rowIndex:ri,lot:r.lot,state:item.state,muted:!hit,civil:r.civil,scale:r.scale,access:depict?item.t?.access:null,noSlab:r.noSlab,footprint:depict&&item.t?.fit.fits?item.t.fit.rings:null,
+     best:bestMode,...(bestMode&&pick.usable?{planName:pick.e.model.name,handName:hand(pick),planCode:codeFor(pick.index)}:{})});
    }
   }
-  const types=['fits','review','no',...['blocked','excluded'].filter(k=>count[k]||filter===k)];
-  const includesDrive=mode==='all'?indices().some(i=>entries[i]?.model?.doorWidth>0):e?.model?.doorWidth>0;
+  const types=['fits','tight','review','conflict'];
+  if(bestMode){
+   const n=count.fits+count.tight;
+   const tag=$('identity').querySelector('span');
+   if(tag)tag.textContent=offered.length+' offered '+(offered.length===1?'plan':'plans')+' · Both orientations · '+n+(n===1?' pick':' picks')+(count.waiting?' so far':'');
+  }
+  const hints={fits:'Target buffers',tight:'Within setbacks',review:'Check lot or drive',conflict:'No eligible fit'};
+  const includesDrive=(mode==='all'||bestMode)?indices().some(i=>entries[i]?.model?.doorWidth>0):e?.model?.doorWidth>0;
   $('civilNotice').hidden=!ready||!includesDrive||!rows.some(r=>!r.civil&&(!isMap||sheets.length<2||r.sheetIndex===sheet));
   $('stats').dataset.n=types.length;
-  const stat=types.map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong>'+point(s)+'</button>').join('');
+  const stat=types.map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong><span class="cm-stat-name">'+point(s)+'<small>'+hints[s]+'</small></span></button>').join('');
   if(stat!==lastStat)$('stats').innerHTML=lastStat=stat;
   $('basis').textContent='Fit criteria · '+yards+' lots with yard assignments to check';
   $('sheet').hidden=!isMap||sheets.length<=1;
   for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   $('map').hidden=!isMap||!rows.length||!e;
   $('full').hidden=$('map').hidden;
-  $('switch').value=String(selected);
+  $('switch').value=bestMode?'best':String(selected);
   $('comparebar').hidden=mode!=='all';
   if(mode==='all')$('comparebar').innerHTML='<span>'+(onlyOffered?'Offered plans':'All library plans')+' · '+indices().length+'<small>Tap a lot number to compare every option.</small></span><button data-manage>Choose plans</button>';
   $('go').disabled=!rows.length||!e;
@@ -4448,10 +4719,10 @@ function communityFit(root,host){
   $('empty').textContent=!rows.length?'Add a scaled plan with lots in Lot fit to begin.':!e?onlyOffered?'No offered plans. Choose plans or switch to All plans.':'Choose a foundation or add house boxes.':'No lots match these filters.';
   $('show').hidden=!rows.length||!e;
   const summary=filtered.length+' of '+rows.length+(rows.length===1?' lot':' lots');
-  $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':filter==='inlet'&&rot==='best'?' · Showing the affected orientation':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
+  $('caption').textContent=!rows.length||!e?'':summary+(mode==='map'?(count.waiting?' · '+count.waiting+' pending':bestMode?' · Zoom for plan labels or tap a lot':filter==='inlet'&&rot==='best'?' · Showing the affected orientation':' · Tap a lot to see clearances')+(sheets.length===1?' · '+sheets[0][1]:''):bestMode?' · Best plan per lot':mode==='grade'?' · '+v.name+' · '+$('orientation').selectedOptions[0].textContent:mode==='lots'?' · All options · ★ Preferred':' · Best orientation for each option')+(!isMap&&!bestMode&&mode!=='grade'&&filter?' · Filtered by '+e.model.name+' / '+v.name+' / '+$('orientation').selectedOptions[0].textContent:'');
   $('show').textContent=!filtered.length?'Clear filters':isMap?'View lot list':'View map';
   if(!$('map').hidden)map.update(parcels,selection);
-  if(!$('table').hidden&&mode!=='grade')grid(filtered);
+  if(!$('table').hidden&&mode!=='grade'){if(bestMode)bestGrid(filtered);else grid(filtered);}
  }
 
  function lotHeading(ri,entry){
@@ -4467,6 +4738,7 @@ function communityFit(root,host){
  function navigatePreview(b,ri,comparing){
   if(b.hasAttribute('data-close')){$('preview').close();return true;}
   if(b.hasAttribute('data-manage')){editRoster();return true;}
+  if(b.hasAttribute('data-best-link')){openBest(ri);return true;}
   if(b.hasAttribute('data-compare')){compare(ri);return true;}
   const prev=b.hasAttribute('data-prev-lot');
   if(!prev&&!b.hasAttribute('data-next-lot'))return false;
@@ -4477,7 +4749,7 @@ function communityFit(root,host){
    // overview controls are independent of an individual drill-down.
    previewContext=null;
    locate(next);
-   if(comparing)compare(next);else show(next,i,j,rot);
+   if(comparing)compare(next);else if(bestMode)openBest(next);else show(next,i,j,rot);
    $('preview').querySelector(prev?'[data-prev-lot]':'[data-next-lot]')?.focus({preventScroll:true});
   }
   return true;
@@ -4495,13 +4767,14 @@ function communityFit(root,host){
   const tests=ids.flatMap(i=>entries[i].variants.flatMap(v=>v.results[ri]?.items||[]));
   const known=tests.find(t=>t.access?.fullFrontage&&t.access?.status==='clear')?.access;
   const overview=tests.some(t=>t.state==='review'&&t.access?.status==='unknown')?'Check driveway access':
-   tests.some(t=>t.state==='review'&&/^Side [AB] buffer/.test(t.geometry?.reason))?'Target · 12 in extra on each side':'';
+   tests.some(t=>t.state==='tight'&&/^Side [AB] buffer/.test(t.geometry?.reason))?'Target · 12 in extra on each side':'';
   const inletLabel=frontage.length?'Inlet'+(frontage.length>1?'s ':' ')+frontage.map(v=>'#'+v).join(', ')+' along lot':
     known&&tests.every(t=>!t.access||t.access.status==='clear')?'No inlet shown · Sheet '+known.roadSheet:'';
   const main=cards||'<p class="cm-none">Choose offered plans to compare them on this lot.</p>';
   const html=lotHeading(ri)+`<div class="cm-comparison">
    <div class="cm-compare-summary"><b>${pending?'Checking plans…':fitLabel}</b>${inletLabel?'<span class="cm-frontage">'+esc(inletLabel)+'</span>':''}<span>${pending?'':count?'★ Preferred orientation':overview}</span></div>
    ${row.noSlab?'<p class="cm-noslab-note">No slab on this lot. Crawl and basement plans are checked separately.</p>':''}
+   ${bestNotice(ri)}
    ${main}
    ${advice(row.lot)?'<p class="cm-caution">'+esc(advice(row.lot))+'</p>':''}
    </div><div class="cm-savebar cm-actions"><span>Tap a result to see the placement and clearances.</span><button data-close class="cm-primary">Done</button></div>`;
@@ -4540,7 +4813,7 @@ function communityFit(root,host){
    const r=result(option,ri);
    const two=option.model.parts.length>1;
    return '<div class="cm-combo"><span>'+esc(option.name)+'</span>'+Array.from({length:two?2:1},(_,k)=>{
-    const pressed=v===option&&turn===k,preferred=r?.state==='fits'&&r.pick.index===k&&two;
+    const pressed=v===option&&turn===k,preferred=acceptable(r?.state)&&r.pick.index===k&&two;
     return '<button data-pose="'+index+','+k+'" aria-pressed="'+pressed+'" '+(!r?'disabled':'')+'><b>'+(preferred?'★ ':'')+(two?orientation(k):'Rectangle')+'</b>'+point(r?.items[k]?.state||r?.state||'waiting')+'</button>';
    }).join('')+'</div>';
   }).join('');
@@ -4549,17 +4822,18 @@ function communityFit(root,host){
     '<div class="cm-terrain"><strong>'+(type==='Unspecified'?'Footprint':type)+' · estimated elevation range</strong><span>Existing <b>'+rangeFt(t.terrain.existing)+'</b> &nbsp; Proposed <b>'+rangeFt(t.terrain.proposed)+'</b></span>'+
     (flagSlab(project,entry,t)?'<p class="cm-caution">Review slab cost · Meets your '+project.communitySlabLimit+' ft threshold.</p>':'')+'</div>';
   const rule=ruleStatus(row.noSlab,type),access=t?.access,water=waterNote(access);
-  let msg=g?.issue||t?.geometry.reason||'';
-  if(t?.fit.fits&&t.geometry.state==='review'){
+  let msg=g?.issue||(!access&&t?.fit.fits?'No garage to check driveway access. ':'')+(t?.geometry.reason||'');
+  if(access&&t?.fit.fits&&t.geometry.state==='tight'){
    const tight=t.fit.rows.filter(y=>y.role!=='front'&&y.clearance<.999999);
    if(tight.length&&/buffer under/.test(t.geometry.reason))msg='Within setbacks · '+(tight.length===2&&tight.every(y=>['a','b'].includes(y.role))?'Both sides have':tight.map(y=>y.label).join(' and ')+(tight.length>1?' have':' has'))+' less than 1 ft extra';
   }
-  if(g?.state==='fits'&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
+  if(acceptable(g?.state)&&g.items.length===2)msg+=[msg?' · ':'',orientation(g.pick.index)+' preferred',g.pick.reason?' · '+g.pick.reason:''].join('');
   const clear=t?.fit.rows.map(y=>'<tr><th>'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+fmt(y.distance)+'</td><td>'+fmt(y.setback)+'</td><td class="'+(y.clearance< -1e-6?'cm-bad':'')+'">'+(t.fit.inLot?fmt(y.clearance):'—')+'</td></tr>').join('');
   d.classList.remove('cm-comparing');
   d.innerHTML=`${lotHeading(ri,entry)}
   <div class="cm-dbody"><div class="cm-drawing"><canvas role="img" aria-label="Lot and house with measured clearances" ${!t?'hidden':''}></canvas>${!t?'<p>'+esc(g?.issue||'Checking lot…')+'</p>':''}</div>
    <div class="cm-side"><div class="cm-line">${point(state)}<b>${size(v.model)}</b></div>
+   ${bestNotice(ri,i,entry.variants.indexOf(v),turn)}
    ${buttons}
    ${row.noSlab?'<p class="cm-limit">'+esc(rule||'No slab on this lot · '+type+' allowed')+'</p>':''}
    ${access?'<p class="cm-drive" data-state="'+(access.blocked?'blocked':access.status==='clear'?'fits':'review')+'">'+esc(accessNote(access))+'</p>':''}
@@ -4581,7 +4855,7 @@ function communityFit(root,host){
    const b=e.target.closest('button');if(!b)return;
    if(navigatePreview(b,ri,false))return;
    if(b.hasAttribute('data-noslab')){
-    toggleLot(ri);show(ri,i,j,rot);
+    toggleLot(ri);if(bestMode)openBest(ri);else show(ri,i,j,rot);
     d.querySelector('[data-noslab]')?.focus({preventScroll:true});
     return;
    }
@@ -4696,6 +4970,7 @@ function communityFit(root,host){
  };
  $('table').onclick=event=>{
   const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-best-row')){openBest(+b.dataset.bestRow);return;}
   if(b.hasAttribute('data-compare-lot')){compare(+b.dataset.compareLot);return;}
   if(b.hasAttribute("data-rule")){const ri=+b.dataset.rule;toggleLot(ri);$('table').querySelector('[data-rule="'+ri+'"]')?.focus({preventScroll:true});return;}
   if(b.dataset.page){windowStart+=Number(b.dataset.page);lastGrid='';$('table').replaceChildren();refresh();return;}
@@ -4705,7 +4980,9 @@ function communityFit(root,host){
   }
  };
  for(const b of ui.querySelectorAll('[data-mode]'))b.onclick=()=>{
-  mode=b.dataset.mode;refresh();
+  mode=b.dataset.mode;
+  if(bestMode&&(mode==='all'||mode==='grade')){bestMode=false;$('filter').value='';renderTitle();}
+  refresh();
  };
  $('stop').onclick=()=>{
   paused=!paused;
@@ -4723,7 +5000,7 @@ function communityFit(root,host){
   if(project.communityOfferedPlans)project.communityOfferedPlans=project.communityOfferedPlans.filter(k=>k!==e.key);
   host.modified();updateInventory();
  };
- $('export').onclick=()=>{if(!$('export').disabled)exportData(host,indices().map(i=>entries[i]),rows);};
+ $('export').onclick=()=>{if(!$('export').disabled)bestMode?exportBest():exportData(host,indices().map(i=>entries[i]),rows);};
  $('porch').onclick=event=>{
   const b=event.target.closest('[data-option]');if(!b)return;
   include=b.dataset.option==='0';if($('filter').value==='base')$('filter').value='';renderTitle();refresh();
@@ -4755,11 +5032,12 @@ function communityFit(root,host){
   $('n').textContent=entries.length;
   $('find').hidden=active.length<7;
   for(const b of $('scope').children)b.setAttribute('aria-pressed',String((b.dataset.scope==='offered')===onlyOffered));
-  $('switch').replaceChildren(...active.map(i=>new Option(entries[i].model.name,String(i))));
+  $('switch').replaceChildren(...(offered.length?[new Option('Best plan per lot','best')]:[]),...active.map(i=>new Option(entries[i].model.name,String(i))));
   $('export').title=onlyOffered?'Export offered plans for all lots':'Export all library plans for all lots';
   $('export').setAttribute('aria-label',$('export').title);
  }
  function changeScope(value){
+  if(!value||!offered.length)bestMode=false;
   onlyOffered=value;
   windowStart=0;
   $('find').value='';
@@ -4774,6 +5052,7 @@ function communityFit(root,host){
   if(!wasSelected&&current()&&ready&&!paused&&current().variants.some(v=>v.results.includes(undefined)))start();
  }
  function editRoster(suggested){
+  const activate=requestBest;requestBest=false;
   if(!Array.isArray(suggested))suggested=null;
   offerEditor($('roster'),{project,entries,esc,icon,thumb,typeOf,size,suggested,onSave(keys){
    if(!live())return;
@@ -4784,6 +5063,7 @@ function communityFit(root,host){
     host.modified();saveStatus();
    }
    offered=offeredIndices(entries,keys);
+   if(activate&&offered.length){bestMode=true;mode='map';$('filter').value='';}
    changeScope(true);
    if(!keys.length&&$('stage').open)exitMap();
   }});
@@ -4809,7 +5089,7 @@ function communityFit(root,host){
   if(mode==='map')map.focusLot(ri);
  }
  function jump(ri){
-  field.blur();locate(ri);compare(ri);
+  field.blur();locate(ri);if(bestMode)openBest(ri);else compare(ri);
  }
  function findLot(ev){
   ev.preventDefault();
@@ -4861,7 +5141,7 @@ function communityFit(root,host){
  };
  $('exit').onclick=exitMap;
  stage.onclose=()=>{if(!stage.open)releaseStage();};
- $('switch').onchange=()=>{if(entries[+$('switch').value])choose(+$('switch').value);};
+ $('switch').onchange=()=>{if($('switch').value==='best')switchBest(true);else if(entries[+$('switch').value])choose(+$('switch').value);};
 
 
  async function initialize(){
@@ -4932,9 +5212,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r60';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r60';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r60';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r61';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r61';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r61';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -4974,7 +5254,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r60'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r61'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -5581,7 +5861,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r60',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r61',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };

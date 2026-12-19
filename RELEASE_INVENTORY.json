@@ -1,8 +1,8 @@
 {
-  "release": "Inlet Check",
-  "name": "Inlet Check",
-  "build": "8.8.20.254",
-  "seal": "inletcheck-8820254",
+  "release": "Best Plan",
+  "name": "Best Plan",
+  "build": "8.8.20.255",
+  "seal": "bestplan-8820255",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",
