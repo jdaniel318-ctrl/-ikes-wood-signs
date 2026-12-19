@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.249';
-const RELEASE_SEAL='communityplans-8820249';
+const RELEASE_BUILD='8.8.20.250';
+const RELEASE_SEAL='culdesac-8820250';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

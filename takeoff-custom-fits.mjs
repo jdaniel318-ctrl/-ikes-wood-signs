@@ -1,20 +1,656 @@
-import {frontDirection as __acf55_6, inside as __acf55_7} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {inside as __acf55_10} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf55_13} from "./takeoff-custom-geometry.mjs?v=r55";
-import {contours as __acf55_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf55_16, makeFrame as __acf55_17, exclude as __acf55_18, dist as __acf55_19, chordBearing as __acf55_20, streetBearing as __acf55_21, evaluateFit as __acf55_22} from "./takeoff-custom-geometry.mjs?v=r55";
-import {inside as __acf55_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf55_24, streetBearing as __acf55_25, scenario as __acf55_26} from "./takeoff-custom-geometry.mjs?v=r55";
-import {ready as __acf55_30} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {simplePolygon as __acf55_31} from "./takeoff-model.mjs";
-import {searchFit as __acf55_32} from "./takeoff-custom-geometry.mjs?v=r55";
-import {attached as __acf55_33, withoutPorch as __acf55_34} from "./takeoff-custom-foundation.mjs?v=r55";
-import {evaluateFit as __acf55_37, streetBearing as __acf55_38} from "./takeoff-custom-geometry.mjs?v=r55";
-import {drawLot as __acf55_39} from "./takeoff-custom-sheet.mjs?v=r55";
-import {pinecrest as __acf55_40, withoutPorch as __acf55_41} from "./takeoff-custom-foundation.mjs?v=r55";
-import {contours as __acf55_42} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r56";
+import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r56";
+import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r56";
+import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r56";
+import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
+import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r56";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r56";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r56";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r56";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r56";
+import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
+// takeoff-community-access.mjs
+const __acf56_12 = (() => {
+const frontDirection = __acf56_13;
+const inside = __acf56_14;
+// Straight, centered, door-width approaches. All output vertices are in the
+// registered lot sheet. Computations along the door and out to the road use ft.
+
+
+const eps=1e-7;
+const valid=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+const apart=(a,b,x,y)=>Math.max(a,b)+eps<Math.min(x,y)||Math.max(x,y)+eps<Math.min(a,b);
+function touches(a,b,c,d){
+ if(apart(a[0],b[0],c[0],d[0])||apart(a[1],b[1],c[1],d[1]))return false;
+ const same=(u,v)=>u>eps&&v>eps||u< -eps&&v< -eps;
+ return !same(cross(a,b,c),cross(a,b,d))&&!same(cross(c,d,a),cross(c,d,b));
+}
+function overlaps(drive,feature){
+ if(!feature?.length)return false;
+ // Include tangencies, collinear contact and complete containment. Some
+ // structures span a lot division or turn a corner, so test the full symbol.
+ for(let i=0;i<feature.length;i++){
+   const a=feature[i],b=feature[(i+1)%feature.length];
+   for(let j=0;j<drive.length;j++)if(touches(a,b,drive[j],drive[(j+1)%drive.length]))return true;
+ }
+ return inside(feature[0],drive)||(feature.length>2&&inside(drive[0],feature));
+}
+// Only for disjoint shapes. In 2D the closest pair includes a vertex of at
+// least one shape. Return the true gap for the review note, in sheet units.
+function vertexGap(points,edges){
+ let best=Infinity;
+ for(const p of points){
+   for(let j=0;j<edges.length;j++){
+     const a=edges[j],b=edges[(j+1)%edges.length];
+     const dx=b[0]-a[0],dy=b[1]-a[1],x=p[0]-a[0],y=p[1]-a[1];
+     const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+     best=Math.min(best,(x-dx*t)**2+(y-dy*t)**2);
+   }
+ }
+ return Math.sqrt(best);
+}
+
+// Registered lines are read-only for the life of a sheet. Index their
+// segments once so a search can ignore distant streets in the same plan.
+// CAD arcs and adjoining tangents can end at slightly different values.
+// Weld only actual endpoints within one inch. Leave larger gaps unknown.
+const indexes=new WeakMap();
+function nearby(lines,scale,closed,world,previous,r,maxDepth){
+ if(!Array.isArray(lines)||!lines.length)return [];
+ let cache=indexes.get(lines);
+ if(!cache||cache.scale!==scale||cache.closed!==closed||cache.n!==lines.length){
+   const segments=[],ends=[];
+   const add=(a,b)=>{
+     if(valid(a)&&valid(b))segments.push({lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1]),edge:[a,b]});
+   };
+   const weld=p=>{
+     if(closed||!valid(p))return p;
+     for(const q of ends){
+       const dx=p[0]-q[0],dy=p[1]-q[1];
+       if((dx*dx+dy*dy)*scale*scale<=1/144)return q;
+     }
+     ends.push(p);return p;
+   };
+   for(const line of lines){
+     if(!Array.isArray(line)||line.length<2)continue;
+     const start=weld(line[0]),end=weld(line.at(-1));
+     for(let i=1;i<line.length;i++)add(i===1?start:line[i-1],i===line.length-1?end:line[i]);
+     if(closed)add(end,start);
+   }
+   cache={scale,closed,n:lines.length,segments};indexes.set(lines,cache);
+ }
+ const depths=previous.map(p=>p[1]),lo=Math.min(...depths),hi=Math.max(...depths)+maxDepth;
+ const points=[world([-r,lo]),world([r,lo]),world([r,hi]),world([-r,hi])];
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const l=Math.min(...xs)-eps,h=Math.max(...xs)+eps,t=Math.min(...ys)-eps,b=Math.max(...ys)+eps;
+ const out=[];
+ for(const s of cache.segments)if(s.hi>=l&&s.lo<=h&&s.bottom>=t&&s.top<=b)out.push(s.edge);
+ return out;
+}
+function along(line,x){
+ for(let i=1;i<line.length;i++){
+   const [a,b]=line[i-1],[c,d]=line[i];
+   if(x<=c+eps)return b+(x-a)*(d-b)/(c-a);
+ }
+ return Infinity;
+}
+// First intercept across the ENTIRE door. Each segment is affine between
+// its endpoints. Splitting there checks even a narrow side-line incursion
+// between rays. Reject disconnected runs or a turn onto a different curb.
+function intercept(lines,local,r,closed,front,previous,maxDepth){
+ const parts=[],cuts=[-r,r];
+ const limit=previous?Math.max(...previous.map(p=>p[1]))+maxDepth:Infinity;
+ for(const line of lines){
+   if(!line?.length)continue;
+   let last=local(line[0]);
+   for(let i=1;i<line.length+(closed?1:0);i++){
+     const end=local(line[i%line.length]);
+     let [x,y]=last,[u,v]=end;
+     last=end;
+     if(x>u){[x,u]=[u,x];[y,v]=[v,y];}
+     if(x>=r-eps||u<=-r+eps||u-x<=eps||Math.max(v,y)<0||Math.min(v,y)>limit)continue;
+     const left=Math.max(-r,x),right=Math.min(r,u);
+     parts.push({x,y,s:(v-y)/(u-x),left,right,edge:i-1});
+     cuts.push(left,right);
+   }
+ }
+ if(!parts.length)return null;
+ cuts.sort((a,b)=>a-b);
+ const path=[];
+ for(let j=1;j<cuts.length;j++){
+   const a=cuts[j-1],b=cuts[j];
+   if(b-a<=eps)continue;
+   const m=(a+b)/2;
+   let pick=null,depth=Infinity;
+   for(const s of parts){
+     if(m<s.left||m>s.right)continue;
+     const d=s.y+(m-s.x)*s.s;
+     if(d>=0&&d<depth){pick=s;depth=d;}
+   }
+   if(!pick||(front&&(!front.has(pick.edge)||depth<=5)))return null;
+   const y=pick.y+(a-pick.x)*pick.s,v=pick.y+(b-pick.x)*pick.s;
+   if(!path.length)path.push([a,y]);
+   else if(Math.abs(path.at(-1)[1]-y)>(front?eps:1/12))return null;
+   path.push([b,v]);
+ }
+ if(path.length<2)return null;
+ if(previous){
+   // The curb search band is the same 24 ft used by the lot curb reader.
+   // Never continue all the way to the far side of a street in a coverage gap.
+   for(const [x,y] of previous.concat(path)){
+     const d=along(path,x)-along(previous,x);
+     if(d< -eps||d>maxDepth+eps)return null;
+   }
+ }
+ return path;
+}
+
+function drivewayAccess(civil,lot,scale,model,fit,pose,preview=false){
+ const out={drive:null,curb:null,width:null,endGap:null,hits:[],near:[],water:[],blocked:false,status:'none',reason:''};
+ const j=model?.parts?.findIndex(p=>p.kind==='garage')??-1;
+ if((!fit?.fits&&!(preview&&fit?.inLot))||j<0)return out;
+ const unknown=reason=>Object.assign(out,{status:'unknown',reason});
+ const width=model.doorWidth;
+ if(!Number.isFinite(width)||width<=0||width>model.parts[j].w+eps)return unknown('Check the garage door width.');
+ out.width=width;
+ const [a,b]=fit.rings?.[j]||[];
+ if(!valid(a)||!valid(b)||!Number.isFinite(scale)||scale<=0||!Number.isFinite(pose?.angle)||
+    !lot?.points?.length||lot.roles?.length!==lot.points.length)return unknown('Check garage and lot geometry.');
+ const angle=pose.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,r=width/2;
+ const local=p=>[(c*(p[0]-mx)+s*(p[1]-my))*scale,(c*(p[1]-my)-s*(p[0]-mx))*scale];
+ const world=([x,y])=>[mx+(x*c-y*s)/scale,my+(x*s+y*c)/scale];
+ const primary=frontDirection(lot).indices;
+ const front=intercept([lot.points],local,r,true,new Set(primary));
+ if(!front)return unknown('The full drive does not reach the primary frontage. Check access.');
+ const ends=[lot.points[primary[0]],lot.points[(primary.at(-1)+1)%lot.points.length]];
+ const exit=[world(front[0]),world(front.at(-1))];
+ out.endGap=Math.min(...exit.flatMap(p=>ends.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]))))*scale;
+ const curb=intercept(nearby(civil?.curbs,scale,false,world,front,r,24),local,r,false,null,front,24);
+ if(curb)out.curb=curb.map(world);
+ // Include the actual curb apron when the pavement boundary is registered.
+ // If the boundary is unavailable, use only the known back of curb.
+ const street=curb&&intercept(nearby(civil?.pavement,scale,true,world,curb,r,10),local,r,false,null,curb,10);
+ out.drive=[world([-r,0]),...(street||curb||front).map(world),world([r,0])];
+ out.water=(civil?.water||[]).filter(e=>e.poly?.length>2&&e.poly.every(valid)&&overlaps(out.drive,e.poly));
+ const ids=new Set();
+ // A close pass merits review because sheet registration can shift an edge.
+ // This is a warning band only. An actual touch always blocks the drive.
+ const review=.5,band=(review+eps)/scale;
+ const xs=out.drive.map(p=>p[0]),ys=out.drive.map(p=>p[1]);
+ const left=Math.min(...xs)-band,right=Math.max(...xs)+band,top=Math.min(...ys)-band,bottom=Math.max(...ys)+band;
+ let missing=!Array.isArray(civil?.inlets)||!civil.inlets.length;
+ for(const inlet of civil?.inlets||[]){
+   const feature=inlet.poly?.length>2&&inlet.poly.every(valid)?inlet.poly:
+     valid(inlet.a)&&valid(inlet.b)?[inlet.a,inlet.b]:null;
+   if(!feature){missing=true;continue;}
+   if(feature.every(p=>p[0]<left)||feature.every(p=>p[0]>right)||feature.every(p=>p[1]<top)||feature.every(p=>p[1]>bottom))continue;
+   const id=String(inlet.id??'unlabeled');
+   if(overlaps(out.drive,feature))ids.add(id);
+   else{
+     const distance=scale*Math.min(vertexGap(out.drive,feature),vertexGap(feature,out.drive));
+     if(distance<=review+eps)out.near.push({id,distance});
+   }
+ }
+ out.hits=[...ids];
+ out.near.sort((a,b)=>a.distance-b.distance);
+ if(out.hits.length){
+   out.status='blocked';out.blocked=true;
+   out.reason='Driveway hits inlet'+(out.hits.length>1?'s ':' ')+out.hits.join(', ')+'.';
+ }else if(out.near.length){
+   const {id,distance}=out.near[0];
+   return unknown('Check inlet '+id+'. Driveway passes '+(distance<.01?'under 0.01':distance.toFixed(2))+' ft away.');
+ }else if(!curb||civil?.pavement?.length&&!street)return unknown('Check access. The full drive could not be traced to the street. Inlet check incomplete.');
+ else if(missing)return unknown('Verify the driveway at the curb. Inlet check incomplete.');
+ else out.status='clear';
+ return out;
+}
+
+return {drivewayAccess: drivewayAccess};
+})();
+
+// takeoff-siting.mjs
+const __acf56_11 = (() => {
+const drivewayAccess = __acf56_12.drivewayAccess;
+// Lot-level restrictions live on the project sheet, outside the automatic
+// solver's input. Keep the same key through renaming, sorting and yard edits.
+
+const parcelKey=lot=>JSON.stringify(lot.points);
+function slabLot(sheet,lot){
+ return !!sheet?.communityNoSlab?.includes(parcelKey(lot));
+}
+function setSlabLot(sheet,lot,on){
+ const key=parcelKey(lot),keys=new Set(sheet.communityNoSlab||[]);
+ if(on)keys.add(key);else keys.delete(key);
+ if(keys.size)sheet.communityNoSlab=[...keys];else delete sheet.communityNoSlab;
+}
+function foundationFor(project,key,model,foundation){
+ const type=project.communityFoundations?.[key]||model?.foundationType||foundation;
+ if(['Slab','Basement','Crawl','Unspecified'].includes(type))return type;
+ const garage=model?.parts.find(t=>t.kind==='garage');
+ // Older plans carry a registered drawing position, without a type.
+ if(model?.sourceOutline&&Math.abs(model.sourceOutline.left-1285.59)<.02&&Math.abs(garage?.d-19-2/3)<.00001)return 'Basement';
+ if(model?.reviewedOutline&&Math.abs(model.reviewedOutline.left-275.73)<.02&&garage?.d===22.0625)return 'Slab';
+ return 'Unspecified';
+}
+function accessFor(civil,lot,scale,model,fit,pose,preview=false){
+ if((!fit?.fits&&!(preview&&fit?.inLot))||!model.parts.some(p=>p.kind==='garage'))return null;
+ try{return drivewayAccess(civil,lot,scale,model,fit,pose,preview);}
+ catch{return {status:'unknown',hits:[],water:[],drive:null,blocked:false,reason:'Check the driveway and inlet locations on the plan.'};}
+}
+function waterNote(access){
+ if(!access?.water?.length)return '';
+ return 'Driveway crosses '+access.water.map(w=>(w.id||'waterline easement')+(w.sheet?' ('+w.sheet+')':'')).join(' and ')+'.';
+}
+function inletNote(access){
+ if(!access?.blocked)return '';
+ return 'Driveway hits inlet'+(access.hits.length===1?' ':'s ')+access.hits.map(n=>'#'+n).join(', ')+'.';
+}
+function accessNote(access){
+ if(!access)return '';
+ return inletNote(access)||(access.status==='clear'?'Projected drive clears mapped inlets.':access.reason||'Check driveway access at the curb.');
+}
+function ruleStatus(noSlab,type){
+ return !noSlab?'':type==='Slab'?'No slab on this lot':type==='Unspecified'?'No slab · Set the foundation type in Community fit':'';
+}
+// Never use water crossings in this comparison. Among setback-compatible
+// placements, favor a checked entrance and reject an inlet obstruction.
+function preferAccess(pick,checks){
+ if(checks.length<2)return pick;
+ const score=c=>c?.blocked?0:c?.status==='unknown'?1:2;
+ const a=checks[pick.index],b=checks[1-pick.index];
+ if(!a||!b)return pick;
+ if(b.blocked&&a.status==='clear')return {index:pick.index,reason:'Avoids inlet '+b.hits.map(x=>'#'+x).join(', '),detail:pick.detail};
+ if(score(a)>=score(b))return pick;
+ return {index:1-pick.index,reason:a.blocked?'Avoids inlet '+a.hits.map(x=>'#'+x).join(', '):'Driveway reaches the curb',detail:accessNote(b)};
+}
+
+return {slabLot: slabLot, setSlabLot: setSlabLot, foundationFor: foundationFor, accessFor: accessFor, waterNote: waterNote, inletNote: inletNote, accessNote: accessNote, ruleStatus: ruleStatus, preferAccess: preferAccess};
+})();
+
+// takeoff-community-terrain.mjs
+const __acf56_15 = (() => {
+
+// Relief over the actual placed components, including any selected porch.
+// C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
+function clip(poly,axis,line,side){
+ const out=[];
+ let a=poly[poly.length-1];
+ for(const b of poly){
+  const from=side*(a[axis]-line),to=side*(b[axis]-line);
+  if((from<0)!==(to<0)){
+   const t=from/(from-to);
+   out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);
+  }
+  if(to>=0)out.push(b);
+  a=b;
+ }
+ return out;
+}
+function area(poly){
+ let z=0;
+ const o=poly[0];
+ for(let i=2;i<poly.length;i++){
+  const a=poly[i-1],b=poly[i];
+  z+=(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ }
+ return Math.abs(z)/2;
+}
+// A bilinear patch has no strict interior extremum. Along a clipped edge
+// its value is quadratic, so evaluate the vertices and any turning point.
+function extend(range,values,w,x,y,poly){
+ const i=y*w+x,z=values[i],b=values[i+1]-z,c=values[i+w]-z,d=values[i+w+1]-z-b-c;
+ if(!Number.isFinite(d))return false;
+ let [u,v]=poly[poly.length-1];
+ for(const [p,q] of poly){
+  const s=u-x,t=v-y,du=p-u,dv=q-v;
+  const start=z+b*s+c*t+d*s*t;
+  if(start<range.min){range.min=start;range.lo=[u,v];}
+  if(start>range.max){range.max=start;range.hi=[u,v];}
+  const quadratic=d*du*dv;
+  if(quadratic){
+   const linear=du*(b+d*t)+dv*(c+d*s);
+   const at=-linear/(2*quadratic);
+   if(at>0&&at<1){
+    const peak=start+at*linear/2;
+    if(peak<range.min){range.min=peak;range.lo=[u+du*at,v+dv*at];}
+    if(peak>range.max){range.max=peak;range.hi=[u+du*at,v+dv*at];}
+   }
+  }
+  u=p;v=q;
+ }
+ return true;
+}
+function relief(fit,scale,sample){
+ const grid=sample?.grid;
+ if(!fit?.fits||!Array.isArray(fit.rings)||!fit.rings.length||!Number.isFinite(scale)||scale<=0||
+    !grid?.existing||!grid.proposed||typeof grid.point!=='function'||typeof grid.contains!=='function'||
+    (grid.scale!=null&&Math.abs(grid.scale-scale)>.00001))return null;
+ const {w,h,point,contains}=grid;
+ const eg={min:Infinity,max:-Infinity},fg={min:Infinity,max:-Infinity};
+ for(const ring of fit.rings){
+  if(!Array.isArray(ring)||ring.length!==4||
+     !ring.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return null;
+  const corners=ring.map(point);
+  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  const left=Math.floor(Math.min(...xs)),right=Math.ceil(Math.max(...xs));
+  const top=Math.floor(Math.min(...ys)),bottom=Math.ceil(Math.max(...ys));
+  const full=area(corners);
+  if(!(full>0)||left<0||top<0||right>=w||bottom>=h)return null;
+  let covered=0;
+  for(let y=top;y<bottom;y++){
+   const strip=clip(clip(corners,1,y,1),1,y+1,-1);
+   for(let x=left;x<right;x++){
+    const poly=clip(clip(strip,0,x,1),0,x+1,-1);
+    const overlap=area(poly);
+    if(!overlap)continue;
+    // Reject partial coverage and interpolation across the registered lot.
+    if(!contains(x,y)||!contains(x+1,y)||!contains(x,y+1)||!contains(x+1,y+1)||
+       !extend(eg,grid.existing,w,x,y,poly)||!extend(fg,grid.proposed,w,x,y,poly))return null;
+    covered+=overlap;
+   }
+  }
+  if(Math.abs(covered-full)>1e-7*full)return null;
+ }
+ const existing=eg.max-eg.min,proposed=fg.max-fg.min;
+ if(!Number.isFinite(existing)||!Number.isFinite(proposed))return null;
+ const result={existing,proposed};
+ if(typeof grid.sheet==='function'){
+  result.low={z:fg.min,point:grid.sheet(...fg.lo)};
+  result.high={z:fg.max,point:grid.sheet(...fg.hi)};
+ }
+ return result;
+}
+
+return {relief: relief};
+})();
+
+// takeoff-culdesac.mjs
+const __acf56_2 = (() => {
+const frontDirection = __acf56_3;
+const inside = __acf56_4;
+const scenario = __acf56_5;
+const makeFrame = __acf56_6;
+const exclude = __acf56_7;
+const dist = __acf56_8;
+const chordBearing = __acf56_9;
+const evaluateFit = __acf56_10;
+const accessFor = __acf56_11.accessFor;
+const relief = __acf56_15.relief;
+// A bulb bows into a lot. A corner return bows away. Test the primary
+// frontage only, in feet, independently of sheet rotation and vertex order.
+
+
+
+
+const rad=Math.PI/180;
+const finite=Number.isFinite;
+const wrap=a=>a-360*Math.floor((a+180)/360);
+function bulbBearing(lot,scale){
+ const f=frontDirection(lot),ids=f.indices;
+ if(ids.length<3)return null;
+ const angle=chordBearing(lot,f),c=Math.cos(angle*rad),s=Math.sin(angle*rad);
+ const face=ids.concat((ids.at(-1)+1)%lot.points.length).map(i=>{
+   const x=(lot.points[i][0]-f.origin[0])*scale,y=(lot.points[i][1]-f.origin[1])*scale;
+   return [x*c+y*s,x*s-y*c];
+ });
+ if(face[0][0]>0)face.reverse();
+ const width=face.at(-1)[0]-face[0][0];
+ if(!(width>0))return null;
+ // Require a sustained, compact arc with a rise well beyond tracing noise.
+ // Reject doglegs, reverse bends and shallow sweeps on ordinary streets.
+ let height=0,prior=null,total=0,sharpest=0;
+ for(let i=1;i<face.length;i++){
+   const [x,y]=face[i],dx=x-face[i-1][0],dy=y-face[i-1][1];
+   if(y<-.5||dx<-.5)return null;
+   height=Math.max(height,y);
+   if(Math.hypot(dx,dy)<.05)continue;
+   const direction=Math.atan2(dy,dx)/rad;
+   if(prior!==null){
+     const delta=prior-direction;
+     if(delta< -12)return null;
+     total+=delta;sharpest=Math.max(sharpest,delta);
+   }
+   prior=direction;
+ }
+ if(height<Math.max(2,width*.065)||total<24||sharpest>total*.75)return null;
+ const radius=width*width/(8*height)+height/2;
+ return radius<=120?angle:null;
+}
+
+// Find the first property boundary anywhere across the whole strip, including
+// a short segment or an inward notch between the two outer rays.
+function strip(frame,l,r,base){
+ if(!inside([l,base],frame.p)||!inside([r,base],frame.p))return 0;
+ let depth=Infinity;
+ for(const e of frame.edges){
+   const lo=Math.max(l,e.ax),hi=Math.min(r,e.bx);
+   if(lo>hi)continue;
+   const a=e.dx?e.ay+(lo-e.ax)*e.slope:e.ay;
+   const b=e.dx?e.ay+(hi-e.ax)*e.slope:e.by;
+   if(Math.max(a,b)<base)continue;
+   depth=Math.min(depth,Math.min(a,b)-base);
+ }
+ return finite(depth)?Math.max(0,depth):0;
+}
+function layout(ctx,model){
+ const porch=ctx.boxes.find(b=>b.kind==='porch'),body=ctx.boxes.find(b=>b.kind==='body');
+ const garage=ctx.boxes.find(b=>b.kind==='garage');
+ const back=porch&&porch.y2>=body.y2-.01?porch:body;
+ const span=back===porch?porch.w:Math.min(body.w,Math.max(14,body.w/2));
+ return {body,back,span,garage,door:model.doorWidth};
+}
+// Estimate the relative amount and skew of paving up to the property line.
+// Access is verified again over the complete driveway and apron before use.
+function approach(frame,x,y,layout){
+ const {garage,door}=layout;
+ if(!garage)return {length:0,skew:0};
+ if(!(door>0&&door<=garage.w+.00001))return null;
+ let sum=0,min=Infinity,max=0;
+ for(const off of [-door/2,0,door/2]){
+   let distance=Infinity,front=false;
+   const u=x+garage.cx+off;
+   for(const e of frame.edges){
+     if(u<e.ax||u>e.bx||e.dx<1e-9)continue;
+     const d=y+garage.y-e.ay-(u-e.ax)*e.slope;
+     if(d>=0&&d<distance){distance=d;front=e.role==='front';}
+   }
+   if(!front||distance<=0)return null;
+   min=Math.min(min,distance);max=Math.max(max,distance);sum+=distance;
+ }
+ return {length:sum/3,skew:(max-min)/door};
+}
+function measure(frame,layout,x,y){
+ const {body,back,span}=layout;
+ const cx=x+back.cx,edge=y+back.y2;
+ const deep=strip(frame,cx-span/2,cx+span/2,edge);
+ const wide=strip(frame,x+body.x,x+body.x2,edge);
+ return {deep,wide,cx,edge};
+}
+function yardValue({deep,wide}){
+ // Give a broad outdoor space credit as well as the view off the porch.
+ // Diminishing returns prevent long wedges from dominating the driveway.
+ return .64*Math.min(deep,55)+.36*Math.min(wide,35);
+}
+function driveCost({length,skew}){
+ return .54*length+4*skew+12*Math.max(0,skew-.85);
+}
+function gradeCost(frame,yard,sample){
+ if(!sample)return 0;
+ const {deep,cx,edge}=yard;
+ // Compare the first 25 feet behind the porch at a consistent interval.
+ // Only give credit for a gentle yard when the full run is measured.
+ // A gap receives no bonus. Never extrapolate grades outside the grid.
+ const cap=4;
+ if(deep<25)return cap;
+ let last=sample(frame.pose(cx,edge).origin),fall=0;
+ for(let i=5;i<=25;i+=5){
+   const z=sample(frame.pose(cx,edge+i).origin);
+   if(!finite(last)||!finite(z))return cap;
+   fall+=Math.abs(z-last);last=z;
+ }
+ return Math.min(cap,fall*1.6);
+}
+function local(frame,origin,ctx,scale){
+ const c=Math.cos(frame.angle*rad),s=Math.sin(frame.angle*rad);
+ const x=(origin[0]-ctx.f.origin[0])*scale,y=(origin[1]-ctx.f.origin[1])*scale;
+ return [c*x+s*y,s*x-c*y];
+}
+
+function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
+ const ctx=scenario(lot,scale,model,reverse),{boxes}=ctx;
+ const plan=layout(ctx,model),{garage,door}=plan;
+ if(garage&&!(door>0&&door<=garage.w+.00001))return initial;
+ if(garage&&civil&&(!civil.curbs?.length||!civil.inlets?.length))return initial;
+ const initialFrame=makeFrame(lot,scale,ctx,initial.angle);
+ // Preserve a full foot of buffer on an already workable fit. Keep the
+ // shallower band available to solve tight lots and driveway conflicts.
+ const start=evaluateFit(lot,scale,model,reverse,initial);
+ const full=start.fits&&start.margin>=.999999&&
+   (!garage||accessFor(civil,lot,scale,model,start,initial)?.status==='clear');
+ const candidates=[];
+ function trial(frame,x,y,original=false){
+   const drive=approach(frame,x,y,plan);
+   if(!drive)return;
+   let front=Infinity,sideA=Infinity,sideB=Infinity,other=Infinity;
+   for(const e of frame.edges){
+     const room=dist(x,y,boxes,e)-e.d;
+     if(e.role==='front')front=Math.min(front,room);
+     else{
+       if(room<.999999)return;
+       other=Math.min(other,room);
+       if(e.role==='a')sideA=Math.min(sideA,room);
+       if(e.role==='b')sideB=Math.min(sideB,room);
+     }
+   }
+   if(front<=.500001||front>1.000001||(full&&front<.999999))return;
+   const yard=measure(frame,plan,x,y);
+   const imbalance=finite(sideA)&&finite(sideB)?Math.abs(sideA-sideB):0;
+   const merit=yardValue(yard)-driveCost(drive)-.77*imbalance-3*Math.max(0,2-other)
+     -5*(1-front)-.045*Math.abs(wrap(frame.angle-bearing));
+   candidates.push({frame,x,y,yard,merit,original});
+ }
+ trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
+ // The R56 pose stays in the pool. Each alternate must pass the regular
+ // front and side buffers and every exact component and driveway check.
+ const turns=new Set([wrap(initial.angle-bearing)]);
+ for(let t=-50;t<=50;t+=2.5)turns.add(t);
+ for(const t of turns){
+   const frame=makeFrame(lot,scale,ctx,bearing+t);
+   let {l,h}=frame;
+   if(garage){
+     const face=frame.edges.filter(e=>e.role==='front');
+     l=Math.max(l,Math.min(...face.map(e=>e.ax))-garage.cx+door/2);
+     h=Math.min(h,Math.max(...face.map(e=>e.bx))-garage.cx-door/2);
+   }
+   if(h<l)continue;
+   const n=Math.max(1,Math.min(95,Math.ceil((h-l)/.8)));
+   for(let j=0;j<=n;j++){
+     const x=l+(h-l)*j/n;
+     let {u,v,apex}=frame;
+     if(apex){
+       const gap=1-apex.base-x*apex.nx;
+       if(apex.ny< -1e-10)v=Math.min(v,gap/apex.ny);
+       else if(apex.ny>1e-10)u=Math.max(u,gap/apex.ny);
+       else if(gap>1e-8)continue;
+     }
+     if(u>v)continue;
+     const open=[u,v];
+     for(const e of frame.edges){
+       if(!open.length)break;
+       for(const box of boxes)exclude(open,x,box,e,e.d+(e.role==='front' ? .501 : 1));
+     }
+     for(let k=0;k<open.length;k+=2){
+       const lo=open[k],hi=open[k+1];
+       if(!boxes.every(b=>inside([x+b.cx,lo+b.cy],frame.p)))continue;
+       const inner=[lo,hi];
+       for(const e of frame.edges)if(e.role==='front')for(const box of boxes)exclude(inner,x,box,e,e.d+1);
+       // Keep the nominal foot where available. Sample the rest of the
+       // allowed band to catch a shallow placement on a tight radial lot.
+       if(inner.length)trial(frame,x,inner[0]);
+       if(!full&&(!inner.length||inner[0]-lo>.01)){
+         trial(frame,x,Math.min((inner.length?inner[0]:hi),lo+.249));
+         trial(frame,x,lo);
+       }
+     }
+   }
+ }
+ candidates.sort((a,b)=>b.merit-a.merit);
+ // Limit exact tests on a fully obstructed curb. Once the strongest
+ // candidates have been tried, keep testing a spread of other angles.
+ const additional=new Map();
+ let best=null,tried=0;
+ for(const pick of candidates){
+   if(best&&pick.merit<=best.value+1e-7)break;
+   const {frame,x,y,yard}=pick;
+   if(++tried>96&&!pick.original){
+     const n=additional.get(frame.angle)||0;
+     if(n>=3)continue;
+     additional.set(frame.angle,n+1);
+   }
+   const pose=pick.original?initial:frame.pose(x,y);
+   const fit=evaluateFit(lot,scale,model,reverse,pose);
+   if(!fit.fits||fit.rows.some(r=>r.role==='front'?r.clearance<=.500001||r.clearance>1.000001:r.clearance<.999999))continue;
+   const access=accessFor(civil,lot,scale,model,fit,pose);
+   if(garage&&(!access?.drive||access.blocked||civil&&access.status!=='clear'))continue;
+   const gap=access?.endGap??Infinity;
+   let value=pick.merit-gradeCost(frame,yard,sample)-3*Math.max(0,3-gap);
+   if(best&&value<=best.value+1e-7)continue;
+   // In a close comparison favor a footprint with verified grade coverage.
+   // Use the same whole-footprint check as Grades, including every projection.
+   if(sample?.grid){
+     let covered=false;
+     try{covered=!!relief(fit,scale,sample);}catch{ /* Missing coverage stays unknown. */ }
+     if(!covered)value-=3;
+   }
+   if(!best||value>best.value+1e-7)best={pose,value};
+ }
+ return best?.pose||initial;
+}
+
+// Runs after the ordinary solver on both worker and main-thread paths. The
+// complete plan, registered inlets and optional grade sampler live here.
+function bulbPlacements(lot,scale,model,poses,civil,sample){
+ const bearing=bulbBearing(lot,scale);
+ if(bearing===null||lot.points.length*model.parts.length>800)return poses;
+ return poses.map((seed,i)=>improve(lot,scale,model,!!i,bearing,seed,civil,sample));
+}
+
+// Compare the two actual poses, including a user's saved adjustments. The
+// caller still applies driveway restrictions, lot rules and manual choices.
+function yardPreference(lot,scale,model,poses,sample){
+ if(bulbBearing(lot,scale)===null)return null;
+ const options=poses.map((pose,i)=>{
+   const ctx=scenario(lot,scale,model,!!i),plan=layout(ctx,model);
+   const frame=makeFrame(lot,scale,ctx,pose.angle);
+   const [x,y]=local(frame,pose.origin,ctx,scale);
+   const drive=approach(frame,x,y,plan);
+   if(!drive)return null;
+   const yard=measure(frame,plan,x,y);
+   return {yard,value:yardValue(yard)-driveCost(drive)-gradeCost(frame,yard,sample)};
+ });
+ if(!options[0]||!options[1])return null;
+ const d=options[1].value-options[0].value,index=+(d>0);
+ const a=options[index].yard,b=options[1-index].yard;
+ if(Math.abs(d)<2||a.deep<b.deep+3&&a.wide<b.wide+3)return null;
+ const porch=model.parts.some(p=>p.kind==='porch');
+ return {index,reason:'More backyard space',detail:porch?
+   'Compares depth behind the covered porch and room across the back of the house on the curved lot.':
+   'Compares depth and width behind the house on the curved lot.'};
+}
+
+return {bulbBearing: bulbBearing, bulbPlacements: bulbPlacements, yardPreference: yardPreference};
+})();
+
 // takeoff-builder-plans.mjs
-const __acf55_3 = (() => {
+const __acf56_17 = (() => {
 
 // Isolated manager view. No managed library is merged into the project catalog.
 function builderPanel({d,account,plans,validSession,esc,size,preview}){
@@ -160,270 +796,10 @@ function builderPanel({d,account,plans,validSession,esc,size,preview}){
 return {builderPanel: builderPanel};
 })();
 
-// takeoff-community-access.mjs
-const __acf55_5 = (() => {
-const frontDirection = __acf55_6;
-const inside = __acf55_7;
-// Straight, centered, door-width approaches. All output vertices are in the
-// registered lot sheet. Computations along the door and out to the road use ft.
-
-
-const eps=1e-7;
-const valid=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
-const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
-const apart=(a,b,x,y)=>Math.max(a,b)+eps<Math.min(x,y)||Math.max(x,y)+eps<Math.min(a,b);
-function touches(a,b,c,d){
- if(apart(a[0],b[0],c[0],d[0])||apart(a[1],b[1],c[1],d[1]))return false;
- const same=(u,v)=>u>eps&&v>eps||u< -eps&&v< -eps;
- return !same(cross(a,b,c),cross(a,b,d))&&!same(cross(c,d,a),cross(c,d,b));
-}
-function overlaps(drive,feature){
- if(!feature?.length)return false;
- // Include tangencies, collinear contact and complete containment. Some
- // structures span a lot division or turn a corner, so test the full symbol.
- for(let i=0;i<feature.length;i++){
-   const a=feature[i],b=feature[(i+1)%feature.length];
-   for(let j=0;j<drive.length;j++)if(touches(a,b,drive[j],drive[(j+1)%drive.length]))return true;
- }
- return inside(feature[0],drive)||(feature.length>2&&inside(drive[0],feature));
-}
-// Only for disjoint shapes. In 2D the closest pair includes a vertex of at
-// least one shape. Return the true gap for the review note, in sheet units.
-function vertexGap(points,edges){
- let best=Infinity;
- for(const p of points){
-   for(let j=0;j<edges.length;j++){
-     const a=edges[j],b=edges[(j+1)%edges.length];
-     const dx=b[0]-a[0],dy=b[1]-a[1],x=p[0]-a[0],y=p[1]-a[1];
-     const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
-     best=Math.min(best,(x-dx*t)**2+(y-dy*t)**2);
-   }
- }
- return Math.sqrt(best);
-}
-
-// Registered lines are read-only for the life of a sheet. Index their
-// segments once so a search can ignore distant streets in the same plan.
-// CAD arcs and adjoining tangents can end at slightly different values.
-// Weld only actual endpoints within one inch. Leave larger gaps unknown.
-const indexes=new WeakMap();
-function nearby(lines,scale,closed,world,previous,r,maxDepth){
- if(!Array.isArray(lines)||!lines.length)return [];
- let cache=indexes.get(lines);
- if(!cache||cache.scale!==scale||cache.closed!==closed||cache.n!==lines.length){
-   const segments=[],ends=[];
-   const add=(a,b)=>{
-     if(valid(a)&&valid(b))segments.push({lo:Math.min(a[0],b[0]),hi:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1]),edge:[a,b]});
-   };
-   const weld=p=>{
-     if(closed||!valid(p))return p;
-     for(const q of ends){
-       const dx=p[0]-q[0],dy=p[1]-q[1];
-       if((dx*dx+dy*dy)*scale*scale<=1/144)return q;
-     }
-     ends.push(p);return p;
-   };
-   for(const line of lines){
-     if(!Array.isArray(line)||line.length<2)continue;
-     const start=weld(line[0]),end=weld(line.at(-1));
-     for(let i=1;i<line.length;i++)add(i===1?start:line[i-1],i===line.length-1?end:line[i]);
-     if(closed)add(end,start);
-   }
-   cache={scale,closed,n:lines.length,segments};indexes.set(lines,cache);
- }
- const depths=previous.map(p=>p[1]),lo=Math.min(...depths),hi=Math.max(...depths)+maxDepth;
- const points=[world([-r,lo]),world([r,lo]),world([r,hi]),world([-r,hi])];
- const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- const l=Math.min(...xs)-eps,h=Math.max(...xs)+eps,t=Math.min(...ys)-eps,b=Math.max(...ys)+eps;
- const out=[];
- for(const s of cache.segments)if(s.hi>=l&&s.lo<=h&&s.bottom>=t&&s.top<=b)out.push(s.edge);
- return out;
-}
-function along(line,x){
- for(let i=1;i<line.length;i++){
-   const [a,b]=line[i-1],[c,d]=line[i];
-   if(x<=c+eps)return b+(x-a)*(d-b)/(c-a);
- }
- return Infinity;
-}
-// First intercept across the ENTIRE door. Each segment is affine between
-// its endpoints. Splitting there checks even a narrow side-line incursion
-// between rays. Reject disconnected runs or a turn onto a different curb.
-function intercept(lines,local,r,closed,front,previous,maxDepth){
- const parts=[],cuts=[-r,r];
- const limit=previous?Math.max(...previous.map(p=>p[1]))+maxDepth:Infinity;
- for(const line of lines){
-   if(!line?.length)continue;
-   let last=local(line[0]);
-   for(let i=1;i<line.length+(closed?1:0);i++){
-     const end=local(line[i%line.length]);
-     let [x,y]=last,[u,v]=end;
-     last=end;
-     if(x>u){[x,u]=[u,x];[y,v]=[v,y];}
-     if(x>=r-eps||u<=-r+eps||u-x<=eps||Math.max(v,y)<0||Math.min(v,y)>limit)continue;
-     const left=Math.max(-r,x),right=Math.min(r,u);
-     parts.push({x,y,s:(v-y)/(u-x),left,right,edge:i-1});
-     cuts.push(left,right);
-   }
- }
- if(!parts.length)return null;
- cuts.sort((a,b)=>a-b);
- const path=[];
- for(let j=1;j<cuts.length;j++){
-   const a=cuts[j-1],b=cuts[j];
-   if(b-a<=eps)continue;
-   const m=(a+b)/2;
-   let pick=null,depth=Infinity;
-   for(const s of parts){
-     if(m<s.left||m>s.right)continue;
-     const d=s.y+(m-s.x)*s.s;
-     if(d>=0&&d<depth){pick=s;depth=d;}
-   }
-   if(!pick||(front&&(!front.has(pick.edge)||depth<=5)))return null;
-   const y=pick.y+(a-pick.x)*pick.s,v=pick.y+(b-pick.x)*pick.s;
-   if(!path.length)path.push([a,y]);
-   else if(Math.abs(path.at(-1)[1]-y)>(front?eps:1/12))return null;
-   path.push([b,v]);
- }
- if(path.length<2)return null;
- if(previous){
-   // The curb search band is the same 24 ft used by the lot curb reader.
-   // Never continue all the way to the far side of a street in a coverage gap.
-   for(const [x,y] of previous.concat(path)){
-     const d=along(path,x)-along(previous,x);
-     if(d< -eps||d>maxDepth+eps)return null;
-   }
- }
- return path;
-}
-
-function drivewayAccess(civil,lot,scale,model,fit,pose){
- const out={drive:null,curb:null,width:null,endGap:null,hits:[],near:[],water:[],blocked:false,status:'none',reason:''};
- const j=model?.parts?.findIndex(p=>p.kind==='garage')??-1;
- if(!fit?.fits||j<0)return out;
- const unknown=reason=>Object.assign(out,{status:'unknown',reason});
- const width=model.doorWidth;
- if(!Number.isFinite(width)||width<=0||width>model.parts[j].w+eps)return unknown('Check the garage door width.');
- out.width=width;
- const [a,b]=fit.rings?.[j]||[];
- if(!valid(a)||!valid(b)||!Number.isFinite(scale)||scale<=0||!Number.isFinite(pose?.angle)||
-    !lot?.points?.length||lot.roles?.length!==lot.points.length)return unknown('Check garage and lot geometry.');
- const angle=pose.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
- const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,r=width/2;
- const local=p=>[(c*(p[0]-mx)+s*(p[1]-my))*scale,(c*(p[1]-my)-s*(p[0]-mx))*scale];
- const world=([x,y])=>[mx+(x*c-y*s)/scale,my+(x*s+y*c)/scale];
- const primary=frontDirection(lot).indices;
- const front=intercept([lot.points],local,r,true,new Set(primary));
- if(!front)return unknown('The full drive does not reach the primary frontage. Check access.');
- const ends=[lot.points[primary[0]],lot.points[(primary.at(-1)+1)%lot.points.length]];
- const exit=[world(front[0]),world(front.at(-1))];
- out.endGap=Math.min(...exit.flatMap(p=>ends.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]))))*scale;
- const curb=intercept(nearby(civil?.curbs,scale,false,world,front,r,24),local,r,false,null,front,24);
- if(curb)out.curb=curb.map(world);
- // Include the actual curb apron when the pavement boundary is registered.
- // If the boundary is unavailable, use only the known back of curb.
- const street=curb&&intercept(nearby(civil?.pavement,scale,true,world,curb,r,10),local,r,false,null,curb,10);
- out.drive=[world([-r,0]),...(street||curb||front).map(world),world([r,0])];
- out.water=(civil?.water||[]).filter(e=>e.poly?.length>2&&e.poly.every(valid)&&overlaps(out.drive,e.poly));
- const ids=new Set();
- // A close pass merits review because sheet registration can shift an edge.
- // This is a warning band only. An actual touch always blocks the drive.
- const review=.5,band=(review+eps)/scale;
- const xs=out.drive.map(p=>p[0]),ys=out.drive.map(p=>p[1]);
- const left=Math.min(...xs)-band,right=Math.max(...xs)+band,top=Math.min(...ys)-band,bottom=Math.max(...ys)+band;
- let missing=!Array.isArray(civil?.inlets)||!civil.inlets.length;
- for(const inlet of civil?.inlets||[]){
-   const feature=inlet.poly?.length>2&&inlet.poly.every(valid)?inlet.poly:
-     valid(inlet.a)&&valid(inlet.b)?[inlet.a,inlet.b]:null;
-   if(!feature){missing=true;continue;}
-   if(feature.every(p=>p[0]<left)||feature.every(p=>p[0]>right)||feature.every(p=>p[1]<top)||feature.every(p=>p[1]>bottom))continue;
-   const id=String(inlet.id??'unlabeled');
-   if(overlaps(out.drive,feature))ids.add(id);
-   else{
-     const distance=scale*Math.min(vertexGap(out.drive,feature),vertexGap(feature,out.drive));
-     if(distance<=review+eps)out.near.push({id,distance});
-   }
- }
- out.hits=[...ids];
- out.near.sort((a,b)=>a.distance-b.distance);
- if(out.hits.length){
-   out.status='blocked';out.blocked=true;
-   out.reason='Driveway hits inlet'+(out.hits.length>1?'s ':' ')+out.hits.join(', ')+'.';
- }else if(out.near.length){
-   const {id,distance}=out.near[0];
-   return unknown('Check inlet '+id+'. Driveway passes '+(distance<.01?'under 0.01':distance.toFixed(2))+' ft away.');
- }else if(!curb||civil?.pavement?.length&&!street)return unknown('Check access. The full drive could not be traced to the street. Inlet check incomplete.');
- else if(missing)return unknown('Verify the driveway at the curb. Inlet check incomplete.');
- else out.status='clear';
- return out;
-}
-
-return {drivewayAccess: drivewayAccess};
-})();
-
-// takeoff-siting.mjs
-const __acf55_4 = (() => {
-const drivewayAccess = __acf55_5.drivewayAccess;
-// Lot-level restrictions live on the project sheet, outside the automatic
-// solver's input. Keep the same key through renaming, sorting and yard edits.
-
-const parcelKey=lot=>JSON.stringify(lot.points);
-function slabLot(sheet,lot){
- return !!sheet?.communityNoSlab?.includes(parcelKey(lot));
-}
-function setSlabLot(sheet,lot,on){
- const key=parcelKey(lot),keys=new Set(sheet.communityNoSlab||[]);
- if(on)keys.add(key);else keys.delete(key);
- if(keys.size)sheet.communityNoSlab=[...keys];else delete sheet.communityNoSlab;
-}
-function foundationFor(project,key,model,foundation){
- const type=project.communityFoundations?.[key]||model?.foundationType||foundation;
- if(['Slab','Basement','Crawl','Unspecified'].includes(type))return type;
- const garage=model?.parts.find(t=>t.kind==='garage');
- // Older plans carry a registered drawing position, without a type.
- if(model?.sourceOutline&&Math.abs(model.sourceOutline.left-1285.59)<.02&&Math.abs(garage?.d-19-2/3)<.00001)return 'Basement';
- if(model?.reviewedOutline&&Math.abs(model.reviewedOutline.left-275.73)<.02&&garage?.d===22.0625)return 'Slab';
- return 'Unspecified';
-}
-function accessFor(civil,lot,scale,model,fit,pose){
- if(!fit?.fits||!model.parts.some(p=>p.kind==='garage'))return null;
- try{return drivewayAccess(civil,lot,scale,model,fit,pose);}
- catch{return {status:'unknown',hits:[],water:[],drive:null,blocked:false,reason:'Check the driveway and inlet locations on the plan.'};}
-}
-function waterNote(access){
- if(!access?.water?.length)return '';
- return 'Driveway crosses '+access.water.map(w=>(w.id||'waterline easement')+(w.sheet?' ('+w.sheet+')':'')).join(' and ')+'.';
-}
-function inletNote(access){
- if(!access?.blocked)return '';
- return 'Driveway hits inlet'+(access.hits.length===1?' ':'s ')+access.hits.map(n=>'#'+n).join(', ')+'.';
-}
-function accessNote(access){
- if(!access)return '';
- return inletNote(access)||(access.status==='clear'?'Projected drive clears mapped inlets.':access.reason||'Check driveway access at the curb.');
-}
-function ruleStatus(noSlab,type){
- return !noSlab?'':type==='Slab'?'No slab on this lot':type==='Unspecified'?'No slab · Set the foundation type in Community fit':'';
-}
-// Never use water crossings in this comparison. Among setback-compatible
-// placements, favor a checked entrance and reject an inlet obstruction.
-function preferAccess(pick,checks){
- if(checks.length<2)return pick;
- const score=c=>c?.blocked?0:c?.status==='unknown'?1:2;
- const a=checks[pick.index],b=checks[1-pick.index];
- if(!a||!b)return pick;
- if(b.blocked&&a.status==='clear')return {index:pick.index,reason:'Avoids inlet '+b.hits.map(x=>'#'+x).join(', '),detail:pick.detail};
- if(score(a)>=score(b))return pick;
- return {index:1-pick.index,reason:a.blocked?'Avoids inlet '+a.hits.map(x=>'#'+x).join(', '):'Driveway reaches the curb',detail:accessNote(b)};
-}
-
-return {slabLot: slabLot, setSlabLot: setSlabLot, foundationFor: foundationFor, accessFor: accessFor, waterNote: waterNote, inletNote: inletNote, accessNote: accessNote, ruleStatus: ruleStatus, preferAccess: preferAccess};
-})();
-
 // takeoff-account-plans.mjs
-const __acf55_2 = (() => {
-const builderPanel = __acf55_3.builderPanel;
-const foundationFor = __acf55_4.foundationFor;
+const __acf56_16 = (() => {
+const builderPanel = __acf56_17.builderPanel;
+const foundationFor = __acf56_11.foundationFor;
 
 
 
@@ -516,7 +892,7 @@ return {accountPicker: accountPicker};
 })();
 
 // takeoff-community-civil.mjs
-const __acf55_8 = (() => {
+const __acf56_18 = (() => {
 
 // Registered civil vectors in C-3 sheet points at 100 ft/in. Do not apply to revisions.
 // C-4/C-5 paving and curb polylines are shared with the quantities atlas.
@@ -591,108 +967,11 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 return {civilFor: civilFor};
 })();
 
-// takeoff-community-terrain.mjs
-const __acf55_12 = (() => {
-
-// Relief over the actual placed components, including any selected porch.
-// C-9 values are estimates at 5 ft grid centers, not measured pad elevations.
-function clip(poly,axis,line,side){
- const out=[];
- let a=poly[poly.length-1];
- for(const b of poly){
-  const from=side*(a[axis]-line),to=side*(b[axis]-line);
-  if((from<0)!==(to<0)){
-   const t=from/(from-to);
-   out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);
-  }
-  if(to>=0)out.push(b);
-  a=b;
- }
- return out;
-}
-function area(poly){
- let z=0;
- const o=poly[0];
- for(let i=2;i<poly.length;i++){
-  const a=poly[i-1],b=poly[i];
-  z+=(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
- }
- return Math.abs(z)/2;
-}
-// A bilinear patch has no strict interior extremum. Along a clipped edge
-// its value is quadratic, so evaluate the vertices and any turning point.
-function extend(range,values,w,x,y,poly){
- const i=y*w+x,z=values[i],b=values[i+1]-z,c=values[i+w]-z,d=values[i+w+1]-z-b-c;
- if(!Number.isFinite(d))return false;
- let [u,v]=poly[poly.length-1];
- for(const [p,q] of poly){
-  const s=u-x,t=v-y,du=p-u,dv=q-v;
-  const start=z+b*s+c*t+d*s*t;
-  if(start<range.min){range.min=start;range.lo=[u,v];}
-  if(start>range.max){range.max=start;range.hi=[u,v];}
-  const quadratic=d*du*dv;
-  if(quadratic){
-   const linear=du*(b+d*t)+dv*(c+d*s);
-   const at=-linear/(2*quadratic);
-   if(at>0&&at<1){
-    const peak=start+at*linear/2;
-    if(peak<range.min){range.min=peak;range.lo=[u+du*at,v+dv*at];}
-    if(peak>range.max){range.max=peak;range.hi=[u+du*at,v+dv*at];}
-   }
-  }
-  u=p;v=q;
- }
- return true;
-}
-function relief(fit,scale,sample){
- const grid=sample?.grid;
- if(!fit?.fits||!Array.isArray(fit.rings)||!fit.rings.length||!Number.isFinite(scale)||scale<=0||
-    !grid?.existing||!grid.proposed||typeof grid.point!=='function'||typeof grid.contains!=='function'||
-    (grid.scale!=null&&Math.abs(grid.scale-scale)>.00001))return null;
- const {w,h,point,contains}=grid;
- const eg={min:Infinity,max:-Infinity},fg={min:Infinity,max:-Infinity};
- for(const ring of fit.rings){
-  if(!Array.isArray(ring)||ring.length!==4||
-     !ring.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return null;
-  const corners=ring.map(point);
-  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
-  const left=Math.floor(Math.min(...xs)),right=Math.ceil(Math.max(...xs));
-  const top=Math.floor(Math.min(...ys)),bottom=Math.ceil(Math.max(...ys));
-  const full=area(corners);
-  if(!(full>0)||left<0||top<0||right>=w||bottom>=h)return null;
-  let covered=0;
-  for(let y=top;y<bottom;y++){
-   const strip=clip(clip(corners,1,y,1),1,y+1,-1);
-   for(let x=left;x<right;x++){
-    const poly=clip(clip(strip,0,x,1),0,x+1,-1);
-    const overlap=area(poly);
-    if(!overlap)continue;
-    // Reject partial coverage and interpolation across the registered lot.
-    if(!contains(x,y)||!contains(x+1,y)||!contains(x,y+1)||!contains(x+1,y+1)||
-       !extend(eg,grid.existing,w,x,y,poly)||!extend(fg,grid.proposed,w,x,y,poly))return null;
-    covered+=overlap;
-   }
-  }
-  if(Math.abs(covered-full)>1e-7*full)return null;
- }
- const existing=eg.max-eg.min,proposed=fg.max-fg.min;
- if(!Number.isFinite(existing)||!Number.isFinite(proposed))return null;
- const result={existing,proposed};
- if(typeof grid.sheet==='function'){
-  result.low={z:fg.min,point:grid.sheet(...fg.lo)};
-  result.high={z:fg.max,point:grid.sheet(...fg.hi)};
- }
- return result;
-}
-
-return {relief: relief};
-})();
-
 // takeoff-grade-drawing.mjs
-const __acf55_11 = (() => {
-const relief = __acf55_12.relief;
-const streetBearing = __acf55_13;
-const contours = __acf55_14;
+const __acf56_21 = (() => {
+const relief = __acf56_15.relief;
+const streetBearing = __acf56_22;
+const contours = __acf56_23;
 // Proposed surface, elevations and lot geometry share the same registered sheet coordinates.
 
 
@@ -1072,18 +1351,18 @@ return {drawGrades: drawGrades};
 })();
 
 // takeoff-grade-search.mjs
-const __acf55_15 = (() => {
-const scenario = __acf55_16;
-const makeFrame = __acf55_17;
-const exclude = __acf55_18;
-const dist = __acf55_19;
-const chordBearing = __acf55_20;
-const streetBearing = __acf55_21;
-const evaluateFit = __acf55_22;
-const relief = __acf55_12.relief;
-const drivewayAccess = __acf55_5.drivewayAccess;
-const ruleStatus = __acf55_4.ruleStatus;
-const inside = __acf55_23;
+const __acf56_24 = (() => {
+const scenario = __acf56_25;
+const makeFrame = __acf56_26;
+const exclude = __acf56_27;
+const dist = __acf56_28;
+const chordBearing = __acf56_29;
+const streetBearing = __acf56_30;
+const evaluateFit = __acf56_31;
+const relief = __acf56_15.relief;
+const drivewayAccess = __acf56_12.drivewayAccess;
+const ruleStatus = __acf56_11.ruleStatus;
+const inside = __acf56_32;
 // Explore both garage hands independently. Placement is local to this preview.
 // Depth means distance into the parcel along a rotated model axis, in feet.
 
@@ -1097,7 +1376,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R55 cell clipping and setback evaluation.
+// always gets the complete R56 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -1115,7 +1394,7 @@ function bounds(grid){
  };
 }
 
-// Three R55 straight approach rays, plus each door jamb when width is known.
+// Three R56 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -1335,18 +1614,18 @@ return {avoidsDrive: avoidsDrive, searchGrades: searchGrades};
 })();
 
 // takeoff-grade-view.mjs
-const __acf55_9 = (() => {
-const drivewayAccess = __acf55_5.drivewayAccess;
-const ruleStatus = __acf55_4.ruleStatus;
-const waterNote = __acf55_4.waterNote;
-const inside = __acf55_10;
-const drawGrades = __acf55_11.drawGrades;
-const searchGrades = __acf55_15.searchGrades;
-const avoidsDrive = __acf55_15.avoidsDrive;
-const relief = __acf55_12.relief;
-const evaluateFit = __acf55_24;
-const streetBearing = __acf55_25;
-const scenario = __acf55_26;
+const __acf56_19 = (() => {
+const drivewayAccess = __acf56_12.drivewayAccess;
+const ruleStatus = __acf56_11.ruleStatus;
+const waterNote = __acf56_11.waterNote;
+const inside = __acf56_20;
+const drawGrades = __acf56_21.drawGrades;
+const searchGrades = __acf56_24.searchGrades;
+const avoidsDrive = __acf56_24.avoidsDrive;
+const relief = __acf56_15.relief;
+const evaluateFit = __acf56_33;
+const streetBearing = __acf56_34;
+const scenario = __acf56_35;
 // All adjustments live here until the user previews one in Custom lot fits.
 
 
@@ -1685,7 +1964,7 @@ return {gradeAccess: gradeAccess, openGradeView: openGradeView};
 })();
 
 // takeoff-community-plans.mjs
-const __acf55_28 = (() => {
+const __acf56_37 = (() => {
 
 // Offered plans are a project choice. The library and placement cache keep
 // their own stable keys. Filtered indices must never be used as plan IDs.
@@ -1775,12 +2054,12 @@ return {offeredIndices: offeredIndices, lotNumber: lotNumber, offerEditor: offer
 })();
 
 // takeoff-community-engine.mjs
-const __acf55_29 = (() => {
-const ready = __acf55_30;
-const simplePolygon = __acf55_31;
-const searchFit = __acf55_32;
-const attached = __acf55_33;
-const basePlan = __acf55_34;
+const __acf56_38 = (() => {
+const ready = __acf56_39;
+const simplePolygon = __acf56_40;
+const searchFit = __acf56_41;
+const attached = __acf56_42;
+const basePlan = __acf56_43;
 // Stream one lot and option at a time. Only the checked geometry goes to the
 // workers. A proposal may be a near miss; the caller must evaluate every pose.
 
@@ -1826,7 +2105,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r55',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r56',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -1898,7 +2177,7 @@ return {runFits: runFits};
 })();
 
 // takeoff-community-map.mjs
-const __acf55_35 = (() => {
+const __acf56_44 = (() => {
 
 // All polygons and building outlines use the source sheet's own coordinates.
 // Updating results never moves the sheet under the user's fingers.
@@ -2417,7 +2696,7 @@ return {communityMap: communityMap};
 })();
 
 // takeoff-house-import.mjs
-const __acf55_36 = (() => {
+const __acf56_45 = (() => {
 
 // Parse house lists locally. No rows are committed until the caller reviews the full result.
 function boxTemplate(){
@@ -2672,32 +2951,34 @@ return {boxTemplate: boxTemplate, readBoxes: readBoxes};
 })();
 
 // takeoff-community-fit.mjs
-const __acf55_27 = (() => {
-const offeredIndices = __acf55_28.offeredIndices;
-const offerEditor = __acf55_28.offerEditor;
-const lotNumber = __acf55_28.lotNumber;
-const comparisonRows = __acf55_28.comparisonRows;
-const foundationFor = __acf55_4.foundationFor;
-const accessFor = __acf55_4.accessFor;
-const accessNote = __acf55_4.accessNote;
-const inletNote = __acf55_4.inletNote;
-const waterNote = __acf55_4.waterNote;
-const ruleStatus = __acf55_4.ruleStatus;
-const slabLot = __acf55_4.slabLot;
-const setSlabLot = __acf55_4.setSlabLot;
-const preferAccess = __acf55_4.preferAccess;
-const openGradeView = __acf55_9.openGradeView;
-const relief = __acf55_12.relief;
-const runFits = __acf55_29.runFits;
-const communityMap = __acf55_35.communityMap;
-const readBoxes = __acf55_36.readBoxes;
-const boxTemplate = __acf55_36.boxTemplate;
-const evaluateFit = __acf55_37;
-const streetBearing = __acf55_38;
-const drawLot = __acf55_39;
-const pinecrest = __acf55_40;
-const withoutPorch = __acf55_41;
-const contours = __acf55_42;
+const __acf56_36 = (() => {
+const bulbPlacements = __acf56_2.bulbPlacements;
+const offeredIndices = __acf56_37.offeredIndices;
+const offerEditor = __acf56_37.offerEditor;
+const lotNumber = __acf56_37.lotNumber;
+const comparisonRows = __acf56_37.comparisonRows;
+const foundationFor = __acf56_11.foundationFor;
+const accessFor = __acf56_11.accessFor;
+const accessNote = __acf56_11.accessNote;
+const inletNote = __acf56_11.inletNote;
+const waterNote = __acf56_11.waterNote;
+const ruleStatus = __acf56_11.ruleStatus;
+const slabLot = __acf56_11.slabLot;
+const setSlabLot = __acf56_11.setSlabLot;
+const preferAccess = __acf56_11.preferAccess;
+const openGradeView = __acf56_19.openGradeView;
+const relief = __acf56_15.relief;
+const runFits = __acf56_38.runFits;
+const communityMap = __acf56_44.communityMap;
+const readBoxes = __acf56_45.readBoxes;
+const boxTemplate = __acf56_45.boxTemplate;
+const evaluateFit = __acf56_46;
+const streetBearing = __acf56_47;
+const drawLot = __acf56_48;
+const pinecrest = __acf56_49;
+const withoutPorch = __acf56_50;
+const contours = __acf56_51;
+
 
 
 
@@ -2777,6 +3058,7 @@ function evaluate(host,row,variant,poses,issue){
  if(issue||!poses.length)return {state:'review',issue:issue||'Check plan setup',items:[]};
  try{
   const {lot,scale}=row,model=variant.model;
+  poses=bulbPlacements(lot,scale,model,poses,row.civil,row.sample);
   const items=poses.map((pose,i)=>{
    const fit=evaluateFit(lot,scale,model,!!i,pose);
    const offset=(pose.angle-streetBearing(lot,scale)+540)%360-180;
@@ -3652,19 +3934,22 @@ return {communityFit: communityFit};
 })();
 
 // takeoff-custom-fits.mjs
-const accountPicker = __acf55_2.accountPicker;
-const civilFor = __acf55_8.civilFor;
-const slabLot = __acf55_4.slabLot;
-const foundationFor = __acf55_4.foundationFor;
-const accessFor = __acf55_4.accessFor;
-const accessNote = __acf55_4.accessNote;
-const inletNote = __acf55_4.inletNote;
-const waterNote = __acf55_4.waterNote;
-const ruleStatus = __acf55_4.ruleStatus;
-const preferAccess = __acf55_4.preferAccess;
-const openGradeView = __acf55_9.openGradeView;
-const relief = __acf55_12.relief;
-const communityFit = __acf55_27.communityFit;
+const bulbPlacements = __acf56_2.bulbPlacements;
+const yardPreference = __acf56_2.yardPreference;
+const accountPicker = __acf56_16.accountPicker;
+const civilFor = __acf56_18.civilFor;
+const slabLot = __acf56_11.slabLot;
+const foundationFor = __acf56_11.foundationFor;
+const accessFor = __acf56_11.accessFor;
+const accessNote = __acf56_11.accessNote;
+const inletNote = __acf56_11.inletNote;
+const waterNote = __acf56_11.waterNote;
+const ruleStatus = __acf56_11.ruleStatus;
+const preferAccess = __acf56_11.preferAccess;
+const openGradeView = __acf56_19.openGradeView;
+const relief = __acf56_15.relief;
+const communityFit = __acf56_36.communityFit;
+
 
 
 
@@ -3675,9 +3960,9 @@ const communityFit = __acf55_27.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r55';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r55';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r55';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r56';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r56';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r56';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -3843,6 +4128,8 @@ function chooseOrientation(lot,scale,model,results,poses,sample){
  const readable=both?'Proposed grades near the front lot line · Per plan '+ft(grades[0])+' · Reverse '+ft(grades[1])+'. Estimated from the 5 ft grid.'+
    (Math.abs(delta)<gradeThreshold?' Differences under '+ft(gradeThreshold)+' count as a tie.':''):'No comparable driveway grades for these positions.';
  // Avoid picking a side from tiny differences in an interpolated surface.
+ const yard=yardPreference(lot,scale,model,poses,sample);
+ if(yard)return yard;
  if(both&&Math.abs(delta)>=gradeThreshold)return option(+(delta>0),'Higher driveway side',readable);
  const corner=drives[1]?.gap-drives[0]?.gap;
  if(Number.isFinite(corner)&&Math.abs(corner)>1)return option(+(corner>0),'Driveway farther from the corner',readable);
@@ -4190,7 +4477,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r55',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r56',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -4237,7 +4524,8 @@ export function customFits(root,host){
    const finish=({poses:found,lines})=>{
     if(!active(ticket))return;
     try{
-     key=sig;auto=found;
+     try{sampleAtFront=lotSampler(grade,lot);}catch{ /* Unknown registration leaves the geometric comparison available. */ }
+     key=sig;auto=bulbPlacements(lot,scale,model,found,civil,sampleAtFront);
      const records=placed.filter(r=>r.key===key&&r.model===entry.id);
      const savedFit=preferred&&records.includes(preferred)?preferred:records[0];
      poses=auto.map((a,i)=>clone(screenOnly?a:records.find(v=>v.reverse===!!i)?.pose||a));
@@ -4250,7 +4538,6 @@ export function customFits(root,host){
      view={lot,scale,model,civil,noSlab:slabLot(q.s,q.lot),type:foundationFor(p,'plan.'+entry.id,entry.model),
       omitPorch,projectName:clean(savedFit?.projectName)||defaults,labels:defaultLabels,sight:ref?.sight,contours:lines};
      results=poses.map((a,i)=>evaluateFit(lot,scale,model,!!i,a));
-     try{sampleAtFront=lotSampler(grade,lot);}catch{ /* Unknown registration leaves the geometric comparison available. */ }
      const pick=recommend(results,poses);
      view.suggestion=pick;
      $('advice').open=false;
@@ -4284,11 +4571,13 @@ export function customFits(root,host){
   for(const row of results[0].rows)field(row.label,view.labels[row.role],row.label,v=>{view.labels[row.role]=v;});
  }
  function approach(i,checked=results,positions=poses){
-  return accessFor(view.civil,view.lot,view.scale,view.model,checked[i],positions[i]);
+  return accessFor(view.civil,view.lot,view.scale,view.model,checked[i],positions[i],true);
  }
  function recommend(checked,positions){
   const basePick=chooseOrientation(view.lot,view.scale,view.model,checked,positions,sampleAtFront);
-  return preferAccess(basePick,checked.map((_,i)=>approach(i,checked,positions)));
+  // A driveway can be previewed during a setback violation. That preview
+  // must never turn the invalid placement into a recommendation.
+  return preferAccess(basePick,checked.map((r,i)=>r.fits?approach(i,checked,positions):null));
  }
  const denied=()=>!!ruleStatus(view.noSlab,view.type)||!!approach(turn)?.blocked;
  const data=()=>({...view,access:approach(turn),result:results[turn],pose:poses[turn],reverse:!!turn});
@@ -4323,12 +4612,12 @@ export function customFits(root,host){
   align.querySelector('small').textContent=aligned?'Aligned':'Align';
   align.setAttribute('aria-label',aligned?'House aligned with street':'Align house with street. Current angle '+angle);
   const checks=results.map((_,i)=>approach(i)),activeDrive=checks[turn],rule=ruleStatus(view.noSlab,view.type);
-  const limited=!!rule||!!activeDrive?.blocked,uncertain=activeDrive?.status==='unknown';
+  const limited=!!rule||!!activeDrive?.blocked,uncertain=r.fits&&activeDrive?.status==='unknown';
   for(const i of [0,1]){
    const card=$('option'+i);card.setAttribute('aria-pressed',String(i===turn));
    const a=checks[i];
-   card.querySelector('small').textContent=rule?(view.type==='Slab'?'No slab':'Set type'):a?.blocked?'Inlet #'+a.hits.join(', #'):a?.status==='unknown'?'Check access':results[i].fits?(warnings(results[i])==='tight'?'Tight fit':'Fits'):'Conflict';
-   card.dataset.state=rule||a?.blocked?'conflict':a?.status==='unknown'?'tight':warnings(results[i]);
+   card.querySelector('small').textContent=rule?(view.type==='Slab'?'No slab':'Set type'):a?.blocked?'Inlet #'+a.hits.join(', #'):a?.status==='unknown'&&results[i].fits?'Check access':results[i].fits?(warnings(results[i])==='tight'?'Tight fit':'Fits'):'Conflict';
+   card.dataset.state=rule||a?.blocked?'conflict':a?.status==='unknown'&&results[i].fits?'tight':warnings(results[i]);
   }
   const advice=$('advice'),pick=view.suggestion;
   advice.hidden=!!rule||!pick?.reason||checks[pick.index]?.blocked||checks[pick.index]?.status==='unknown'||!same(poses,base);
@@ -4349,7 +4638,7 @@ export function customFits(root,host){
   if(limited||uncertain){
    v.dataset.state=limited?'conflict':'tight';
    v.firstElementChild.textContent=rule||inletNote(activeDrive)||'Check driveway';
-   v.lastElementChild.textContent=rule?'Compare a crawl or basement foundation.':activeDrive.blocked?'Move the house or switch the garage side.':accessNote(activeDrive);
+   v.lastElementChild.textContent=rule?'Compare a crawl or basement foundation.':activeDrive.blocked?'Driveway access is blocked.':accessNote(activeDrive);
   }
   $('rows').innerHTML=r.rows.map(y=>'<tr class="'+(y.clearance< -1e-6?'cf-red':'')+'"><th scope="row">'+esc(y.label)+(y.kind==='porch'?' · porch':'')+'</th><td>'+ft(y.distance)+'</td><td>'+ft(y.setback)+'</td><td>'+(r.inLot?ft(y.clearance):'—')+'</td></tr>').join('');
   const warning=$('warning'),notes=[];

@@ -5,6 +5,7 @@ import {frontDirection, inside} from './takeoff-setbacks.mjs?v=lotgauge13';
 const navy='#192F49',ink='#24374E',muted='#526780',blue='#385387',sea='#006D60',white='#FFFFFF';
 const limit='#118066',grass='#E3F3EB',rule='#D5E1E7',rust='#AC3541',amber='#965811';
 const driveFill='#D8E2EF',driveEdge='#4D6683',waterEdge='#28799B',inletInk='#143D55';
+const blockedDrive='#F36B70',blockedEdge='#B31B2A',blockedInlet='#A70F20';
 const street=e=>['front','other','street'].includes(e.role);
 const deg=Math.PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const clean=t=>String(t??'').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/g,' ').trim().slice(0,200);
@@ -149,7 +150,7 @@ async function paintPdf(){
 
 // Keep the frontage down and near-perpendicular side lines vertical. This
 // frame depends on the lot only, so dragging a footprint never moves the lot.
-function frame(lot,X,Y,W,H,camera,streetPad){
+function frame(lot,X,Y,W,H,camera,streetPad,civil,scale){
   const ps=lot.points,front=frontDirection(lot);
   const winding=Math.sign(ps.reduce((sum,p,i)=>{const q=ps[(i+1)%ps.length];return sum+p[0]*q[1]-q[0]*p[1];},0))||1;
   const [u,v]=front.chord;
@@ -169,6 +170,8 @@ function frame(lot,X,Y,W,H,camera,streetPad){
     for(const [x,y] of [project(e.a),project(e.b)])
       envelope.push([x-streetPad,y-streetPad],[x+streetPad,y+streetPad]);
   }
+  const features=inletSymbols(civil,edges,winding,scale);
+  for(const f of features)if(f.fronting)for(const p of f.points)envelope.push(project(p));
   const [l,t,r,b]=extent(envelope),padX=Math.min(38,.11*W),padY=Math.min(35,.11*H);
   let k=Math.min((W-2*padX)/Math.max(.0001,r-l),(H-2*padY)/Math.max(.0001,b-t));
   let ox=X+W/2-k*(l+r)/2,oy=Y+H/2-k*(t+b)/2;
@@ -180,7 +183,7 @@ function frame(lot,X,Y,W,H,camera,streetPad){
     ox=X+W/2+camera.dx-k*(cs*x-sn*y);
     oy=Y+H/2+camera.dy-k*(sn*x+cs*y);
   }
-  return {angle,k,edges,winding,
+  return {angle,k,edges,winding,features,
     at:p=>{const [u,v]=project(p);return [ox+k*u,oy+k*v];},
     back:(x,y)=>[(c*(x-ox)-s*(y-oy))/k,(s*(x-ox)+c*(y-oy))/k]
   };
@@ -262,17 +265,48 @@ function roadEdges(path,ps,rect,color,weight,dashes=[]){
     path([point(start),point(end)],null,color,weight,dashes);
   }
 }
-function edgeGap(p,{a,b,length}){
-  const dx=b[0]-a[0],dy=b[1]-a[1];
-  const t=length?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(length*length),0,1):0;
-  return norm(p,[a[0]+dx*t,a[1]+dy*t]);
+// Match the physical structure along each frontage, including the side
+// street of a corner lot. A shared opening can serve two adjoining lots.
+// These are visibility checks only. Access uses the actual structure
+// against the full driveway, including its apron.
+function inletSymbols(civil,edges,winding,scale){
+  if(!civil?.inlets?.length)return [];
+  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+  const frontages=[];
+  for(const [i,e] of edges.entries())if(street(e)&&e.length>0){
+    const [x,y]=e.a,dx=(e.b[0]-x)/e.length,dy=(e.b[1]-y)/e.length;
+    const prev=edges[(i+edges.length-1)%edges.length];
+    // Include the outside of a bend where two frontage normals diverge.
+    const corner=street(prev)&&winding*((x-prev.a[0])*dy-(y-prev.a[1])*dx)>0;
+    frontages.push({x,y,dx,dy,prev,corner,length:e.length});
+  }
+  const features=[];
+  for(const inlet of civil.inlets){
+    const face=valid(inlet?.a)&&valid(inlet?.b)?[inlet.a,inlet.b]:null;
+    const points=inlet?.poly?.length>=3&&inlet.poly.every(valid)?inlet.poly:face;
+    if(!points)continue;
+    const id=String(inlet.id??'unlabeled');
+    const anchor=face?mid(...face):valid(inlet.point)?inlet.point:mid(points[0],points[Math.floor(points.length/2)]);
+    const fronting=frontages.some(({x,y,dx,dy,prev,corner,length})=>{
+      // Use the curb reader's 24 ft search band. Allow half a foot for
+      // registration at the ends without showing the next lot's inlets.
+      const local=points.map(([a,b])=>[
+        scale*((a-x)*dx+(b-y)*dy),scale*winding*((a-x)*dy-(b-y)*dx)
+      ]);
+      if(cropRoad(local,[-.5,-.5,length*scale+.5,24]).length)return true;
+      return corner&&local.some(([u,v],i)=>u<0&&Math.hypot(u,v)<=24&&
+        (points[i][0]-x)*(x-prev.a[0])+(points[i][1]-y)*(y-prev.a[1])>0);
+    });
+    features.push({id,points,face,anchor,fronting});
+  }
+  return features;
 }
 
 function lotDrawing(draw,data,X,Y,W,H,camera){
   const {lot,model,pose,reverse,result,scale,contours=[],labels={},sight,civil,access}=data;
   const {path,box,text,dot,width}=draw;
   const mapped=civil?.curbs?.length||civil?.pavement?.length;
-  const view=frame(lot,X,Y,W,H,camera,mapped?21/scale:0),{at,k,edges,winding}=view;
+  const view=frame(lot,X,Y,W,H,camera,mapped?21/scale:0,civil,scale),{at,k,edges,winding}=view;
   const unit=k/scale,boundary=lot.points.map(at),shapes=result.rings.map(r=>r.map(at));
   const {w,garage,porch}=dimensions(model),a=pose.angle*deg,c=Math.cos(a),s=Math.sin(a);
   const local=([u,v])=>{const x=(reverse?w-u:u)/scale,y=v/scale;return at([pose.origin[0]+c*x+s*y,pose.origin[1]+s*x-c*y]);};
@@ -303,8 +337,8 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   }
   const drive=access?.drive?.map(at);
   if(drive?.length){
-    path(drive,access.blocked?'#FCD5D6':driveFill,access.blocked?rust:driveEdge,
-      access.blocked?2.2:1.15,access.status==='unknown'?[4,2.5]:[],true);
+    path(drive,access.blocked?blockedDrive:driveFill,access.blocked?blockedEdge:driveEdge,
+      access.blocked?2.4:1.15,access.status==='unknown'?[4,2.5]:[],true);
     for(const water of access.water||[]){
       const poly=water.poly.map(at);
       roadEdges(path,[...poly,poly[0]],extentBox,waterEdge,1.5,[5,2.5]);
@@ -353,22 +387,19 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   else tag(porch,'Porch','',9.5,0,white);
   tag(room,clean(model.name)||'House',measure(w)+' wide',16,10.6,navy,blue);
 
-  const inlets=[],frontages=edges.filter(street);
-  for(const inlet of civil?.inlets||[]){
-    const id=String(inlet.id??'unlabeled'),blocked=access?.hits?.includes(id);
-    const near=access?.near?.some(v=>v.id===id);
-    const face=inlet.a&&inlet.b?[inlet.a,inlet.b]:null;
-    const points=inlet.poly?.length>=3?inlet.poly:face;
-    if(!points)continue;
-    const centerPoint=inlet.point||(face?mid(...face):points[0]);
-    if(!blocked&&!near&&!frontages.some(e=>edgeGap(centerPoint,e)*scale<=23))continue;
+  const inlets=[];
+  for(const {id,face,points,anchor,fronting} of view.features){
+    const blocked=access?.hits?.includes(id),near=access?.near?.some(v=>v.id===id);
+    if(!blocked&&!near&&!fronting)continue;
     const poly=points.map(at),rect=extent(poly);
     if(!hit(rect,extentBox))continue;
-    const anchor=at(centerPoint),tone=blocked?rust:near?amber:inletInk;
-    path(poly,tone,white,.8,[],true);
-    if(face)path(face.map(at),null,tone,2.5);
+    const tone=blocked?blockedInlet:near?amber:inletInk;
+    const line=face?.map(at);
+    if(line)path(line,null,white,blocked?6:5);
+    if(poly.length>2)path(poly,tone,white,blocked?1.6:1.1,[],true);
+    if(line)path(line,null,tone,blocked?3.8:3);
     occupied.push(rect);
-    inlets.push({anchor,id,blocked,near,tone});
+    inlets.push({anchor:at(anchor),id,blocked,near,tone,rect});
   }
 
   // Draw all witness endpoints before the labels. Label placement prefers
@@ -411,15 +442,21 @@ function lotDrawing(draw,data,X,Y,W,H,camera){
   // Keep the crossing itself and the full curb opening visible. Labels
   // prefer the roadway, with an anchored leader back to the physical inlet.
   inlets.sort((a,b)=>Number(b.blocked)-Number(a.blocked)||Number(b.near)-Number(a.near));
-  for(const {anchor:[x,y],id,blocked,tone} of inlets){
-    const msg='Inlet '+id,fs=10,bw=width(msg,fs,true)+12,bh=18;
+  for(const {anchor:[x,y],id,blocked,tone,rect} of inlets){
+    const msg='Inlet '+id,fs=blocked?11.5:11,bw=width(msg,fs,true)+14,bh=21;
     let best=null,cost=Infinity;
-    for(const [dx,dy] of [[0,22],[0,-22],[bw/2+12,0],[-bw/2-12,0],[bw/2+8,22],[-bw/2-8,22],[bw/2+8,-22],[-bw/2-8,-22],[0,42],[0,-42]]){
-      const pos=[clamp(x+dx,X+4+bw/2,X+W-4-bw/2),clamp(y+dy,Y+4+bh/2,Y+H-4-bh/2)];
-      const b=bounds(pos,bw,bh);
-      if(!vacant(b))continue;
-      const score=norm(pos,[x,y])+(inside(pos,boundary)?50:0);
-      if(score<cost){best={pos,b};cost=score;}
+    // At close zoom both ends can be much farther from the midpoint
+    // than a label offset. Search out from the actual symbol bounds.
+    for(const gap of [8,26,48,72]){
+      const left=rect[0]-bw/2-gap,right=rect[2]+bw/2+gap,up=rect[1]-bh/2-gap,down=rect[3]+bh/2+gap;
+      for(const [u,v] of [[x,down],[x,up],[left,y],[right,y],[left,up],[right,up],[left,down],[right,down]]){
+        const pos=[clamp(u,X+4+bw/2,X+W-4-bw/2),clamp(v,Y+4+bh/2,Y+H-4-bh/2)];
+        const b=bounds(pos,bw,bh);
+        if(!vacant(b))continue;
+        const score=norm(pos,[x,y])+(inside(pos,boundary)?50:0);
+        if(score<cost){best={pos,b};cost=score;}
+      }
+      if(best&&cost<50)break;
     }
     if(!best)continue;
     const {pos,b}=best;

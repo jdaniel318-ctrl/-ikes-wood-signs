@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.249",
-  "release": "Community Plans",
-  "seal": "communityplans-8820249",
+  "build": "8.8.20.250",
+  "release": "Cul-de-sac Fit",
+  "seal": "culdesac-8820250",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Community Plans",
-  "name": "Community Plans",
-  "releaseName": "Community Plans"
+  "release_name": "Cul-de-sac Fit",
+  "name": "Cul-de-sac Fit",
+  "releaseName": "Cul-de-sac Fit"
 }
