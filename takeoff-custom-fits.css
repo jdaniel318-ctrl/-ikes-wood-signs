@@ -1143,3 +1143,40 @@ body[data-acorn-page] #acSheetList button#pcRemove,#pcConfirm.remove #pcSwitch{c
 #acPlanUpload button{min-height:44px;padding:9px 16px;border:1px solid var(--ac-line);border-radius:12px;background:#fff;color:var(--ac-blue);font-weight:600}
 #acPlanUpload button:first-child{background:var(--ac-blue);color:white}
 
+
+/* takeoff-yard-review.css */
+#appContent #yardReview,#yardReview{padding:0;width:min(720px,95vw);max-width:95vw;max-height:94vh;max-height:94dvh;border-radius:22px;color:#1f2c42;background:#fff;border:1px solid #cad2e2;box-shadow:0 25px 60px #16233938}
+#yardReview::backdrop{background:#13243b91;backdrop-filter:blur(3px)}
+#yardReviewForm{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;max-height:93vh;max-height:93dvh;min-width:0}
+#yardReviewForm>*{padding:17px 22px;min-width:0}
+#yardReview .yrHeading{border-bottom:1px solid #dce1eb;background:#f9fafe}
+#yardReview #yardReviewTitle{outline:none;margin:3px 0 0;font:700 26px/1.2 system-ui;letter-spacing:-.045em}
+#yrSheet{font-size:14px;font-weight:550;color:#4a6086;overflow-wrap:anywhere}
+#yrScroll{overflow:auto;overscroll-behavior:contain;scroll-padding:20px}
+#yardReview #yardSource,#yardReview #yrChecks{margin:0;padding:12px 14px;line-height:1.4;border-radius:12px;font-size:15px;background:#edf3fd;color:#344e7d}
+#yardReview #yardSource[data-warn=yes],#yardReview #yrChecks{background:#fff5e2;color:#714609}
+#yardReview #intakeYards{margin:16px 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#yardReview #intakeYards label{grid-column:span 2;display:flex;flex-direction:column;gap:5px;min-width:0;font-size:15px;font-weight:630}
+#yardReview #intakeYards label:nth-child(n+4){grid-column:span 3}
+#yardReview #intakeYards input{width:100%;border:1px solid #b5c3d4;border-radius:10px;min-height:48px;background:white;font:600 19px system-ui;color:#1f2c42;padding:8px 12px}
+#yardReview #intakeYards input[data-origin=Measured]{background:#f2f9f8;border-color:#98c8bf}
+#yardReview #intakeYards small{color:#43627e;font-weight:500;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+#yardReview #intakeYards small[data-warn=yes]{color:#824910}
+#yardReview #yrChecks{margin:10px 0}
+#yardReview #yrAgreeRow{display:flex;gap:10px;align-items:center;font-weight:560;cursor:pointer}
+#yardReview input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:#386659}
+#yrMore{padding:0;font-size:14px;line-height:1.45;color:#394f76}
+#yrMore summary{padding:10px 0}
+#yrEffect{font-size:14px;color:#53647a;line-height:1.45;margin:6px 0 0}
+#yardReview .yrActions{background:#f9fafe;border-top:1px solid #dce1eb}
+#yardReview #yrAgreeRow{font-size:15px;min-height:30px;margin-bottom:12px}
+#yardReview .yrActions>div{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+#yardReview button{min-height:48px;font-weight:600;padding:9px 18px;border-radius:12px;border:1px solid #c1cbdd;color:#364f7e;background:#fff}
+#yardReview button.primary{background:linear-gradient(155deg,#5972b9,#3e5495);color:#fff;border-color:#3f589b}
+@media(max-width:630px){#yardReview #intakeYards label{grid-column:span 3}#yardReview #intakeYards label:nth-child(3){grid-column:span 6}#yardReviewForm>*{padding:12px 14px}#yardReview button{padding:8px 11px}#yardReview #yardReviewTitle{font-size:22px}}
+@media(max-height:545px){#yardReviewForm>*{padding:8px 14px}#yrSheet{display:none}#yardReview #yrAgreeRow{margin-bottom:4px}}
+#yardReview button:disabled{opacity:.5;cursor:default}
+#yardReview #yrGroups label{display:flex;gap:10px;align-items:center;font-weight:560;cursor:pointer;background:#edf3fd;color:#344e7d;margin:8px 0;padding:12px 14px;line-height:1.4;border-radius:12px;font-size:15px}
+#yardReview #yrGroups label:has(:checked){background:#e8f6f3;color:#175c53}
+#yardReview #yrGroups label:has(:disabled){opacity:.7;cursor:default}
+

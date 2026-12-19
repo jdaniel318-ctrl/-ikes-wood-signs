@@ -1,9 +1,10 @@
-import {sheetText as __acf57_8} from "./takeoff-plan-reader.mjs?v=planview11";
-import {sheetText as __acf57_10} from "./takeoff-plan-reader.mjs?v=planview11";
-import {readProjectYards as __acf57_12} from "./takeoff-yard-reader.mjs?v=planview11";
-import {sheetInfo as __acf57_13, findLots as __acf57_14} from "./takeoff-plan-reader.mjs?v=planview11";
+import {inferFrontages as __acf58_6} from "./takeoff-frontage.mjs?v=yardsense18";
+import {sheetText as __acf58_11} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf58_13} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf58_16} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetInfo as __acf58_17, findLots as __acf58_18} from "./takeoff-plan-reader.mjs?v=planview11";
 // takeoff-scans.mjs
-const __acf57_2 = (() => {
+const __acf58_2 = (() => {
 
 // A small preview can still ask PDF.js to expand a whole scanned sheet into
 // one temporary RGBA canvas. Budget both the worker and the main-thread path.
@@ -87,7 +88,7 @@ return {scanOptions: scanOptions};
 })();
 
 // takeoff-sheet-routing.mjs
-const __acf57_3 = (() => {
+const __acf58_3 = (() => {
 
 // Use sheet descriptions and PDF destinations. A sheet number has no fixed meaning across projects.
 function sheetKind(text) {
@@ -158,7 +159,7 @@ return {sheetKind: sheetKind, sheetLabel: sheetLabel, bookmarkSheets: bookmarkSh
 })();
 
 // takeoff-lot-evidence.mjs
-const __acf57_6 = (() => {
+const __acf58_8 = (() => {
 
 // Build the parcel graph in source page coordinates, independently of zoom and rendered pixels.
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -542,9 +543,245 @@ async function auditOutlines(page,lib,info,otherSheets,progress,valid){
 return {surveyStrokes: surveyStrokes, simplifyRing: simplifyRing, polyArea: polyArea, lotLabels: lotLabels, extractRings: extractRings, registerLabels: registerLabels, disjoint: disjoint, checkPage: checkPage, auditOutlines: auditOutlines};
 })();
 
+// takeoff-yard-geometry.mjs
+const __acf58_7 = (() => {
+const surveyStrokes = __acf58_8.surveyStrokes;
+
+
+// Measurements of repeated inset linework are suggestions only. A plan can
+// show other kinds of dashed lines. Never derive a corner street rule here.
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+const key=(x,y)=>x+','+y;
+function inside(x,y,points){
+ let yes=false;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const a=points[i],b=points[j];
+  if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes;
+ }
+ return yes;
+}
+function collect(paths,scale){
+ const grid=new Map();
+ for(const path of paths){
+  if(path.segs.length>6)continue;
+  for(const [a,b] of path.segs){
+   const span=dist(a,b)*scale;
+   if(span<2.5||span>30)continue;
+   const x=(a[0]+b[0])*.5,y=(a[1]+b[1])*.5;
+   const id=key(Math.floor(x*scale/80),Math.floor(y*scale/80));
+   if(!grid.has(id))grid.set(id,[]);
+   grid.get(id).push({x,y,a,b,span});
+  }
+ }
+ return grid;
+}
+function localDashes(pts,grid,scale){
+ const xs=pts.map(p=>Math.floor(p[0]*scale/80)),ys=pts.map(p=>Math.floor(p[1]*scale/80));
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ if((x1-x0+1)*(y1-y0+1)>100)return [];
+ const found=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(const d of grid.get(key(x,y))||[]){
+  if(inside(d.x,d.y,pts))found.push(d);
+  if(found.length>160)return [];
+ }
+ return found;
+}
+// Require multiple collinear dashes separated by an actual gap. Do not
+// count a continuous line drawn in pieces as a dashed offset.
+function offset(edge,pts,dashes,scale){
+ const {p,u,v,len}=edge;
+ const across=t=>((t[0]-p[0])*v-(t[1]-p[1])*u)*scale;
+ const extent=Math.max(...pts.map(t=>Math.abs(across(t))));
+ const observations=[];
+ for(const {x,y,a,b,span} of dashes){
+  const r=across(a),s=across(b);
+  if(Math.abs(r-s)>Math.min(.24,.045*span))continue;
+  const d=Math.abs((r+s)*.5);
+  if(d<1||d>extent*.46)continue;
+  const t=((x-p[0])*u+(y-p[1])*v)*scale;
+  // A lot edge can be split into a short curve and a tangent.
+  if(t < -len*.25||t>len*1.25)continue;
+  observations.push({d,min:t-span/2,max:t+span/2});
+ }
+ if(observations.length<2)return null;
+ observations.sort((a,b)=>a.d-b.d);
+ const center=observations[Math.floor(observations.length/2)].d;
+ const nominal=Math.round(center*2)/2;
+ if(Math.abs(center-nominal)>.14||observations.some(x=>Math.abs(x.d-nominal)>.24))return null;
+ observations.sort((a,b)=>a.min-b.min);
+ let stop=observations[0].max,gaps=0;
+ for(const {min,max} of observations.slice(1)){
+  if(min>stop+.75)gaps++;
+  stop=Math.max(stop,max);
+ }
+ return stop-observations[0].min>=.25*len?{nominal,gaps}:null;
+}
+function inspect(lot,grid,scale){
+ const pts=lot.points,result={number:lot.number};
+ if(!Array.isArray(pts)||pts.length<4||pts.length>420)return result;
+ const dashes=localDashes(pts,grid,scale);
+ if(dashes.length<4)return result;
+ const edges=[];
+ for(let i=0;i<pts.length;i++){
+  const p=pts[i],q=pts[(i+1)%pts.length],l=dist(p,q);
+  if(l*scale<20)continue;
+  edges.push({p,u:(q[0]-p[0])/l,v:(q[1]-p[1])/l,len:l*scale});
+ }
+ if(edges.length<2||edges.length>4)return result;
+ const ordered=edges.slice().sort((a,b)=>b.len-a.len);
+ const [a,b,c,d]=ordered;
+ const opposite=(e,f)=>e.u*f.u+e.v*f.v<-.85;
+ if(!opposite(a,b)||b.len<a.len*.75||c&&b.len<c.len*1.25)return result;
+ const first=offset(a,pts,dashes,scale),second=offset(b,pts,dashes,scale);
+ if(!first?.gaps||!second?.gaps||first.nominal!==second.nominal)return result;
+ result.sides=[first.nominal,second.nominal];
+ if(!d||!opposite(c,d)||Math.abs(edges.indexOf(a)-edges.indexOf(b))!==2)return result;
+ // A narrower inset may have one end too short for a complete dash gap.
+ // Both sides and at least one end must show separated dashes.
+ const end=offset(c,pts,dashes,scale),other=offset(d,pts,dashes,scale);
+ if(end&&other&&(end.gaps||other.gaps)&&end.nominal>first.nominal&&other.nominal===end.nominal)result.end=end.nominal;
+ return result;
+}
+async function measureYards(page,pdfLib,lots,scale){
+ if(!Number.isFinite(scale)||scale<=0||!Array.isArray(lots)||lots.length<6||lots.length>1000)return null;
+ if(new Set(lots.map(l=>String(l.number))).size!==lots.length)return null;
+ const groups=await surveyStrokes(page,pdfLib,2.4/scale);
+ const total=lots.length,minimum=Math.max(6,Math.ceil(total*.6));
+ let match=null,styles=0;
+ for(const [strokeKey,paths] of groups){
+  if(paths.length<minimum*4)continue;
+  // Skip a truncated or unusually busy drawing rather than infer a rule
+  // from whichever subset of the linework happened to load first.
+  if(paths.length>=12000||++styles>20)return null;
+  const grid=collect(paths,scale),readings=[],counts=new Map();
+  for(const lot of lots){
+   const r=inspect(lot,grid,scale);
+   readings.push(r);
+   if(r.end){
+    const k=key(r.end,r.sides[0]);counts.set(k,(counts.get(k)||0)+1);
+   }
+   if(readings.length%100===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const winners=readings.filter(r=>r.end&&counts.get(key(r.end,r.sides[0]))>=minimum);
+  if(!winners.length)continue;
+  if(match)return null;
+  const {end,sides:[side]}=winners[0];
+  const exceptions=readings.filter(r=>r.end!==end||r.sides[0]!==side);
+  match={values:{front:end,rear:end,a:side,b:side},support:winners.length,total,exceptions};
+  Object.defineProperties(match,{groups:{value:groups},key:{value:strokeKey}});
+ }
+ return match;
+}
+
+// Join the measured dashes to separate frontage evidence. Only consider
+// sufficiently long, straight runs assigned to a second street by the
+// neighboring parcels and curb lines. Held lots never vote for a default.
+function cornerEvidence(measurement,all,eligible,scale,infer){
+ const {groups,key,values}=measurement;
+ const grid=collect(groups.get(key),scale);
+ const lines=[];
+ for(const [style,paths] of groups){
+  if(style===key)continue;
+  for(const path of paths)for(const seg of path.segs){
+   if(dist(...seg)*scale>=3)lines.push(seg);
+   if(lines.length>36000)return [];
+  }
+ }
+ if(!lines.length||lines.some(([a,b])=>dist(a,b)*scale>20000)||all.length>320||all.reduce((n,l)=>n+l.points.length,0)>6000)return [];
+ const lots=all.map(({number,points})=>({number,points,roles:points.map(()=>'unset')}));
+ const roles=infer(lots,scale,lines),result=[];
+ for(const [i,{number,points}] of lots.entries()){
+  const r=roles[i];
+  if(!r||r.through||!r.roles.includes('street')||!r.roles.includes('front')||!r.roles.includes('rear'))continue;
+  const dashes=localDashes(points,grid,scale);
+  const close=[];
+  for(let j=0;j<points.length;j++){
+   const p=points[j],q=points[(j+1)%points.length],d=dist(p,q);
+   if(r.roles[j]!=='street'||d*scale<35)continue;
+   const m=offset({p,u:(q[0]-p[0])/d,v:(q[1]-p[1])/d,len:d*scale},points,dashes,scale);
+   if(m?.gaps)close.push(m.nominal);
+  }
+  if(!close.length||new Set(close).size>1)continue;
+  result.push({number,feet:close[0],held:!eligible.has(number),uncertain:!!r.uncertain});
+ }
+ return result;
+}
+
+return {measureYards: measureYards, cornerEvidence: cornerEvidence};
+})();
+
+// takeoff-yard-suggestions.mjs
+const __acf58_5 = (() => {
+const inferFrontages = __acf58_6;
+const measureYards = __acf58_7.measureYards;
+const cornerEvidence = __acf58_7.cornerEvidence;
+
+
+
+// A drawing is supporting evidence for a preliminary study. It cannot resolve
+// a conflict between two written distances or replace a saved decision.
+async function drawingYards(host,p,s,candidates,included,scale){
+ if(!['overall','layout','plat'].includes(s.pdfIntake?.kind)||!scale||!included.size||p.sources[s.source]?.type!=='pdf')return null;
+ const available=candidates.filter(l=>included.has(l.number));
+ if(available.length!==included.size||available.length<6)return null;
+ const page=await (await host.sourceDoc(p.sources[s.source])).getPage(s.page);
+ const result=await measureYards(page,host.pdfLib(),available,scale);
+ if(!result)return null;
+ const {values,exceptions,total,support}=result;
+ const corners=cornerEvidence(result,candidates,included,scale,inferFrontages);
+ const credible=corners.filter(c=>!c.uncertain&&!c.held);
+ const streetVotes=new Set(credible.map(c=>c.feet));
+ if(credible.length>=2&&streetVotes.size===1&&credible[0].feet>values.a)values.street=credible[0].feet;
+ const grouped=new Map();
+ for(const lot of exceptions){
+  if(!lot.sides||lot.sides[0]!==lot.sides[1]||lot.sides[0]<=values.a||lot.sides[0]>=values.front)continue;
+  const feet=lot.sides[0];
+  if(!grouped.has(feet))grouped.set(feet,[]);
+  grouped.get(feet).push(lot.number);
+ }
+ const wider=Array.from(grouped,([feet,lots])=>({feet,lots})).filter(g=>g.lots.length>=2);
+ // Return plain summaries only, never retain operator lists or PDF references.
+ return {values,exceptions:exceptions.map(x=>x.number),total,support,credible,
+  held:corners.filter(c=>!c.uncertain&&c.held),wider,scale:Math.round(scale*7200)/100,
+  source:s.pdfIntake?.code?'Sheet '+s.pdfIntake.code:'Page '+s.page};
+}
+function ranges(ns){
+ const a=Array.from(new Set(ns.map(Number))).sort((a,b)=>a-b),out=[];
+ for(let i=0;i<a.length;){
+  let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;
+  out.push(i===j?String(a[i]):a[i]+(i+1===j?', ':'–')+a[j]);i=j+1;
+ }
+ return out.join(', ');
+}
+function yardProposal(key,scan,drawing){
+ const note=scan.values[key],measured=drawing?.values[key];
+ const label=note?.sources?.slice(0,3).map(n=>n.sheet+' · '+n.text).join(' / ');
+ const evidence=key==='street'&&drawing?.credible?.length?'Corner lots '+ranges(drawing.credible.map(c=>c.number)):drawing?.source;
+ const message=measured!=null?evidence+' · ~'+measured+' ft':'';
+ if(key==='street'&&drawing?.credible?.length){
+  const corners=drawing.credible;
+  if(new Set(corners.map(c=>c.feet)).size>1||note?.value!=null&&corners.some(c=>Math.abs(c.feet-note.value)>.01)){
+   const details=corners.slice(0,4).map(c=>'Lot '+c.number+' · ~'+c.feet+' ft').join(' / ');
+   return {text:'Check corner values · '+[label,details].filter(Boolean).join(' / '),warn:true};
+  }
+ }
+ if(note&&(note.value==null||(measured!=null&&Math.abs(measured-note.value)>.01))){
+  return {text:'Check conflicting values · '+[label,message].filter(Boolean).join(' / '),warn:true};
+ }
+ if(note||measured!=null){
+  const text=note?label:message;
+  if(scan.missed)return {text:'Verify · '+text,warn:true};
+  return {value:note?note.value:measured,text,kind:note?'Printed':'Measured'};
+ }
+ return {text:'Check plan or plat',warn:true};
+}
+
+return {drawingYards: drawingYards, ranges: ranges, yardProposal: yardProposal};
+})();
+
 // takeoff-area-reader.mjs
-const __acf57_7 = (() => {
-const sheetText = __acf57_8;
+const __acf58_10 = (() => {
+const sheetText = __acf58_11;
 // Single-line CAD lettering is stroked geometry. Templates are unitless pen
 // coordinates relative to the 21-unit capital height, independent of sheet
 // scale, plot rotation, parcel dimensions and lot numbers.
@@ -664,12 +901,12 @@ return {areaLabels: areaLabels};
 })();
 
 // takeoff-plan-evidence.mjs
-const __acf57_5 = (() => {
-const polyArea = __acf57_6.polyArea;
-const registerLabels = __acf57_6.registerLabels;
-const lotLabels = __acf57_6.lotLabels;
-const checkPage = __acf57_6.checkPage;
-const areaLabels = __acf57_7.areaLabels;
+const __acf58_9 = (() => {
+const polyArea = __acf58_8.polyArea;
+const registerLabels = __acf58_8.registerLabels;
+const lotLabels = __acf58_8.lotLabels;
+const checkPage = __acf58_8.checkPage;
+const areaLabels = __acf58_10.areaLabels;
 
 
 const labelBand=.01;
@@ -798,12 +1035,12 @@ return {titleEvidence: titleEvidence, evaluateArea: evaluateArea, workingRate: w
 })();
 
 // takeoff-sheet-check.mjs
-const __acf57_9 = (() => {
-const titleEvidence = __acf57_5.titleEvidence;
-const compareSources = __acf57_5.compareSources;
-const sheetText = __acf57_10;
-const lotLabels = __acf57_6.lotLabels;
-const auditOutlines = __acf57_6.auditOutlines;
+const __acf58_12 = (() => {
+const titleEvidence = __acf58_9.titleEvidence;
+const compareSources = __acf58_9.compareSources;
+const sheetText = __acf58_13;
+const lotLabels = __acf58_8.lotLabels;
+const auditOutlines = __acf58_8.auditOutlines;
 
 
 
@@ -879,9 +1116,9 @@ return {describePlan: describePlan, checkIndex: checkIndex, checkSecondary: chec
 })();
 
 // takeoff-plan-review.mjs
-const __acf57_11 = (() => {
-const evaluateArea = __acf57_5.evaluateArea;
-const polyArea = __acf57_6.polyArea;
+const __acf58_14 = (() => {
+const evaluateArea = __acf58_9.evaluateArea;
+const polyArea = __acf58_8.polyArea;
 
 
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -1062,17 +1299,167 @@ function planReview(s,a,available,accept){
 return {planReview: planReview};
 })();
 
+// takeoff-yard-reader.mjs
+const __acf58_15 = (() => {
+const sheetText = __acf58_16;
+
+
+const roles=[
+ ['street','street[ -]side|side[ -]street|exterior side|corner side|side[ (]+(?:street|exterior)\\)?'],
+ ['front','front'],['rear','rear'],['a','side a|left side'],['b','side b|right side'],
+ ['both','interior sides?|sides?(?:[ (]+(?:interior|each)\\)?)?']
+];
+const prefix='(?:(?:min(?:imum)?\\.?|required|residential|building|yard)\\s+)*';
+const unit='(?:feet|foot|ft\\.?)';
+const units='(?:\\(\\s*'+unit+'\\s*\\)|\\[\\s*'+unit+'\\s*\\]|in\\s+'+unit+')';
+const header=new RegExp('^'+prefix+'(?:setbacks?|yards?)(?: (?:schedule|requirements|distances))?\\s*:?\\s*('+units+')?\\s*:?$','i');
+const labels=roles.map(([key,r])=>[key,new RegExp('^'+prefix+'(?:(?:yards?|setbacks?)\\s*[:–-]?\\s*)?(?:'+r+')(?: (?:yard|building|setbacks?|minimum|min\\.?|required|line|width|depth|each|yards))*\\s*('+units+')?\\s*[.:=–-]*$','i')]);
+const dim=/^(\d{1,3}(?:\.\d+)?)\s*(?:(feet|foot|ft\.?|['′’])(?:\s*[-–]?\s*(\d{1,2}(?:\.\d+)?)\s*(?:["″”]|in\.?|inch(?:es)?))?)?(?:\s+(?:each|minimum|min\.?|\(each\)|\(min\.?\)))?\s*[.;]?$/i;
+// Only an explicit role within one unqualified yard schedule can supply a value.
+// Do not treat a local restriction, a note about a particular lot or a second
+// product's dimensions as defaults for the whole community.
+const restricted=/\b(?:except(?:ion|ions)?|only|unless|specific|perimeter|buffer|easement|wetlands?|vegetated|flood(?:plain)?|garage|porch|decks?|accessory|detached garage|nonresidential|commercial|townhomes?|townhouses?|multifamily|fences?|pools?|proposed|existing|variance|waiver|reduced|reverse frontage|corner lots?|through lots?|interior lots?|end units?|lots?\s*(?:no\.?\s*|#\s*)?\d+|phase\s+[a-z0-9]+|section\s+\d+|type\s+[a-z0-9]+|block\s+[a-z0-9]+|zoning district)\b/i;
+function rowsOf(items,rotation){
+ // Rotate baselines into upright sheet space (positive Y up). Offsets are
+ // immaterial for row grouping. Never concatenate text from different axes.
+ const t=-rotation*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+ const rows=new Map();
+ for(const item of items){
+  const [a,b,d,e,x,y]=item.transform,h=Math.max(1,Math.hypot(d,e));
+  const dx=c*a-s*b;
+  if(dx<=0||Math.abs(s*a+c*b)>.05*dx)continue;
+  const X=c*x-s*y,Y=Math.round((s*x+c*y)*2)/2;
+  if(!rows.has(Y))rows.set(Y,[]);
+  rows.get(Y).push({x:X,end:X+Math.abs(item.width||0),h,text:item.str.trim()});
+ }
+ const lines=[];
+ for(const [y,row] of rows){
+  row.sort((a,b)=>a.x-b.x);
+  let line;
+  for(const token of row){
+   if(!line||token.x-line.end>Math.max(40,12*token.h)){
+    line={x:token.x,y,h:token.h,text:''};lines.push(line);
+   }
+   line.text+=(line.text?' ':'')+token.text;line.end=token.end;
+   (line.cells??=[]).push(token);
+  }
+ }
+ for(const r of lines)r.text=r.text.replace(/\.{2,}/g,' ').replace(/\s+/g,' ').trim();
+ return lines.sort((a,b)=>b.y-a.y||a.x-b.x);
+}
+function role(text){
+ for(const [key,re] of labels){
+  const m=re.exec(text);
+  if(m)return {key,feet:!!m[1]};
+ }
+}
+function distance(text,feet){
+ const m=dim.exec(text);
+ if(!m||(!m[2]&&!feet)||Number(m[3]||0)>=12||(m[3]&&m[1].includes('.')))return;
+ return Number(m[1])+Number(m[3]||0)/12;
+}
+function yardMentions(items,sheet,rotation=0){
+ const result=[],rows=rowsOf(items,rotation);
+ const near=(r,h)=>r.y<h.y&&h.y-r.y<=11*h.h&&Math.abs(r.x-h.x)<=6*h.h;
+ const context=[];
+ function add(key,value,text){
+  for(const name of key==='both'?['a','b']:[key])result.push({key:name,value,sheet,text});
+ }
+ for(const row of rows){
+  const line=row.text;
+  if(!line)continue;
+  const head=header.exec(line);
+  if(head){
+   const scoped=context.some(c=>c.blocked&&near(row,c)&&c.y-row.y<=3*c.h);
+   context.unshift({...row,feet:!!head[1],blocked:scoped});continue;
+  }
+  if(restricted.test(line)||(/(?:setbacks?|yards?)\b/i.test(line)&&!/\d/.test(line)&&!row.cells.every(c=>role(c.text)))){
+   context.unshift({...row,blocked:true});continue;
+  }
+  const h=context.find(c=>near(row,c));
+  if(h?.blocked)continue;
+  if(!/\d/.test(line)){
+   // A horizontal table is safe only with a yard heading, one aligned
+   // value per named column and no extra cells denoting another lot type.
+   if(h&&row.cells.length>1){
+    const names=row.cells.map(c=>role(c.text));
+    if(names.every(Boolean)&&new Set(names.map(n=>n.key)).size===names.length){
+     const next=rows.find(r=>r.y<row.y&&row.y-r.y<3*row.h&&Math.abs(r.x-row.x)<4*row.h);
+     if(!next||next.cells.length!==names.length)continue;
+     if(rows.some(r=>r.y<next.y&&next.y-r.y<3*row.h&&Math.abs(r.x-next.x)<4*row.h&&/\d/.test(r.text)))continue;
+     const found=next.cells.map((cell,i)=>{
+      const headerCell=row.cells[i];
+      const aligned=Math.abs(cell.x-headerCell.x)<1.5*row.h ||
+       Math.abs(cell.x+cell.end-headerCell.x-headerCell.end)<2*row.h;
+      return aligned?distance(cell.text,h.feet||names[i].feet):null;
+     });
+     if(found.every(v=>v!=null))found.forEach((v,i)=>add(names[i].key,v,h.text+' · '+row.cells[i].text+' '+next.cells[i].text));
+    }
+   }
+   continue;
+  }
+  const parts=line.split(/\s*[;|]\s*|,\s*(?=(?:rear|side|front|street|interior|corner|exterior|left|right)\b)/i);
+  let heading=h;
+  const intro=parts[0].match(/^(.+?):\s*(.+)$/),embedded=intro&&header.exec(intro[1]);
+  if(embedded){heading={text:intro[1],feet:!!embedded[1]};parts[0]=intro[2];}
+  const matches=[];
+  for(const part of parts){
+   if(!part.trim())continue;
+   const m=part.trim().match(/^([^\d]+?)(\d.*)$/);
+   if(!m||/[:=]\s*-\s*$/.test(m[1])||/\s-$/.test(m[1]))break;
+   const label=role(m[1].trim());
+   if(!label||(!heading&&!/\b(?:yards?|setbacks?)\b/i.test(part)))break;
+   const value=distance(m[2],label.feet||heading?.feet);
+   if(value==null)break;
+   matches.push([label.key,value,heading?heading.text+' · '+part:part]);
+  }
+  if(matches.length===parts.filter(p=>p.trim()).length)for(const match of matches)add(...match);
+ }
+ return result;
+}
+function resolveYards(mentions){
+ const values={};
+ for(const found of mentions){
+  const key=found.key,group=values[key]??={sources:[],value:found.value};
+  if(!group.sources.some(s=>s.sheet===found.sheet&&s.text===found.text))group.sources.push(found);
+  if(found.value!==group.value)group.value=null;
+ }
+ return values;
+}
+async function readProjectYards(project,sourceDoc,onProgress){
+ const found=[];let missed=0,done=0;
+ const pages=project.sheets.filter(s=>project.sources[s.source]?.type==='pdf');
+ for(const s of pages){
+  onProgress(++done,pages.length);
+  try{
+   const doc=await sourceDoc(project.sources[s.source]),page=await doc.getPage(s.page);
+   const code=s.pdfIntake?.code;
+   const detail=code?'Sheet '+code:s.title&&!/^page\s+\d+$/i.test(s.title)?s.title:'';
+   const label='Page '+s.page+(detail?' · '+detail:'');
+   found.push(...yardMentions(await sheetText(page),label,page.rotate||0));
+  }catch{missed++;}
+ }
+ return {values:resolveYards(found),missed};
+}
+
+return {yardMentions: yardMentions, resolveYards: resolveYards, readProjectYards: readProjectYards};
+})();
+
 // takeoff-intake.mjs
-const __acf57_4 = (() => {
-const evaluateArea = __acf57_5.evaluateArea;
-const describePlan = __acf57_9.describePlan;
-const checkIndex = __acf57_9.checkIndex;
-const checkSecondary = __acf57_9.checkSecondary;
-const planReview = __acf57_11.planReview;
-const lotLabels = __acf57_6.lotLabels;
-const readProjectYards = __acf57_12;
-const sheetInfo = __acf57_13;
-const findLots = __acf57_14;
+const __acf58_4 = (() => {
+const drawingYards = __acf58_5.drawingYards;
+const ranges = __acf58_5.ranges;
+const yardProposal = __acf58_5.yardProposal;
+const evaluateArea = __acf58_9.evaluateArea;
+const describePlan = __acf58_12.describePlan;
+const checkIndex = __acf58_12.checkIndex;
+const checkSecondary = __acf58_12.checkSecondary;
+const planReview = __acf58_14.planReview;
+const lotLabels = __acf58_8.lotLabels;
+const readProjectYards = __acf58_15.readProjectYards;
+const sheetInfo = __acf58_17;
+const findLots = __acf58_18;
+
 
 
 
@@ -1249,7 +1636,7 @@ function planIntake(host){
   s.scale=feet/72;host.changeScale();host.touch();host.paint();host.say('Using the printed scale of 1″ = '+feet+'′ on '+(summary(s).code||s.title)+'.');
  };
  $('previewLots').onchange=()=>{state(host.sheet()).show=$('previewLots').checked;host.paint();};
- const form=$('yardReviewForm'), fields=$('intakeYards'), evidence={}, edited=new Set(), readings=new WeakMap();
+ const form=$('yardReviewForm'), fields=$('intakeYards'), evidence={}, edited=new Set();
  let addMode=false, dialogRun=0, staged=null,dialogSheet;
  $('openCheck').onclick=()=>{
   const s=host.sheet();if(!s||host.unavailable())return;
@@ -1258,54 +1645,124 @@ function planIntake(host){
    if(s===host.sheet()&&unused(s).length&&!host.unavailable())openYards(true,approval);
   });
  };
+ let yardBusy=false,dialogProject,proposals={},groupChoices=[];
+ const agree=$('yrAgree');
+ function syncReview(){
+  const complete=!yardBusy&&yards.every(([key])=>{
+   const input=form.elements[key];return Number.isFinite(input.valueAsNumber)&&input.validity.valid;
+  });
+  for(const choice of groupChoices){
+   const enabled=['a','b'].every(key=>form.elements[key].valueAsNumber===choice.common);
+   if(!enabled)choice.box.checked=false;
+   choice.box.disabled=!enabled;
+  }
+  agree.disabled=!complete;
+  $('saveYards').disabled=!complete||!agree.checked;
+ }
+ function markSource(key){
+  const input=form.elements[key],suggestion=proposals[key],note=evidence[key];
+  const changed=edited.has(key),saved=dialogProject?.intakeYards?.[key]!=null;
+  const different=suggestion?.value!=null&&input.valueAsNumber!==suggestion.value;
+  const origin=changed?'Edited':saved?'Saved':suggestion?.kind||'';
+  input.dataset.origin=origin;
+  note.dataset.warn=different||suggestion?.warn?'yes':'no';
+  note.textContent=[origin,suggestion?.text,different?'Check entry':''].filter(Boolean).join(' · ');
+ }
  for(const [key,label] of yards){
   const wrapper=document.createElement('label'),input=document.createElement('input'),note=document.createElement('small');
   input.name=key;input.required=true;input.type='number';input.step='any';input.min='0';input.inputMode='decimal';
-  input.oninput=()=>edited.add(key);evidence[key]=note;wrapper.append(label+' (ft)',input,note);fields.append(wrapper);
+  input.oninput=()=>{edited.add(key);agree.checked=false;markSource(key);syncReview();};
+  evidence[key]=note;wrapper.append(label+' (ft)',input,note);fields.append(wrapper);
+ }
+ agree.onchange=syncReview;
+ function inheritsSides(lot){
+  return lot.needsPlanReview&&lot.preset==='custom'&&['a','b'].every(key=>
+   lot.rules?.[key]===dialogProject.intakeYards?.[key]&&!lot.yardOverrides?.includes(key));
+ }
+ function offerWider(g,drawing){
+  if(!['a','b'].every(key=>proposals[key]?.value===drawing.values[key]))return;
+  const unreviewed=addMode?g.lots:(dialogSheet.lots||[]).filter(inheritsSides).map(l=>Number(numberOf(l.name))).filter(n=>g.lots.includes(n));
+  if(!unreviewed.length)return;
+  const label=document.createElement('label'),box=document.createElement('input');
+  box.type='checkbox';box.onchange=()=>{agree.checked=false;syncReview();};
+  label.append(box,'Use the measured '+g.feet+' ft on both sides of '+(unreviewed.length>1?'Lots ':'Lot ')+ranges(unreviewed)+' only.');
+  $('yrGroups').hidden=false;$('yrGroups').append(label);
+  groupChoices.push({box,feet:g.feet,lots:new Set(unreviewed),common:drawing.values.a});
+ }
+ function reviewEvidence(scan,drawing){
+  const missing=yards.filter(([key])=>proposals[key].warn).length;
+  const status=$('yardSource'),checks=[];
+  const any=Object.keys(scan.values).length;
+  const messages=[];
+  if(scan.missed)messages.push('Could not read '+scan.missed+' sheet'+(scan.missed===1?'':'s')+'. Automatic entry paused.');
+  if(any)messages.push('Check the cited plan notes.');
+  if(drawing){
+   messages.push('On '+drawing.source+', '+drawing.support+' of '+drawing.total+' lots show the same four offsets. Verify measured setbacks against the plat.');
+   for(const g of drawing.wider){
+    const prior=groupChoices.length;
+    offerWider(g,drawing);
+    if(prior===groupChoices.length)checks.push('Lots '+ranges(g.lots)+' show about '+g.feet+' ft on both sides. Check separately.');
+   }
+   if(addMode&&staged)for(const c of drawing.held)checks.push('Lot '+c.number+' stays on hold. Its apparent street side measures about '+c.feet+' ft.');
+   if(drawing.exceptions.length){
+    $('yrMore').hidden=false;
+    $('yrDetail').textContent='Lots '+ranges(drawing.exceptions)+' have a different or incomplete pattern. Check the street side, easements and any special building lines on the plan before placement.';
+   }
+  }else if(!any&&!scan.missed)messages.push('No clear setback schedule or repeated dashed lines found. Enter values from the plan or plat.');
+  if(missing&&missing<5)messages.push('Check the fields marked in amber.');
+  status.dataset.warn=missing?'yes':'no';
+  status.textContent=messages.join(' ');
+  if(checks.length){$('yrChecks').textContent=checks.join(' ');$('yrChecks').hidden=false;}
  }
  async function openYards(add,approval=null){
   const s=host.sheet(),p=host.project();if(host.unavailable()||!s||!(s.scale||approval?.scale))return;
   if(add&&s.pdfIntake.secondary&&!approval)return;
-  staged=approval;dialogSheet=s;
-  const run=++dialogRun;addMode=add;edited.clear();
-  for(const [key] of yards){
-   form.elements[key].value=p.intakeYards?.[key]??'';
-   evidence[key].textContent=p.intakeYards?.[key]!=null?'Saved community value':'';
-  }
+  staged=approval;dialogSheet=s;dialogProject=p;
+  const run=++dialogRun,scale=approval?.scale||s.scale;
+  const active=()=>run===dialogRun&&host.project()===p&&host.sheet()===s&&$('yardReview').open;
+  addMode=add;edited.clear();proposals={};yardBusy=true;agree.checked=false;
+  groupChoices=[];$('yrGroups').replaceChildren();$('yrGroups').hidden=true;
+  for(const [key] of yards){form.elements[key].value=p.intakeYards?.[key]??'';markSource(key);}
+  syncReview();
   $('saveYards').textContent=add?(staged?'Add '+staged.included.length+' preliminary outlines':'Add outlines and see overview'):'Save setbacks';
-  $('yardSource').textContent='Checking the saved plan sheets for labeled yard distances…';
-  $('yardReviewTitle').textContent=staged?'Confirm setbacks for preliminary outlines':'Yard distances';
-  $('yardReview').showModal();
-  let scan=readings.get(p);
-  if(!scan || scan.count!==p.sheets.length){
-   scan={count:p.sheets.length,promise:readProjectYards(p,host.sourceDoc,(i,total)=>{
-    if(run===dialogRun&&$('yardReview').open)$('yardSource').textContent='Reading setback notes · sheet '+i+' of '+total;
-   })};readings.set(p,scan);
-  }
+  $('yrSheet').textContent='Page '+s.page+(s.pdfIntake?.code?' · Sheet '+s.pdfIntake.code:'')+' · '+Math.round(scale*7200)/100+' ft/in';
+  $('yardReviewTitle').textContent=add?'Confirm preliminary setbacks':'Review community setbacks';
+  $('yrChecks').hidden=$('yrMore').hidden=true;$('yrMore').open=false;
+  $('yrChecks').textContent=$('yrDetail').textContent='';
+  $('yrEffect').textContent='Changes apply to new and unreviewed lots using community values. Individual adjustments stay in place.';
+  $('yardSource').dataset.warn='no';$('yardSource').textContent='Checking this plan for setbacks…';
+  $('yardReview').showModal();$('yrScroll').scrollTop=0;
+  const sheets=p.sheets.filter(sh=>sh.source===s.source);
+  let scan={values:{},missed:sheets.length||1},drawing=null;
   try{
-   const {values,missed}=await scan.promise;
-   if(run!==dialogRun||host.project()!==p||!$('yardReview').open)return;
-   if(missed)readings.delete(p);
-   const any=Object.keys(values).length>0;
-   $('yardSource').textContent=(any?'Check the cited plan notes before saving.':'No labeled numeric yard distances found in the readable plan text.')+(missed?' '+missed+' sheets could not be read.':'');
-   for(const [key] of yards){
-    const match=values[key];if(!match)continue;
-    const src=match.sources.map(m=>m.sheet+' · '+m.text).join(' / ');
-    if(match.value==null){evidence[key].textContent='Several values found. Check '+src;continue;}
-    const input=form.elements[key];
-    if(!staged&&!missed&&!edited.has(key)&&p.intakeYards?.[key]==null)input.value=match.value;
-    evidence[key].textContent=src+(input.valueAsNumber!==match.value?' · Check against your entry.':'');
-   }
-  }catch{
-   readings.delete(p);
-   if(run===dialogRun&&$('yardReview').open)$('yardSource').textContent='Could not read the setback notes. You can enter or keep the values below.';
+   scan=await readProjectYards({sources:p.sources,sheets},src=>{
+    if(!active())throw Error('Review closed');
+    return host.sourceDoc(src);
+   },(i,total)=>{if(active())$('yardSource').textContent='Reading setback notes · sheet '+i+' of '+total;});
+  }catch{/* Unreadable sheets require manual review. */}
+  if(!active())return;
+  $('yardSource').textContent='Checking dashed lines and street sides…';
+  try{
+   const saved=(s.lots||[]).map(l=>({number:Number(numberOf(l.name)),points:l.points})).filter(l=>l.number);
+   const found=states.get(s)?.found;
+   const candidates=add?found||[]:saved;
+   const included=new Set(approval?.included||(add?unused(s):saved).map(c=>c.number));
+   drawing=await drawingYards(host,p,s,candidates,included,scale);
+  }catch{/* Written evidence can still be used without a readable drawing. */}
+  if(!active())return;
+  for(const [key] of yards){
+   const proposal=proposals[key]=yardProposal(key,scan,drawing);
+   if(proposal.value!=null&&!edited.has(key)&&p.intakeYards?.[key]==null)form.elements[key].value=proposal.value;
+   markSource(key);
   }
+  reviewEvidence(scan,drawing);yardBusy=false;syncReview();
  }
  $('useLots').onclick=()=>openYards(true);
  $('communityYards').onclick=()=>openYards(false);
  $('cancelYards').onclick=()=>$('yardReview').close();
  form.onsubmit=e=>{
   e.preventDefault();const s=host.sheet(),p=host.project(),rules={};
+  if(yardBusy||p!==dialogProject||!$('yardReview').open||!agree.checked||agree.disabled)return;
   for(const [key] of yards){
    const value=form.elements[key].valueAsNumber;if(!Number.isFinite(value)||value<0)return;rules[key]=value;
   }
@@ -1318,14 +1775,24 @@ function planIntake(host){
    s.scale=staged.scale;s.pdfIntake.preliminary={...staged,matched:candidates.length,pages:state(s).audit.sources.filter(x=>x.total).map(x=>x.page)};
   }
   if(!s.scale)return;
+  const selected=groupChoices.filter(g=>g.box.checked&&!g.box.disabled&&rules.a===g.common&&rules.b===g.common);
+  function applyGroup(lot,n){
+   const match=selected.find(g=>g.lots.has(n));if(!match)return;
+   lot.rules.a=lot.rules.b=match.feet;
+   lot.yardOverrides=[...new Set([...(lot.yardOverrides||[]),'a','b'])];
+  }
   const old=p.intakeYards;
   if(old)for(const sh of p.sheets)for(const lot of sh.lots||[]){
    if(!lot.needsPlanReview||lot.preset!=='custom')continue;
+   if(!addMode&&sh===s&&inheritsSides(lot))applyGroup(lot,Number(numberOf(lot.name)));
    for(const [key] of yards)if(lot.rules[key]===old[key]&&!lot.yardOverrides?.includes(key))lot.rules[key]=rules[key];
   }
   if(addMode){
    const lots=s.lots??=[];
-   for(const c of candidates)lots.push({name:title(c.number),points:c.points,roles:c.points.map(()=>'unset'),rules:{...rules},preset:'custom',needsPlanReview:true});
+   for(const c of candidates){
+    const lot={name:title(c.number),points:c.points,roles:c.points.map(()=>'unset'),rules:{...rules},preset:'custom',needsPlanReview:true};
+    applyGroup(lot,c.number);lots.push(lot);
+   }
    s.pdfIntake.reviewed=true;state(s).show=false;
   }
   p.intakeYards=rules;
@@ -1338,22 +1805,22 @@ return {planIntake: planIntake};
 })();
 
 // takeoff-tool.mjs
-const scanOptions = __acf57_2.scanOptions;
-const bookmarkSheets = __acf57_3.bookmarkSheets;
-const preferredSheet = __acf57_3.preferredSheet;
-const sheetLabel = __acf57_3.sheetLabel;
-const planIntake = __acf57_4.planIntake;
+const scanOptions = __acf58_2.scanOptions;
+const bookmarkSheets = __acf58_3.bookmarkSheets;
+const preferredSheet = __acf58_3.preferredSheet;
+const sheetLabel = __acf58_3.sheetLabel;
+const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r57';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r57';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r59';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r59';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r57';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r57';
+import {projectHome} from './takeoff-home.mjs?v=r59';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r59';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
-import {communityStore} from './takeoff-communities.mjs?v=r57';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r57';
+import {communityStore} from './takeoff-communities.mjs?v=r59';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r59';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -2239,7 +2706,7 @@ async function customPage(page){
  root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r57');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r59');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,

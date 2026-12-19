@@ -1,19 +1,19 @@
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r57";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r59";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r57";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r59";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r57";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r59";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r57";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r59";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r57";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r57";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r57";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r57";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r57";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r59";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r59";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r59";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r59";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r59";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -538,7 +538,7 @@ function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
    candidates.push({frame,x,y,yard,merit,original});
  }
  trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
- // The R57 pose stays in the pool. Each alternate must pass the regular
+ // The R59 pose stays in the pool. Each alternate must pass the regular
  // front and side buffers and every exact component and driveway check.
  const turns=new Set([wrap(initial.angle-bearing)]);
  for(let t=-50;t<=50;t+=2.5)turns.add(t);
@@ -903,7 +903,7 @@ const __acf56_18 = (() => {
 async function civilFor(project,sheet,sourceDoc,pdfLib){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r57');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r59');
   const {sources,data,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -1376,7 +1376,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R57 cell clipping and setback evaluation.
+// always gets the complete R59 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -1394,7 +1394,7 @@ function bounds(grid){
  };
 }
 
-// Three R57 straight approach rays, plus each door jamb when width is known.
+// Three R59 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -1978,8 +1978,8 @@ function lotNumber(value){
  return /^\d+$/.test(raw)?raw.replace(/^0+(?=\d)/,''):raw;
 }
 
-function offerEditor(d,{project,entries,esc,icon,thumb,typeOf,size,onSave}){
- const selected=new Set(project.communityOfferedPlans||[]);
+function offerEditor(d,{project,entries,esc,icon,thumb,typeOf,size,onSave,suggested}){
+ const selected=new Set(suggested||project.communityOfferedPlans||[]);
  const plans=entries.flatMap((entry,i)=>entry.sample?[]:[i]);
  const options=plans.map(i=>{
   const e=entries[i],base=e.variants[0];
@@ -1989,7 +1989,7 @@ function offerEditor(d,{project,entries,esc,icon,thumb,typeOf,size,onSave}){
    (e.variants.length>1?'<span class="cm-optional">Optional porch</span>':'')+'</label>';
  }).join('');
  d.innerHTML='<div class="cm-dhead"><div><small>'+esc(project.name)+'</small><h2>Offered plans</h2></div><button data-close aria-label="Cancel plan selection">'+icon('close')+'</button></div>'+
-  '<p class="cm-help">Choose the plans to compare and export for this community. Each plan includes all its porch options. Unchecked plans stay in the library.</p>'+
+  (suggested?'<p class="cm-help">The reviewed PDFs are checked. Tap Save plans to replace the offered list for this project. Other plans stay available.</p>':'<p class="cm-help">Choose the plans to compare and export for this community. Each plan includes all its porch options. Unchecked plans stay in the library.</p>')+
   '<div class="cm-select-tools"><strong role="status" data-count></strong><button class="cm-link" data-set="all">Select all</button><button class="cm-link" data-set="none">Clear</button></div>'+
   '<div class="cm-choices">'+(options||'<p>Add a house box or save a foundation to your library first.</p>')+'</div>'+
   (entries.some(e=>e.sample)?'<p class="cm-help">Copy example plans to the library before offering them.</p>':'')+
@@ -2105,7 +2105,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r57',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r59',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -3111,7 +3111,7 @@ function frame(name){
  <label>${icon('search')}Find lot<input type="search" inputmode="numeric" enterkeyhint="go" data-cm="lot" aria-label="Find a lot" placeholder="Lot #" maxlength="80"></label>
  <button type="submit" data-cm="go" class="cm-primary" aria-label="Go to lot">Go ${icon('next')}</button>
  <section data-cm="matches" role="status" hidden></section></form></div>
- <div class="cm-actions"><button data-cm="export" disabled>${icon('export')}Export CSV</button><button data-cm="boxes">${icon('box')}Add boxes</button><button data-cm="pdf" class="cm-primary">${icon('upload')}Foundation PDF</button></div></div>
+ <div class="cm-actions"><button data-cm="export" disabled>${icon('export')}Export CSV</button><button data-cm="boxes">${icon('box')}Add boxes</button><button data-cm="pdf" class="cm-primary">${icon('upload')}Foundation PDFs</button></div></div>
  <div data-cm="error" role="alert" class="cm-caution" hidden></div>
  <div class="cm-layout">
  <aside class="cm-library ac-surface">
@@ -3129,6 +3129,7 @@ function frame(name){
  <label class="cm-type">Foundation<select data-cm="type" aria-label="Foundation type">${optionTypes}</select></label><button class="cm-link" data-cm="edit"></button><button class="cm-link" data-cm="remove" hidden>Remove box</button></div></div>
  <div class="cm-select"><div data-cm="porch" class="cm-tabs" aria-label="Covered porch" role="group"></div><select data-cm="orientation" aria-label="Orientation"><option value="best">Either orientation</option><option value="0">Per plan</option><option value="1">Reverse</option></select></div>
  <div data-cm="stats" aria-label="Filter lots by fit"></div>
+ <div data-cm="civilNotice" role="note" hidden style="font-size:13px;line-height:1.4;border-left:3px solid #b38034;background:#fff6e4;color:#75511f;border-radius:5px;padding:8px 12px;margin-top:10px"><strong>Driveway access needs review.</strong> Some lots lack verified curb and inlet locations. Check the civil drawings before relying on a fit.</div>
  </div>
  <div class="cm-board ac-surface">
  <div class="cm-tools"><div class="cm-tabs" role="group" aria-label="View">
@@ -3474,6 +3475,8 @@ function communityFit(root,host){
    }
   }
   const types=['fits','review','no',...['blocked','excluded'].filter(k=>count[k]||filter===k)];
+  const includesDrive=mode==='all'?indices().some(i=>entries[i]?.model?.doorWidth>0):e?.model?.doorWidth>0;
+  $('civilNotice').hidden=!ready||!includesDrive||!rows.some(r=>!r.civil&&(!isMap||sheets.length<2||r.sheetIndex===sheet));
   $('stats').dataset.n=types.length;
   const stat=types.map(s=>'<button data-stat="'+s+'" aria-pressed="'+(filter===s)+'"><strong>'+(count.waiting===rows.length?'–':count[s])+'</strong>'+point(s)+'</button>').join('');
   if(stat!==lastStat)$('stats').innerHTML=lastStat=stat;
@@ -3804,8 +3807,9 @@ function communityFit(root,host){
   $('list').scrollTop=0;$('list').scrollLeft=0;
   if(!wasSelected&&current()&&ready&&!paused&&current().variants.some(v=>v.results.includes(undefined)))start();
  }
- function editRoster(){
-  offerEditor($('roster'),{project,entries,esc,icon,thumb,typeOf,size,onSave(keys){
+ function editRoster(suggested){
+  if(!Array.isArray(suggested))suggested=null;
+  offerEditor($('roster'),{project,entries,esc,icon,thumb,typeOf,size,suggested,onSave(keys){
    if(!live())return;
    $('added').textContent='';
    const previous=project.communityOfferedPlans;
@@ -3917,7 +3921,7 @@ function communityFit(root,host){
   }
  }
  updateInventory('plan.'+project.customFits?.recentModel,false);initialize();
- return {saveStatus,canLeave:()=>!editorChanges||confirm('Leave without adding these boxes?'),
+ return {saveStatus,editRoster,canLeave:()=>!editorChanges||confirm('Leave without adding these boxes?'),
   suspend(){if($('stage').open)exitMap();scroll=window.scrollY;suspended=true;},
   resume(id,omit){suspended=false;
    if(id||host.models.length!==entries.filter(e=>e.planId).length){mode='map';paused=false;updateInventory('plan.'+id,omit);}
@@ -3960,9 +3964,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r57';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r57';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r57';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r59';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r59';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r59';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -4002,7 +4006,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r57'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r59'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -4236,7 +4240,7 @@ export function customFits(root,host){
   if(!civilCache.has(sheet))civilCache.set(sheet,Promise.resolve().then(()=>civilFor(p,sheet,host.sourceDoc,host.pdfLib)).catch(()=>null));
   return civilCache.get(sheet);
  }
- let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null;
+ let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null,queue=null;
  const saved=p.customFits;
  let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
@@ -4267,10 +4271,16 @@ export function customFits(root,host){
  }
  function discard(){
   if(comparison&&!library.hidden&&!comparison.canLeave())return false;
+  if(queue&&queue.rows.some(r=>r.file))return !pending&&confirm('Leave PDF review? Added plans stay in this project. Select unfinished PDFs again to review them later.');
   return !pending&&(trial!==null||!(changed()||editorDirty)||confirm('Leave without saving your custom changes?'));
  }
  function saveStatus(warn=false){
   comparison?.saveStatus(warn);
+  const sync=root.querySelector('[data-fq=sync]');
+  if(sync){
+   sync.textContent=host.saved();
+   sync.style.color=warn?'#944520':'var(--fd-muted)';
+  }
   const out=$('store');if(!out)return;
   if(trial){out.textContent='Preview only · Changes are temporary';return;}
   const message=host.saved();out.textContent=message;
@@ -4331,9 +4341,97 @@ export function customFits(root,host){
   if(!discard()){pos=prev;$('lot').value=String(prev);return;}
   test();
  }
- async function foundation(edit=false,seed=null,upload=false){
+ // Each PDF goes through a fresh editor. Only approved plans and attachments
+ // enter this project. Files awaiting review are held in this view alone.
+ function batchStart(files){
+  const rows=files.map(file=>({file,name:file.name||'Foundation.pdf'}));
+  const batch={rows,todo:rows.slice(),last:null};
+  queue=batch;
+  batchNext(batch);
+ }
+ function batchNext(batch){
+  if(!active()||pending||queue!==batch)return;
+  if(!batch.todo.length)return batchSummary(batch);
+  const next=batch.todo.shift();
+  const opening=foundation(false,null,false,{batch,item:next});
+  const ticket=serial;
+  opening.catch(()=>{
+   if(!active(ticket)||queue!==batch)return;
+   next.issue='Could not open this PDF';
+   batchNext(batch);
+  });
+ }
+ function batchSummary(batch){
+  clear();const ticket=serial;
+  const {rows,last}=batch,skipped=rows.filter(r=>r.file);
+  const count=rows.filter(r=>r.added).length;
+  const reviewed=[...new Set(rows.filter(r=>r.planId&&!r.file).map(r=>'plan.'+r.planId))];
+  const list=rows.map(r=>'<div style="border-top:1px solid var(--fd-line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
+    '<div style="overflow-wrap:anywhere"><b>'+esc(r.modelName||r.name)+'</b>'+
+    (r.modelName?'<div style="color:var(--fd-muted);font-size:13px">'+esc(r.name)+'</div>':'')+'</div>'+
+    '<b style="font-size:14px;color:'+(r.file?'#8d5218':'#146858')+'">'+esc(r.file?r.issue||'Skipped':r.added?'Added':'Already in project')+'</b></div>').join('');
+  root.innerHTML='<section class="acf-foundation" data-fq="summary" style="max-width:890px;margin:18px auto">'+
+    '<div class="acf-head"><div><div class="acf-kicker">Community fit · '+esc(p.name)+'</div><h2 tabindex="-1" style="outline:none">'+count+' '+(count===1?'plan':'plans')+' added</h2></div></div>'+
+    '<div class="acf-panel"><div style="padding:14px 18px;background:#eff4fa;color:var(--fd-ink)">'+rows.length+' PDFs selected'+
+    (skipped.length?' · '+skipped.length+' skipped':'')+'</div>'+list+'</div>'+
+    '<p>Offered plans are unchanged. '+(reviewed.length?'Review the selection before you save the list for '+esc(p.name)+'.':'')+'</p>'+
+    (skipped.length?'<p>Skipped files are available to retry until you leave this review.</p>':'')+
+    '<div class="acf-actions">'+(skipped.length?'<button type="button" data-fq="retry">Review skipped</button>':'')+
+    '<button type="button" data-fq="return">Back to Community fit</button>'+
+    (reviewed.length?'<button type="button" class="acf-action" data-fq="offers">Review offered plans ('+reviewed.length+')</button>':'')+'</div>'+
+    '<p data-fq="sync" role="status"></p></section>';
+  if(skipped.length)root.querySelector('[data-fq=retry]').onclick=()=>{
+   if(!active(ticket)||pending)return;
+   batch.todo=skipped;
+   batchNext(batch);
+  };
+  if(reviewed.length)root.querySelector('[data-fq=offers]').onclick=()=>{
+   if(!active(ticket)||pending)return;
+   queue=null;back(last?.id,last?.omit);
+   comparison.editRoster(reviewed);
+  };
+  root.querySelector('[data-fq=return]').onclick=()=>{
+   if(!active(ticket)||pending)return;
+   queue=null;back(last?.id,last?.omit);
+  };
+  saveStatus();window.scrollTo(0,0);root.querySelector('h2').focus({preventScroll:true});
+ }
+ function batchHeader({batch,item},ticket){
+  const fd=k=>root.querySelector('[data-fd="'+k+'"]');
+  const head=root.querySelector('.acf-head'),lead=head.firstElementChild;
+  const progress=lead.querySelector('.acf-kicker'),title=lead.querySelector('h2');
+  const {rows,todo}=batch;
+  const n=rows.indexOf(item)+1;
+  progress.dataset.fq='progress';progress.setAttribute('role','status');
+  progress.textContent='PDF '+n+' of '+rows.length+' · '+rows.filter(r=>r.added).length+' added'+(item.issue?' · Retry':'');
+  lead.style.cssText='flex:1 1 230px;overflow:hidden';
+  title.tabIndex=-1;
+  title.style.cssText='outline:none;font-size:clamp(19px,2.1vw,27px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  // A sheet can yield a name even when its outline needs manual review.
+  const heading=()=>{
+   if(!active(ticket))return;
+   const text='Review '+(clean(fd('name').value)||'foundation');
+   if(title.textContent!==text)title.textContent=text;
+  };
+  observer=new MutationObserver(heading);
+  observer.observe(fd('reviewName'),{childList:true});
+  heading();
+  const sync=document.createElement('small');sync.dataset.fq='sync';sync.setAttribute('role','status');lead.append(sync);
+  // Keep the chosen PDF paired with its row, including in an error state.
+  for(const key of ['upload','remove','sample','choose'])fd(key).style.display='none';
+  const stop=fd('cancel');stop.textContent='Stop review';
+  const skip=document.createElement('button');skip.type='button';skip.dataset.fq='skip';skip.textContent='Skip PDF';
+  skip.onclick=()=>{
+   if(!active(ticket)||pending||editorDirty&&!confirm('Skip this PDF and discard its unsaved changes? You can review it again at the end.'))return;
+   item.issue='Skipped';batchNext(batch);
+  };
+  stop.after(skip);
+  for(const key of ['save','done'])fd(key).textContent=todo.length?'Save & next':'Save & finish';
+  saveStatus();title.focus({preventScroll:true});
+ }
+ async function foundation(edit=false,seed=null,upload=false,step=null){
   if(trial)return;
-  if(!discard())return;
+  if(!step&&!discard())return;
   const original=seed?{model:seed}:edit?models[mi]:null;
   const priorOption=edit&&!!view?.omitPorch,priorTurn=edit&&view?turn:undefined;
   clear();const ticket=serial;root.textContent='Opening foundation…';window.scrollTo(0,0);
@@ -4350,12 +4448,15 @@ export function customFits(root,host){
   }
   if(!active(ticket))return;
   root.replaceChildren();
-  const onChange=()=>{editorDirty=true;};
+  const onChange=event=>{if(!upload||event?.target?.type!=='file')editorDirty=true;};
   const onSave=async(model,file,choice)=>{
    if(!active(ticket)||pending)return;
    pending=true;
    try{
     if(!liveModel(model))throw Error('Check the foundation dimensions and name.');
+    if(step&&file?.file!==step.item.file)throw Error('This PDF could not be attached. Skip it to continue reviewing the other files.');
+    const session=()=>{if(step&&host.account&&!host.account.current())throw Error('Reopen the signed-in project before adding this plan.');};
+    session();
     const files=[...(p.foundationFiles||[])];
     let index=null;
     if(file?.file){
@@ -4363,29 +4464,59 @@ export function customFits(root,host){
      else{
       const next=await host.attach(file.file,file.name||'Foundation.pdf');
       if(!active(ticket))return;
+      session();
       index=files.findIndex(f=>f.data===next.data);
       if(index===-1)index=files.push(next)-1;
      }
     }
-    const duplicate=models.findIndex(m=>m.model.name===model.name&&shapeKey(m.model)===shapeKey(model)&&m.model.doorWidth===model.doorWidth&&m.file===index&&m.page===(file?.page||1));
+    const matchName=(a,b)=>step?clean(a).toLowerCase()===clean(b).toLowerCase():a===b;
+    // A previous correction may already have been saved with a numbered suffix.
+    const knownName=name=>{
+     if(matchName(name,model.name))return true;
+     const suffix=step&&name.match(/ \((\d+)\)$/);
+     return suffix&&Number(suffix[1])>=2&&matchName(name.slice(0,suffix.index),model.name.slice(0,54));
+    };
+    const duplicate=models.findIndex(m=>knownName(m.model.name)&&shapeKey(m.model)===shapeKey(model)&&m.model.doorWidth===model.doorWidth&&m.file===index&&m.page===(file?.page||1)&&
+      (!step||foundationFor(p,'plan.'+m.id,m.model)===foundationFor({},'',model)));
     if(duplicate>=0)mi=duplicate;
     else{
      const copy=clone(model);
-     for(let n=2;models.some(m=>m.model.name===copy.name);n++)copy.name=model.name.slice(0,54)+' ('+n+')';
+     for(let n=2;models.some(m=>matchName(m.model.name,copy.name));n++)copy.name=model.name.slice(0,54)+' ('+n+')';
      models.unshift({id:crypto.randomUUID(),model:copy,file:index,page:file?.page||1});mi=0;
      if(files.length)p.foundationFiles=files;
      persist();
     }
     pending=false;
+    if(step){
+     step.item.file=null;step.item.planId=models[mi].id;step.item.modelName=models[mi].model.name;step.item.added=duplicate<0;
+     step.batch.last={id:models[mi].id,omit:choice?.omitPorch};
+     return batchNext(step.batch);
+    }
     if(comparison)back(models[mi].id,choice?.omitPorch);else desk(null,choice?.omitPorch,priorTurn);
    }finally{pending=false;}
   };
-  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,omitPorch:priorOption,onCancel:()=>{if(!pending){if(comparison)return back();if(models.length)desk();else{editorDirty=false;host.navigate('home');}}}});
+  const onCancel=()=>{
+   if(!active(ticket)||pending)return;
+   if(step){
+    if(editorDirty&&!confirm('Stop reviewing and discard the current edits? Added plans stay in this project.'))return;
+    for(const row of [step.item,...step.batch.todo])row.issue='Set aside';
+    step.batch.todo=[];return batchSummary(step.batch);
+   }
+   if(comparison)return back();if(models.length)desk();else{editorDirty=false;host.navigate('home');}
+  };
+  const onBatch=comparison&&upload?files=>{
+   if(!active(ticket)||pending||!files?.length)return;
+   if(editorDirty&&!confirm('Start a PDF review and discard the current unsaved edits?'))return;
+   batchStart(Array.from(files));
+  }:undefined;
+  const newSource=step?{file:step.item.file,name:step.item.name,page:1}:null;
+  const destroy=openFoundation(root,{model:original?clone(original.model):null,source,onSave,omitPorch:priorOption,onCancel,newSource,onBatch});
   root.addEventListener('input',onChange);
   root.addEventListener('click',trackEdit);
   function trackEdit(e){if(e.target.closest('button[data-fd^="sample"],button[data-fd="apply"]'))onChange();}
   editor=()=>{root.removeEventListener('input',onChange);root.removeEventListener('click',trackEdit);destroy?.();};
-  if(comparison){
+  if(step)batchHeader(step,ticket);
+  else if(comparison){
    for(const k of ['save','done'])root.querySelector('[data-fd="'+k+'"]').textContent='Check all lots';
    if(upload)root.querySelector('input[data-fd=file]')?.click();
   }
@@ -4477,7 +4608,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r57',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r59',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -4836,5 +4967,5 @@ export function customFits(root,host){
     gradeSeed=placement;enter();fromLibrary=true;desk(null,omit,+reverse);
    }});
  }else if(!models.length&&options.length&&!host.account)foundation();else desk();
- return {canLeave:discard,saveStatus,destroy(){closed=true;comparison?.destroy();clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
+ return {canLeave:discard,saveStatus,destroy(){closed=true;queue=null;comparison?.destroy();clear();document.body.classList.remove('cf-lock');document.removeEventListener('keydown',escape);}};
 }

@@ -1,8 +1,8 @@
 {
-  "release": "Plan Check",
-  "name": "Plan Check",
-  "build": "8.8.20.251",
-  "seal": "plancheck-8820251",
+  "release": "Foundation Reader",
+  "name": "Foundation Reader",
+  "build": "8.8.20.253",
+  "seal": "foundationreader-8820253",
   "file_count": 1472,
   "files": [
     ".github/workflows/drydock-batch1.yml",

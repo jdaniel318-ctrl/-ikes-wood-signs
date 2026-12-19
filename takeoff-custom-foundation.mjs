@@ -96,7 +96,7 @@ function viewer(root,onTap,onMove,canChange){
  };
  stage.onpointerup=e=>{
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
-  if(!p?.tap||canvas.hidden)return;
+  if(!p?.tap||canvas.hidden||closed||Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>6)return;
   const b=paper.getBoundingClientRect(),x=(e.clientX-b.left)*bw/b.width,y=(e.clientY-b.top)*bh/b.height;
   if(x>=0&&x<=bw&&y>=0&&y<=bh)onTap([x,y]);
  };
@@ -106,12 +106,14 @@ function viewer(root,onTap,onMove,canChange){
   const b=stage.getBoundingClientRect();turn(Math.exp(-e.deltaY*.002),e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);
  },{passive:false});
  function stop(){
+  pointers.clear();
   clearTimeout(frame);paintId++;job?.cancel();job=null;
   if(loading)loading.destroy().catch(()=>{});
   loading=doc=page=null;canvas.width=canvas.height=1;canvas.hidden=true;
  }
  async function go(num,turn=0){
   const id=++rev;if(!doc)return;
+  pointers.clear();
   picker.disabled=true;status('Opening page…');canvas.hidden=true;paintId++;job?.cancel();
   try{
    const next=await doc.getPage(num);
@@ -291,6 +293,20 @@ function planEvidence(c,ppf){
   }
  };
  add('Main width','body','w',false,L,W,T,D);
+ if(c.stepped&&c.garage&&c.extras.length===2){
+  // The rectangular body is only the middle of a stepped plan. Tie the
+  // second width and total wall depth to their own printed overall ticks.
+  const [x,t,w,h]=c.extras[0],F=c.garage[1]+c.garage[3];
+  if(!entries.some(q=>q.name==='Main width'))add('Main width','body','w',false,L,W,t,F-t);
+  const wing=add('Rear wing width','extra','w',false,x,w,t);
+  if(wing)entries.at(-1).partIndex=3;
+  const step=add('Rear wing depth','extra','d',true,t,h,L,W);
+  if(step)entries.at(-1).partIndex=3;
+  add('Rear wall to garage front','garage','wallDepth',true,t,F-t,L,W);
+  const [ax,ay,aw,ad]=c.extras[1];
+  if(add('Entry width','extra','w',false,ax,aw,F))entries.at(-1).partIndex=4;
+  if(add('Entry depth','extra','d',true,ay,ad,L))entries.at(-1).partIndex=4;
+ }
  add('Main depth','body','d',true,T,D,L,W);
  if(c.garage){
   const [x,y,w,h]=c.garage,F=y+h,right=close(x+w,R);
@@ -333,8 +349,8 @@ function planEvidence(c,ppf){
 function dimensionState(proof,rows){
  if(!proof)return [];
  return proof.entries.map(entry=>{
-  const r=rows.find(t=>t.kind===entry.kind);
-  const v=r?(entry.key==='span'?feet(rows[0].d)-feet(r.y):entry.key==='front'?feet(rows[0].d)+Math.max(0,feet(r.y)):feet(r[entry.key])):NaN;
+  const r=entry.partIndex===undefined?rows.find(t=>t.kind===entry.kind):rows[entry.partIndex]?.kind===entry.kind?rows[entry.partIndex]:null;
+  const v=r?(entry.key==='wallDepth'?feet(rows[3]?.y)+feet(rows[3]?.d)+feet(r.y):entry.key==='span'?feet(rows[0].d)-feet(r.y):entry.key==='front'?feet(rows[0].d)+Math.max(0,feet(r.y)):feet(r[entry.key])):NaN;
   return {...entry,v,different:!Number.isFinite(v)||Math.abs(v-entry.ft)>1/384};
  });
 }
@@ -344,6 +360,7 @@ function dimensionState(proof,rows){
 // Return the specific reason to pause, or an empty string for a direct test.
 function outlineException(c,count,proof,rows,anchor,detail){
  const unresolved='I checked the scale, wall outline and projections against the drawing.';
+ if(c?.stepped)return c.pairedPatio?'I checked the main plan and the separate rear porch option on the PDF.':'I checked the inset porch, entry, garage door and outer edges on the PDF.';
  if(c?.unmatchedPorch&&!rows.some(r=>r.kind==='porch'))return 'I checked the outline and want to test it without the unmatched porch.';
  if(proof?.notes.length)return 'I reviewed the garage depth difference for this preliminary fit.';
  if(!c||!anchor||!proof||c.scan||c.method!=='Dimension lines')return unresolved;
@@ -466,7 +483,7 @@ function reviewDrawing(m,selected=-1,hazel=false){
  let note=null;
  for(const [j,box] of boxes.entries()){
   const {p,i,l,t,r,b}=box,w=r-l,h=b-t,kind=p.kind,isMain=kind==='body';
-  const a=room(box,j),dims=fmt(p.w)+' × '+fmt(p.d),name=hazel&&kind==='extra'&&p.y<body.y&&parts.filter(t=>t.kind==='extra').length===1?'Front stoop':hazel&&isMain?'Foundation':title[kind],color=isMain?navy:'#fff';
+  const a=room(box,j),dims=fmt(p.w)+' × '+fmt(p.d),name=kind==='extra'&&p.y>=body.y+body.d-1e-5?'Rear wing':kind==='extra'&&p.y<body.y&&!hazel?'Front entry':hazel&&kind==='extra'&&p.y<body.y&&parts.filter(t=>t.kind==='extra').length===1?'Front stoop':hazel&&isMain?'Foundation':title[kind],color=isMain?navy:'#fff';
   const door=kind==='garage'&&m.doorWidth>0&&m.doorWidth<=p.w?m.doorWidth:0;
   const desc=name+' '+dims+(door?', '+fmt(door)+' door':'');
   svg+='<g data-section="'+i+'" tabindex="0" role="button" aria-label="'+esc(desc)+'" style="cursor:pointer;touch-action:manipulation">';
@@ -504,7 +521,7 @@ function reviewDrawing(m,selected=-1,hazel=false){
    const showDoor=door&&a.h>=86&&Math.abs(a.b-b)<.1&&len(fmt(door)+' door',14)<a.w-13;
    const y=a.y-(showDoor?12:0),max=a.w-12;
    const ds=Math.min(isMain?17:15.5,max/len(dims,1));
-   const heading=len(name,15)>max&&kind==='porch'?'Porch':name;
+   const heading=len(name,15)>max?(kind==='porch'?'Porch':name==='Rear wing'?'Wing':name):name;
    const hs=Math.min(isMain?19:16,max/len(heading,1));
    const two=ds>=12&&hs>=12&&a.h>=49;
    if(hs>=12&&a.h>=25)svg+=label(a.x,y-(two?11:0),heading,hs,color,680);
@@ -627,6 +644,13 @@ const pathLabels=(()=>{
 // Return only whole words and fully punctuated feet/inch expressions.
 function pathLabels(ops,viewport){
 const alphabet=[["F",56,"ffffff00f00f00f7ff7ff00f00f00f00f00f"],["O",77,"1f83fc70ee07e07e07e07e07e0770e3fc1f8"],["U",64,"e07e07e07e07e07e07e07e07e07f0f7fe1f8"],["N",65,"e07e0fe1fe3fe3fe77ee7fe7fc7f87f07e07"],["D",69,"1ff3ff707e07e07e07e07e07e077073ff1ff"],["A",82,"0700f00f01f819819839c3fc7fe706606e07"],["T",65,"ffffff0f00f00f00f00f00f00f00f00f00f0"],["I",16,"ffffffffffffffffffffffffffffffffffff"],["S",64,"1f87fe70ee0e03e3fc7f0f00e07f0f7fe3f8"],["L",58,"007007007007007007007007007007ffffff"],["B",69,"3ff7ff7076077073ff7ffe07e07e077ff3ff"],["G",74,"1f87fcf0e607007007fc7fc7e07e0effc3f0"],["R",74,"1ff3ff7077077073ff0ff1e73c7387707f07"],["E",62,"ffffff0070070077ff7ff007007007ffffff"],["P",63,"3ff7fff07e07e077ff7ff007007007007007"],["C",69,"1f07fcf0ee07007007007007e0770e7fc1f8"],["V",76,"e0760670e70e30c39c3981b81f80f00f00f0"],["C",69,"1f07fcf0ee07007007007007e0770e7fc1f0"],["H",66,"e07e07e07e07e07ffffffe07e07e07e07e07"],["W",107,"c63c63cf34f26f66b669679e39c39c30c30c"],["0",52,"1f830c606e07c03c03c03c03e0760630c1f8"],["1",30,"e00fc0ff8f1ff00f00f00f00f00f00f00f00"],["2",54,"3f870ee06c06e007003800e003800c006fff"],["3",53,"1f830e6076003001e0700e00c00e0770e1f8"],["4",57,"3803c036033031830c306303fff300300300"],["5",54,"7fc00c00e0063fe70ee00c00c0060770e1f8"],["6",53,"1f071ce060071f379fe07c07c07e0671c1f8"],["7",54,"fffe003001800c00e0070030038038018018"],["8",53,"1f870e60660670e1f870ee07c03e0770e1f8"],["9",53,"1f830e607e03e03e07f9ecf8e0060738e0f8"],["/",31,"e007003801c01c00e007003803801c00e007"],["'",32,"fffffffffffffffffffff7fe7fe3fc3fc1fc"],["\"",85,"f9ff9ff9ff9ff9ff9ff0ff0f70e70e70e70e"],["-",251,"ffffffffffffffffffffffffffffffffffff"],["E",61,"fff0030030030037ff7ff003003003003fff"],["O",76,"1f839c606c03c03c03c03c03c0360639c1f8"],["T",65,"fff060060060060060060060060060060060"],["A",77,"0600700d009819818830c3fc206606602c03"],["N",65,"c07c07c0fc1bc33c73ce3cc3d83f03e03c03"],["R",72,"1ff3036036036033ff07f1c3183303603e03"],["S",63,"1f878e60640600e1fc7c0e00c03c0771e1f8"],["L",51,"007007007007007007007007007007007fff"],["F",55,"fff0030030030037ff7ff003003003003003"],["P",63,"3ff703c03c03c037033ff003003003003003"],["D",68,"1ff383603c03c03c03c03c03c036033831ff"],["C",70,"1f071c606403003003003003c0360671c1f8"],["G",73,"1f071c406c03003003f83c03c03c06f1c3f0"],["B",62,"1ff7836036036031ff783c03c03c037033ff"],["U",63,"1f878e60640600e1fc7c0e00c03c0771e1f8"],["W",106,"861c634624e249249249229438c30c30c30c"],["H",64,"c03c03c03c03c03fffc03c03c03c03c03c03"],["M",78,"c07e07e07f0fd0bd0bd9bc93c93cf3c63c63"],["V",75,"c0340260660630c30c1081980900f00f0060"]].map(([letter,aspect,hex])=>[letter,aspect/100,hex.match(/.../g).map(x=>parseInt(x,16))]);
+// Extra bold title glyphs are separate from dimension recognition.
+const titleAlphabet=alphabet.concat([
+ ['M',79,'f0ff0ff0fd9bd9bd9bdfbcf3cf3cf3cf3c63'],
+ ['Z',67,'ffeffe7803c01e00f007803c01e00fffffff'],
+ ['0',52,'1f87fe70ef0ff0ff0ff0ff0ff0f70e7fe1f8']
+].map(([letter,aspect,hex])=>[letter,aspect/100,hex.match(/.../g).map(x=>parseInt(x,16))]));
+const titleRuns=[];
 const population=new Uint8Array(4096);
 for(let i=1;i<population.length;i++)population[i]=population[i>>1]+(i&1);
 const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
@@ -646,10 +670,10 @@ for(let k=0;k<ops.fnArray.length;k++){
  }
 }
 if(glyphs.length<4)return [];
-function identify(g,orientation){
+function identify(g,orientation,title=false){
  const mask=code(g,(4-orientation)%4),ratio=g.w/g.h;
  let first=100,second=100,c='?';
- for(const [letter,r,bits] of alphabet){
+ for(const [letter,r,bits] of title?titleAlphabet:alphabet){
   const diff=Math.abs(ratio-r)/r;
   if(diff>.35)continue;
   let v=diff*34;
@@ -657,15 +681,40 @@ function identify(g,orientation){
   if(v<first){if(c!==letter)second=first;c=letter;first=v}
   else if(c!==letter&&v<second)second=v;
  }
- if(first>14||second-first<2.5)return '?';
+ if(first>(title?5:14)||second-first<2.5)return '?';
  return c;
 }
-function read(line,vertical,sign){
+function read(line,vertical,sign,orientation,part=false){
  const first=line[0],end=line.at(-1);
  const x1=first.x-first.w/2,x2=end.x+end.w/2;
  const top=Math.min(...line.map(g=>g.y-g.h/2)),bot=Math.max(...line.map(g=>g.y+g.h/2));
  const text=line.map(g=>g.char).join('');
  const label={text,x:sign*(vertical?-(top+bot):(x1+x2))/2,y:sign*(vertical?(x1+x2):(top+bot))/2,w:x2-x1,h:bot-top,vertical};
+ // Title blocks run along a sheet edge. Work in reading coordinates so the
+ // same checks apply to upright and quarter-turned pages. Require the name,
+ // drawing title and printed set number together before emitting a suggestion.
+ const across=vertical?viewport.width:viewport.height,center=vertical?label.x:label.y;
+ if(!part&&Math.min(center,across-center)<across*.18&&/^[A-Z0-9?]+$/.test(text)&&
+    line.every(g=>g.h>=.85*label.h)){
+  const word=line.map(g=>identify(g,orientation,true)).join('');
+  if(/^(?:[A-Z]{4,20}|[A-Z]{3}\d{2})$/.test(word))
+   titleRuns.push({word,orientation,x:x1,y:(top+bot)/2,h:label.h,label});
+ }
+ // CAD labels often draw several words as one run. Accept only known
+ // phrases with actual inter-word gaps. Give each word its own bounds so
+ // the room and porch tests can locate it in the correct drawing.
+ if(!part&&/^(SLABFOUNDATION|COVEREDPORCH|TWOCARGARAGE)$/.test(text)){
+  const words=[];let start=0;
+  for(let i=1;i<line.length;i++){
+   const a=line[i-1],b=line[i];
+   if(b.x-a.x-(a.w+b.w)/2>.25*label.h){words.push(line.slice(start,i));start=i;}
+  }
+  words.push(line.slice(start));
+  const phrase=words.map(run=>run.map(g=>g.char).join('')).join(' ');
+  if(/^(SLAB FOUNDATION|COVERED PORCH|TWO CAR GARAGE)$/.test(phrase))
+   for(const word of words)if(word.length>=4)read(word,vertical,sign,orientation,true);
+  return;
+ }
  if(/^(GARAGE|PORCH|PATIO|COVERED|FOUNDATION|SLAB|PARTIAL|CARPORT|DECK|ENTRY|VERANDA|STOOP)$/.test(text)){
   labels.push(label);return;
  }
@@ -697,7 +746,7 @@ for(let orientation=0;orientation<4;orientation++){
  const flush=()=>{
   if(run.length>=4&&run.length<=20){
    for(const g of run)g.char=identify(g,orientation);
-   read(run,vertical,sign);
+   read(run,vertical,sign,orientation);
   }
   run=[];
  };
@@ -714,6 +763,23 @@ for(let orientation=0;orientation<4;orientation++){
  }
  flush();
 }
+const modelMatches=new Map();
+for(const drawing of titleRuns.filter(r=>/^FOUNDATION(?:PLAN)?$/.test(r.word))){
+ const nearby=titleRuns.filter(r=>r.orientation===drawing.orientation);
+ for(const name of nearby){
+  if(!/^[A-Z]{4,20}$/.test(name.word)||name.h<1.7*drawing.h||name.h>2.3*drawing.h||
+     Math.abs(name.x-drawing.x)>.5*name.h||drawing.y-name.y<2*name.h||
+     drawing.y-name.y>3*name.h)continue;
+  const codes=nearby.filter(r=>/^[A-Z]{3}\d{2}$/.test(r.word)&&r.word[0]===name.word[0]&&
+      Math.abs(r.h-drawing.h)<.17*drawing.h&&r.x-name.x>23*name.h&&r.x-name.x<32*name.h&&
+      name.y-r.y>.4*name.h&&name.y-r.y<1.1*name.h);
+  for(const code of codes){
+   const text=name.word[0]+name.word.slice(1).toLowerCase();
+   modelMatches.set(text+':'+code.word,{...name.label,text,houseCandidate:true,houseCode:code.word});
+  }
+ }
+}
+if(modelMatches.size===1)labels.push(...modelMatches.values());
 return labels;
 function mask(path,m){
  // Orthogonal scanline intersections produce a normalized 12 x 12 silhouette.
@@ -1150,7 +1216,110 @@ function cadFoundations({width,height,lines,texts=[]},panels=[]){
  }
 
  const results=[];
+ // A full foundation may have a rear return beside an inset covered porch.
+ // Do not bridge the recess with a single full-depth box. Match independent
+ // outside dimension strings first, then require continuous wall sections.
+ function steppedPlans(bays){
+  const found=[],patioOptions=[];
+  let patioDrawing=false;
+  const core=c=>JSON.stringify(projectedRows(c,c.ppf).filter(p=>p.kind!=='porch'));
+  let recognized=false;
+  for(const bay of bays.slice(0,32)){
+   const {x,right:R,w,p,door}=bay;
+   const bases=X.filter(c=>c.p>p&&c.p-p<w*.45&&near(c.b,R,eps)&&c.a<x-w*.08&&c.stops.length===2);
+   for(const base of bases.slice(0,4)){
+    const L=base.a,W=R-L,tol=Math.max(eps,W*.0005);
+    const eq=(a,b)=>near(a,b,tol);
+    const rail=(v,a,b,pos)=>chains.filter(q=>q.vertical===v&&eq(q.a,a)&&eq(q.b,b)&&pos(q.axis));
+    const topRows=X.filter(a=>a.p<p-W*.6&&eq(a.a,L)&&eq(a.b,R)&&a.stops.length===3);
+    const sideAt=q=>q>R&&q<R+W*.35,entryAt=q=>q<L&&q>L-W*.35;
+    const deep=Y.filter(q=>sideAt(q.p)&&q.stops.length===2&&p>q.b&&p-q.b<W*.35&&q.span>W*.8&&q.span<W*4);
+    const frontAt=q=>q>=p-tol&&q<=base.p+tol;
+    for(const full of deep.slice(0,4)){
+     const [top,F]=full.stops;
+     const dims=rail(false,L,R,frontAt);
+     const scale=[4.5,6,9,13.5,18,27,36,54,72].find(k=>dims.some(q=>abs(q.ft*k-W)<tol));
+     if(!scale)continue;
+     const measured=(v,a,b,pos)=>{const labels=rail(v,a,b,pos);return labels.length&&labels.every(q=>abs(q.ft*scale-(b-a))<tol);};
+     if(!measured(true,top,F,entryAt)||!measured(true,top,F,sideAt)||!measured(false,x,R,frontAt)||
+        !measured(false,L,x,frontAt)||!measured(false,x+(w-door)/2,R-(w-door)/2,frontAt))continue;
+     if(door/scale<6||door/scale>24||w/scale>42||W/scale<14||W/scale>160)continue;
+     const over=q=>q<top&&q>top-W*.4;
+     const under=q=>q<=top+W*.4&&q>top-W*.4;
+     const h=(y,a,b)=>cover(horiz,y,a,b,tol),v=(x,a,b)=>cover(vert,x,a,b,tol);
+     for(const row of topRows.filter(q=>over(q.p)).slice(0,3)){
+      const M=row.stops[1];
+      if(!measured(false,L,M,over)||!measured(false,M,R,over)||!measured(false,L,R,over)||h(top,M,R)<.92)continue;
+      const notch=chains.find(q=>q.vertical&&entryAt(q.axis)&&eq(q.a,top)&&q.ft>=2&&q.ft<=22&&
+        abs(q.ft*scale-(q.b-top))<tol&&v(M,top,q.b)>.86&&h(q.b,L,M)>.86);
+      if(!notch)continue;
+      recognized=true;
+      const T=notch.b;
+      // Look for actual slab edges extending beyond the dimensioned walls.
+      // Both the face AND its return must be drawn, with matching offsets.
+      const rim=(edge,a,b,sign,limit)=>{
+       const options=horiz.filter(q=>!q.dim&&sign*(q.p-edge)>tol&&sign*(q.p-edge)<scale*.34&&
+         eq(q.r,b)&&q.l<a-tol&&eq(a-q.l,sign*(q.p-edge))&&
+         v(q.l,Math.min(q.p,limit),Math.max(q.p,limit))>.86);
+       const spans=options.map(q=>Math.round((a-q.l)/scale*96)/96*scale);
+       return spans.length?spans.every(s=>eq(s,spans[0]))?spans[0]:NaN:0;
+      };
+      const lip=rim(top,L,M,-1,T);
+      const marks=texts.filter(t=>t.x>L&&t.x<M&&t.y>top&&t.y<T).map(t=>t.text).join(' ');
+      const patio=/\bPATIO\b/i.test(marks);
+      if(patio)patioDrawing=true;
+      if(!Number.isFinite(lip))continue;
+      const named=/\bPORCH\b/i.test(marks)&&/\bCOVERED\b/i.test(marks);
+      const dimensioned=lip>0&&(measured(false,L-lip,M,under)||measured(true,top-lip,T,q=>entryAt(q)||q>=L&&q<=M)||
+        X.some(q=>under(q.p)&&eq(q.a,L-lip)&&eq(q.b,M)&&q.stops.length===3&&q.stops[1]-q.a<scale*2&&
+          measured(false,q.stops[1],M,y=>eq(y,q.p))));
+      if(!patio&&(!named||lip&&!dimensioned))continue;
+      if(!patio&&!lip&&(h(top,L,M)<.85||v(L,top,T)<.85))continue;
+      const garage=chains.filter(q=>q.vertical&&sideAt(q.axis)&&eq(q.b,F)&&q.ft>=13&&q.ft<=45&&
+       abs(q.ft*scale-(F-q.a))<tol&&h(q.a,x,R)>.65);
+      if(!garage.length||garage.some(q=>!eq(q.a,garage[0].a)))continue;
+      const G=garage[0].a;
+      if(v(R,top,F)<.84||h(F,x,x+(w-door)/2)<.8||h(F,R-(w-door)/2,R)<.8)continue;
+      const segments=chains.filter(q=>q.vertical&&entryAt(q.axis)&&eq(q.a,T)&&q.b>G&&q.b<F&&
+        abs(q.ft*scale-(q.b-T))<tol&&v(L,T,q.b)>.88&&h(q.b,L,x)>.82);
+      for(const seg of segments.slice(0,3)){
+       const B=seg.b;
+       const step=chains.filter(q=>q.vertical&&entryAt(q.axis)&&eq(q.a,B)&&q.ft>1&&q.ft<18&&q.b<=F+tol&&
+        abs(q.ft*scale-(q.b-B))<tol&&h(q.b,L,x)>.9&&v(L,B,q.b)>.8).sort((u,v)=>u.b-v.b)[0];
+       if(!step||v(x,B,F)<.78)continue;
+       const E=step.b,frontLip=rim(E,L,x,1,B);
+       if(!Number.isFinite(frontLip))continue;
+       if(E<F-tol&&!measured(true,E,F,entryAt))continue;
+       const candidate={body:[L,T,W,B-T],garage:[x,G,w,F-G],door,
+         porch:[L-lip,top-lip,M-L+lip,T-top+lip],partial:null,
+         extras:[[M,top,R-M,T-top],[L-frontLip,B,x-L+frontLip,E-B+frontLip]],
+         stepped:true,garageDepth:garage[0].ft,nominal:[W,F-top].map(n=>Math.round(n/scale*48)/48),chains,ppf:scale,score:100,
+         note:'Check the rear recess, porch, front entry and garage door against the drawing.'};
+       if(patio){patioOptions.push(candidate);continue;}
+       // Equivalent elevations on one sheet are one choice. Retain truly
+       // different plans, and never assemble parts across these drawings.
+       if(!found.some(a=>JSON.stringify(projectedRows(a,a.ppf))===JSON.stringify(projectedRows(candidate,scale))))found.push(candidate);
+      }
+     }
+    }
+   }
+  }
+  // A covered option can be presented as a partial view next to a patio
+  // plan. Both must independently resolve to identical non-porch sections.
+  // Keep the overlay over the actual covered drawing, never over the patio.
+  if(patioDrawing)for(let i=found.length-1;i>=0;i--){
+   if(!patioOptions.some(c=>core(c)===core(found[i])))found.splice(i,1);
+   else found[i].pairedPatio=true;
+  }
+  return {recognized,found};
+ }
+
  const bays=garageOpenings();
+ const stepped=steppedPlans(bays);
+ if(stepped.recognized){
+  if(!stepped.found.length)stepped.found.incompleteReturn=true;
+  return stepped.found;
+ }
  for(const bay of bays.slice(0,32)){
    const {x,right,w,p,door}=bay;
    const widths=X.filter(s=>s.a<=x+eps&&s.b>=right-eps&&s.span>1.12*w&&s.span<7*w);
@@ -1730,7 +1899,7 @@ function projectedRows(c,ppf){
  function add(b,kind){
   if(!b)return;
   const [x,y,w,h]=b,delta=T+D-y-h;
-  const row={kind,w:fixed(snap(w)),d:fixed(snap(h)),x:fixed(snap(x-L)),
+  const row={kind,w:fixed(snap(w)),d:fixed(kind==='garage'&&c.stepped&&ppf===c.ppf?c.garageDepth:snap(h)),x:fixed(snap(x-L)),
    y:fixed(snap(kind==='garage'?-delta:kind==='porch'?T-y-h:delta))};
   // Avoid artificial gaps between edges that were shared on the drawing.
   const tol=c.scan?Math.min(W,D)*.006:.5;
@@ -1756,6 +1925,10 @@ function validRead(c){
 }
 function nameOnPlan(data){
  const words=data.texts;
+ const printed=[...new Set(words.filter(t=>t.houseCandidate).map(t=>t.text))];
+ if(printed.length)return printed.length===1?printed[0]:'';
+ const spelled=words.map(t=>t.text.trim().match(/^(?:house|model)(?: name)?\s*[:#–-]\s*([a-z][a-z0-9 .'-]{2,44})$/i)?.[1]).filter(Boolean);
+ if(spelled.length)return new Set(spelled).size===1?spelled[0]:'';
  const title=words.find(t=>/^(?:model\s*[:\-]?\s*)?[a-z][a-z0-9 ]{1,36}\s*[/|–-]\s*foundation plan/i.test(t.text));
  if(title)return title.text.split(/[/|–-]/)[0].replace(/^model\s*[:\-]?\s*/i,'').trim();
  const i=words.findIndex(t=>/^foundation plan$/i.test(t.text));
@@ -1781,14 +1954,16 @@ async function findInView(page,rotation,box,live,info){
  if(panels.length&&!mains.length&&panels.some(q=>q.kind==='partial'))return {results:[],title,partialsOnly:true};
  const mainOnly=c=>{
    if(!validRead(c))return false;
-   if(!mains.length||panels.length===1)return true;
+   if(c.stepped||!mains.length||panels.length===1)return true;
    const [x,y,w,h]=c.body;
    return mains.some(({box:[l,t,w0,h0]})=>x>=l&&y>=t&&x+w<=l+w0&&y+h<=t+h0&&w*h>.12*w0*h0);
  };
  if(!info.trunc){
   // Read the whole page first, keeping dimension strings in their native
   // coordinates. This also lets a remote porch match its backing wall.
-  const fromRules=cadFoundations(sub,panels).filter(mainOnly);
+  const measuredPlans=cadFoundations(sub,panels);
+  if(measuredPlans.incompleteReturn)return {title,results:[],recess:true};
+  const fromRules=measuredPlans.filter(mainOnly);
   results.push(...fromRules.map(c=>({...c,method:'Dimension lines'})));
   if(!results.length)results.push(...wallFoundations(sub).filter(mainOnly).map(c=>({...c,method:'Wall outlines'})));
  }
@@ -1837,20 +2012,64 @@ async function findInView(page,rotation,box,live,info){
    const offset=p.vertical?T:L;
    return {...p,a:p.a+offset,b:p.b+offset,axis:p.axis+(p.vertical?L:T),x:p.x+L,y:p.y+T};
   });
+  const ruledScale=c.ppf;
   autoScale(c,info.texts);
+  if(c.stepped){
+    // Nearby overall labels can straddle a 1½-inch slab lip. A full
+    // paired width and depth on matching ticks outrank a center estimate.
+    if(!c.ppf||Math.abs(c.ppf/ruledScale-1)>.004||c.matches<3)continue;
+    if(info.texts.some(t=>{const k=printedScale(t.text);return k&&Math.abs(k/ruledScale-1)>.004;}))continue;
+    c.ppf=ruledScale;
+    const [x,y,w,d]=c.body;
+    const words=info.texts.filter(t=>t.x>x&&t.x<x+w&&t.y>y&&t.y<y+d);
+    if(!words.some(t=>/\b(?:crawl|basement)\b/i.test(t.text))&&words.some(t=>/\bSLAB FOUNDATION\b/i.test(t.text)||(/^SLAB$/i.test(t.text)&&words.some(q=>/^FOUNDATION$/i.test(q.text)&&!!t.vertical===!!q.vertical&&Math.abs(t.h-q.h)<.2*t.h&&(
+        (Math.abs(t.x-q.x)<2*t.h&&Math.abs(t.y-q.y)<2.5*t.h)||
+        (Math.abs(t.y-q.y)<.3*t.h&&Math.abs(Math.abs(t.x-q.x)-(t.w+q.w)*.5)<t.h))))))c.foundationType='Slab';
+  }
   candidates.push(stamp(c));
  }
  return {results:candidates,title};
 }
 
-export function openFoundation(root,{model=null,source=null,onSave,onCancel,omitPorch=false}){
+// The selected area is only a search window. Its dimensions must never become
+// wall dimensions. Keep all proof labels, scale hints and walls inside it.
+async function readSelectedPlan(page,rotation,box,live){
+ const info=await extractPlan(page,rotation);
+ if(!live())return;
+ const [L,T,W,H]=box;
+ const inside=(x,y)=>x>=L&&x<=L+W&&y>=T&&y<=T+H;
+ if(!box.every(Number.isFinite)||W<25||H<25||L<0||T<0||L+W>info.width+.01||T+H>info.height+.01)return {results:[]};
+ const texts=info.texts.filter(t=>{
+  const x=(t.vertical?t.h:t.w)/2,y=(t.vertical?t.w:t.h)/2;
+  return inside(t.x-x,t.y-y)&&inside(t.x+x,t.y+y);
+ });
+ // An explicitly partial diagram is never a complete foundation.
+ if(texts.some(t=>!t.vertical&&/\bpartial\b/i.test(t.text))&&
+    !texts.some(t=>!t.vertical&&/\bfoundation (?:plan|layout)\b/i.test(t.text)&&!/\b(?:partial|option|alternate|detail)\b/i.test(t.text)))return {results:[],partialsOnly:true};
+ const lines=info.lines.filter(([x,y,a,b])=>inside(x,y)&&inside(a,b));
+ const pass=await findInView(page,rotation,box,live,{...info,lines,texts});
+ if(!live()||!pass)return;
+ const contained=([x,y,w,h])=>inside(x,y)&&inside(x+w,y+h);
+ // A crop may make an open partial look like a closed plan in pixels.
+ // Never propose that guess without a scale backed by printed dimensions.
+ pass.results=pass.results.filter(c=>(!c.scan||(c.ppf>0&&c.matches>=2&&!c.estimated))&&
+  [c.body,c.garage,c.porch,c.partial,...(c.extras||[])].filter(Boolean).every(contained));
+ for(const c of pass.results){
+  c.incompletePage=true;
+  c.userSelected=true;
+ }
+ return pass;
+}
+
+export function openFoundation(root,{model=null,source=null,onSave,onCancel,omitPorch=false,newSource=null,onBatch=null}){
  root.innerHTML=template();
  const ui=root.firstElementChild,$=at(ui);
  let rows=draft(model),current=null,pageNumber=0,trace=null,anchor=null,busy=false,saving=false,closed=false,version=0,acknowledge=false;
  let reading=false,readID=0,mode='drawing',detected=[],selectedRead=null,modified=false,review=false,evidence='',detail=null,sourceName='';
+ let area=null;
  const valid=()=>!closed&&root.contains(ui);
  const hasDimensions=()=>!!(rows?.[0]?.w||rows?.[0]?.d||rows.length>1);
- const canChange=()=>!checkingSource&&!saving&&!busy&&(!hasDimensions()||(!modified&&!$('verified').checked&&!model)||confirm('Read a new outline? This replaces the current measurements in the editor. Previously saved fits will stay unchanged.'));
+ const canChange=()=>!area&&!checkingSource&&!saving&&!busy&&(!hasDimensions()||(!modified&&!$('verified').checked&&!model)||confirm('Read a new outline? This replaces the current measurements in the editor. Previously saved fits will stay unchanged.'));
  const reference=viewer(ui,point,number=>{
   pageNumber=number;
   if(busy)return;
@@ -1868,6 +2087,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  let lensJob=null,isHazelFile=false,isCrawlFile=false,editing=false,manualEntry=false,askName=false;
  function isHazel(){return isHazelFile&&pageNumber===1&&reference.rotation===0&&!!anchor;}
  function partName(r,i){
+   if(r.kind==='extra'&&(selectedRead||restore?.savedCandidate)?.stepped)return feet(r.y)<0?'Front entry':'Rear wing';
    if(r.kind!=='extra')return r.kind==='body'&&isHazel()?'Main foundation':title[r.kind];
    if(isHazel()&&rows.filter(q=>q.kind==='extra').length===1&&feet(r.y)<0)return 'Front stoop';
    return 'Projection '+rows.slice(0,i+1).filter(p=>p.kind==='extra').length;
@@ -2036,7 +2256,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   $('reader').hidden=$('stage').hidden=!attached&&!busy;
   $('source').textContent=current?.name||(busy?'Opening PDF…':'Per plan footprint');
   $('fileinfo').textContent=attached?'Pinch to zoom · Drag to move':busy?'Reading the drawing':'Front of the house faces down';
-  $('uploadLabel').textContent=attached?'Replace PDF':'Upload PDF';
+  $('uploadLabel').textContent=attached?'Replace PDF':onBatch?'Choose PDFs':'Upload PDF';
  }
  function prompt(head='',note='',actions=[]){
   const n=$('prompt');n.hidden=!head;n.replaceChildren();if(!head)return;
@@ -2053,6 +2273,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   modified=true;invalidate();report();refresh();
  }
  function resetRead(){
+  area=null;
   editing=manualEntry=false;resetInspection();
   invalidate();mode='drawing';modified=false;trace=anchor=selectedRead=detail=null;detected=[];
   $('calibration').hidden=true;$('calibrate').value='';evidence='';report();prompt();
@@ -2121,7 +2342,12 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   }
 
   const msg=c.partial?'The covered porch is a separate option. Choose whether to include it in this fit.':c.note||'Verify each section before testing.';
-  if(c.unmatchedPorch){
+  if(c.userSelected){
+    prompt('Selected drawing · Check footprint','Check the main walls, garage and projections. Details outside the selection are excluded.',controls);
+  }else if(c.stepped){
+    const size=c.nominal.map(n=>architectural(n)).join(' × ');
+    prompt('Nominal '+size+' · Inset covered porch',c.pairedPatio?'The covered and patio views match at the main walls and garage. Check the rear porch.':'Compare the walls with the PDF. The fit includes projecting slab edges.',controls);
+  }else if(c.unmatchedPorch){
     prompt('Porch not included',c.note,controls);
   }else if(isHazel()){
     prompt(isCrawlFile?'A-3 · Crawl space foundation':'A-3 · Full basement foundation',
@@ -2161,35 +2387,88 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   if(modified&&!confirm('Rescale from the detected outline? This will replace your edits to individual sections.'))return;
   trace=null;modified=false;report();applyScale(selectedRead.body[2]/w,'Scale set from main width',w);changed();
  }
- function offerManual(heading,note){
-  prompt(heading,note||'Use the foundation sheet from the plan set.',[action('Read again',()=>{if(canChange())readPage();})]);
+ function offerManual(heading,note,allowSelection=false){
+  const actions=[action('Read again',()=>{if(canChange())readPage();})];
+  if(allowSelection){
+   const ticket=readID,page=reference.page;
+   const button=action('Read main drawing',()=>{
+    if(!valid()||!ui.contains(button)||!current||!page||page!==reference.page||ticket!==readID||reading||!canChange())return;
+    area={heading,note,ticket,page};
+    mode='drawing';refreshArea();
+   });
+   button.dataset.fd='readMain';button.className='acf-action';
+   actions.unshift(button);
+  }
+  prompt(heading,note||'Use the foundation sheet from the plan set.',actions);
   refresh();
+ }
+ function selecting(a){
+  return !!a&&area===a&&valid()&&current&&pageNumber&&a.page===reference.page&&a.ticket===readID&&
+   !busy&&!reading&&!saving&&!checkingSource;
+ }
+ function cancelArea(){
+  if(!selecting(area))return;
+  const {heading,note}=area;
+  area=null;offerManual(heading,note,true);
+ }
+ function refreshArea(error=''){
+  const a=area;if(!selecting(a))return;
+  const options=[];
+  function control(id,label,run,primary=false){
+   const b=action(label,()=>{if(selecting(a)&&ui.contains(b))run();});
+   b.dataset.fd=id;if(primary)b.className='acf-action';options.push(b);
+  }
+  if(a.box)control('readSelection','Read selection',()=>{const box=a.box;area=null;readPage(box);},true);
+  if(a.start)control('resetArea','Reset',()=>{a.start=a.box=null;refreshArea();});
+  control('cancelArea','Cancel selection',cancelArea);
+  prompt(a.box?'Check the selected drawing':a.start?'Tap the opposite corner':'Tap the first corner',
+   error||(a.box?'Include every exterior wall and dimension string.':'Keep all exterior walls and dimensions inside. Leave alternate views outside.'),options);
+  refresh();
+ }
+ function selectPoint(x,y){
+  const a=area;if(!selecting(a)||a.box)return;
+  if(!a.start){a.start=[x,y];refreshArea();return;}
+  const [u,v]=a.start,w=Math.abs(x-u),h=Math.abs(y-v);
+  if(Math.min(w,h)<25){refreshArea('Selection too small. Tap farther from the first corner.');return;}
+  a.box=[Math.min(x,u),Math.min(y,v),w,h];refreshArea();
+ }
+ function markArea(el){
+  if(!area?.start)return;
+  const {width,height}=$('overlay').viewBox.baseVal;
+  const [x,y]=area.start,rad=.011*Math.min(width,height);
+  let svg='';
+  if(area.box){
+   const [l,t,w,h]=area.box;
+   svg='<path fill="#122348" opacity=".38" fill-rule="evenodd" d="M0 0H'+width+'V'+height+'H0Z M'+l+' '+t+'h'+w+'v'+h+'h-'+w+'Z"/>'+
+    '<rect x="'+l+'" y="'+t+'" width="'+w+'" height="'+h+'" fill="#214baf" fill-opacity=".045" stroke="#244bb3" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
+  }else svg='<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="#214baf" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+  el.innerHTML=svg;
  }
  async function readPage(box=null){
   const ticket=++readID,active=()=>ticket===readID&&valid();
   if(!current||!pageNumber||!reference.page)return;
   resetRead();reading=true;review=true;
-  prompt('Reading foundation…','Looking for walls, dimensions and projections.',[action('Stop',()=>{readID++;reading=false;resetRead();review=true;offerManual('Reading stopped','Your PDF is still available.');})]);refresh();
+  prompt(box?'Reading selected drawing…':'Reading foundation…','Looking for walls, dimensions and projections.',[action('Stop',()=>{if(!active())return;readID++;reading=false;resetRead();review=true;offerManual('Reading stopped','Your PDF is still available.',!!box);})]);refresh();
   await new Promise(resolve=>setTimeout(resolve,28));
   if(!active())return;
   try{
    const page=reference.page;
-   const scan=await findFootprints(page,(page.rotate+reference.rotation)%360,box,active);
+   const scan=await (box?readSelectedPlan:findFootprints)(page,(page.rotate+reference.rotation)%360,box,active);
    if(!active()||!scan)return;
    reading=false;detected=scan.results;
-   if(scan.title&&(!$('name').value||$('name').value===sourceName))$('name').value=sourceName=scan.title.slice(0,60);
-   if(detected.length){use(detected[0]);changed();}
+   if(scan.title&&!((isHazelFile||knownPage)&&pageNumber===1)&&(!$('name').value||$('name').value===sourceName))$('name').value=sourceName=scan.title.slice(0,60);
+   if(detected.length){use(detected[0]);if(!newSource||box)changed();}
    else{
     offerManual(scan.nonplan?'Choose a foundation sheet':'No clear outline found',
-      scan.nonplan?'This page appears to be a report.':scan.partialsOnly?'Only partial details were found. Choose a page with the full foundation.':'I couldn’t connect the exterior walls to a reliable footprint.');
+      scan.recess?'Found a rear recess. Check the complete foundation drawing, including its outside dimensions.':scan.nonplan?'This page appears to be a report.':scan.partialsOnly?'Only partial views were detected. Select the full drawing if it is on this page.':box?'Try another area with all the walls and dimension lines.':'I couldn’t connect the exterior walls to a reliable footprint.',!scan.nonplan);
    }
   }catch(e){
    if(!active())return;
-   reading=false;offerManual('Couldn’t read this page','Try the foundation sheet or a clearer export.');
+   reading=false;offerManual('Couldn’t read this page','Try the foundation sheet or a clearer export.',!!box);
   }
  }
  async function upload(item,initial=false){
-  if(!valid()||busy||saving||checkingSource||!item?.file)return;
+  if(!valid()||busy||saving||checkingSource||area||!item?.file)return;
   if(!initial&&hasDimensions()&&!canChange())return;
   const id=++version,prior=current,oldRotation=reference.rotation;
   readID++;reading=false;
@@ -2231,10 +2510,11 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    }
    // File identity supplies an editable title and sheet-specific notes.
    // Every shape is obtained independently from the rendered file.
-   if(!$('name').value||$('name').value===sourceName||prior){
+   if(!$('name').value||$('name').value===sourceName||prior||model||newSource){
     $('name').value=sourceName=knownPage?'Pinecrest':isCrawlFile?'Hazel · Crawl':isHazelFile?'Hazel':'';
    }
-   changed();await readPage();
+   if(!newSource)changed();
+   await readPage();
   }catch(e){
    if(id!==version||!valid())return;
    if(prior){
@@ -2243,6 +2523,15 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    }else if(initial)current=item;
    if(current)review=true;
    busy=false;sourceLabel();parts();refresh();if(selectedRead)displayRead();
+   if(newSource&&!current){
+    $('source').textContent=item.name||item.file.name||'Foundation PDF';
+    $('fileinfo').textContent='Skipped files can be reviewed at the end.';
+    $('empty').querySelector('b').textContent='This PDF could not open';
+    $('empty').querySelector('span').textContent='Tap Skip PDF to continue. You can retry this file at the end.';
+    $('enterBox').hidden=true;$('startHelp').hidden=true;
+    $('startTitle').textContent='Check this file';
+    $('startNote').textContent='Keep the plans you already added. You can select a new copy of this PDF separately.';
+   }
    report((e.message||'Unable to open that PDF.')+(prior?' Previous dimensions retained.':''));
   }
  }
@@ -2258,6 +2547,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  }
  function point([x,y]){
   if(busy||reading||saving)return;
+  if(area){selectPoint(x,y);return;}
   if(!trace){
    if(!anchor||mode!=='drawing')return;
    const m=readModel($('name').value,rows).model;
@@ -2297,6 +2587,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  function overlay(m){
   const el=$('overlay');el.replaceChildren();
   if(!current||mode==='assembled')return;
+  if(area){markArea(el);return;}
   let svg='';
   function rect(kind,b){
    if(!b||!b.every(Number.isFinite))return;
@@ -2354,7 +2645,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   $('legend').innerHTML=[...new Set(rows.map(r=>r.kind))].map(k=>'<span><i style="background:'+tone[k]+'"></i>'+title[k]+'</span>').join('');
   $('trace').hidden=!trace;
   $('guide').textContent=trace?'Tap '+(trace.start?'the opposite corner':'one corner')+' of '+('the '+title[rows[trace.i].kind].toLowerCase()+'. Front must face down.'):'';
-  $('stage').classList.toggle('acf-tracing',!!trace);overlay(m);
+  $('stage').classList.toggle('acf-tracing',!!trace||!!area);overlay(m);
   $('ruler').hidden=!selectedRead||wait;
   $('basis').textContent=evidence;
   $('setscale').hidden=!anchor;
@@ -2389,6 +2680,12 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   $('cancel').disabled=saving;
   syncInspection(m,preview,wait,none,exception);
   reviewPanel(m,preview,wait,none,error,exception);
+  if(area){
+   for(const key of ['upload','remove','spin','page','drawing','bare','assembled'])$(key).disabled=true;
+   $('enterBox').hidden=true;
+   $('startTitle').textContent='Select one complete drawing';
+   $('startNote').textContent='Tap two opposite corners around the main foundation, including its dimensions. Pinch to zoom or drag to move the page.';
+  }
   if(proof&&anchor&&evidence.startsWith('Matched'))$('basis').textContent=Math.abs(1/anchor.ratio-18)<.001?'Drawing scale · ¼″ = 1′':'Scale from printed dimensions';
  }
 
@@ -2407,9 +2704,9 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    $('startHelp').hidden=!!current||pending;
    fields.dataset.stage=blank||pending?'start':edit?'edit':'read';
    $('startKicker').textContent=pending?'READING PDF':current?'SHEET REVIEW':'PLAN READER';
-   $('startTitle').textContent=pending?'Reading the foundation…':current?'Footprint unavailable':'Review your foundation';
+   $('startTitle').textContent=pending?'Reading the foundation…':current?'Footprint needs review':'Review your foundation';
    $('startNote').textContent=pending?'Checking dimensions and matching the drawing details.':current?
-      'Try the full foundation page or replace this PDF with an original drawing. No dimensions were filled in.':
+      'Choose the complete drawing with its outside dimensions. Keep partial details out of the selection.':
       'Start with your PDF. You can check each measurement before you test the fit.';
    $('enterBox').hidden=pending||saving;
    $('enterBox').textContent=current?'Use manual entry':'Enter dimensions manually';
@@ -2417,11 +2714,13 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    $('reviewName').textContent=m?.name||$('name').value.trim()||'Foundation';
    const direct=!!(current&&ready&&!exception&&!$('save').disabled);
    $('reviewLabel').textContent=editing?'EDIT FOUNDATION':checkingSource?'CHECKING SOURCE':direct?'READY TO TEST':current?'PLAN REVIEW':'FOOTPRINT';
+   const drawnType=selectedRead?.foundationType||restore?.savedCandidate?.foundationType;
+   if(drawnType&&!editing)$('reviewLabel').textContent+=' · '+drawnType.toUpperCase();
    $('reviewLabel').classList.toggle('acf-ready',direct&&!editing);
    $('adjust').textContent=editing?'Done':'Adjust dimensions';
    $('adjust').setAttribute('aria-expanded',String(editing));
    $('adjust').disabled=wait||!!trace||checkingSource||!!(editing&&(!m||error||scaling()));
-   $('name').closest('label').hidden=pending||(!edit&&(!m||!askName&&!!m.name));
+   $('name').closest('label').hidden=pending||(!edit&&(!m?!current:!askName&&!!m.name));
    $('overall').closest('.acf-tally').hidden=pending||(!m&&!scaleNeeded);
    $('parts').hidden=!edit||scaleNeeded;
    $('more').closest('.acf-more').hidden=!edit||scaleNeeded;
@@ -2434,7 +2733,10 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    $('picked').hidden=!m||edit||pending;
    $('limits').hidden=!m||!current||pending;
    if(!$('limits').hidden){
-    $('limits').textContent='Fit uses the foundation walls'+(preview?.parts.some(p=>p.kind==='porch')?' and porch outline.':'.')+
+    const pickedPlan=selectedRead||restore?.savedCandidate;
+    $('limits').textContent=pickedPlan?.stepped?
+      'Both options keep the rear wing and front entry. “Without porch” removes only the rear porch.':
+      'Fit uses the foundation walls'+(preview?.parts.some(p=>p.kind==='porch')?' and porch outline.':'.')+
       (isHazel()?' The stoop slab extends 1½″ farther forward.'+
        (preview?.parts.some(p=>p.kind==='porch')?' Rear pier overhangs are excluded.':''):'');
    }
@@ -2560,6 +2862,7 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
    else if(knownPage)result.foundationType='Slab';
   }
   if(current&&review){
+   if(selectedRead?.foundationType)result.foundationType=selectedRead.foundationType;
    const registration={rotation:reference.rotation,version:1};
    if(anchor)Object.assign(registration,anchor);
    if(detail&&result.parts.some(r=>r.kind==='porch'))Object.assign(registration,detail);
@@ -2577,12 +2880,26 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
   }
  }
  $('choose').onclick=$('upload').onclick=()=>$('file').click();
- $('file').onchange=()=>{const file=$('file').files[0];$('file').value='';if(file)upload({file,name:file.name,page:1});};
+ $('file').multiple=!!onBatch;
+ if(onBatch){
+  $('file').setAttribute('aria-label','Choose one or more foundation PDFs');
+  $('choose').textContent='Choose foundation PDFs';
+  $('empty').querySelector('b').textContent='Add foundation plans';
+  $('empty').querySelector('span').textContent='Select one or more PDFs. Review each house name and outline before saving it to this project.';
+ }
+ $('file').onchange=()=>{
+  const files=Array.from($('file').files||[]);$('file').value='';
+  if(onBatch&&files.length>1)return onBatch(files);
+  const file=files[0];if(file)upload({file,name:file.name,page:1});
+ };
  $('remove').onclick=detach;
  $('stop').onclick=()=>{trace=null;mode='drawing';refresh();};
  $('sample').onclick=showSample;
  $('name').oninput=dirty;$('save').onclick=$('done').onclick=save;
- $('cancel').onclick=()=>{if(!saving)onCancel();};
+ $('cancel').onclick=()=>{if(area)cancelArea();else if(!saving)onCancel();};
+ ui.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&area){e.preventDefault();e.stopPropagation();cancelArea();}
+ });
  $('setscale').onclick=()=>{
   const opening=$('calibration').hidden;
   $('calibration').hidden=!opening;
@@ -2597,6 +2914,6 @@ export function openFoundation(root,{model=null,source=null,onSave,onCancel,omit
  $('focus').onclick=()=>{focusPart=-1;refresh();focusAll();};$('spin').onclick=()=>reference.rotate();
  for(const k of ['drawing','bare','assembled'])$(k).onclick=()=>selectMode(k);
  parts(0);sourceLabel();refresh();
- if(source?.file)upload(source,true);
+ if(source?.file)upload(source,true);else if(newSource?.file)upload(newSource);
  return ()=>{stopLens();closed=true;version++;readID++;reference.close();current=source=selectedRead=null;detected=[];ui.remove();};
 }
