@@ -1811,16 +1811,16 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r63';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r63';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r64';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r64';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r63';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r63';
+import {projectHome} from './takeoff-home.mjs?v=r64';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r64';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
-import {communityStore} from './takeoff-communities.mjs?v=r63';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r63';
+import {communityStore} from './takeoff-communities.mjs?v=r64';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r64';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -2712,15 +2712,15 @@ let customDesk=null,customRun=0;
 async function customPage(page){
  const ticket=++customRun,root=$('acCustom'),p=project;
  customDesk?.destroy();customDesk=null;root.replaceChildren();
- if(!['custom','community'].includes(page))return;
- root.textContent=page==='community'?'Opening community fit…':'Opening custom lot fits…';
+ if(!['custom','community','lotqty'].includes(page))return;
+ root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r63');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r64');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
-   community:page==='community',
+   community:page==='community',lotqty:page==='lotqty',
    account:store?{
     current:()=>ticket===customRun&&p===project&&store.isCurrent(),
     read:async()=>{
@@ -2750,7 +2750,7 @@ async function customPage(page){
    exportBackup:()=>$('save').click()
   });
  }catch(error){
-  if(ticket===customRun)root.textContent='Custom lot fits could not open. Refresh AcornDoor and try again. '+error.message;
+  if(ticket===customRun)root.textContent=(page==='lotqty'?'Lot quantities':'Custom lot fits')+' could not open. Refresh AcornDoor and try again. '+error.message;
  }
 }
 home=projectHome({

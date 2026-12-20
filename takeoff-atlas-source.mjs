@@ -1,4 +1,4 @@
-import {sheetDescription} from './takeoff-drawings.mjs?v=r63';
+import {sheetDescription} from './takeoff-drawings.mjs?v=r64';
 import {loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 let register;
 export function loadRegister(){

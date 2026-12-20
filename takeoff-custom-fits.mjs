@@ -1,3 +1,5 @@
+import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r64';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r64';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // takeoff-feasibility.mjs
@@ -572,6 +574,12 @@ function allocateMix(rows,weights,kept=[]){
 return {allocateMix: allocateMix};
 })();
 
+// A saved, manually placed house is never an automatic customer option.
+const savedPlacement=Symbol('manual fit');
+function buyerShape(v){
+ return JSON.stringify([v.model.doorWidth,v.model.parts.map(p=>[p.kind,p.x,p.y,p.w,p.d])]);
+}
+const buyerRecord=(e,v,i)=>({key:e.key,omit:v.omit,turn:i,name:e.model.name,shape:buyerShape(v)});
 // takeoff-best-plan.mjs
 const __acf63_4 = (() => {
 const spreadMix = __acf63_3.spreadMix;
@@ -679,12 +687,13 @@ function customerPick(entries,offered,ri,c){
  const index=offered[slot],e=entries[index],j=e?.variants.findIndex(v=>v.omit===c.omit);
  const v=e?.variants[j],i=c.turn;
  const stale={state:'review',stale:true,usable:false};
- if(!v)return [stale];
+ if(!v||(i!==0&&i!==1))return [stale];
  const g=v.results[ri];
  if(!g)return [];
- const t=g.items[i];
- if(!t||!acceptable(t.state)||!t.fit?.fits||g.rule)
-  return [{...stale,index,slot,e,v,j,i,g,t,state:t?.state||g.state}];
+ const manual=c[savedPlacement],t=manual||g.items[i];
+ const ok=manual?t.fit?.fits&&t.fit.inLot&&!t.access?.blocked&&!g.rule&&['fits','tight','review'].includes(t.state):
+  (!c.shape||c.shape===buyerShape(v))&&g.validate?.(i)?.status==='fit';
+ if(!ok)return [{...stale,index,slot,e,v,j,i,g,t}];
  return [{index,slot,e,v,j,i,g,t,state:t.state,kept:true,area:footprintArea(v.model),usable:true}];
 }
 
@@ -1705,23 +1714,23 @@ const resolveRoadFront = __acf63_6.resolveRoadFront;
 
 
 
-import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r63';
+import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r64';
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r63";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r64";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r63";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r64";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r63";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r64";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r63";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r64";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r63";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r63";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r63";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r63";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r63";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r64";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r64";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r64";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r64";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r64";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -2640,8 +2649,8 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r63');
-  const {sources,data,gradeHash}=await atlasBasis(project);
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r64');
+  const {sources,data,templates,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
   const paths=scope=>data.roadFeatures.filter(f=>f.scope===scope).map(f=>f.points);
@@ -2697,7 +2706,22 @@ async function atlasCivil(project,sheet){
   {"id":"16 ft waterline easement","sheet":"C-4","poly":[[768.94836,918.25799],[765.82837,913.00799],[775.7583,907.12798],[780.49826,915.16796],[779.63428,915.24596],[776.27209,915.80499],[770.45435,917.64594]]},
   {"id":"16 ft waterline easement","sheet":"C-4","poly":[[982.54678,1012.72722],[979.42678,1005.46734],[989.98672,1000.90734],[993.01669,1007.89727],[987.47276,1010.58526]]}
  ];
-  return {curbs,pavement,streets,inlets,water};
+  // Only on this authenticated set, convert the C-4 and C-5 walk centerlines
+  // to the same C-3 coordinate system as driveways. Widths stay in feet.
+  const walks=[];
+  for(const [i,key] of data.walkKeys.entries()){
+   const source=sources.get(i+4),template=templates?.[key],origin=data.origins[i];
+   if(!template||!origin||(source.scale!=null&&Math.abs(source.scale-template.scale)>1e-5))continue;
+   const user=source.marks.filter(m=>project.items?.[m.item]?.name?.trim().toLowerCase()==='concrete sidewalks');
+   const edited=user.length||source.takeoffSources?.['sidewalks-ramps']?.walk===key;
+   const marks=edited?user:template.marks.filter(m=>m.category==='walk');
+   for(const m of marks){
+    if(m.mode!=='strip'||!Number.isFinite(m.width)||m.width<=0||!Array.isArray(m.points)||m.points.length<2)continue;
+    const points=m.points.map(([x,y])=>[origin[0]+.5*x,origin[1]+.5*y]);
+    if(points.every(p=>p.every(Number.isFinite)))walks.push({points,width:m.width});
+   }
+  }
+  return {curbs,pavement,streets,inlets,water,walks};
  }catch{return null;}
 }
 
@@ -3850,7 +3874,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r63',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r64',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -4860,20 +4884,22 @@ function catalog(host,examples){
  return all;
 }
 const classify=classifyGeometry;
+function measurePose(row,model,pose,i){
+ const {lot,scale}=row;
+ const fit=evaluateFit(lot,scale,model,!!i,pose);
+ const offset=(pose.angle-streetBearing(lot,scale)+540)%360-180;
+ let terrain=null;
+ try{terrain=relief(fit,scale,row.sample);}catch{ /* Keep fit results independent of grading coverage. */ }
+ const access=accessFor(row.civil,lot,scale,model,fit,pose);
+ const geometry=classify(fit);
+ return {...geometry,geometry,pose,fit,offset,terrain,access};
+}
 function evaluate(host,row,variant,poses,issue){
  if(issue||!poses.length)return {state:'review',issue:issue||'Check plan setup',items:[]};
  try{
   const {lot,scale}=row,model=variant.model;
   poses=bulbPlacements(lot,scale,model,poses,row.civil,row.sample);
-  const items=poses.map((pose,i)=>{
-   const fit=evaluateFit(lot,scale,model,!!i,pose);
-   const offset=(pose.angle-streetBearing(lot,scale)+540)%360-180;
-   let terrain=null;
-   try{terrain=relief(fit,scale,row.sample);}catch{ /* Keep fit results independent of grading coverage. */ }
-   const access=accessFor(row.civil,lot,scale,model,fit,pose);
-   const geometry=classify(fit);
-   return {...geometry,geometry,pose,fit,offset,terrain,access};
-  });
+  const items=poses.map((pose,i)=>measurePose(row,model,pose,i));
   const initial=items.length===1?{index:0,reason:''}:host.chooseOrientation(lot,scale,model,items.map(t=>t.fit),poses,row.sample);
   return {items,initial};
  }catch{return {state:'review',issue:'Check lot boundary and dimensions.',items:[]};}
@@ -4892,6 +4918,42 @@ function classifyGroup(group,row,type){
  const pick=chooseHand(group.items,preferAccess(group.initial,group.items.map(t=>t.access)));
  group.state=group.items[pick.index].state;
  group.pick=acceptable(group.state)?pick:{index:pick.index,reason:'',detail:''};
+}
+// One gate for Community fit and Lot quantities. Recheck this exact variant,
+// never the preferred orientation or another house. A provisional quantity
+// can be useful for budgeting without qualifying as a customer choice.
+function buyerCheck(project,row,e,v,ri,allowances){
+ const g=v.results[ri];
+ if(!g)return;
+ const cache=new Map();
+ g.validate=i=>{
+  if(cache.has(i))return cache.get(i);
+  const model=v.model,t=g.items[i],garage=model.parts.find(p=>p.kind==='garage');
+  const candidate={...row,model,t,reverse:!!i,state:t?.state||g.state,originLabel:'Customer option',
+   usable:!!(t?.fit?.fits&&t.fit.inLot&&garage&&!g.rule&&!g.issue&&!t.access?.blocked),
+   reason:g.rule||g.issue||t?.reason||(!garage?'Add a garage and a door width.':''),
+   resizeDrive:width=>garage&&t&&accessFor(row.civil,row.lot,row.scale,{...model,doorWidth:width},t.fit,t.pose)};
+  const q=surfaceEstimate(candidate,allowances);
+  const fail=['blocked','no','excluded'].includes(t?.state||g.state)||t?.access?.blocked||t?.access?.hits?.length;
+  const unknown=!t||g.issue||!garage||!model.doorWidth||g.rule&&t.state!=='excluded';
+  const current=!!(!e.sample&&project.communityOfferedPlans?.includes(e.key));
+  const access=t?.access;
+  const ok=!!(current&&t?.state==='fits'&&candidate.usable&&access?.status==='clear'&&access.drive?.length&&
+    !access.uncertainFront&&!access.water?.length&&!fail&&q.status==='fit');
+  const status=ok?'fit':fail?'hold':unknown?'review':q.status==='hold'?'hold':'review';
+  const reason=ok?'':q.reason||(!current?'Set offered plans in Community fit.':
+   access?.uncertainFront?'Confirm the inlet location.':access?.water?.length?'Check waterline easement.':'Verify the house and driveway.');
+  const result={status,reason,plan:model.name,key:e.key,porch:model.parts.some(p=>p.kind==='porch'),
+   reverse:!!i,garage:bearing(model,!!i),q,candidate};
+  cache.set(i,result);return result;
+ };
+}
+function lotAllowances(project,row){
+ const store=project.lotQuantities;
+ if(store?.version!==1)return {};
+ const key=JSON.stringify([row.sheetIndex,project.sheets[row.sheetIndex]?.lots?.[row.lotIndex]?.points]);
+ const single=Array.isArray(store.lots)?store.lots.find(x=>x?.key===key)?.values:null;
+ return cleanAllowances({...store.base,exclude:0,entryOffset:0,...single});
 }
 function yardNote(lot){
  return lot.yardEdgesUncertain?(lot.screeningNote||'Verify yard edges against the plat.'):'';
@@ -5005,6 +5067,11 @@ function communityFit(root,host){
  const cache=new Map();
  let offered=[],onlyOffered=Array.isArray(project.communityOfferedPlans);
  const typeOf=e=>typeFor(project,e);
+ function revalidate(g,ri,e,v){
+  if(!g)return;
+  classifyGroup(g,rows[ri],typeOf(e));
+  buyerCheck(project,rows[ri],e,v,ri,lotAllowances(project,rows[ri]));
+ }
  const indices=()=>onlyOffered?offered:entries.map((_,i)=>i);
  const order=()=>rows.map((_,i)=>i).sort((a,b)=>rows[a].sheetIndex-rows[b].sheetIndex||
    rows[a].lot.name.localeCompare(rows[b].lot.name,undefined,{numeric:true,sensitivity:'base'}));
@@ -5181,7 +5248,10 @@ function communityFit(root,host){
   return offered.some(k=>k!==i&&base(k)===name)?'P'+(offered.indexOf(i)+1):name;
  };
  function optionsForLot(ri){
-  return offered.filter(i=>acceptable(preferred(entries[i]).results[ri]?.state));
+  return offered.filter(i=>{
+   const g=preferred(entries[i]).results[ri];
+   return g?.items.some((_,k)=>g.validate?.(k).status==='fit');
+  });
  }
  function neighborsOf(ri){
   return nextDoor()[ri].filter(k=>acceptable(winner(k).state));
@@ -5198,7 +5268,7 @@ function communityFit(root,host){
   if(!bestMode)return '';
   const saved=heldAt(ri);
   const exact=saved&&saved.key===e.key&&saved.turn===turn&&saved.omit===v.omit;
-  const ok=acceptable(state)&&offered.includes(entries.indexOf(e));
+  const ok=offered.includes(entries.indexOf(e))&&v.results[ri]?.validate?.(turn)?.status==='fit';
   if(!ok&&!exact)return '';
   return '<button type="button" class="cm-keep" '+(exact?'data-release>Return lot to automatic picks':('data-keep>'+icon('best')+(saved?'Change customer choice':'Keep customer choice')))+'</button>';
  }
@@ -5228,12 +5298,9 @@ function communityFit(root,host){
    const v=j==null?preferred(e):e.variants[j];
    if(!v)return true;
    const r=match(v,ri,rot);
-   if(!acceptable(r.state)||!r.t?.fit.fits||r.g.rule)return true;
-   const c=r.t.fit.margin;
-   const note=(saved?'Replace the customer choice for '+row.lot.name+'?\n':'')+
-    (c<=.500001?'Only '+fmt(c*12)+' in beyond the closest setback. Keep this tight fit for planning?':'');
-   if(note&&!confirm(note.trim()))return true;
-   (s.communityChoices??={})[key]={key:e.key,turn:r.i,omit:v.omit,name:e.model.name};
+   if(r.g?.validate?.(r.i)?.status!=='fit')return true;
+   if(saved&&!confirm('Replace the customer choice for '+row.lot.name+'?'))return true;
+   (s.communityChoices??={})[key]=buyerRecord(e,v,r.i);
   }
   snapshot=null;host.modified();saveStatus();
   previewContext=null;refresh();openBest(ri);
@@ -5371,9 +5438,8 @@ function communityFit(root,host){
  function recheck(only){
   snapshot=null;
   for(const e of entries)for(const v of e.variants){
-   const type=typeFor(project,e);
-   if(only!==undefined)classifyGroup(v.results[only],rows[only],type);
-   else v.results.forEach((g,ri)=>classifyGroup(g,rows[ri],type));
+   if(only!==undefined)revalidate(v.results[only],only,e,v);
+   else v.results.forEach((g,ri)=>revalidate(g,ri,e,v));
   }
  }
  function toggleLot(ri){
@@ -5523,7 +5589,7 @@ function communityFit(root,host){
     if(!v)return;
     snapshot=null;
     v.results[rowIndex]=evaluate(host,rows[rowIndex],v,poses,issue);
-    classifyGroup(v.results[rowIndex],rows[rowIndex],typeFor(project,e));
+    revalidate(v.results[rowIndex],rowIndex,e,v);
     if(issue&&e.variants.length===2&&/foundation dimensions/.test(issue))for(const x of e.variants)x.results[rowIndex]=v.results[rowIndex];
     queue();
    }});
@@ -6151,7 +6217,146 @@ function communityFit(root,host){
   }};
 }
 
-return {communityFit: communityFit};
+// Lot quantities reuse the Community fit solver. Only an explicit selection
+// or release changes the customer choice, using the same key as Community fit.
+async function quantityFits({host,options,models,placed,civilSheet},{signal,progress=()=>{}}={}){
+ const project=host.project;
+ const check=()=>{
+  if(signal?.aborted||host.active?.()===false)throw new DOMException('Cancelled','AbortError');
+ };
+ check();
+ const explicit=Array.isArray(project.communityOfferedPlans);
+ const roster=catalog({project,models},false);
+ const entries=explicit?offeredIndices(roster,project.communityOfferedPlans).map(i=>roster[i]):
+  roster.filter(e=>e.planId&&!e.box);
+ const offered=entries.map((_,i)=>i),count=entries.length;
+ const source=count+' '+(explicit?'offered':'foundation')+' plan'+(count===1?'':'s');
+ const hasPorch=entries.some(e=>e.variants.length>1);
+ const mix=project.communityBuilderMix,shares=entries.map(e=>mix?.[e.key]);
+ const hasMix=!!(explicit&&count&&mix&&typeof mix==='object'&&!Array.isArray(mix)&&
+  Object.keys(mix).length===count&&shares.every(n=>Number.isFinite(n)&&n>=0&&n<=100)&&
+  Math.abs(shares.reduce((s,n)=>s+n,0)-100)<1e-7);
+ for(const entry of entries)for(const variant of entry.variants)variant.results=new Array(options.length);
+ const total=options.length*entries.reduce((n,e)=>n+e.variants.length,0);
+ let completed=0;
+ progress(0,total);
+ let rows=options.map(({lot,s,sheetIndex,lotIndex,code})=>({lot,code,sheetIndex,lotIndex,scale:s.scale,
+  noSlab:slabLot(s,lot),key:JSON.stringify([sheetIndex,lot.points]),civil:null}));
+ const locks=options.map(({s,lot})=>s.communityChoices?.[JSON.stringify(lot.points)]||null);
+ const custom=new Map();
+ if(total){
+  const unique=[...new Set(rows.map(r=>r.sheetIndex))];
+  const [screened,layers]=await Promise.all([host.screen(rows),Promise.all(unique.map(async i=>{
+   const sheet=project.sheets[i];
+   const [grade,civil]=await Promise.all([gradeForProject(project,sheet),civilSheet(sheet)]);
+   return [i,{grade,civil}];
+  }))]);
+  check();
+  const sheets=new Map(layers);
+  rows=rows.map((r,i)=>{
+   const {grade,civil}=sheets.get(r.sheetIndex);
+   const lot=resolveRoadFront(screened[i].lot,r.lot,civil,r.scale);
+   let sample=null;
+   try{sample=lotSampler(grade,lot);}catch{ /* Unregistered grades cannot select a side. */ }
+   return {...r,lot,sample,civil};
+  });
+  await runFits({rows,models:entries.map(e=>e.model),signal,onResult({rowIndex,modelIndex,omitPorch,poses,issue}){
+   check();
+   const row=rows[rowIndex],e=entries[modelIndex],v=e.variants.find(v=>v.omit===omitPorch);
+   if(!v)throw Error('Check the porch options in Community fit.');
+   const g=evaluate({chooseOrientation},row,v,poses,issue);
+   classifyGroup(g,row,typeFor(project,e));
+   v.results[rowIndex]=g;
+   if(issue&&e.variants.length===2&&/foundation dimensions/.test(issue)){
+    for(const variant of e.variants)variant.results[rowIndex]=g;
+    completed++;
+   }
+   progress(++completed,total);
+  }});
+  check();
+  // Saved fits are newest first. Re-evaluate the exact pose, without the
+  // automatic cul-de-sac adjustment. A chosen customer option takes precedence.
+  const byRow=new Map(rows.map((r,i)=>[r.sheetIndex+'/'+r.lotIndex,i]));
+  for(const saved of placed){
+   let ri=byRow.get(saved.sheet+'/'+saved.index);
+   if(rows[ri]?.lot.name!==saved.lot)ri=rows.findIndex(r=>r.sheetIndex===saved.sheet&&r.lot.name===saved.lot);
+   if(ri==null||ri<0||custom.has(ri))continue;
+   const row=rows[ri],e=entries.find(e=>e.planId===saved.model);
+   if(!e||e.box||row.lot.name!==saved.lot)continue;
+   const v=e.variants.find(v=>v.omit===!!saved.omitPorch),g=v?.results[ri],i=+saved.reverse;
+   if(!g?.items[i]||g.rule)continue;
+   const signature=await fitKey(options[ri],row.lot,e.planId,v.model);
+   check();
+   if(signature!==saved.key)continue;
+   const item=measurePose(row,v.model,saved.pose,i);
+   Object.assign(item,placementPolicy(item,row,'',false,accessNote,inletNote));
+   if(!acceptable(item.state)&&item.state!=='review')continue;
+   custom.set(ri,{key:e.key,omit:v.omit,turn:i,[savedPlacement]:item});
+  }
+ }
+ function recheckOptions(ri){
+  const allowances=lotAllowances(project,rows[ri]);
+  for(const e of entries)for(const v of e.variants)buyerCheck(project,rows[ri],e,v,ri,allowances);
+ }
+ function offers(ri){
+  const out=[];
+  for(const e of entries)for(const v of e.variants){
+   const g=v.results[ri],n=v.model.parts.length>1?2:1;
+   if(!g?.validate)continue;
+   for(let i=0;i<n;i++){
+    const a=g.validate(i),lock=locks[ri];
+    out.push({...a,record:buyerRecord(e,v,i),chosen:!!(lock&&lock.key===e.key&&lock.turn===i&&lock.omit===v.omit&&(!lock.shape||lock.shape===buyerShape(v)))});
+   }
+  }
+  return out;
+ }
+ function setOffer(ri,index){
+  check();
+  const original=options[ri],sheet=original.s,key=JSON.stringify(original.lot.points);
+  if(!rows[ri]||project.sheets[original.sheetIndex]!==sheet||sheet.lots[original.lotIndex]!==original.lot)return false;
+  if(index==null){
+   if(!locks[ri])return false;
+   delete sheet.communityChoices[key];
+   if(!Object.keys(sheet.communityChoices).length)delete sheet.communityChoices;
+   locks[ri]=null;
+  }else{
+   recheckOptions(ri);
+   const a=offers(ri)[index];
+   if(!a||a.status!=='fit'||!project.communityOfferedPlans?.includes(a.key))return false;
+   locks[ri]=a.record;
+   (sheet.communityChoices??={})[key]=a.record;
+  }
+  return true;
+ }
+ const labels={clearance:'Best clearance',largest:'Largest house',street:'Street variety',mix:'Builder mix'};
+ let neighbors;
+ function picks({porch=false,strategy='clearance'}={}){
+  check();
+  if(!Object.hasOwn(labels,strategy)||strategy==='mix'&&!hasMix)strategy='clearance';
+  if(strategy==='mix'||strategy==='street')neighbors??=streetNeighbors(rows);
+  rows.forEach((_,ri)=>recheckOptions(ri));
+  const active=locks.map((c,i)=>c||custom.get(i));
+  const winners=count?planScenario(entries,offered,rows.length,!!porch,strategy,shares,neighbors,active).winners:[];
+  return rows.map((row,ri)=>{
+   const w=winners[ri]||{},saved=!locks[ri]&&custom.has(ri),model=w.v?.model||null,t=w.t||null;
+   const garage=model?.parts.find(p=>p.kind==='garage');
+   const originLabel=saved?'Saved fit':locks[ri]?'Customer choice':labels[strategy];
+   const usable=!!(w.usable&&garage&&!w.stale&&t?.fit?.fits&&!t.access?.blocked);
+   const reason=!count?(explicit?'Choose offered plans in Community fit.':'Add a foundation in Custom lot fits.'):
+    w.stale?'This customer choice no longer clears the checks. Review the available options.':w.g?.rule||w.g?.issue||
+    (model&&!garage?'Use a foundation with a garage.':t?.reason||(!usable?'Check this lot in Community fit.':''));
+   function resizeDrive(width){
+    if(!usable||!Number.isFinite(width)||width<=0)return null;
+    return accessFor(row.civil,row.lot,row.scale,{...model,doorWidth:Math.min(width,garage.w)},t.fit,t.pose);
+   }
+   return {...row,model,t,reverse:!!w.i,kept:!!w.kept&&!saved,saved,originLabel,entryKey:w.e?.key||'',
+    state:w.state||'review',reason,usable,resizeDrive,omitPorch:w.v?.omit,hasPorch:!!model?.parts.some(p=>p.kind==='porch')};
+  });
+ }
+ return {rows,picks,count,source,hasMix,hasPorch,offers,setOffer,held:ri=>locks[ri],explicit};
+}
+
+return {communityFit,quantityFits};
 })();
 
 // takeoff-custom-fits.mjs
@@ -6181,9 +6386,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r63';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r63';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r63';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r64';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r64';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r64';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -6223,7 +6428,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r63'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r64'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -6390,6 +6595,10 @@ function pivot(p,m,deg,scale){
  const v=center(p.angle*Math.PI/180),u=center((p.angle+deg)*Math.PI/180);
  return {angle:p.angle+deg,origin:p.origin.map((x,i)=>x+v[i]-u[i])};
 }
+function fitKey(q,lot,id,model){
+ return fingerprint(JSON.stringify([q.sheetIndex,q.s.source,q.s.page,lot.name,lot.points,lot.roles,lot.rules,
+  lot.apex,lot.through,q.s.scale,id,shapeKey(model)]));
+}
 function choices(p){
  const entries=[];
  p.sheets.forEach((s,sheetIndex)=>s.lots?.forEach((lot,lotIndex)=>entries.push({
@@ -6466,6 +6675,8 @@ export function customFits(root,host){
  const saved=p.customFits;
  let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
+ if(host.lotqty)return openLotQuantities(root,host,optionsForRun=>
+  __acf56_36.quantityFits({host,options,models,placed,civilSheet},optionsForRun));
  const initial=placed[0];
  let pos=options.findIndex(q=>q.lot===host.selected);
  if(pos<0&&initial)pos=options.findIndex(q=>q.sheetIndex===initial.sheet&&q.lot.name===initial.lot);
@@ -6830,7 +7041,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r63',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r64',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -6874,7 +7085,7 @@ export function customFits(root,host){
     const source=models[i].model;
     opt.textContent=source.name+' · '+size(i===mi?model:source)+(i===mi&&omitPorch?' · No porch':'');
    }
-   const [sig,ref,grade,civil]=await Promise.all([fingerprint(JSON.stringify([q.sheetIndex,q.s.source,q.s.page,lot.name,lot.points,lot.roles,lot.rules,lot.apex,lot.through,scale,entry.id,shapeKey(model)])),reference(lot,scale),gradeForProject(p,q.s),civilSheet(q.s)]);
+   const [sig,ref,grade,civil]=await Promise.all([fitKey(q,lot,entry.id,model),reference(lot,scale),gradeForProject(p,q.s),civilSheet(q.s)]);
    if(!active(ticket))return;
    const finish=({poses:found,lines})=>{
     if(!active(ticket))return;

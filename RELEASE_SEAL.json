@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.257",
-  "release": "Feasibility",
-  "seal": "feasibility-8820257",
+  "build": "8.8.20.258",
+  "release": "MyLot",
+  "seal": "mylot-8820258",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "Feasibility",
-  "name": "Feasibility",
-  "releaseName": "Feasibility"
+  "release_name": "MyLot",
+  "name": "MyLot",
+  "releaseName": "MyLot"
 }
