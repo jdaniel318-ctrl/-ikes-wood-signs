@@ -1,7 +1,382 @@
-import {sheetText as __acf62_7} from "./takeoff-plan-reader.mjs?v=planview11";
-import {sheetText as __acf62_9} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
+import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
+// takeoff-feasibility.mjs
+const __acf63_2 = (() => {
+
+// Feasibility is a read-only comparison of all offered plans. Sales choices,
+// garage preferences and percentage targets never remove a buyer's alternatives.
+const pass=t=>t?.state==='fits'||t?.state==='tight';
+const overSix=t=>pass(t)&&t.fit.margin>.500001;
+const modes={all:'Within setbacks',six:'Over 6 in extra',target:'Target buffers'};
+const states={fits:'Fits',tight:'Fits tight',review:'Review',blocked:'Inlet conflict',no:'Setback conflict',excluded:'No slab',waiting:'Unchecked'};
+const keyFor=t=>t?.state==='fits'?3:overSix(t)?2:pass(t)?1:!t||t.state==='review'?0:-1;
+const eligible=(t,level)=>keyFor(t)>=(level==='target'?3:level==='six'?2:1);
+const dim=m=>[Math.max(...m.parts.map(p=>p.x+p.w)),Math.max(...m.parts.map(p=>p.y+p.d))];
+const fmt=n=>Number.isFinite(n)?String(+n.toFixed(3)):'—';
+const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const plural=(n,noun)=>n+' '+noun+(n===1?'':'s');
+const names=list=>list.map(o=>o.e.model.name).join(' / ');
+function option(e,ri,porch){
+ const v=e.variants.find(v=>v.omit!==porch)||e.variants[0],g=v.results[ri];
+ let hand=g?.pick?.index||0;
+ for(const [i,t] of (g?.items||[]).entries())if(keyFor(t)>keyFor(g.items[hand]))hand=i;
+ const t=g?.items?.[hand]||{state:g?.state||'review',reason:g?.issue};
+ return {e,v,t,hand};
+}
+// Only use measurable, opposing side lines. No width extrapolation from a
+// cul-de-sac, a corner or an unresolved yard. Distances are in sheet units.
+function sideWidth(row){
+ const l=row.lot,p=l.points;
+ if(l.yardEdgesUncertain||!p||p.length!==4||!l.roles||!(row.scale>0))return null;
+ const a=l.roles.indexOf('a'),b=l.roles.indexOf('b');
+ if(a<0||b<0||Math.abs(b-a)!==2||!l.roles.includes('front')||!l.roles.includes('rear'))return null;
+ const [x,y]=p[a],dx=p[(a+1)%4][0]-x,dy=p[(a+1)%4][1]-y;
+ const dist=i=>Math.abs((p[i][0]-x)*dy-(p[i][1]-y)*dx)*row.scale/Math.hypot(dx,dy);
+ const left=dist(b),right=dist((b+1)%4);
+ if(!Number.isFinite(left+right)||Math.abs(left-right)>.02)return null;
+ const width=Math.min(left,right),inside=width-l.rules.a-l.rules.b;
+ if(!(inside>2))return null;
+ return {width,inside,goal:Math.floor((inside-2+1e-6)*100)/100};
+}
+function groupOf(list,n){
+ if(n)return n===1?'one':n===list.length?'every':'several';
+ if(list.some(o=>pass(o.t)))return 'below';
+ return list.some(o=>o.t.state==='review'||o.t.state==='waiting')?'review':'conflict';
+}
+function analyzeLots(rows,offers,porch,level,candidate=null){
+ // An offered house can be evaluated against the remaining plans as well.
+ const before=offers.filter(e=>e!==candidate);
+ return rows.map((row,i)=>{
+  const opts=offers.map(e=>option(e,i,porch)),good=opts.filter(o=>eligible(o.t,level));
+  const plain=offers.map(e=>option(e,i,false)).filter(o=>eligible(o.t,level));
+  const withPorch=offers.map(e=>option(e,i,true)).filter(o=>eligible(o.t,level));
+  const gains=plain.filter(o=>!withPorch.some(a=>a.e===o.e));
+  const base=good.filter(o=>o.e!==candidate);
+  const test=candidate?option(candidate,i,porch):null;
+  const extra=test&&eligible(test.t,level);
+  const result=!test?'':extra?base.length===0?'first':base.length===1?'second':'more':
+    pass(test.t)?'below':test.t.state==='review'?'review':'conflict';
+  const changed=test?.t.state==='fits'&&!opts.some(o=>o.e!==candidate&&o.t.state==='fits');
+  return {row,i,opts,good,base,test,result,changed,gains,baseSize:before.length,
+   kind:groupOf(opts,good.length),width:sideWidth(row),onsite:opts.some(o=>pass(o.t))};
+ });
+}
+function trialModel(w,d,type){
+ if(!Number.isFinite(w)||!Number.isFinite(d)||w<20||w>200||d<20||d>300||!['Slab','Crawl','Basement'].includes(type))throw Error('Enter 20–200 ft in width and 20–300 ft in depth.');
+ const model={name:fmt(w)+' × '+fmt(d)+' ft trial',doorWidth:16,foundationType:type,parts:[
+  {kind:'body',x:0,y:0,w,d},{kind:'garage',x:w-20,y:0,w:20,d:20}]};
+ return {model,trial:true,foundation:type,key:'trial',variants:[{model,name:'Fixed rectangle',omit:false,results:[]}]};
+}
+const palette={every:'mint',several:'cyan',one:'blue',below:'violet',review:'gold',conflict:'red',first:'mint',second:'blue',more:'cyan',known:'mint',unknown:'neutral'};
+const choiceLabels={every:'All plans',several:'2 or more',one:'One plan',below:'Below target',review:'Review',conflict:'Conflict'};
+const impactLabels={first:'First choice',second:'Second choice',more:'More choices',below:'Below target',review:'Review',conflict:'Conflict'};
+const lineFor={all:'Fits and Fits tight count. A margin of 6 in or less needs a check.',six:'More than 6 in beyond every setback. Some fits still miss the 1 ft side target.',target:'Over 6 in and up to 1 ft extra in front, at least 1 ft extra on every other edge.'};
+function centroid(pts){
+ let s=0,x=0,y=0;
+ for(let k=0;k<pts.length;k++){
+  const a=pts[k],b=pts[(k+1)%pts.length],q=a[0]*b[1]-b[0]*a[1];
+  s+=q;x+=(a[0]+b[0])*q;y+=(a[1]+b[1])*q;
+ }
+ return s?[x/(3*s),y/(3*s)]:pts[0];
+}
+function draw(rows,current,kind,filter,active,zoom,labels){
+ let x=Infinity,y=Infinity,r=-Infinity,b=-Infinity;
+ const visible=rows.filter(a=>a.row.sheetIndex===current&&a.row.lot.points?.length);
+ for(const a of visible)for(const p of a.row.lot.points){
+  x=Math.min(x,p[0]);r=Math.max(r,p[0]);y=Math.min(y,p[1]);b=Math.max(b,p[1]);
+ }
+ if(!visible.length||!(r>x&&b>y))return '';
+ const unit=Math.max((r-x)/800,(b-y)/560),pad=12*unit;
+ const curbs=(visible[0].row.civil?.curbs||[]).map(p=>Array.isArray(p)?'<polyline points="'+esc(p.join(' '))+'"/>':'').join('');
+ const polys=visible.map(a=>{
+  const lot=a.row.lot,pts=lot.points,[cx,cy]=centroid(pts),key=kind(a);
+  const d=Math.min(...pts.map((p,i)=>{
+   const q=pts[(i+1)%pts.length],dx=q[0]-p[0],dy=q[1]-p[1];
+   const f=Math.min(1,Math.max(0,((cx-p[0])*dx+(cy-p[1])*dy)/(dx*dx+dy*dy||1)));
+   return Math.hypot(p[0]+f*dx-cx,p[1]+f*dy-cy);
+  }));
+  const num=String(lot.number??lot.name.replace(/^Lot\s*/i,'')),fs=Math.min(unit*16,d*2.6/Math.max(1.8,num.length));
+  const name=lot.name+' · '+labels[key]+' · '+plural(a.good.length,'option');
+  return `<g data-cf-lot="${a.i}" data-tone="${palette[key]}" data-kind="${key}" role="button" tabindex="0" aria-label="${esc(name)}" aria-pressed="${active===a.i}" opacity="${!filter||filter===key||active===a.i?1:.19}"><polygon points="${esc(pts.join(' '))}"/><text x="${cx}" y="${cy+.34*fs}" font-size="${fs}">${esc(num)}</text></g>`;
+ });
+ return `<svg width="${100*zoom}%" height="${100*zoom}%" viewBox="${x-pad} ${y-pad} ${r-x+2*pad} ${b-y+2*pad}" aria-label="Lot choices" style="position:static!important;inset:auto!important;pointer-events:auto!important;display:block!important;max-width:none!important;max-height:none!important;touch-action:auto!important;width:${100*zoom}%!important;height:${100*zoom}%!important"><g class="cf-roads">${curbs}</g>${polys.join('')}</svg>`;
+}
+function openFeasibility(api){
+ const {ui,project,rows,offered,entries,thumb,hand,typeOf,heldAt}=api;
+ const offers=offered.map(i=>entries[i]);
+ const sheets=[...new Map(rows.map(r=>[r.sheetIndex,r.code])).entries()];
+ const d=document.createElement('dialog');
+ d.className='cf63';d.setAttribute('aria-label','Community feasibility');
+ let level='all',porch=api.include,view='choices',sheet=sheets[0][0],active=null,filter='',zoom=1;
+ let candidate=null,trial=null,run=null,records=[],list=false,source='trial',width=29,depth=60,type='Slab',problem='';
+ const $=k=>d.querySelector('[data-cf="'+k+'"]');
+ const opt=(value,label,on)=>'<option value="'+value+'" '+(on?'selected':'')+'>'+esc(label)+'</option>';
+ const button=(attr,label,on)=>'<button type="button" '+attr+' aria-pressed="'+on+'">'+esc(label)+'</button>';
+ const seg=(k,labels,current)=>'<div class="cf-seg">'+Object.entries(labels).map(([v,l])=>button('data-'+k+'="'+v+'"',l,current===v)).join('')+'</div>';
+ const title=()=>view==='impact'&&candidate?'Plan impact':view==='size'?'Width guide':'Buyer choices';
+ const labels=()=>view==='impact'&&candidate?impactLabels:view==='size'?{known:'Width measured',unknown:'Check shape'}:choiceLabels;
+ const group=a=>view==='impact'&&candidate?a.result:view==='size'?a.width?'known':'unknown':a.kind;
+ const count=f=>records.filter(f).length;
+ const nameOf=a=>a.row.lot.name+(sheets.length>1?' · '+a.row.code:'');
+ const idToLot=(i)=>records[i]?nameOf(records[i]):'';
+ function reset(){active=null;filter='';zoom=1;list=false;}
+ function header(){
+  return `<header><div><small>${esc(project.name)} · ${plural(offers.length,'offered plan')} · ${rows.length} lots</small><h2>Community feasibility</h2></div>
+    <button data-cf="csv">Export CSV</button><button data-cf="close" class="cf-primary">Done</button></header>
+   <nav>${seg('view',{choices:'Buyer choices',impact:'Plan impact',size:'Width guide'},view)}
+    ${view==='size'?'':seg('threshold',modes,level)}
+    ${view==='size'?'':seg('porch',{off:'Without porch',on:'With porch'},porch?'on':'off')}</nav>`;
+ }
+ function summary(){
+  if(view==='size'){
+   return '<div class="cf-note">Width guide uses straight, opposing side lines and the entered setbacks. Allow 1 ft extra on each side. Check irregular lots individually.</div>';
+  }
+  const keys=view==='impact'&&candidate?['first','second','more']:offers.length>2?['every','several','one']:offers.length===2?['every','one']:['one'];
+  if(level!=='all')keys.push('below');
+  keys.push('review','conflict');
+  const cards=keys.map(k=>{
+   let label=labels()[k];
+   if(k==='first'&&level!=='all')label=level==='six'?'First over 6 in':'First on target';
+   if(k==='every')label='All '+offers.length+' plans';
+   if(k==='several')label=offers.length===3?'Two plans':'2–'+(offers.length-1)+' plans';
+   if(k==='below')label=level==='six'?'6 in or less':'Below target';
+   return `<button data-tone="${palette[k]}" data-stat="${k}" aria-pressed="${filter===k}"><strong>${count(a=>group(a)===k)}</strong><span>${label}</span></button>`;
+  });
+  return '<div class="cf-stats">'+cards.join('')+'</div>';
+ }
+ function overview(){
+  const n=count(a=>a.good.length);
+  const meter=offers.map(e=>{
+   const n=count(a=>a.good.some(o=>o.e===e)),solo=count(a=>a.good.length===1&&a.good[0].e===e);
+   return `<div class="cf-meter">${thumb(e.model)}<div><div><b>${esc(e.model.name)}</b><strong>${n}</strong></div><div class="cf-track"><i style="width:${100*n/rows.length}%"></i></div></div><em>${solo}</em></div>`;
+  }).join('');
+  const alt=count(a=>a.gains.length);
+  const yards=count(a=>a.kind==='review'&&a.row.lot.yardEdgesUncertain);
+  return `<h3>${n} of ${rows.length} lots</h3><p>At least one choice · ${esc(modes[level].toLowerCase())}</p>
+   <div class="cf63-key"><span>Plan</span><span>Lots</span><span>Only option</span></div>${meter}
+   <p class="cf-tip">${lineFor[level]}</p>
+   ${alt?`<button class="cf-link" data-cf="gains">${plural(alt,'lot')} gain${alt===1?'s':''} a plan without a porch ›</button>`:''}
+   ${yards?`<p>Check yard assignments on ${yards} of the ${count(a=>a.kind==='review')} review lots.</p>`:''}
+   <p>Both garage sides count as one plan. Sales choices and mix targets stay unchanged.</p>`;
+ }
+ function details(a){
+  const info=o=>{
+   const {e,t,v}=o,good=eligible(t,level);
+   const reason=pass(t)?hand({v,i:o.hand,t})+' · '+fmt(t.fit.margin*12)+' in min extra':t.reason||states[t.state];
+   return `<div class="cf-opt" data-ok="${good}"><b>${esc(e.model.name)}</b><strong>${good?states[t.state]:pass(t)?'Below target':states[t.state]||'Review'}</strong><small>${esc(reason)}</small></div>`;
+  };
+  const hold=heldAt(a.i);
+  const saved=hold&&entries.find(e=>e.key===hold.key);
+  return `<button data-cf="overview" class="cf-back">‹ ${title()}</button>
+   <h3>${esc(nameOf(a))} · ${plural(a.good.length,'choice')}</h3>
+   <p>${esc(modes[level])} · ${porch?'With porch':'Without porch'}</p>
+   ${hold?'<p class="cf-tip">Saved choice · '+esc(saved?.model.name||'Check saved plan')+'</p>':''}
+   ${a.test?'<h4>Plan impact · '+impactLabels[a.result]+'</h4>'+info(a.test)+'<h4>Offered plans</h4>':''}
+   ${a.opts.map(info).join('')}
+   ${a.width?'<p>'+fmt(a.width.width)+' ft across · '+fmt(a.width.goal)+' ft wide with side buffers</p>':''}
+   ${a.gains.length?'<p class="cf-tip">Without porch adds '+esc(names(a.gains))+'.</p>':''}
+   <button data-cf="compare" class="cf-primary">Compare offered plans</button>`;
+ }
+
+ function widths(){
+  const bands=new Map();
+  for(const a of records)if(a.width){
+   const limit=Math.floor(a.width.goal*4)/4;
+   bands.set(limit,(bands.get(limit)||0)+1);
+  }
+  const top=[...bands.entries()].sort((a,b)=>b[1]-a[1]||b[0]-a[0]);
+  const ok=count(a=>a.width);
+  return `<h3>${ok} straight lots</h3><p>${rows.length-ok} need individual checks. Widths below leave 1 ft extra on each side and round down to the nearest ¼ ft.</p>
+   ${top.length?`<div class="cf-spot"><strong>${fmt(top[0][0])} ft</strong><b>Most common width limit</b><span>${plural(top[0][1],'lot')} in this group</span></div>`:''}
+   ${top.slice(0,5).map(([w,n])=>`<button data-width-band="${w}" class="cf-link">Test ${fmt(w)} ft <span>${plural(n,'lot')} ›</span></button>`).join('')}
+   <p>Width alone cannot confirm a fit. Test the full depth, garage side and driveway with Plan impact.</p>`;
+ }
+ function impact(){
+  const extra=entries.map((e,i)=>({e,i})).filter(o=>!offers.includes(o.e)&&!o.e.sample);
+  const select=ls=>ls.map(({e,i})=>opt(i,e.model.name+' · '+dim(e.model).map(fmt).join(' × ')+' ft',source===String(i))).join('');
+  const test=source==='trial';
+  const base=count(a=>a.base.length>0),added=count(a=>a.result==='first'),better=count(a=>a.changed),total=count(a=>['first','second','more'].includes(a.result));
+  return `<h3>Test a plan</h3><p>Preview only. Your offered lineup stays the same.</p>
+   <select aria-label="Plan to test" data-cf="candidate">${opt('trial','Try a new footprint',test)}
+    ${extra.length?'<optgroup label="Add a project plan">'+select(extra)+'</optgroup>':''}
+    <optgroup label="Compare with and without an offered plan">${select(offered.map(i=>({i,e:entries[i]})))}</optgroup></select>
+   ${test?`<form data-cf="form"><div class="cf-fields">
+    <label>Width (ft)<input type="number" inputmode="decimal" step="any" min="20" max="200" required value="${width}" data-cf="width"></label>
+    <label>Depth (ft)<input type="number" inputmode="decimal" step="any" min="20" max="300" required value="${depth}" data-cf="depth"></label>
+    <label>Foundation<select data-cf="type">${['Slab','Crawl','Basement'].map(k=>opt(k,k,k===type)).join('')}</select></label></div>
+    <p>Fixed rectangle including a front 20 × 20 ft garage and 16 ft door. Both sides tested. No porch on the trial.</p>
+    <button data-cf="test" type="submit" class="cf-primary">${run?'Cancel test':candidate?'Run again':'Test every lot'}</button></form>`:''}
+    <p role="status" data-cf="status">${esc(problem)}</p>
+    ${candidate?`<div data-cf="result"><div class="cf-spot"><strong>${base} → ${base+added} lots</strong>
+      <b>${plural(total,'additional choice')} · ${better} new target fits</b></div>
+      <p>${esc(candidate.model.name)} · ${esc(candidate.trial?candidate.foundation:typeOf(candidate))} · ${esc((candidate.variants.find(v=>v.omit!==porch)||candidate.variants[0]).name)}. ${offers.includes(candidate)?'Compares your other offers with this plan added back.':'Compares your offered plans with this addition.'} Each lot counts once. Target gains include first fits.</p>
+      <p>${lineFor[level]} Review and conflict refer to the test plan.</p></div>`:'<p class="cf-tip">Map shows current choices until a test is complete. Add foundation PDFs under Community fit to test a specific design.</p>'}`;
+ }
+ function pickList(){
+  const res=records.filter(a=>a.row.sheetIndex===sheet&&(!filter||filter===group(a)));
+  return '<div class="cf-list">'+(res.map(a=>`<button data-index="${a.i}" data-tone="${palette[group(a)]}" aria-pressed="${active===a.i}"><b>${esc(a.row.lot.name)}</b><span>${esc(view==='size'?a.width?fmt(a.width.goal)+' ft wide':'Check shape':view==='impact'&&candidate?impactLabels[a.result]:names(a.good)||choiceLabels[a.kind])}</span></button>`).join('')||'<p>No matching lots on this sheet.</p>')+'</div>';
+ }
+ function paint(keepForm=false){
+  if(!d.isConnected)return;
+  const test=view==='impact'?candidate:null;
+  records=analyzeLots(rows,offers,porch,level,test);
+  const here=records.filter(a=>a.row.sheetIndex===sheet);
+  const matched=here.filter(a=>!filter||group(a)===filter);
+  const x=$('surface'),sx=x?.scrollLeft||0,sy=x?.scrollTop||0;
+  const f=d.contains(document.activeElement)?document.activeElement:null;
+  const focus=f?.getAttribute('data-cf');
+  const content=header()+summary()+`<div class="cf-content">
+   <div class="cf-map">
+   <div class="cf-bar">${seg('display',{map:'Map',list:'Lots'},list?'list':'map')}
+   ${sheets.length>1?'<select data-cf="sheet" aria-label="Map sheet">'+sheets.map(([i,code])=>opt(i,code,i===sheet)).join('')+'</select>':''}
+   <select data-cf="lot" aria-label="Select lot">${opt('','Find lot',active==null)+api.order().map(i=>opt(i,idToLot(i),active===i)).join('')}</select>
+   ${filter?'<button data-cf="clear">Clear filter ×</button>':''}</div>
+   <div data-cf="surface">${list?pickList():draw(records,sheet,group,filter,active,zoom,labels())}</div>
+   <div class="cf-bar cf-bottom"><small>${matched.length} of ${here.length} lots · ${esc(sheets.find(s=>s[0]===sheet)?.[1])} · ${filter?labels()[filter]:'Tap a lot to inspect'}</small>
+   ${list?'':`<div class="cf-zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="fit">Fit</button><button data-zoom="in" aria-label="Zoom in">+</button></div>`}</div></div>
+   <div class="cf63-side">${active!=null?details(records[active]):view==='impact'?impact():view==='size'?widths():overview()}</div></div>
+   <footer>Preliminary · Verify scale, yard lines and setbacks before use. ${sheets.length>1?'Counts cover all sheets. ':''}${view==='impact'?'Trial results do not change saved fits.':'Plans without a porch option keep their fixed layout.'}</footer>`;
+  if(keepForm&&$('form')){
+   const html=document.createElement('template');html.innerHTML=content;
+   d.querySelector('.cf-stats').replaceWith(html.content.querySelector('.cf-stats'));
+   d.querySelector('.cf-map').replaceWith(html.content.querySelector('.cf-map'));
+   const pane=d.querySelector('.cf63-side'),fresh=html.content.querySelector('.cf63-side');
+   $('status').textContent=problem;
+   $('test').textContent='Test every lot';
+   while($('status').nextSibling)$('status').nextSibling.remove();
+   pane.append(fresh.querySelector('.cf-tip'));
+   return;
+  }
+  d.innerHTML=content;
+  if(focus)$(focus)?.focus({preventScroll:true});
+  if(zoom>1||list){$('surface').scrollLeft=sx;$('surface').scrollTop=sy;}
+  const form=$('form');
+  if(form)form.onsubmit=e=>{e.preventDefault();tryPlan();};
+ }
+ function exportReport(){
+  const data=[['Project','Sheet','Lot','Threshold','Offered porch mode','Choices','Plans','Class','Additional plans without porch','Width at target ft','Saved customer choice','Comparison plan','Comparison foundation','Test option','Test outcome','New target fit','Baseline count','After count','Plan details','Use']];
+  for(const i of api.order()){
+   const a=records[i],t=a.test,saved=heldAt(i);
+   const explain=o=>o.e.model.name+' / '+o.v.name+' / '+hand({v:o.v,i:o.hand,t:o.t})+' / '+(states[o.t.state]||'Review')+' / '+(pass(o.t)?fmt(o.t.fit.margin*12)+' in min extra':(o.t.reason||''));
+   data.push([project.name,a.row.code,a.row.lot.name,modes[level],porch?'With porch':'Without porch',a.good.length,names(a.good),choiceLabels[a.kind],names(a.gains),a.width?.goal??'',saved?entries.find(e=>e.key===saved.key)?.model.name||'Check saved choice':'',
+    t?t.e.model.name:'',t?t.e.trial?t.e.foundation:typeOf(t.e):'',t?t.v.name:'',impactLabels[a.result]||'',t?a.changed?'Yes':'No':'',a.base.length,a.base.length+Number(!!t&&eligible(t.t,level)),[...a.opts,...(t&&!offers.includes(t.e)?[t]:[])].map(explain).join(' | '),'Preliminary. Verify scale and setbacks.']);
+  }
+  api.exportCSV(data);
+ }
+ function cancel(){run?.abort();run=null;}
+ async function tryPlan(){
+  if(run){cancel();paint();return;}
+  const ctrl=run=new AbortController();
+  const signal=ctrl.signal;
+  candidate=trial=null;problem='';reset();
+  try{
+   width=+$('width').value;depth=+$('depth').value;type=$('type').value;
+   const e=trialModel(width,depth,type);
+   paint();
+   $('status').textContent='Checking every lot…';
+   await api.evaluateTrial(e,signal,n=>{if(!signal.aborted&&$('status'))$('status').textContent='Checked '+n+' of '+rows.length+' lots…';});
+   if(signal.aborted||!d.open)return;
+   if(rows.some((_,i)=>!e.variants[0].results[i]))throw Error('Try the test again.');
+   trial=candidate=e;
+  }catch(error){if(!signal.aborted)problem=error.message||'Unable to check this footprint.';}
+  finally{if(run===ctrl){run=null;paint();}}
+ }
+ function chooseLot(i){
+  if(!records[i])return;
+  active=i;
+  if(sheet!==records[i].row.sheetIndex){sheet=records[i].row.sheetIndex;zoom=1;}
+  if(filter&&group(records[i])!==filter)filter='';
+  paint();
+  d.querySelector('.cf63-side').scrollTop=0;
+  if(matchMedia('(max-width: 900px), (max-height: 620px)').matches)d.querySelector('.cf63-side').scrollIntoView({block:'start'});
+ }
+ d.addEventListener('click',event=>{
+  const b=event.target.closest('button,[data-cf-lot]');
+  if(!b||!d.contains(b))return;
+  const k=b.dataset,id=k.cf;
+  if(id==='close'){cancel();d.close();return;}
+  if(id==='csv'){exportReport();return;}
+  if(id==='test'){if(run){event.preventDefault();cancel();paint();}return;}
+  if(id==='compare'){cancel();d.close();api.compare(active);return;}
+  cancel();
+  if(k.cfLot!=null||k.index!=null){chooseLot(+(k.cfLot??k.index));return;}
+  if(k.view||k.widthBand!=null){
+   view=k.view||'impact';reset();
+   if(k.widthBand!=null){width=+k.widthBand;source='trial';candidate=trial=null;problem='';}
+  }else if(k.threshold||k.porch){
+   if(k.threshold)level=k.threshold;else porch=k.porch==='on';
+   filter='';active=null;
+  }else if(k.stat||id==='clear'){
+   active=null;filter=filter===k.stat?'':k.stat||'';
+   if(filter&&!records.some(a=>a.row.sheetIndex===sheet&&group(a)===filter)){
+    const any=records.find(a=>group(a)===filter);
+    if(any){sheet=any.row.sheetIndex;zoom=1;}
+   }
+  }else if(k.display){list=k.display==='list';zoom=1;}
+  else if(id==='overview')active=null;
+  else if(id==='gains'){
+   const gs=records.filter(a=>a.gains.length);
+   b.outerHTML='<div class="cf-gains">'+gs.map(a=>'<button data-index="'+a.i+'">'+esc(nameOf(a))+'</button>').join('')+'</div>';return;
+  }else if(k.zoom){
+   const el=$('surface'),x=(el.scrollLeft+el.clientWidth/2)/zoom,y=(el.scrollTop+el.clientHeight/2)/zoom;
+   zoom=k.zoom==='fit'?1:Math.max(1,Math.min(6,zoom*(k.zoom==='in'?1.45:1/1.45)));paint();
+   const next=$('surface');next.scrollLeft=x*zoom-next.clientWidth/2;next.scrollTop=y*zoom-next.clientHeight/2;return;
+  }else return;
+  paint();
+ });
+ d.onkeydown=ev=>{if(ev.target.hasAttribute('data-cf-lot')&&['Enter',' '].includes(ev.key)){ev.preventDefault();cancel();chooseLot(+ev.target.dataset.cfLot);}};
+ d.onchange=event=>{
+  const t=event.target,k=t.dataset.cf;
+  if(k==='width'||k==='depth'||k==='type')return;
+  cancel();
+  if(k==='sheet'){sheet=+t.value;active=null;zoom=1;}
+  if(k==='lot'){if(t.value!==''){chooseLot(+t.value);return;}active=null;}
+  if(k==='candidate'){source=t.value;candidate=source==='trial'?trial:entries[+source];problem='';reset();}
+  paint();
+ };
+ d.oninput=ev=>{
+  if(!['width','depth','type'].includes(ev.target.dataset.cf))return;
+  width=+$('width').value;depth=+$('depth').value;type=$('type').value;
+  if(candidate||run){
+   cancel();candidate=trial=null;problem='';
+   filter='';paint(true);
+  }
+ };
+ // Scale just the lot sheet around the pinch center. Keep native single finger panning.
+ let pinch;
+ const touch=t=>{
+  const a=t[0],b=t[1],box=$('surface').getBoundingClientRect();
+  return [(a.clientX+b.clientX)/2-box.left,(a.clientY+b.clientY)/2-box.top,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)];
+ };
+ d.addEventListener('touchstart',e=>{
+  const el=$('surface');
+  if(!list&&e.touches.length===2&&el.contains(e.target)){
+   const [x,y,gap]=touch(e.touches);
+   pinch={x:(x+el.scrollLeft)/zoom,y:(y+el.scrollTop)/zoom,gap:Math.max(1,gap),start:zoom};
+   e.preventDefault();
+  }
+ },{passive:false});
+ d.addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;
+  const el=$('surface'),svg=el.querySelector('svg');
+  if(!svg)return;
+  e.preventDefault();
+  const [x,y,gap]=touch(e.touches);
+  zoom=Math.max(1,Math.min(6,pinch.start*gap/pinch.gap));
+  for(const prop of ['width','height'])svg.style.setProperty(prop,100*zoom+'%','important');
+  el.scrollLeft=pinch.x*zoom-x;el.scrollTop=pinch.y*zoom-y;
+ },{passive:false});
+ d.ontouchend=d.ontouchcancel=()=>{pinch=null;};
+ d.onclose=()=>{cancel();d.remove();};
+ ui.appendChild(d);paint();d.showModal();
+}
+
+
+return {sideWidth: sideWidth, analyzeLots: analyzeLots, trialModel: trialModel, openFeasibility: openFeasibility};
+})();
+
 // takeoff-street-variety.mjs
-const __acf62_2 = (() => {
+const __acf63_3 = (() => {
 
 // A neighbor is across a shared interior side boundary, never inferred from
 // consecutive lot numbers. Work in feet after checking sheet registration.
@@ -104,7 +479,7 @@ return {streetNeighbors: streetNeighbors, spreadMix: spreadMix};
 })();
 
 // takeoff-builder-mix.mjs
-const __acf62_4 = (() => {
+const __acf63_5 = (() => {
 
 // Allocate only to plan/lot pairs the fit checks have accepted. Every row
 // holds eligible plan indexes in preferred order, best clearance first.
@@ -198,9 +573,9 @@ return {allocateMix: allocateMix};
 })();
 
 // takeoff-best-plan.mjs
-const __acf62_3 = (() => {
-const spreadMix = __acf62_2.spreadMix;
-const allocateMix = __acf62_4.allocateMix;
+const __acf63_4 = (() => {
+const spreadMix = __acf63_3.spreadMix;
+const allocateMix = __acf63_5.allocateMix;
 
 
 // Community Fit policy. Keep the setbacks, restrictions and access evidence
@@ -405,8 +780,8 @@ return {fitBucket: fitBucket, acceptable: acceptable, classifyGeometry: classify
 })();
 
 // takeoff-road-register.mjs
-const __acf62_6 = (() => {
-const sheetText = __acf62_7;
+const __acf63_7 = (() => {
+const sheetText = __acf63_8;
 
 
 // All points here are in the displayed PDF.js viewport at scale 1. The
@@ -572,8 +947,8 @@ return {registerCivil: registerCivil};
 })();
 
 // takeoff-civil-paths.mjs
-const __acf62_8 = (() => {
-const sheetText = __acf62_9;
+const __acf63_9 = (() => {
+const sheetText = __acf63_10;
 
 const multiply=(a,b)=>[
  a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],
@@ -653,7 +1028,7 @@ return {civilPaths: civilPaths};
 })();
 
 // takeoff-civil-curbs.mjs
-const __acf62_10 = (() => {
+const __acf63_11 = (() => {
 
 // Geometry in viewport points, calibration in feet per point. Detect both
 // sides of an actual gutter band and require a second band across the road.
@@ -903,7 +1278,7 @@ return {readCurbs: readCurbs};
 })();
 
 // takeoff-civil-inlets.mjs
-const __acf62_11 = (() => {
+const __acf63_12 = (() => {
 
 // Read only observable CAD symbols. A number belongs to the symbol touched
 // by its leader, never to a nearby lot, pipe number or schedule row.
@@ -1157,11 +1532,11 @@ return {readInlets: readInlets};
 })();
 
 // takeoff-inlet-map.mjs
-const __acf62_5 = (() => {
-const registerCivil = __acf62_6.registerCivil;
-const civilPaths = __acf62_8.civilPaths;
-const readCurbs = __acf62_10.readCurbs;
-const readInlets = __acf62_11.readInlets;
+const __acf63_6 = (() => {
+const registerCivil = __acf63_7.registerCivil;
+const civilPaths = __acf63_9.civilPaths;
+const readCurbs = __acf63_11.readCurbs;
+const readInlets = __acf63_12.readInlets;
 // Read each of the user's road drawings locally. Only a matched lot label,
 // the adjacent curb and recognizable inlet symbology qualify a road sheet.
 
@@ -1313,38 +1688,40 @@ function resolveRoadFront(lot,original,civil,scale){
 return {readRoadMap: readRoadMap, roadEvidence: roadEvidence, resolveRoadFront: resolveRoadFront};
 })();
 
-const streetNeighbors = __acf62_2.streetNeighbors;
-const fitBucket = __acf62_3.fitBucket;
-const acceptable = __acf62_3.acceptable;
-const classifyGeometry = __acf62_3.classifyGeometry;
-const placementPolicy = __acf62_3.placementPolicy;
-const chooseHand = __acf62_3.chooseHand;
-const planScenario = __acf62_3.planScenario;
-const porchGains = __acf62_3.porchGains;
-const porchImproves = __acf62_3.porchImproves;
-const readRoadMap = __acf62_5.readRoadMap;
-const roadEvidence = __acf62_5.roadEvidence;
-const resolveRoadFront = __acf62_5.resolveRoadFront;
+const openFeasibility = __acf63_2.openFeasibility;
+const streetNeighbors = __acf63_3.streetNeighbors;
+const fitBucket = __acf63_4.fitBucket;
+const acceptable = __acf63_4.acceptable;
+const classifyGeometry = __acf63_4.classifyGeometry;
+const placementPolicy = __acf63_4.placementPolicy;
+const chooseHand = __acf63_4.chooseHand;
+const planScenario = __acf63_4.planScenario;
+const porchGains = __acf63_4.porchGains;
+const porchImproves = __acf63_4.porchImproves;
+const readRoadMap = __acf63_6.readRoadMap;
+const roadEvidence = __acf63_6.roadEvidence;
+const resolveRoadFront = __acf63_6.resolveRoadFront;
 
 
 
-import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r62';
+
+import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r63';
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r62";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r63";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r62";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r63";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r62";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r63";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r62";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r63";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r62";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r62";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r62";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r62";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r62";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r63";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r63";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r63";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r63";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r63";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -1893,7 +2270,7 @@ function improve(lot,scale,model,reverse,bearing,initial,civil,sample){
    candidates.push({frame,x,y,yard,merit,original});
  }
  trial(initialFrame,...local(initialFrame,initial.origin,ctx,scale),true);
- // The R62 pose stays in the pool. Each alternate must pass the regular
+ // The R63 pose stays in the pool. Each alternate must pass the regular
  // front and side buffers and every exact component and driveway check.
  const turns=new Set([wrap(initial.angle-bearing)]);
  for(let t=-50;t<=50;t+=2.5)turns.add(t);
@@ -2263,7 +2640,7 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r62');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r63');
   const {sources,data,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -2736,7 +3113,7 @@ const wrap=a=>a-360*Math.floor((a+180)/360);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 
 // Corners can bound the range from below, never certify a placement. A winner
-// always gets the complete R62 cell clipping and setback evaluation.
+// always gets the complete R63 cell clipping and setback evaluation.
 function bounds(grid){
  const {w,h,proposed,point}=grid;
  return function competitive(rings,limit){
@@ -2754,7 +3131,7 @@ function bounds(grid){
  };
 }
 
-// Three R62 straight approach rays, plus each door jamb when width is known.
+// Three R63 straight approach rays, plus each door jamb when width is known.
 // The local front points in -Y, so the first edge must be primary frontage.
 function reachesFront(frame,x,y,garage,rays){
  if(!garage)return true;
@@ -3473,7 +3850,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r62',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r63',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -4535,6 +4912,7 @@ function frame(name){
  <aside class="cm-library ac-surface">
  <div class="cm-lhead"><h2>Project plans</h2><span data-cm="n"></span></div>
  <div class="cm-roster-bar"><button data-cm="offers" aria-haspopup="dialog">${icon('offers')}Offered plans <b data-cm="offercount"></b>${icon('next')}</button></div>
+ <button type="button" data-cm="feasibility" aria-haspopup="dialog" disabled>${icon('map')}Community feasibility</button>
  <button type="button" data-cm="best" aria-pressed="false">${icon('best')}Best plan per lot</button>
  <div data-cm="scope" class="cm-tabs" role="group" aria-label="Plans to compare and export" hidden><button data-scope="offered">Offered</button><button data-scope="all">All plans</button></div>
  <input type="search" data-cm="find" aria-label="Find a house" placeholder="Find a house" hidden>
@@ -4941,6 +5319,29 @@ function communityFit(root,host){
   else choose(selected,false);
  }
  $('best').onclick=()=>switchBest(!bestMode);
+ $('feasibility').onclick=()=>{
+  if(!offered.length){editRoster();return;}
+  if(!live()||!ready||ui.dataset.status!=='done')return;
+  openFeasibility({ui,project,rows,entries,offered,include,thumb,hand,typeOf,heldAt,order,
+   compare(ri){
+    if(!onlyOffered)changeScope(true);
+    compare(ri);
+   },
+   exportCSV(data){
+    const name=(project.name||'Project').replace(/[^a-zA-Z0-9_ -]/g,'_').slice(0,70);
+    host.download(name+'-Feasibility.csv',new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
+   },
+   async evaluateTrial(e,signal,report){
+    const v=e.variants[0];let n=0;
+    await runFits({rows,models:[e.model],signal,onResult:({rowIndex:i,poses,issue})=>{
+     if(signal.aborted||!live())return;
+     const g=v.results[i]=evaluate(host,rows[i],v,poses,issue);
+     classifyGroup(g,rows[i],e.foundation);
+     report(++n);
+    }});
+   }
+  });
+ };
  // Inlet filter shows the problem hand when either hand is selected. The
  // preferred option and export always reflect the full comparison.
  function displayHand(v,ri,rot){
@@ -5097,6 +5498,8 @@ function communityFit(root,host){
   $('stop').hidden=over;$('stop').textContent=failed?'Retry':paused?'Resume':'Pause';
   $('progress').textContent=!total?'':over?rows.length+(rows.length===1?' lot checked · ':' lots checked · ')+(onlyOffered?offered.length+' offered':entries.length+(entries.length===1?' house':' houses')):!ready?'Reading lots, curbs and inlets…':(paused?'Paused · ':'Checking ')+done+' of '+total;
   $('export').disabled=!total||!over||!ready||!indices().length;
+  $('feasibility').disabled=!rows.length||!!(offered.length&&(!over||!ready));
+  $('feasibility').title=!offered.length?'Choose offered plans':!over||!ready?'Waiting for all checks to finish':'See choices and test another plan';
   ui.dataset.status=over&&ready?'done':paused?'paused':'working';
  }
  function stop(){
@@ -5778,9 +6181,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r62';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r62';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r62';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r63';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r63';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r63';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -5820,7 +6223,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r62'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r63'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -6427,7 +6830,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r62',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r63',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };

@@ -72,7 +72,7 @@ return {sheetKind: sheetKind, sheetLabel: sheetLabel, bookmarkSheets: bookmarkSh
 
 // takeoff-lot-studio.mjs
 const sheetLabel = __acf57_2.sheetLabel;
-import {icon} from './takeoff-home.mjs?v=r62';
+import {icon} from './takeoff-home.mjs?v=r63';
 import {propertyMeasures} from './takeoff-property-measures.mjs?v=curbrelief23';
 import {checkHome} from './takeoff-setbacks.mjs?v=lotgauge13';
 

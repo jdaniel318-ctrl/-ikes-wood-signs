@@ -1,4 +1,4 @@
-/* R62 • Engine Room shortcuts. Workspace access still belongs to each launcher. */
+/* R63 • Engine Room shortcuts. Workspace access still belongs to each launcher. */
 (() => {
   'use strict';
   function install() {
@@ -21,7 +21,7 @@
       return `<article class="ff-tile ff-${key}">
         <div class="ff-top">
           <span class="ff-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg></span>
-          <h4 class="ff-title">${title}</h4><span class="ff-version" title="Workspace release R62">R62</span>
+          <h4 class="ff-title">${title}</h4><span class="ff-version" title="Workspace release R63">R63</span>
         </div>
         <div class="ff-data" aria-live="polite" aria-atomic="true">
           <div class="ff-value"></div><div class="ff-detail"></div>
@@ -61,7 +61,7 @@
     const dialog=document.createElement('dialog');
     dialog.id='ff-file-report';
     dialog.setAttribute('aria-labelledby','ff-report-title');
-    dialog.innerHTML=`<header><div><small>BLACK FLAG · R62</small><h3 id="ff-report-title">Check update</h3></div><button type="button" data-ff-close>Close</button></header>
+    dialog.innerHTML=`<header><div><small>BLACK FLAG · R63</small><h3 id="ff-report-title">Check update</h3></div><button type="button" data-ff-close>Close</button></header>
       <p class="ff-status" role="status" aria-live="polite"></p>
       <progress aria-label="Files checked"></progress><p class="ff-explain"></p>
       <ul aria-label="Files to check"></ul>
@@ -102,16 +102,16 @@
       progress.max=expectedFiles.length;
       progress.value=0;
       progress.hidden=false;
-      report('Reading the R62 manifest…','Checks the update files served by this site. No account or job data is sent.','busy');
+      report('Reading the R63 manifest…','Checks the update files served by this site. No account or job data is sent.','busy');
       try {
-        if(!release||release.build!=='8.8.20.256'||release.seal!=='buildermix-8820256'||!window.crypto?.subtle){
+        if(!release||release.build!=='8.8.20.257'||release.seal!=='feasibility-8820257'||!window.crypto?.subtle){
           throw Error('Reopen the Engine Room over HTTPS and check the release number.');
         }
         const response=await get('DEPLOYMENT_MANIFEST.json');
         if(!response.ok)throw Error('The site did not return the deployment manifest.');
         const manifest=await response.json();
         if(!live())return;
-        const files=manifest?.r62_update?.files;
+        const files=manifest?.r63_update?.files;
         if(manifest.build!==release.build||manifest.release_seal!==release.seal||!files||
            expectedFiles.length!==Object.keys(files).length||!expectedFiles.length||
            !expectedFiles.every(path=>/^[a-f0-9]{64}$/.test(files[path])&&
@@ -155,8 +155,8 @@
           b.textContent=reason;li.append(path+' ',b);issues.append(li);
         }
         if(failures.length)report(failures.length+(failures.length===1?' file needs attention':' files need attention'),
-          'Wait for the update to finish and check again. If a file still differs, replace it with the copy from AcornDoor-BuilderMix-R62.','warn');
-        else report('All '+done+' files match the R62 manifest','Builder Mix · '+release.build+' · Update files only. Sign-in and live data require separate tests.','ok');
+          'Wait for the update to finish and check again. If a file still differs, replace it with the copy from AcornDoor-Feasibility-R63.','warn');
+        else report('All '+done+' files match the R63 manifest','Feasibility · '+release.build+' · Update files only. Sign-in and live data require separate tests.','ok');
       } catch(error){
         if(live())report('Check incomplete',controller.signal.aborted?'The check timed out. Try again.':
           error instanceof SyntaxError||error instanceof TypeError?'Could not read the release. Try again once the site is available.':error.message,'warn');

@@ -81,7 +81,7 @@ export function lotDocuments({host,printRows,commit,count,working}){
   function check(){if(signal.aborted||host.project()!==p||!dlg.open)throw new DOMException('Canceled','AbortError');}
   try{
    await tick();
-   const [{lotPrint},rows]=await Promise.all([import('./takeoff-lot-print.mjs?v=r62'),printRows(mode==='one',signal)]);
+   const [{lotPrint},rows]=await Promise.all([import('./takeoff-lot-print.mjs?v=r63'),printRows(mode==='one',signal)]);
    check();if(!rows.length)throw Error('Select an available lot and try again.');
    const pack=mode==='split'?pdfZip():null;
    const stem=safe(p.name);
