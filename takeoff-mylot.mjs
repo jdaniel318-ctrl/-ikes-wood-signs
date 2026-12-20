@@ -1,3 +1,4 @@
+import {compareSet,why,trade,identity,isExample,label as planLabel,preferences,mountComparison} from './takeoff-lot-compare.mjs?v=r66';
 import {drawSource} from './takeoff-mylot-source.mjs?v=r65';
 import {lotMap} from './takeoff-mylot-map.mjs?v=r65';
 import {defaults,bounds,clean,estimate,withNeighbors} from './takeoff-mylot-math.mjs?v=r65';
@@ -74,7 +75,7 @@ export function openLotQuantities(root,host,load){
  let cleanMap=null,cleanLarge=null,view='layout';
  let data,rows=[],results=[],pos=0,focus='all',listing=false,filter='all',search='',dirty=false;
  let strategy=Object.hasOwn(stratNames,state.strategy)?state.strategy:null,porch=state.porch===true;
- let base=clean(state.base),edits=new Map();
+ let base=clean(state.base),edits=new Map(),comparison=preferences(project.lotComparison);
  base.entryOffset=0;base.exclude=0;
  const $=k=>root.querySelector('[data-lq="'+k+'"]');
  function saveStatus(warn=false){
@@ -138,63 +139,64 @@ export function openLotQuantities(root,host,load){
  }
  // These are offers grouped by the exact foundation, porch and hand.
  // Only the existing fit gate may put an option in the suggestion list.
- function guidance(i){
+ function noOptions(i){
   const r=rows[i],{all,clear,checks}=pickSummary(i);
-  const relevant=clear.filter(a=>a.porch===porch);
-  const here=clear.find(a=>a.key===r.entryKey&&a.reverse===r.reverse&&a.porch===r.hasPorch);
-  const preferred=clear.find(a=>a.mine);
-  const best=preferred||(!r.saved&&here)||[...(relevant.length?relevant:clear)].sort((a,b)=>{
-   if(strategy==='largest'&&Math.abs(a.q.houseSF-b.q.houseSF)>.01)return b.q.houseSF-a.q.houseSF;
-   const safety=t=>Math.min(...t.candidate.t.fit.rows.filter(y=>y.role!=='front').map(y=>y.clearance));
-   return safety(b)-safety(a)||a.q.flatSF-b.q.flatSF;
-  })[0];
-  const dimensions=a=>[a.plan,a.reverse?'reverse':'per plan',a.porch?'with rear porch':'without rear porch'].join(' · ');
-  const stale=data.proposed(i)&&!preferred;
-  const warn=stale?'Your recommendation needs a new check. ':'';
-  if(!best){
-   const msg=r.parcelLabel==='mismatch'?'Verify this outline on the source sheet.':!data.explicit?'Choose offered plans in Community fit.':
+  const stale=data.proposed(i);
+  const warn=(data.held(i)?'Customer choice on hold. ':'')+(stale?'Your recommendation needs a new check. ':'');
+  const msg=r.parcelLabel==='mismatch'?'Verify this outline on the source sheet.':!data.explicit?'Choose offered plans in Community fit.':
     checks?(clear.length===0&&all.filter(a=>a.status==='review').every(a=>/yard edges/i.test(a.reason))?'Confirm yard edges in Lot fit, then recheck these layouts.':'Review the flagged layouts before offering one.'):
     all.length&&all.every(a=>/setback/i.test(a.reason))?'No tested layout meets the setbacks. Try another foundation.':'See the conflict for each layout under Customer choices.';
-   return {title:'No clear layout yet',note:warn+msg,best:null,stale};
-  }
-  const active=!!data.held(i),title=active&&here?.chosen?'Customer choice':preferred?'My recommendation':'Suggested fit';
-  const a=active&&here?.chosen?here:best;
-  const other=all.find(b=>b.key===a.key&&b.porch===a.porch&&b.reverse!==a.reverse);
-  const reason=[];
-  if(other&&other.status!=='fit'&&/hits inlet/i.test(other.reason)){
-   const inlet=other.reason.match(/#\d+/g)?.join(', ');
-   reason.push((a.garage==='Garage left'?'A left garage':a.garage==='Garage right'?'A right garage':'This layout')+' keeps the drive clear of '+(inlet?'inlet '+inlet:'the inlet')+'.');
-  }else if(other&&other.status!=='fit'&&/setback/i.test(other.reason))reason.push('The opposite layout crosses a setback.');
-  else if(other&&other.status==='fit')reason.push('Both garage sides clear the checks.');
-  else reason.push('The driveway and setbacks pass the mapped checks.');
-  const back=a.candidate.t?.fit?.rows?.find(y=>y.role==='rear');
-  if(back&&Number.isFinite(back.clearance))reason.push(fmt(back.clearance,2)+' ft of extra rear clearance.');
-  const rear=all.find(b=>b.key===a.key&&b.reverse===a.reverse&&b.porch!==a.porch);
-  if(!a.porch&&rear&&rear.status==='hold'&&/setback/i.test(rear.reason))reason.push('Adding the porch crosses a setback.');
-  if(active&&preferred&&!preferred.chosen)reason.push('You recommend '+dimensions(preferred)+'.');
-  if(active&&!here?.chosen)reason.unshift('Customer choice on hold.');
-  if(r.saved&&!preferred)reason.unshift('Estimate keeps the saved placement.');
-  return {title:title+' · '+dimensions(a),note:warn+reason.join(' '),best,stale};
+  return {title:'No clear layout yet',note:warn+msg};
+ }
+ function comparisonForLot(){
+  return compareSet(data.offers(pos),porch,comparison);
  }
  function guideCard(){
-  const g=guidance(pos);
-  return '<button type="button" data-lq="guide" class="lq-guide'+(!g.best||g.stale?' lq-check-guide':'')+'"><span>'+icon(g.best?'house':'list')+'</span><span><b>'+esc(g.title)+'</b><small>'+esc(g.note)+'</small></span><span>'+(g.best?'Compare':'Review')+icon('next')+'</span></button>';
+  const set=comparisonForLot(),{best,largest,next,mine,chosen}=set;
+  const warning=[data.held(pos)&&!chosen?'Customer choice on hold.':'',data.proposed(pos)&&!mine?'Recommendation needs review.':''].filter(Boolean).join(' ');
+  const info=best?null:noOptions(pos);
+  const tag=best?(best===largest?'Suggested & largest · ':'Suggested · ')+identity(best):info.title;
+  const delta=best&&next?.clear&&best.a.key!==next.a.key?
+   trade(best,next,planLabel(best,set),planLabel(next,set)+(next===largest?' (largest)':'')):'';
+  const short=best?(warning?warning+' ':'')+(delta||why(set))+(delta.includes('$')&&isExample(comparison)?' Uses example rates.':''):info.note;
+  return '<button type="button" data-lq="guide" class="lq-guide'+(!best||warning?' lq-check-guide':'')+'"><span>'+icon(best?'house':'list')+'</span><span><b>'+esc(tag)+'</b><small>'+esc(short)+'</small></span><span>'+(set.items.length?'Compare houses':'Review layouts')+icon('next')+'</span></button>';
  }
- function choose(preview=false){
+ function compareHouses(startIndex){
+  const set=comparisonForLot();
+  if(!set.items.length){choose();return;}
+  const d=showModal('lc-dialog',results[pos].name+(multi?' · '+results[pos].code:'')+' · Compare houses','<div class="lc-frame"></div>');
+  mountComparison(d,set,{
+   startIndex,chosenOnHold:!!data.held(pos),mineOnHold:!!data.proposed(pos),
+   save(values){
+    comparison=values;project.lotComparison=values;host.modified();saveStatus();
+    // Only the comparison changed. Preserve the current lot, map and estimate.
+    $('guide').outerHTML=guideCard();$('guide').onclick=()=>compareHouses();
+    return comparisonForLot();
+   },
+   dirty:value=>{dirty=value;},
+   recommend(i){
+    if(!data.setRecommendation(pos,i))return false;
+    d.close();host.modified();saveStatus();focus='all';refresh();
+    return true;
+   },
+   offers(i){d.close();choose(i);}
+  });
+ }
+ function choose(startIndex){
   const {all,n,checks}=pickSummary(pos),held=data.held(pos),lot=results[pos].name;
-  const suggestion=guidance(pos).best,personal=data.proposed(pos);
+  const set=comparisonForLot(),suggestion=set.mine?.a||set.best?.a,personal=data.proposed(pos);
   const suggested=a=>!!suggestion&&a.key===suggestion.key&&a.porch===suggestion.porch&&a.reverse===suggestion.reverse;
-  const name=a=>[a.plan,a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].join(' · ');
+  const name=a=>[a.plan,a.foundation&&a.foundation!=='Unspecified'?a.foundation:'',a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].filter(Boolean).join(' · ');
   const order={fit:0,review:1,hold:2},sorted=all.map((a,i)=>i).sort((a,b)=>order[all[a].status]-order[all[b].status]);
   const buttons=sorted.map(i=>{
-   const a=all[i],ok=a.status==='fit',state=ok?a.chosen?'Selected':a.mine?'My pick':suggested(a)?'Suggested':'Clear':a.status==='hold'?'Blocked':'Review';
-   return '<button type="button" class="lq-option" data-option="'+i+'" data-result="'+a.status+'" '+(ok?'':'disabled')+'><span><b>'+esc(a.plan)+'</b>'+
-    '<small>'+esc([a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].join(' · '))+'</small>'+
+   const a=all[i],ok=a.status==='fit',state=ok?a.chosen?'Selected':'Clear':a.status==='hold'?'Blocked':'Review';
+   return '<button type="button" class="lq-option" data-option="'+i+'" data-result="'+a.status+'" '+(ok?'':'disabled')+'><span><b>'+esc(a.plan)+(a.foundation&&a.foundation!=='Unspecified'?' · '+esc(a.foundation):'')+'</b>'+
+    '<small>'+esc([a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].join(' · '))+(ok&&suggested(a)&&!a.chosen?' · Worth a look':'')+'</small>'+
     (!ok?'<small class="lq-reason">'+esc(a.reason)+'</small>':'')+'</span><span class="lq-flag lq-'+a.status+'">'+state+'</span></button>';
   }).join('');
   const d=showModal('lq-offers',lot+' · Customer choices',
-    '<div class="lq-ocount"><b>'+n+' clear</b> · '+checks+' to review · '+(all.length-n-checks)+' blocked'+
-    '<p>'+(!data.explicit?'Select offered plans in Community fit before recording a choice.':n?'Preview a clear layout. Your recommendation sets the estimate unless a customer choice is saved.':'No layout can be selected on this lot yet. Check the reasons below.')+'</p></div>'+
+    '<div class="lq-ocount">'+(set.items.length?'<button type="button" data-lq="sideBySide">Compare houses</button>':'')+'<b>'+n+' clear</b> · '+checks+' to review · '+(all.length-n-checks)+' blocked'+
+    '<p>'+(!data.explicit?'Select offered plans in Community fit before recording a choice.':n?'Preview any clear layout. A saved customer choice takes priority.':'No layout can be selected on this lot yet. Check the reasons below.')+'</p></div>'+
     '<div class="lq-ogroup'+(n?'':' lq-no-clear')+'"><div class="lq-options">'+buttons+'</div>'+
     (n?'<div data-lq="optionview"></div>':'')+'</div>'+
     '<div class="lq-bottom lq-actions"><div>'+(held?'<button data-lq="release">Release choice</button>':'')+
@@ -208,6 +210,9 @@ export function openLotQuantities(root,host,load){
    d.querySelectorAll('[data-option]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.option===i)));
    $('optionview').innerHTML='<div class="lq-map">'+lotMap(withNeighbors(a.q,a.candidate,rows))+'</div>'+
      '<div class="lq-odesc"><b>'+esc(name(a))+'</b>'+['drive','walk','sod'].map(k=>record(labels[k],sf(a.q[k+'SF'],0))).join('')+'</div>';
+   const active=d.querySelector('[data-option][aria-pressed=true]');
+   if(active){const list=active.parentNode,top=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    if(top<0||top+active.offsetHeight>list.clientHeight)list.scrollTop+=top-5;}
    $('keep').disabled=a.chosen;
    $('keep').textContent=a.chosen?'Customer choice':held?'Replace customer choice':'Set customer choice';
    $('recommend').disabled=a.mine;
@@ -215,6 +220,7 @@ export function openLotQuantities(root,host,load){
   };
   function commit(i){
    if(i!==null&&(!all[i]||all[i].status!=='fit'||all[i].chosen))return;
+   if(held&&!confirm((i===null?'Release':'Replace')+' the customer choice for '+lot+'?'))return;
    if(!data.setOffer(pos,i)){$('modal').querySelector('.lq-ocount').textContent='This layout no longer clears the checks. Reopen Lot quantities to refresh.';return;}
    d.close();host.modified();saveStatus();focus='all';refresh();
   }
@@ -223,6 +229,7 @@ export function openLotQuantities(root,host,load){
    if(!data.setRecommendation(pos,i)){d.querySelector('.lq-ocount').textContent='This plan needs another check. Reopen Lot quantities.';return;}
    d.close();host.modified();saveStatus();focus='all';refresh();
   }
+  if($('sideBySide'))$('sideBySide').onclick=()=>{d.close();compareHouses(selected<0?undefined:selected);};
   if($('forget'))$('forget').onclick=()=>recommend(null);
   if($('recommend'))$('recommend').onclick=()=>recommend(selected);
   if($('release'))$('release').onclick=()=>commit(null);
@@ -230,8 +237,7 @@ export function openLotQuantities(root,host,load){
   d.querySelectorAll('[data-option]:enabled').forEach(b=>b.onclick=()=>show(+b.dataset.option));
   $('keep').onclick=()=>commit(selected);
   const r=rows[pos],initial=sorted.find(i=>all[i].status==='fit'&&(held?all[i].chosen:(r.entryKey===all[i].key&&r.reverse===all[i].reverse&&!!r.hasPorch===all[i].porch)));
-  const first=sorted.find(i=>all[i].status==='fit'&&suggested(all[i]));
-  show((preview?first:initial)??first??sorted[0]);
+  show(all[startIndex]?.status==='fit'?startIndex:initial??sorted[0]);
  }
  function detail(){
   const q=results[pos],ok=q.status!=='hold',row=rows[pos];
@@ -267,7 +273,7 @@ export function openLotQuantities(root,host,load){
   $('prev').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
   if(view==='overlay'&&!ok)view='sheet';
   $('views').onclick=e=>{const btn=e.target.closest('[data-view]');if(btn&&!btn.disabled)switchView(btn.dataset.view);};
-  $('guide').onclick=()=>choose(true);
+  $('guide').onclick=()=>compareHouses();
   $('choices').onclick=()=>choose();$('edit').onclick=()=>edit(true);$('whole').onclick=()=>{focus='all';draw();};
   $('expand').onclick=()=>expand();
   if($('review'))$('review').onclick=()=>host.navigate(row.parcelLabel==='mismatch'?'lot':'community');
@@ -305,7 +311,7 @@ export function openLotQuantities(root,host,load){
   const d=$('modal');d.className=kind;
   d.innerHTML='<div class="lq-modalhead"><h2 id="lqDialogTitle">'+esc(title)+'</h2><button data-lq="close" aria-label="Close">'+icon('close')+'</button></div>'+content;
   function close(){
-   if(dirty&&!confirm('Discard these unsaved quantity settings?'))return;
+   if(dirty&&!confirm('Discard these unsaved settings?'))return;
    dirty=false;d.close();
   }
   $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){cleanLarge?.();cleanLarge=null;dirty=false;d.replaceChildren();}};
@@ -395,10 +401,11 @@ export function openLotQuantities(root,host,load){
    $('settings').onclick=()=>edit(false);$('csv').onclick=()=>download(host,results);
    $('all').onclick=()=>{listing=!listing;render();};
    saveStatus();refresh();root.firstElementChild.classList.add('lq-ready');
+   if(host.compareLot&&host.compareLot===project.sheets[rows[pos].sheetIndex]?.lots?.[rows[pos].lotIndex])compareHouses();
   }catch(e){
    if(live()&&e.name!=='AbortError')showEmpty('Could not prepare lot quantities. '+(e.message||'Try again.'),'retry','Retry');
   }
  }
  start();
- return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot adjustments?'),destroy(){clearPaper();cleanLarge?.();controller.abort();$('modal')?.close();root.replaceChildren();}};
+ return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot settings?'),destroy(){clearPaper();cleanLarge?.();controller.abort();$('modal')?.close();root.replaceChildren();}};
 }

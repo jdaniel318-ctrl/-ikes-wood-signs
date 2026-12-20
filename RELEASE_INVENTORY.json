@@ -1,9 +1,9 @@
 {
-  "release": "LotGuide",
-  "name": "LotGuide",
-  "build": "8.8.20.259",
-  "seal": "lotguide-8820259",
-  "file_count": 1478,
+  "release": "LotCompare",
+  "name": "LotCompare",
+  "build": "8.8.20.260",
+  "seal": "lotcompare-8820260",
+  "file_count": 1479,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1385,6 +1385,7 @@
     "takeoff-launcher.js",
     "takeoff-ledger.mjs",
     "takeoff-lot-balance.mjs",
+    "takeoff-lot-compare.mjs",
     "takeoff-lot-desk.css",
     "takeoff-lot-documents.mjs",
     "takeoff-lot-focus.css",

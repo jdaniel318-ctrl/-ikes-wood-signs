@@ -1,8 +1,10 @@
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r65';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r65';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r66';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
+// Navigation intent is transient, specific to this project and the exact selected parcel.
+const compareRequests=new WeakMap();
 // takeoff-feasibility.mjs
 const __acf63_2 = (() => {
 
@@ -4958,7 +4960,7 @@ function buyerCheck(project,row,e,v,ri,allowances){
   const status=ok?'fit':fail?'hold':unknown?'review':q.status==='hold'?'hold':'review';
   const reason=ok?'':q.reason||(!current?'Set offered plans in Community fit.':
    access?.uncertainFront?'Confirm the inlet location.':access?.water?.length?'Check waterline easement.':'Verify the house and driveway.');
-  const result={status,reason,plan:model.name,key:e.key,porch:model.parts.some(p=>p.kind==='porch'),
+  const result={status,reason,plan:model.name,foundation:typeFor(project,e),key:e.key,porch:model.parts.some(p=>p.kind==='porch'),
    reverse:!!i,garage:bearing(model,!!i),q,candidate};
   cache.set(i,result);return result;
  };
@@ -5777,6 +5779,12 @@ function communityFit(root,host){
    <button aria-label="Close preview" autofocus data-close>${icon('close')}</button></div>`;
  }
  function navigatePreview(b,ri,comparing){
+  if(b.hasAttribute('data-site-compare')){
+   const item=host.options[ri];
+   if(!item||!live()||host.selectParcel?.(item)===false)return true;
+   compareRequests.set(host.project,item.lot);
+   $('preview').close();host.navigate('lotqty');return true;
+  }
   if(choiceAction(b,ri))return true;
   if(b.hasAttribute('data-close')){$('preview').close();return true;}
   if(b.hasAttribute('data-manage')){editRoster();return true;}
@@ -5822,7 +5830,7 @@ function communityFit(root,host){
    ${porchLink(ri)}
    ${main}
    ${advice(row.lot)?'<p class="cm-caution">'+esc(advice(row.lot))+'</p>':''}
-   </div><div class="cm-savebar cm-actions"><span>Tap a result to see the placement and clearances.</span><button data-close class="cm-primary">Done</button></div>`;
+   </div><div class="cm-savebar cm-actions"><span>Tap a result for clearances.</span><button type="button" data-site-compare>Compare yards &amp; costs</button><button data-close class="cm-primary">Done</button></div>`;
   if(updating&&previewContext?.html===html)return;
   selection=ri;host.selectParcel?.(host.options[ri]);observer?.disconnect();previewTicket++;
   previewContext={ri,compare:true,html};
@@ -6720,7 +6728,8 @@ export function customFits(root,host){
  const saved=p.customFits;
  let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
- if(host.lotqty)return openLotQuantities(root,host,optionsForRun=>
+ const compareLot=compareRequests.get(p);compareRequests.delete(p);
+ if(host.lotqty)return openLotQuantities(root,compareLot?{...host,compareLot}:host,optionsForRun=>
   __acf56_36.quantityFits({host,options,models,placed,civilSheet},optionsForRun));
  const initial=placed[0];
  let pos=options.findIndex(q=>q.lot===host.selected);
