@@ -194,3 +194,44 @@ body:has(.lq-desk dialog[open]){overflow:hidden}
  .lq-offers .lq-modalhead{padding-block:8px}
  .lq-desk button.lq-option{padding:7px 10px;font-size:14px}
 }
+.lq-desk .lq-strap{margin-bottom:12px}
+.lq-desk .lq-guide{width:100%;justify-content:flex-start;gap:12px;margin:0 0 14px;padding:11px 18px;text-align:left;background:linear-gradient(110deg,#e9f6f2,#f5fbfa);border-color:#b2d8cc;color:#136655;border-radius:16px;box-shadow:inset 0 1px #fff,0 1px 3px #1641340d}
+.lq-guide span:first-child .lq-icon{width:23px;height:23px}
+.lq-guide span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.lq-guide span:last-child{display:flex;align-items:center;gap:4px}
+.lq-guide b{font-size:15px;line-height:1.35}
+.lq-guide small{font-size:13px;color:#375e5d;margin-top:3px}
+.lq-desk .lq-check-guide{background:#fff8ec;border-color:#ebd2a7;color:#8b5212}
+.lq-desk .lq-check-guide small{color:#77562d}
+.lq-fhead{flex-wrap:wrap;gap:5px}
+.lq-fhead b{overflow-wrap:anywhere}
+.lq-desk .lq-views{display:flex;gap:3px;border-radius:13px;padding:3px;background:#eaf0f9;box-shadow:inset 0 1px 3px #20386315}
+.lq-desk .lq-views button{font-size:13px;min-height:39px;border:1px solid transparent;padding:6px 10px;box-shadow:none;background:none;border-radius:10px;color:#445c79}
+.lq-desk .lq-views button[aria-pressed=true]{background:white;color:#304ca6;box-shadow:0 1px 4px #23456824;border-color:#cdd9ee}
+.lq-paperlegend{padding:12px;text-align:center;font-size:13px;color:var(--sub)}
+.lq-actions>div{display:flex;flex-wrap:wrap;gap:7px}
+.lq-actions>div:last-child{justify-content:flex-end}
+.lq-desk .lq-actions [data-lq=recommend]{background:#e6f6ef;color:#136655;border-color:#98cdbc}
+.lq-desk .lq-actions button:disabled{opacity:.6}
+.lq-actions{flex-wrap:wrap}
+@container lotquantities (max-width:910px){
+ .lq-desk .lq-views{order:3;width:100%}
+ .lq-views button{flex:1;white-space:nowrap}
+ .lq-fhead{padding:8px 12px}
+ .lq-desk .lq-guide{padding:10px 13px}
+}
+@container lotquantities (max-width:550px){
+ .lq-desk .lq-guide{padding:10px;gap:6px}
+ .lq-guide span:first-child{display:none}
+ .lq-guide b{font-size:14px}
+ .lq-guide small{font-size:12px}
+ .lq-guide span:last-child{font-size:0}
+ .lq-desk .lq-views button{padding:4px}
+}
+@media(max-width:790px){
+ .lq-actions>div{flex:1 0 auto}
+ .lq-actions>div:empty{display:none}
+ .lq-desk .lq-actions button{flex:auto;font-size:12px;padding:6px}
+ .lq-actions{gap:6px}
+}
+.lq-corner{display:block;color:var(--sub);font-size:12px;font-weight:550;line-height:1.3}

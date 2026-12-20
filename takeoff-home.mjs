@@ -140,9 +140,10 @@ export function projectHome(host){
      showPage('home');await host.overall();schedule();return;
    }
    if(next==='projects'||next==='sheets'||next==='custom'||next==='community'||next==='lotqty'||next==='capacity'){showPage(next);return;}
+   const follow=next==='lot'&&['custom','community','lotqty','capacity'].includes(page);
    showPage(next);
    if(next==='catalog')$('plansMode').click();
-   else{await host.openTask(next);host.paint();}
+   else{await host.openTask(next,follow);host.paint();}
  }
  for(const el of app.querySelectorAll('[data-route]'))el.onclick=()=>navigate(el.dataset.route);
  $('acExit').onclick=host.back;
@@ -215,9 +216,10 @@ export function projectHome(host){
  $('acParcels').onclick=e=>{const hit=e.target.closest('[data-lot]');if(hit)openLot(Number(hit.dataset.lot));};
  $('acParcels').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const hit=e.target.closest('[data-lot]');if(hit){e.preventDefault();openLot(Number(hit.dataset.lot));}}};
  $('acContinue').onclick=async()=>{
-   if(!entry)return;
-   if(entry.sheet!==host.project().sheets.indexOf(host.sheet()))await host.showSheet(entry.sheet);
-   openLot(entry.lot);
+   const target=entry,project=host.project(),s=project.sheets[target?.sheet],lot=s?.lots?.[target?.lot];
+   if(!lot)return;
+   if(s!==host.sheet())await host.showSheet(target.sheet);
+   if(page==='home'&&project===host.project()&&host.sheet()===s&&s.lots[target.lot]===lot)openLot(target.lot);
  };
  $('acStats').onclick=()=>navigate('lot');
  $('acCloseReview').onclick=()=>$('acReviewDialog').close();
@@ -866,11 +868,12 @@ function capWorkspace(root,host,back,goLot){
   <p><b>Preliminary only.</b> Confirm lot lines, inferred yards, easements and other restrictions on the plat. Use Custom lot fits for the actual foundation, porch and garage.</p>
   <p>Checking boxes leaves automatic placements and saved custom fits unchanged. CSV includes every lot in the current calculation.</p>
  </dialog>`;
- let closed=false,job=0,worker=null,options={...def},results=[],selected=ordered[0]?.id??-1;
+ const current=host.currentParcel?.()?.original;
+ let closed=false,job=0,worker=null,options={...def},results=[],selected=ordered.find(q=>q.lot===current)?.id??ordered[0]?.id??-1;
  let view=[],column=0,direction=1,defaultResults=null,frame=0,stamp=null,readyRows=false;
  const live=()=>!closed&&host.project()===project&&!root.hidden;
  const stop=()=>{job++;worker?.terminate();worker=null;cancelAnimationFrame(frame);frame=0;};
- let mapping=false,mapSheet=ordered[0]?.sheetIndex;
+ let mapping=false,mapSheet=rows[selected]?.sheetIndex;
  const mapMotion=capacityMotion(el,()=>mapping&&live());
  const sheets=[...new Set(rows.map(q=>q.sheetIndex))];
  for(const i of sheets)el('Sheet').add(new Option(rows.find(q=>q.sheetIndex===i).sheetName,String(i)));
@@ -956,7 +959,7 @@ function capWorkspace(root,host,back,goLot){
  }
  function select(q,scroll=false){
   if(!q)return;
-  const wrap=el('Rows');selected=q.id;
+  const wrap=el('Rows');selected=q.id;host.selectParcel?.(q);
   wrap.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
   const row=wrap.querySelector('[data-row="'+selected+'"]');row?.setAttribute('aria-pressed','true');
   if(scroll&&row){
@@ -1032,7 +1035,7 @@ function capWorkspace(root,host,back,goLot){
    if(!active())return;
    worker?.terminate();worker=null;
    try{
-    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r64');
+    const {capacityFor}=await import('./takeoff-fit-worker.mjs?v=r65');
     let start=performance.now();
     for(let i=0;i<list.length;i++){
      if(!active())return;
@@ -1047,7 +1050,7 @@ function capWorkspace(root,host,back,goLot){
    }
   }
   try{
-   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r64',import.meta.url),{type:'module'});
+   const w=worker=new Worker(new URL('./takeoff-fit-worker.mjs?v=r65',import.meta.url),{type:'module'});
    w.onmessage=({data})=>{
     if(!active()||w!==worker)return;
     if(!data?.result){fallback();return;}

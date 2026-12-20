@@ -1,4 +1,4 @@
-import {partition} from './takeoff-mylot-areas.mjs?v=r64';
+import {partition} from './takeoff-mylot-areas.mjs?v=r65';
 
 // Dimensions are horizontal feet, in a frame looking from the street to the garage.
 // Width 0 means the garage opening. Run is measured to the elbow's center.
@@ -75,6 +75,7 @@ export function estimate(r,input={}){
   const v=frame(r);
   q.boundary=lot.points.map(v);q.lotSF=partition(q.boundary).lot;
   context(r,q,v);
+  if(r.parcelLabel==='mismatch')return stop('The printed lot number differs from this outline. Verify the parcel in Lot fit.');
   if(!r.usable||!r.t?.fit?.fits||!r.t?.fit?.inLot||r.t.access?.blocked)return stop(r.reason||'Check the house fit and driveway.');
   const home=r.t.fit.rings.map(p=>p.map(v));
   q.parts=r.model.parts.map(({kind},i)=>({kind,points:home[i]}));

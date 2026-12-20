@@ -1,9 +1,9 @@
 {
-  "release": "MyLot",
-  "name": "MyLot",
-  "build": "8.8.20.258",
-  "seal": "mylot-8820258",
-  "file_count": 1477,
+  "release": "LotGuide",
+  "name": "LotGuide",
+  "build": "8.8.20.259",
+  "seal": "lotguide-8820259",
+  "file_count": 1478,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1403,6 +1403,7 @@
     "takeoff-mylot-areas.mjs",
     "takeoff-mylot-map.mjs",
     "takeoff-mylot-math.mjs",
+    "takeoff-mylot-source.mjs",
     "takeoff-mylot.css",
     "takeoff-mylot.mjs",
     "takeoff-note-map.mjs",

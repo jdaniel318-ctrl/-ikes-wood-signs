@@ -1811,16 +1811,16 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r64';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r64';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r65';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r65';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r64';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r64';
+import {projectHome} from './takeoff-home.mjs?v=r65';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r65';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
-import {communityStore} from './takeoff-communities.mjs?v=r64';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r64';
+import {communityStore} from './takeoff-communities.mjs?v=r65';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r65';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
@@ -1872,8 +1872,28 @@ const planInk=planWindow(ctx.canvas);
 const refs=planReferences(sourceDoc,()=>pdfLib,studio.drainage);
 const intake=planIntake({sheet,project:()=>project,sourceDoc,pdfLib:()=>pdfLib,lotActive:lots.active,
  unavailable:()=>busy||!!draft||lots.locked(),simplePolygon,say,run,node,touch,paint,changeScale:lots.changeScale,showOverview:lots.showOverview});
+// Selection is a view preference scoped to this open project. A shelf
+// of results is sorted by name, while stored sheet lots need not be.
+// Resolve an explicit tap to the original polygon, never to its list offset.
+const selectedParcels=new WeakMap();
+function selectParcel(row){
+ const s=project.sheets[row?.sheetIndex],lot=s?.lots?.[row?.lotIndex];
+ if(!lot||!row.lot)return false;
+ if(row.key!=null&&row.key!==JSON.stringify([row.sheetIndex,lot.points]))return false;
+ if(lot!==row.lot&&(lot.name!==row.lot.name||JSON.stringify(lot.points)!==JSON.stringify(row.lot.points)))return false;
+ selectedParcels.set(project,{s,lot});
+ return true;
+}
+function currentParcel(){
+ const ref=selectedParcels.get(project);
+ if(!ref)return null;
+ const si=project.sheets.indexOf(ref.s),i=ref.s.lots?.indexOf(ref.lot)??-1;
+ if(si<0||i<0){selectedParcels.delete(project);return null;}
+ return {sheet:si,lot:i,name:ref.lot.name,original:ref.lot};
+}
 function rememberLot(index){
  if(index>=0&&sheet()?.lots?.[index]){
+  selectParcel({sheetIndex:current,lotIndex:index,lot:sheet().lots[index]});
   const entry={sheet:current,lot:index,name:sheet().lots[index].name};
   recentLots.set(project,entry);store?.lastReview(activeId,entry);
  }
@@ -2316,7 +2336,7 @@ $('create').onclick=()=>{
  project.items.push({name,mode:'line',visible:true});layerControls();$('item').value=project.items.length-1;$('item').onchange();$('custom').value='';touch();say('Custom item added. Choose its measurement method.');
 };
 for(const id of ['all','none'])$(id).onclick=()=>{project.items.forEach(x=>x.visible=id==='all');touch();layerControls();paint();report();};
-$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);taskViews[taskMode()]=sheet();await drawSheet();rememberLot(0);});
+$('sheet').onchange=()=>run(async()=>{current=Number($('sheet').value);taskViews[taskMode()]=sheet();await drawSheet();rememberLot(-1);});
 // A change of plan is intentionally separate from the multi-file import flow.
 // Stage and check the new PDF against its own sheets. Keep the old project in
 // memory and use the current revision until the server confirms the new list.
@@ -2505,10 +2525,11 @@ function valid(p){
  }
  if(p.communityFoundations!==undefined&&(!p.communityFoundations||typeof p.communityFoundations!=='object'||Array.isArray(p.communityFoundations)||!Object.values(p.communityFoundations).every(t=>['Unspecified','Crawl','Slab','Basement'].includes(t))))return false;
  if(p.communitySlabLimit!==undefined&&!(Number.isFinite(p.communitySlabLimit)&&p.communitySlabLimit>0&&p.communitySlabLimit<=999))return false;
- for(const sheet of p.sheets)if(sheet?.communityChoices!==undefined){
-  const picks=sheet.communityChoices;
+ for(const sheet of p.sheets)for(const key of ['communityChoices','lotRecommendations'])if(sheet?.[key]!==undefined){
+  const picks=sheet[key];
   if(!picks||typeof picks!=='object'||Array.isArray(picks)||!Object.entries(picks).every(([k,c])=>
     k.startsWith('[')&&k.length<=150000&&typeof c?.name==='string'&&typeof c.key==='string'&&/^(plan|type|box)\.[\s\S]+$/.test(c.key)&&
+    (key!=='lotRecommendations'||(typeof c.shape==='string'&&c.shape.length>0))&&
     typeof c.omit==='boolean'&&(c.turn===0||c.turn===1)))return false;
  }
  if(p.sheets.some(s=>s?.communityNoSlab!==undefined&&(!Array.isArray(s.communityNoSlab)||!s.communityNoSlab.every(k=>typeof k==='string'&&k.length<=150000))))return false;
@@ -2716,7 +2737,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r64');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r65');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
@@ -2733,7 +2754,8 @@ async function customPage(page){
     builders:()=>store.builderAccounts(),create:name=>store.newBuilder(name),
     plans:id=>store.builderPlans(id),add:(id,plan)=>store.addBuilderPlan(id,plan)
    }:null,
-   project:p,selected:lots.selected(),sheet:sheet(),screen:lots.screenRows,download,
+   project:p,selected:currentParcel()?.original,sheet:sheet(),screen:lots.screenRows,download,
+   selectParcel:row=>ticket===customRun&&project===p&&selectParcel(row),
    navigate:route=>home.navigate(route),active:()=>ticket===customRun&&project===p,
    source:async src=>{
     if(!src.data)await store.readFoundation(src);
@@ -2761,7 +2783,8 @@ home=projectHome({
  project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
  loading:()=>busy&&!draft&&!lots.locked(),editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
  opening:()=>openingName||(initialOpen?'Opening project':''),
- recent:()=>recentLots.get(project)||store?.lastReview(activeId)||store?.view(activeId),
+ recent:()=>currentParcel()||recentLots.get(project)||store?.lastReview(activeId)||store?.view(activeId),
+ currentParcel,selectParcel,
  remember:index=>rememberLot(index),
  saveLayout(layout){project.homeLayout=layout;recordEdit();if(store)flush().catch(()=>{});},
  async overall(){
@@ -2773,7 +2796,12 @@ home=projectHome({
   if(current!==i)await run(async()=>{current=i;sheetOptions();await drawSheet();});
   taskViews[taskMode()]=sheet();setZoom(1);
  },
- openTask:mode=>lots.openTask(mode==='lot'),reflow:()=>setZoom(1),
+ openTask(mode,follow){
+  const parcel=follow&&mode==='lot'&&currentParcel();
+  if(!parcel)return lots.openTask(mode==='lot');
+  taskViews.lot=project.sheets[parcel.sheet];
+  return goToLot(parcel.sheet,parcel.lot);
+ },reflow:()=>setZoom(1),
  async openLot(i){await goToLot(current,i);},paint,back:leave
 });
 // A check is private to this sheet until Add to takeoff. An existing trace

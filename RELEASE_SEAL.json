@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.258",
-  "release": "MyLot",
-  "seal": "mylot-8820258",
+  "build": "8.8.20.259",
+  "release": "LotGuide",
+  "seal": "lotguide-8820259",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "MyLot",
-  "name": "MyLot",
-  "releaseName": "MyLot"
+  "release_name": "LotGuide",
+  "name": "LotGuide",
+  "releaseName": "LotGuide"
 }

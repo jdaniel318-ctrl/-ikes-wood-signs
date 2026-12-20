@@ -1,5 +1,6 @@
-import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r64';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r64';
+import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
+import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r65';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r65';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // takeoff-feasibility.mjs
@@ -285,7 +286,7 @@ function openFeasibility(api){
  }
  function chooseLot(i){
   if(!records[i])return;
-  active=i;
+  active=i;api.selectParcel?.(i);
   if(sheet!==records[i].row.sheetIndex){sheet=records[i].row.sheetIndex;zoom=1;}
   if(filter&&group(records[i])!==filter)filter='';
   paint();
@@ -604,6 +605,7 @@ function classifyGeometry(fit){
 }
 
 function placementPolicy(t,row,rule,slab,accessNote,inletNote){
+ if(row.parcelLabel==='mismatch')return {state:'review',reason:'The printed lot number differs. Verify the parcel in Lot fit.'};
  if(slab)return {state:'excluded',reason:rule};
  if(t.access?.blocked||t.access?.status==='blocked')return {state:'blocked',reason:inletNote(t.access)};
  if(!t.fit.fits)return t.geometry;
@@ -1714,23 +1716,23 @@ const resolveRoadFront = __acf63_6.resolveRoadFront;
 
 
 
-import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r64';
+import {frontageInlets} from './takeoff-custom-sheet.mjs?v=r65';
 import {frontDirection as __acf56_3, inside as __acf56_4} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r64";
+import {scenario as __acf56_5, makeFrame as __acf56_6, exclude as __acf56_7, dist as __acf56_8, chordBearing as __acf56_9, evaluateFit as __acf56_10} from "./takeoff-custom-geometry.mjs?v=r65";
 import {frontDirection as __acf56_13, inside as __acf56_14} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {inside as __acf56_20} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r64";
+import {streetBearing as __acf56_22} from "./takeoff-custom-geometry.mjs?v=r65";
 import {contours as __acf56_23} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r64";
+import {scenario as __acf56_25, makeFrame as __acf56_26, exclude as __acf56_27, dist as __acf56_28, chordBearing as __acf56_29, streetBearing as __acf56_30, evaluateFit as __acf56_31} from "./takeoff-custom-geometry.mjs?v=r65";
 import {inside as __acf56_32} from "./takeoff-setbacks.mjs?v=lotgauge13";
-import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r64";
+import {evaluateFit as __acf56_33, streetBearing as __acf56_34, scenario as __acf56_35} from "./takeoff-custom-geometry.mjs?v=r65";
 import {ready as __acf56_39} from "./takeoff-setbacks.mjs?v=lotgauge13";
 import {simplePolygon as __acf56_40} from "./takeoff-model.mjs";
-import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r64";
-import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r64";
-import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r64";
-import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r64";
-import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r64";
+import {searchFit as __acf56_41} from "./takeoff-custom-geometry.mjs?v=r65";
+import {attached as __acf56_42, withoutPorch as __acf56_43} from "./takeoff-custom-foundation.mjs?v=r65";
+import {evaluateFit as __acf56_46, streetBearing as __acf56_47} from "./takeoff-custom-geometry.mjs?v=r65";
+import {drawLot as __acf56_48} from "./takeoff-custom-sheet.mjs?v=r65";
+import {pinecrest as __acf56_49, withoutPorch as __acf56_50} from "./takeoff-custom-foundation.mjs?v=r65";
 import {contours as __acf56_51} from "./takeoff-setbacks.mjs?v=lotgauge13";
 // takeoff-community-access.mjs
 const __acf56_12 = (() => {
@@ -2649,7 +2651,7 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r64');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r65');
   const {sources,data,templates,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -3874,7 +3876,7 @@ function communityWorker(){
   clearTimeout(timer);pending?.(null);pending=null;
  }
  try{
-  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r64',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r65',import.meta.url),{type:'module'});
   worker.onerror=e=>{e.preventDefault();close();};
   worker.onmessageerror=close;
   worker.onmessage=({data})=>{
@@ -3892,7 +3894,13 @@ function communityWorker(){
  }};
 }
 
-async function runFits({rows,models,onResult,signal}){
+// Cache only the raw search result, scoped to the open project. A parcel,
+ // scale, yard or model change creates a different job. Grade, civil, inlet,
+ // restrictions, quantities and customer checks always run on current data.
+const searches=new WeakMap();
+async function runFits({rows,models,onResult,signal,project}){
+ const memo=project?(searches.get(project)||new Map()):null;
+ if(memo)searches.set(project,memo);
  if(!rows.length||!models.length||signal?.aborted)return;
  const variants=models.map(communityOptions),work=variants.flat();
  const total=rows.length*work.length,checked=[],lanes=[];
@@ -3907,7 +3915,9 @@ async function runFits({rows,models,onResult,signal}){
    let issue=row.issue||option.issue||'',poses=[];
    if(!issue){
     const job={community:true,lot:row.lot,scale:row.scale,model};
-    const reply=await lane?.request(job);
+    const key=memo?JSON.stringify(job):null;
+    const hit=memo?.get(key);
+    const reply=hit?{poses:hit.map(x=>({...x,origin:x.origin.slice()}))}:await lane?.request(job);
     if(stopped)return;
     if(reply){
      issue=reply.error||'';
@@ -3924,6 +3934,11 @@ async function runFits({rows,models,onResult,signal}){
     if(!issue&&(poses.length!==(model.parts.length===1?1:2)||
        poses.some(p=>!Number.isFinite(p?.angle)||!Array.isArray(p?.origin)||p.origin.length!==2||!p.origin.every(Number.isFinite))))
      issue='Check the lot and house dimensions.';
+    if(memo&&!issue&&!hit){
+     if(memo.size>=2048)memo.delete(memo.keys().next().value);
+     memo.set(key,poses.map(x=>({...x,origin:x.origin.slice()})));
+    }
+    if(hit&&task%24===0)await pause();
    }else if(task%16===0)await pause();
    if(!stopped)await onResult({rowIndex,modelIndex,omitPorch,poses:issue?[]:poses,issue});
   }
@@ -4938,7 +4953,7 @@ function buyerCheck(project,row,e,v,ri,allowances){
   const unknown=!t||g.issue||!garage||!model.doorWidth||g.rule&&t.state!=='excluded';
   const current=!!(!e.sample&&project.communityOfferedPlans?.includes(e.key));
   const access=t?.access;
-  const ok=!!(current&&t?.state==='fits'&&candidate.usable&&access?.status==='clear'&&access.drive?.length&&
+  const ok=!!(row.parcelLabel!=='mismatch'&&current&&t?.state==='fits'&&candidate.usable&&access?.status==='clear'&&access.drive?.length&&
     !access.uncertainFront&&!access.water?.length&&!fail&&q.status==='fit');
   const status=ok?'fit':fail?'hold':unknown?'review':q.status==='hold'?'hold':'review';
   const reason=ok?'':q.reason||(!current?'Set offered plans in Community fit.':
@@ -5390,6 +5405,7 @@ function communityFit(root,host){
   if(!offered.length){editRoster();return;}
   if(!live()||!ready||ui.dataset.status!=='done')return;
   openFeasibility({ui,project,rows,entries,offered,include,thumb,hand,typeOf,heldAt,order,
+   selectParcel:ri=>{selection=ri;host.selectParcel?.(host.options[ri]);$('sheet').value=String(rows[ri].sheetIndex);refresh();},
    compare(ri){
     if(!onlyOffered)changeScope(true);
     compare(ri);
@@ -5400,7 +5416,7 @@ function communityFit(root,host){
    },
    async evaluateTrial(e,signal,report){
     const v=e.variants[0];let n=0;
-    await runFits({rows,models:[e.model],signal,onResult:({rowIndex:i,poses,issue})=>{
+    await runFits({project,rows,models:[e.model],signal,onResult:({rowIndex:i,poses,issue})=>{
      if(signal.aborted||!live())return;
      const g=v.results[i]=evaluate(host,rows[i],v,poses,issue);
      classifyGroup(g,rows[i],e.foundation);
@@ -5583,7 +5599,7 @@ function communityFit(root,host){
   todo.sort((a,b)=>Number(activeSet.has(b))-Number(activeSet.has(a))||Number(b===current())-Number(a===current()));
   progress();
   try{
-   await runFits({rows,models:todo.map(e=>e.model),signal:c.signal,onResult:({rowIndex,modelIndex,omitPorch,poses,issue})=>{
+   await runFits({project,rows,models:todo.map(e=>e.model),signal:c.signal,onResult:({rowIndex,modelIndex,omitPorch,poses,issue})=>{
     if(c.signal.aborted||!live())return;
     const e=todo[modelIndex],v=e.variants.find(t=>t.omit===omitPorch);
     if(!v)return;
@@ -5808,7 +5824,7 @@ function communityFit(root,host){
    ${advice(row.lot)?'<p class="cm-caution">'+esc(advice(row.lot))+'</p>':''}
    </div><div class="cm-savebar cm-actions"><span>Tap a result to see the placement and clearances.</span><button data-close class="cm-primary">Done</button></div>`;
   if(updating&&previewContext?.html===html)return;
-  selection=ri;observer?.disconnect();previewTicket++;
+  selection=ri;host.selectParcel?.(host.options[ri]);observer?.disconnect();previewTicket++;
   previewContext={ri,compare:true,html};
   const scrollTop=updating?d.scrollTop:0;
   d.classList.add('cm-comparing');
@@ -5836,7 +5852,7 @@ function communityFit(root,host){
   const {state,g,t,i:turn}=match(v,ri,rot);
   const d=$('preview'),ticket=++previewTicket;
   previewContext={ri,i,j,rot,num:entry.variants.filter(o=>result(o,ri)).length};
-  selection=ri;observer?.disconnect();
+  selection=ri;host.selectParcel?.(host.options[ri]);observer?.disconnect();
   const {lot,scale}=row;
   const buttons=entry.variants.map((option,index)=>{
    const r=result(option,ri);
@@ -6184,17 +6200,18 @@ function communityFit(root,host){
   initializing=true;
   failed=false;showError('');
   try{
-   const [screened,surfaces,registered]=await Promise.all([host.screen(rows),
+   const [screened,surfaces,printed,registered]=await Promise.all([host.screen(rows),
     Promise.all(sheets.map(async([i])=>[i,await host.gradeForProject(project,project.sheets[i])])),
+    Promise.all(sheets.map(async([i])=>[i,await sourceInfo(host,{sheetIndex:i})])),
     Promise.all(sheets.map(async([i])=>[i,await host.civilFor(project.sheets[i])]))]);
-   const grades=new Map(surfaces),civil=new Map(registered);
+   const grades=new Map(surfaces),civil=new Map(registered),labels=new Map(printed);
    if(!live())return;
    rows=screened.map((r,i)=>{
     let sample=null;
     const layer=civil.get(r.sheetIndex),seed=rows[i];
     const lot=resolveRoadFront(r.lot,project.sheets[r.sheetIndex].lots[seed.lotIndex],layer,seed.scale);
     try{sample=host.lotSampler(grades.get(r.sheetIndex),lot);}catch{}
-    return {...seed,lot,sample,civil:layer};
+    return {...seed,lot,sample,civil:layer,parcelLabel:matchLabel(labels.get(r.sheetIndex),seed)};
    });
    snapshot=null;neighbors=null;initializing=false;ready=true;refresh();start();
   }catch{
@@ -6203,7 +6220,10 @@ function communityFit(root,host){
    }
   }
  }
- updateInventory('plan.'+project.customFits?.recentModel,false);initialize();
+ updateInventory('plan.'+project.customFits?.recentModel,false);
+ const fromParcel=host.options.findIndex(q=>q.lot===host.selected);
+ if(fromParcel>=0){selection=fromParcel;$('sheet').value=String(rows[fromParcel].sheetIndex);}
+ initialize();
  return {saveStatus,editRoster,canLeave:()=>!editorChanges||confirm('Leave without adding these boxes?'),
   suspend(){if($('stage').open)exitMap();scroll=window.scrollY;suspended=true;},
   resume(id,omit){suspended=false;
@@ -6248,19 +6268,19 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   const unique=[...new Set(rows.map(r=>r.sheetIndex))];
   const [screened,layers]=await Promise.all([host.screen(rows),Promise.all(unique.map(async i=>{
    const sheet=project.sheets[i];
-   const [grade,civil]=await Promise.all([gradeForProject(project,sheet),civilSheet(sheet)]);
-   return [i,{grade,civil}];
+   const [grade,civil,info]=await Promise.all([gradeForProject(project,sheet),civilSheet(sheet),sourceInfo(host,{sheetIndex:i})]);
+   return [i,{grade,civil,info}];
   }))]);
   check();
   const sheets=new Map(layers);
   rows=rows.map((r,i)=>{
-   const {grade,civil}=sheets.get(r.sheetIndex);
+   const {grade,civil,info}=sheets.get(r.sheetIndex);
    const lot=resolveRoadFront(screened[i].lot,r.lot,civil,r.scale);
    let sample=null;
    try{sample=lotSampler(grade,lot);}catch{ /* Unregistered grades cannot select a side. */ }
-   return {...r,lot,sample,civil};
+   return {...r,lot,sample,civil,parcelLabel:matchLabel(info,r)};
   });
-  await runFits({rows,models:entries.map(e=>e.model),signal,onResult({rowIndex,modelIndex,omitPorch,poses,issue}){
+  await runFits({project,rows,models:entries.map(e=>e.model),signal,onResult({rowIndex,modelIndex,omitPorch,poses,issue}){
    check();
    const row=rows[rowIndex],e=entries[modelIndex],v=e.variants.find(v=>v.omit===omitPorch);
    if(!v)throw Error('Check the porch options in Community fit.');
@@ -6305,10 +6325,32 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
    if(!g?.validate)continue;
    for(let i=0;i<n;i++){
     const a=g.validate(i),lock=locks[ri];
-    out.push({...a,record:buyerRecord(e,v,i),chosen:!!(lock&&lock.key===e.key&&lock.turn===i&&lock.omit===v.omit&&(!lock.shape||lock.shape===buyerShape(v)))});
+    const suggestion=proposed[ri];
+    const mine=!!(suggestion&&suggestion.key===e.key&&suggestion.turn===i&&suggestion.omit===v.omit&&suggestion.shape===buyerShape(v));
+    out.push({...a,mine,record:buyerRecord(e,v,i),chosen:!!(lock&&lock.key===e.key&&lock.turn===i&&lock.omit===v.omit&&(!lock.shape||lock.shape===buyerShape(v)))});
    }
   }
   return out;
+ }
+ const proposed=options.map(({s,lot})=>s.lotRecommendations?.[JSON.stringify(lot.points)]||null);
+ function setRecommendation(ri,index){
+  check();
+  const original=options[ri],sheet=original?.s;
+  if(!sheet||project.sheets[original.sheetIndex]!==sheet||sheet.lots[original.lotIndex]!==original.lot)return false;
+  const key=JSON.stringify(original.lot.points);
+  if(index===null){
+   if(!proposed[ri])return false;
+   delete sheet.lotRecommendations[key];
+   if(!Object.keys(sheet.lotRecommendations).length)delete sheet.lotRecommendations;
+   proposed[ri]=null;
+  }else{
+   recheckOptions(ri);
+   const a=offers(ri)[index];
+   if(!a||a.status!=='fit'||!project.communityOfferedPlans?.includes(a.key)||rows[ri].parcelLabel==='mismatch')return false;
+   proposed[ri]=a.record;
+   (sheet.lotRecommendations??={})[key]=a.record;
+  }
+  return true;
  }
  function setOffer(ri,index){
   check();
@@ -6335,12 +6377,15 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   if(!Object.hasOwn(labels,strategy)||strategy==='mix'&&!hasMix)strategy='clearance';
   if(strategy==='mix'||strategy==='street')neighbors??=streetNeighbors(rows);
   rows.forEach((_,ri)=>recheckOptions(ri));
-  const active=locks.map((c,i)=>c||custom.get(i));
+  // A recommendation is a planning default. It cannot replace a buyer's
+  // selection or write a new custom pose. Validate it again on every refresh.
+  const preferred=proposed.map((rec,i)=>rec&&offers(i).find(a=>a.mine&&a.status==='fit')?.record);
+  const active=locks.map((c,i)=>c||preferred[i]||custom.get(i));
   const winners=count?planScenario(entries,offered,rows.length,!!porch,strategy,shares,neighbors,active).winners:[];
   return rows.map((row,ri)=>{
-   const w=winners[ri]||{},saved=!locks[ri]&&custom.has(ri),model=w.v?.model||null,t=w.t||null;
+   const w=winners[ri]||{},saved=!locks[ri]&&!preferred[ri]&&custom.has(ri),model=w.v?.model||null,t=w.t||null;
    const garage=model?.parts.find(p=>p.kind==='garage');
-   const originLabel=saved?'Saved fit':locks[ri]?'Customer choice':labels[strategy];
+   const originLabel=saved?'Saved fit':locks[ri]?'Customer choice':preferred[ri]?'My recommendation':labels[strategy];
    const usable=!!(w.usable&&garage&&!w.stale&&t?.fit?.fits&&!t.access?.blocked);
    const reason=!count?(explicit?'Choose offered plans in Community fit.':'Add a foundation in Custom lot fits.'):
     w.stale?'This customer choice no longer clears the checks. Review the available options.':w.g?.rule||w.g?.issue||
@@ -6349,11 +6394,11 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
     if(!usable||!Number.isFinite(width)||width<=0)return null;
     return accessFor(row.civil,row.lot,row.scale,{...model,doorWidth:Math.min(width,garage.w)},t.fit,t.pose);
    }
-   return {...row,model,t,reverse:!!w.i,kept:!!w.kept&&!saved,saved,originLabel,entryKey:w.e?.key||'',
+   return {...row,model,t,reverse:!!w.i,kept:!!locks[ri]&&!!w.kept,saved,originLabel,entryKey:w.e?.key||'',
     state:w.state||'review',reason,usable,resizeDrive,omitPorch:w.v?.omit,hasPorch:!!model?.parts.some(p=>p.kind==='porch')};
   });
  }
- return {rows,picks,count,source,hasMix,hasPorch,offers,setOffer,held:ri=>locks[ri],explicit};
+ return {rows,picks,count,source,hasMix,hasPorch,offers,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
 }
 
 return {communityFit,quantityFits};
@@ -6386,9 +6431,9 @@ const communityFit = __acf56_36.communityFit;
 // are read from the selected sheet, never written into the automatic workspace.
 import {ready,contours,inside,frontDirection} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {simplePolygon} from './takeoff-model.mjs';
-import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r64';
-import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r64';
-import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r64';
+import {evaluateFit,searchFit,streetBearing} from './takeoff-custom-geometry.mjs?v=r65';
+import {drawLot,makeLotPDF} from './takeoff-custom-sheet.mjs?v=r65';
+import {openFoundation,withoutPorch as basePlan} from './takeoff-custom-foundation.mjs?v=r65';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x1F]/g,' ').slice(0,96):'';
@@ -6428,7 +6473,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r64'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r65'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -7041,7 +7086,7 @@ export function customFits(root,host){
    },0);
   };
   try{
-   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r64',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-custom-worker.mjs?v=r65',import.meta.url),{type:'module'});
    worker.onmessage=e=>{if(!active(ticket))return;worker?.terminate();worker=null;
     if(e.data.error)fail(Error(e.data.error));else done(e.data);
    };
@@ -7055,6 +7100,7 @@ export function customFits(root,host){
   $('lot').value=String(pos);$('prev').disabled=pos<=0;$('next').disabled=pos>=options.length-1;
   $('model').value=String(mi);$('edit').disabled=!entry;$('model').disabled=!entry;
   if(!q)return empty('Add or trace lots on a scaled plan to start testing.','Open Lot fit',()=>host.navigate('lot'));
+  if(!trial)host.selectParcel?.(q);
   if(!entry)return empty('Add a foundation plan to compare both orientations.','New foundation',()=>foundation());
   empty('Checking both orientations…');
   const fail=e=>{

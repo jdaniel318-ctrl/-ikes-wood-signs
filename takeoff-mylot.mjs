@@ -1,7 +1,8 @@
-import {lotMap} from './takeoff-mylot-map.mjs?v=r64';
-import {defaults,bounds,clean,estimate,withNeighbors} from './takeoff-mylot-math.mjs?v=r64';
+import {drawSource} from './takeoff-mylot-source.mjs?v=r65';
+import {lotMap} from './takeoff-mylot-map.mjs?v=r65';
+import {defaults,bounds,clean,estimate,withNeighbors} from './takeoff-mylot-math.mjs?v=r65';
 
-const lastLot=new WeakMap();
+
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number.isFinite(n)?(+n.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const sf=(n,d=1)=>fmt(n,d)+' sq ft';
@@ -70,6 +71,7 @@ export function openLotQuantities(root,host,load){
  const project=host.project;
  const state=project.lotQuantities?.version===1?project.lotQuantities:{};
  const controller=new AbortController(),live=()=>!controller.signal.aborted&&host.active();
+ let cleanMap=null,cleanLarge=null,view='layout';
  let data,rows=[],results=[],pos=0,focus='all',listing=false,filter='all',search='',dirty=false;
  let strategy=Object.hasOwn(stratNames,state.strategy)?state.strategy:null,porch=state.porch===true;
  let base=clean(state.base),edits=new Map();
@@ -98,19 +100,30 @@ export function openLotQuantities(root,host,load){
   results=rows.map(r=>estimate(r,settings(r)));
   render();
  }
+ function clearPaper(){cleanMap?.();cleanMap=null;}
+ function switchView(v){view=v;focus='all';draw();}
  function draw(){
   const q=results[pos];
-  $('map').innerHTML=lotMap(withNeighbors(q,rows[pos],rows),focus);
+  clearPaper();
+  if(rows[pos].parcelLabel==='mismatch')view='sheet';
+  const paper=view!=='layout';
+  $('views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  $('legend').hidden=paper;$('paperlegend').hidden=!paper;
+  if(paper){
+   $('paperlegend').textContent=view==='overlay'?'Proposed layout over the original sheet · Blue outline marks the lot':'The outline follows the sheet. Layout turns the house upright.';
+   if(rows[pos].parcelLabel==='mismatch')$('paperlegend').textContent='Check the printed lot number before using this outline.';
+   cleanMap=drawSource($('map'),host,rows[pos],rows,q,{overlay:view==='overlay'});
+  }else $('map').innerHTML=lotMap(withNeighbors(q,rows[pos],rows),focus);
   if($('metrics')){
    $('metrics').innerHTML=measure(q,focus);
    $('basis').innerHTML=basis(q,focus);
-   $('metrics').querySelectorAll('button').forEach(b=>b.onclick=()=>{focus=b.dataset.area===focus?'all':b.dataset.area;draw();});
+   $('metrics').querySelectorAll('button').forEach(b=>b.onclick=()=>{view='layout';focus=b.dataset.area===focus?'all':b.dataset.area;draw();});
   }
   $('whole').hidden=focus==='all';
  }
  function go(i){
   if(!Number.isInteger(i)||!rows[i])return;
-  pos=i;lastLot.set(project,rows[pos].key);focus='all';listing=false;render();
+  pos=i;focus='all';listing=false;render();
   if(root.getBoundingClientRect().top< -45)window.scrollTo(0,0);
  }
  function pickSummary(ri){
@@ -123,23 +136,70 @@ export function openLotQuantities(root,host,load){
    (n?n+' of '+all.length+' layouts clear · '+esc(models.join(' / ')):checks?'None cleared · '+checks+' to review':'No qualifying layout')+
    '</small></span>'+icon('next')+'</button>';
  }
- function choose(){
+ // These are offers grouped by the exact foundation, porch and hand.
+ // Only the existing fit gate may put an option in the suggestion list.
+ function guidance(i){
+  const r=rows[i],{all,clear,checks}=pickSummary(i);
+  const relevant=clear.filter(a=>a.porch===porch);
+  const here=clear.find(a=>a.key===r.entryKey&&a.reverse===r.reverse&&a.porch===r.hasPorch);
+  const preferred=clear.find(a=>a.mine);
+  const best=preferred||(!r.saved&&here)||[...(relevant.length?relevant:clear)].sort((a,b)=>{
+   if(strategy==='largest'&&Math.abs(a.q.houseSF-b.q.houseSF)>.01)return b.q.houseSF-a.q.houseSF;
+   const safety=t=>Math.min(...t.candidate.t.fit.rows.filter(y=>y.role!=='front').map(y=>y.clearance));
+   return safety(b)-safety(a)||a.q.flatSF-b.q.flatSF;
+  })[0];
+  const dimensions=a=>[a.plan,a.reverse?'reverse':'per plan',a.porch?'with rear porch':'without rear porch'].join(' · ');
+  const stale=data.proposed(i)&&!preferred;
+  const warn=stale?'Your recommendation needs a new check. ':'';
+  if(!best){
+   const msg=r.parcelLabel==='mismatch'?'Verify this outline on the source sheet.':!data.explicit?'Choose offered plans in Community fit.':
+    checks?(clear.length===0&&all.filter(a=>a.status==='review').every(a=>/yard edges/i.test(a.reason))?'Confirm yard edges in Lot fit, then recheck these layouts.':'Review the flagged layouts before offering one.'):
+    all.length&&all.every(a=>/setback/i.test(a.reason))?'No tested layout meets the setbacks. Try another foundation.':'See the conflict for each layout under Customer choices.';
+   return {title:'No clear layout yet',note:warn+msg,best:null,stale};
+  }
+  const active=!!data.held(i),title=active&&here?.chosen?'Customer choice':preferred?'My recommendation':'Suggested fit';
+  const a=active&&here?.chosen?here:best;
+  const other=all.find(b=>b.key===a.key&&b.porch===a.porch&&b.reverse!==a.reverse);
+  const reason=[];
+  if(other&&other.status!=='fit'&&/hits inlet/i.test(other.reason)){
+   const inlet=other.reason.match(/#\d+/g)?.join(', ');
+   reason.push((a.garage==='Garage left'?'A left garage':a.garage==='Garage right'?'A right garage':'This layout')+' keeps the drive clear of '+(inlet?'inlet '+inlet:'the inlet')+'.');
+  }else if(other&&other.status!=='fit'&&/setback/i.test(other.reason))reason.push('The opposite layout crosses a setback.');
+  else if(other&&other.status==='fit')reason.push('Both garage sides clear the checks.');
+  else reason.push('The driveway and setbacks pass the mapped checks.');
+  const back=a.candidate.t?.fit?.rows?.find(y=>y.role==='rear');
+  if(back&&Number.isFinite(back.clearance))reason.push(fmt(back.clearance,2)+' ft of extra rear clearance.');
+  const rear=all.find(b=>b.key===a.key&&b.reverse===a.reverse&&b.porch!==a.porch);
+  if(!a.porch&&rear&&rear.status==='hold'&&/setback/i.test(rear.reason))reason.push('Adding the porch crosses a setback.');
+  if(active&&preferred&&!preferred.chosen)reason.push('You recommend '+dimensions(preferred)+'.');
+  if(active&&!here?.chosen)reason.unshift('Customer choice on hold.');
+  if(r.saved&&!preferred)reason.unshift('Estimate keeps the saved placement.');
+  return {title:title+' · '+dimensions(a),note:warn+reason.join(' '),best,stale};
+ }
+ function guideCard(){
+  const g=guidance(pos);
+  return '<button type="button" data-lq="guide" class="lq-guide'+(!g.best||g.stale?' lq-check-guide':'')+'"><span>'+icon(g.best?'house':'list')+'</span><span><b>'+esc(g.title)+'</b><small>'+esc(g.note)+'</small></span><span>'+(g.best?'Compare':'Review')+icon('next')+'</span></button>';
+ }
+ function choose(preview=false){
   const {all,n,checks}=pickSummary(pos),held=data.held(pos),lot=results[pos].name;
+  const suggestion=guidance(pos).best,personal=data.proposed(pos);
+  const suggested=a=>!!suggestion&&a.key===suggestion.key&&a.porch===suggestion.porch&&a.reverse===suggestion.reverse;
   const name=a=>[a.plan,a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].join(' · ');
   const order={fit:0,review:1,hold:2},sorted=all.map((a,i)=>i).sort((a,b)=>order[all[a].status]-order[all[b].status]);
   const buttons=sorted.map(i=>{
-   const a=all[i],ok=a.status==='fit',state=ok?a.chosen?'Selected':'Clear':a.status==='hold'?'Blocked':'Review';
+   const a=all[i],ok=a.status==='fit',state=ok?a.chosen?'Selected':a.mine?'My pick':suggested(a)?'Suggested':'Clear':a.status==='hold'?'Blocked':'Review';
    return '<button type="button" class="lq-option" data-option="'+i+'" data-result="'+a.status+'" '+(ok?'':'disabled')+'><span><b>'+esc(a.plan)+'</b>'+
     '<small>'+esc([a.reverse?'Reverse':'Per plan',a.garage,a.porch?'With porch':'Without porch'].join(' · '))+'</small>'+
     (!ok?'<small class="lq-reason">'+esc(a.reason)+'</small>':'')+'</span><span class="lq-flag lq-'+a.status+'">'+state+'</span></button>';
   }).join('');
   const d=showModal('lq-offers',lot+' · Customer choices',
     '<div class="lq-ocount"><b>'+n+' clear</b> · '+checks+' to review · '+(all.length-n-checks)+' blocked'+
-    '<p>'+(!data.explicit?'Select offered plans in Community fit before recording a choice.':n?'Tap a clear layout to preview the house and quantities. Only clear layouts can be selected.':'No layout can be selected on this lot yet. Check the reasons below.')+'</p></div>'+
+    '<p>'+(!data.explicit?'Select offered plans in Community fit before recording a choice.':n?'Preview a clear layout. Your recommendation sets the estimate unless a customer choice is saved.':'No layout can be selected on this lot yet. Check the reasons below.')+'</p></div>'+
     '<div class="lq-ogroup'+(n?'':' lq-no-clear')+'"><div class="lq-options">'+buttons+'</div>'+
     (n?'<div data-lq="optionview"></div>':'')+'</div>'+
-    '<div class="lq-bottom"><div>'+(held?'<button data-lq="release">Release choice</button>':'')+'</div>'+
-    (n?'<button data-lq="keep" class="lq-primary">Use this layout</button>':'<button data-lq="review">Community fit '+icon('next')+'</button>')+'</div>');
+    '<div class="lq-bottom lq-actions"><div>'+(held?'<button data-lq="release">Release choice</button>':'')+
+    (personal?'<button data-lq="forget">Clear recommendation</button>':'')+'</div>'+
+    (n?'<div><button data-lq="recommend">Recommend</button><button data-lq="keep" class="lq-primary">Set customer choice</button></div>':'<button data-lq="review">Community fit '+icon('next')+'</button>')+'</div>');
   let selected=-1;
   const show=i=>{
    const a=all[i];
@@ -149,49 +209,68 @@ export function openLotQuantities(root,host,load){
    $('optionview').innerHTML='<div class="lq-map">'+lotMap(withNeighbors(a.q,a.candidate,rows))+'</div>'+
      '<div class="lq-odesc"><b>'+esc(name(a))+'</b>'+['drive','walk','sod'].map(k=>record(labels[k],sf(a.q[k+'SF'],0))).join('')+'</div>';
    $('keep').disabled=a.chosen;
-   $('keep').textContent=a.chosen?'Current choice':held?'Replace choice':'Use this layout';
+   $('keep').textContent=a.chosen?'Customer choice':held?'Replace customer choice':'Set customer choice';
+   $('recommend').disabled=a.mine;
+   $('recommend').textContent=a.mine?'Recommended':'Recommend';
   };
   function commit(i){
    if(i!==null&&(!all[i]||all[i].status!=='fit'||all[i].chosen))return;
    if(!data.setOffer(pos,i)){$('modal').querySelector('.lq-ocount').textContent='This layout no longer clears the checks. Reopen Lot quantities to refresh.';return;}
    d.close();host.modified();saveStatus();focus='all';refresh();
   }
+  function recommend(i){
+   if(i!==null&&(!all[i]||all[i].status!=='fit'||all[i].mine))return;
+   if(!data.setRecommendation(pos,i)){d.querySelector('.lq-ocount').textContent='This plan needs another check. Reopen Lot quantities.';return;}
+   d.close();host.modified();saveStatus();focus='all';refresh();
+  }
+  if($('forget'))$('forget').onclick=()=>recommend(null);
+  if($('recommend'))$('recommend').onclick=()=>recommend(selected);
   if($('release'))$('release').onclick=()=>commit(null);
   if(!n){d.querySelector('[data-lq=review]').onclick=()=>{d.close();host.navigate('community');};return;}
   d.querySelectorAll('[data-option]:enabled').forEach(b=>b.onclick=()=>show(+b.dataset.option));
   $('keep').onclick=()=>commit(selected);
   const r=rows[pos],initial=sorted.find(i=>all[i].status==='fit'&&(held?all[i].chosen:(r.entryKey===all[i].key&&r.reverse===all[i].reverse&&!!r.hasPorch===all[i].porch)));
-  show(initial??sorted[0]);
+  const first=sorted.find(i=>all[i].status==='fit'&&suggested(all[i]));
+  show((preview?first:initial)??first??sorted[0]);
  }
  function detail(){
   const q=results[pos],ok=q.status!=='hold',row=rows[pos];
+  const corner=row.lot.roles?.includes('street');
+  host.selectParcel?.(row);
   const select=rows.map((r,i)=>option(i,r.lot.name+(multi?' · '+r.code:''),pos)).join('');
   $('main').innerHTML=`<div class="lq-strap ac-surface">
    <div class="lq-picker"><button data-lq="prev" aria-label="Previous lot" ${pos===0?'disabled':''}>${icon('prev')}</button>
    <select aria-label="Select lot" data-lq="select">${select}</select><button data-lq="next" aria-label="Next lot" ${pos===rows.length-1?'disabled':''}>${icon('next')}</button></div>
    <div class="lq-ident"><div><h2>${chosen(q)}</h2>${badge(q)}</div><p>${esc([hand(q),q.garage?'Garage '+q.garage.toLowerCase():'',q.porch?'Covered porch':'',q.source].filter(Boolean).join(' · '))}</p></div>
    ${pickLabel(pos)}<button data-lq="edit">${icon('settings')}Adjust lot</button></div>
+   ${guideCard()}
    <div class="lq-grid">
     <section class="lq-figure ac-surface">
-     <div class="lq-fhead"><b>${esc(q.code)} · ${esc(q.name)}</b><div><button data-lq="whole">Full lot</button><button data-lq="expand" aria-label="Expand drawing">${icon('zoom')}</button></div></div>
+     <div class="lq-fhead"><b>${esc(q.code)} · ${esc(q.name)}${corner?'<small class="lq-corner">Corner lot</small>':''}</b>
+      <div data-lq="views" class="lq-views"><button data-view="layout" ${row.parcelLabel==='mismatch'?'disabled':''}>Layout</button><button data-view="sheet">Plan sheet</button><button data-view="overlay" ${ok?'':'disabled'}>Overlay</button></div>
+      <div><button data-lq="whole">Full lot</button><button data-lq="expand" aria-label="Expand drawing">${icon('zoom')}</button></div></div>
      <div data-lq="map" class="lq-map"></div>
-     <div class="lq-legend">${ok?'<span class="lq-sod">Sod</span><span class="lq-drive">Driveway</span><span class="lq-walk">Lead walk</span>':''}${q.sidewalks.length?'<span>Public walk</span>':''}</div>
+     <div data-lq="paperlegend" class="lq-paperlegend" hidden></div>
+     <div data-lq="legend" class="lq-legend">${ok?'<span class="lq-sod">Sod</span><span class="lq-drive">Driveway</span><span class="lq-walk">Lead walk</span>':''}${q.sidewalks.length?'<span>Public walk</span>':''}</div>
     </section>
     <section class="lq-read ac-surface">
     <div class="lq-rhead"><h2>${ok?'Early estimate':'Quantity hold'}</h2><span>${esc(q.name)}</span></div>
     ${ok?`<div data-lq="metrics"></div>
     <div class="lq-combined"><b>Drive + lead walk</b><strong>${sf(q.flatSF,0)}</strong></div>
-    <div data-lq="basis" class="lq-basis"></div>`:`<div class="lq-stop"><h3>${esc(q.reason)}</h3><p>This lot is excluded from the totals. Review the placement or adjust the lot assumptions to calculate quantities.</p>${record('Property area',sf(q.lotSF))}<button data-lq="review">Open Community fit ${icon('next')}</button></div>`}
+    <div data-lq="basis" class="lq-basis"></div>`:`<div class="lq-stop"><h3>${esc(q.reason)}</h3><p>This lot is excluded from the totals. ${row.parcelLabel==='mismatch'?'Compare the printed number with the selected outline.':'Review the placement or adjust the lot assumptions to calculate quantities.'}</p>${record('Property area',sf(q.lotSF))}<button data-lq="review">${row.parcelLabel==='mismatch'?'Open Lot fit':'Open Community fit'} ${icon('next')}</button></div>`}
     </section>
    </div>
    ${ok&&q.reason?'<div class="lq-note"><b>Review</b> '+esc(q.reason)+'</div>':''}
-   <div class="lq-context"><b>${pos+1} of ${rows.length} lots</b> · ${esc(data.source)} · ${esc(stratNames[strategy])}${data.hasPorch?(porch?' · With optional porch':' · Without optional porch'):''}${edits.has(row.key)?' · Lot adjustments':''}</div>
-   ${ok?'<p class="lq-small">'+esc(q.driveEnd==='Back of curb'?'Drive to back of curb, less mapped public sidewalk.':'Drive to property line only. Confirm curb and public walk.')+' Lead walk and sod are plan-view allowances. Tap a quantity to see its calculation.</p>':''}`;
+   <div class="lq-context"><b>${pos+1} of ${rows.length} lots</b> · ${esc(data.source)} · ${esc(q.source)}${data.hasPorch&&q.plan?(q.porch?' · With optional porch':' · Without optional porch'):''}${edits.has(row.key)?' · Lot adjustments':''}</div>
+   ${ok?'<p class="lq-small">'+esc(q.driveEnd==='Back of curb'?'Drive to back of curb, less mapped public sidewalk.':'Drive to property line only. Confirm curb and public walk.')+' Lead walk and sod are estimates. Tap a quantity for details. '+(corner?'Check sight and drainage easements on the civil plans.':'Confirm easements and field conditions before construction.')+'</p>':''}`;
   $('select').onchange=e=>go(+e.target.value);
   $('prev').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
-  $('choices').onclick=choose;$('edit').onclick=()=>edit(true);$('whole').onclick=()=>{focus='all';draw();};
+  if(view==='overlay'&&!ok)view='sheet';
+  $('views').onclick=e=>{const btn=e.target.closest('[data-view]');if(btn&&!btn.disabled)switchView(btn.dataset.view);};
+  $('guide').onclick=()=>choose(true);
+  $('choices').onclick=()=>choose();$('edit').onclick=()=>edit(true);$('whole').onclick=()=>{focus='all';draw();};
   $('expand').onclick=()=>expand();
-  if($('review'))$('review').onclick=()=>host.navigate('community');
+  if($('review'))$('review').onclick=()=>host.navigate(row.parcelLabel==='mismatch'?'lot':'community');
   draw();
  }
  let multi=false;
@@ -218,6 +297,7 @@ export function openLotQuantities(root,host,load){
  }
  function render(){
   if(!live())return;
+  clearPaper();
   $('all').innerHTML=listing?icon('prev')+esc(results[pos].name):icon('list')+'All lots';
   if(listing)list();else detail();
  }
@@ -228,15 +308,18 @@ export function openLotQuantities(root,host,load){
    if(dirty&&!confirm('Discard these unsaved quantity settings?'))return;
    dirty=false;d.close();
   }
-  $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){dirty=false;d.replaceChildren();}};
+  $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){cleanLarge?.();cleanLarge=null;dirty=false;d.replaceChildren();}};
   d.showModal();return d;
  }
  function expand(){
   const q=results[pos];
-  const d=showModal('lq-expanded',[q.name,q.plan,hand(q)].filter(Boolean).join(' · '),'<div data-lq="large" class="lq-map"></div><div class="lq-toggle">'+(q.status==='hold'?'':Object.entries({all:'Full lot',...labels}).map(([k,v])=>'<button data-focus="'+k+'">'+v+'</button>').join(''))+'</div>');
-  let local=focus;
+  const controls={...(rows[pos].parcelLabel!=='mismatch'?{all:'Layout'}:{}),sheet:'Plan sheet',...(q.status!=='hold'?{overlay:'Overlay',...labels}:{})};
+  const d=showModal('lq-expanded',[q.code,q.name,q.plan,hand(q)].filter(Boolean).join(' · '),'<div data-lq="large" class="lq-map"></div><div class="lq-toggle">'+Object.entries(controls).map(([k,v])=>'<button data-focus="'+k+'">'+v+'</button>').join('')+'</div>');
+  let local=view==='layout'?focus:view;
   function show(){
-   $('large').innerHTML=lotMap(withNeighbors(q,rows[pos],rows),local);
+   cleanLarge?.();cleanLarge=null;
+   if(local==='sheet'||local==='overlay')cleanLarge=drawSource($('large'),host,rows[pos],rows,q,{overlay:local==='overlay'});
+   else $('large').innerHTML=lotMap(withNeighbors(q,rows[pos],rows),local);
    d.querySelectorAll('[data-focus]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.focus===local));b.onclick=()=>{local=b.dataset.focus;show();};});
   }
   show();
@@ -246,7 +329,7 @@ export function openLotQuantities(root,host,load){
   const options=Object.keys(stratNames).filter(k=>k!=='mix'||data.hasMix).map(k=>option(k,stratNames[k],strategy)).join('');
   const d=showModal('lq-params',single?'Adjust '+q.name:'Project assumptions',`
    <form data-lq="form">
-   <p>${single?'Changes here apply only to '+esc(q.name)+'.':'Apply these defaults across all lots. Saved customer choices, saved fits and individual adjustments take priority.'}</p>
+   <p>${single?'Changes here apply only to '+esc(q.name)+'.':'Apply these defaults across all lots. Customer choices come first, followed by your recommendations and saved placements.'}</p>
    <div class="lq-fields">${single?'':'<label>House selection<select name="strategy">'+options+'</select></label>'+(data.hasPorch?'<label>Optional porch<select name="porch">'+option(0,'Without porch',+porch)+option(1,'With porch',+porch)+'</select></label>':'')}${params(fields)}</div>
    <p>Use 0 for the plan’s garage opening. The lead walk turns toward the drive after the specified run, extended if needed to clear the garage. ${single?'A positive entry shift moves right as viewed from the street. Exclude areas outside the measured paving and house.':'Deduct beds and other non-grass areas under Adjust lot.'}</p>
    <div class="lq-preview" data-lq="preview" aria-live="polite"></div>
@@ -305,8 +388,7 @@ export function openLotQuantities(root,host,load){
    }
    if(strategy===null||strategy==='mix'&&!data.hasMix)strategy=data.hasMix?'mix':'clearance';
    if(!data.hasPorch)porch=false;
-   const last=lastLot.get(project);
-   pos=Math.max(0,data.rows.findIndex(r=>last?r.key===last:project.sheets[r.sheetIndex]?.lots?.[r.lotIndex]===host.selected));
+   pos=Math.max(0,data.rows.findIndex(r=>project.sheets[r.sheetIndex]?.lots?.[r.lotIndex]===host.selected));
    multi=new Set(data.rows.map(r=>r.sheetIndex)).size>1;
    root.innerHTML=layout(project);
    $('home').onclick=()=>host.navigate('home');
@@ -318,5 +400,5 @@ export function openLotQuantities(root,host,load){
   }
  }
  start();
- return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot adjustments?'),destroy(){controller.abort();$('modal')?.close();root.replaceChildren();}};
+ return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot adjustments?'),destroy(){clearPaper();cleanLarge?.();controller.abort();$('modal')?.close();root.replaceChildren();}};
 }
