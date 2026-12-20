@@ -1,10 +1,11 @@
+import {approvalsFor,approveFor} from './takeoff-layout-approval.mjs?v=r67';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r65';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r66';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r67';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
-const compareRequests=new WeakMap();
+const compareRequests=new WeakMap(),approvalRequests=new WeakMap();
 // takeoff-feasibility.mjs
 const __acf63_2 = (() => {
 
@@ -5029,7 +5030,7 @@ function frame(name){
  <p><b>Review</b> means the driveway, lot edges or plan details still need checking. <b>Conflict</b> means the search found a setback conflict, an inlet overlap or a foundation restriction. Use the lot filter to see each cause.</p>
  <p><b>Best plan per lot</b> tests only your offered plans for the selected porch option. Fixed plans keep their only layout. <b>Best clearance</b> keeps the original order. It favors Fits, then Fits tight, then margins over 6 inches before comparing footprint size. <b>Largest house</b> favors the largest eligible footprint, including garage and selected porch, even when tight. It counts overlapping sections once. <b>Builder mix</b> gets as close as possible to the percentage targets across qualifying lots, then favors clearance. Set a plan to 0% to exclude it from automatic picks. Filters do not change the allocation.</p>
  <p><b>Street variety</b> looks for different models next door within the best available fit class. It uses shared side lot lines on the same sheet. Builder mix also spreads models when target counts and placement priorities allow. Use the Same next door filter to see repeats. These are model suggestions only. Elevations, colors and completed homes are outside this check.</p>
- <p>To keep a customer's preference, tap a lot, open Compare plans, choose the house, porch and garage side, then tap <b>Keep customer choice</b>. The choice stays on that lot across strategies and counts toward your mix, even with a 0% target. A blue outline marks it. Check any choice that stops qualifying. Use <b>Return lot to automatic picks</b> to release it.</p>
+ <p>Approve the exact house, porch and garage side under <b>Lot quantities → Customer options</b> first. To record a buyer’s decision, open that layout here and tap <b>Keep customer choice</b>. The choice stays on that lot across strategies and counts toward your mix, even with a 0% target. A blue outline marks it. Check any choice that stops qualifying. Use <b>Return lot to automatic picks</b> to release it.</p>
  <p><b>Better without porch</b> shows lots where removing the porch improves the best available fit class to Fits or Fits tight. The proposed alternative can change the house or garage side. It leaves the active allocation unchanged. Review candidates are preliminary. Conflicts have no recommended plan. Saved custom fits stay separate.</p>
  <p>Projected drives extend from garage doors to the mapped curb. Any contact with an inlet blocks that placement. A gap of 6 inches or less needs review. Switch orientations or adjust the house to clear it. Check access when a door, frontage or curb cannot be verified. A waterline crossing is a note only.</p>
  <p>No slab applies to all slab plans and both porch options on that lot. Other foundation types stay eligible. Set an unspecified type to check eligibility. Use the lot toggle again to remove the restriction. Box checks omit the driveway when there is no garage.</p>
@@ -5281,12 +5282,17 @@ function communityFit(root,host){
   const list=neighborsOf(ri);
   return list.map(k=>rows[k].lot.name+' · '+winner(k).e.model.name).join('  /  ');
  }
+ function approvedChoice(ri,v,i){
+  const a=v.results[ri]?.validate?.(i);
+  return !!(a&&approvalsFor(project,host.options[ri],rows[ri],[a]).indices.length);
+ }
  function keepControl(ri,e,v,turn,state){
   if(!bestMode)return '';
   const saved=heldAt(ri);
   const exact=saved&&saved.key===e.key&&saved.turn===turn&&saved.omit===v.omit;
   const ok=offered.includes(entries.indexOf(e))&&v.results[ri]?.validate?.(turn)?.status==='fit';
   if(!ok&&!exact)return '';
+  if(ok&&!exact&&!approvedChoice(ri,v,turn))return '<button type="button" class="cm-keep" data-customer-approval>Review for customers</button>';
   return '<button type="button" class="cm-keep" '+(exact?'data-release>Return lot to automatic picks':('data-keep>'+icon('best')+(saved?'Change customer choice':'Keep customer choice')))+'</button>';
  }
  function choiceContext(ri){
@@ -5315,7 +5321,7 @@ function communityFit(root,host){
    const v=j==null?preferred(e):e.variants[j];
    if(!v)return true;
    const r=match(v,ri,rot);
-   if(r.g?.validate?.(r.i)?.status!=='fit')return true;
+   if(r.g?.validate?.(r.i)?.status!=='fit'||!approvedChoice(ri,v,r.i))return true;
    if(saved&&!confirm('Replace the customer choice for '+row.lot.name+'?'))return true;
    (s.communityChoices??={})[key]=buyerRecord(e,v,r.i);
   }
@@ -5779,10 +5785,10 @@ function communityFit(root,host){
    <button aria-label="Close preview" autofocus data-close>${icon('close')}</button></div>`;
  }
  function navigatePreview(b,ri,comparing){
-  if(b.hasAttribute('data-site-compare')){
+  if(b.hasAttribute('data-site-compare')||b.hasAttribute('data-customer-approval')){
    const item=host.options[ri];
    if(!item||!live()||host.selectParcel?.(item)===false)return true;
-   compareRequests.set(host.project,item.lot);
+   (b.hasAttribute('data-customer-approval')?approvalRequests:compareRequests).set(host.project,item.lot);
    $('preview').close();host.navigate('lotqty');return true;
   }
   if(choiceAction(b,ri))return true;
@@ -6360,6 +6366,17 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   }
   return true;
  }
+ function approvals(ri){
+  const o=options[ri];
+  if(!o?.lot?.customerLayouts)return {indices:[],highlight:null,stale:0};
+  return approvalsFor(project,o,rows[ri],offers(ri));
+ }
+ function setApproval(ri,indices,highlight=null){
+  check();
+  if(!rows[ri]||!options[ri])return false;
+  recheckOptions(ri);
+  return approveFor(project,options[ri],rows[ri],offers(ri),indices,highlight);
+ }
  function setOffer(ri,index){
   check();
   const original=options[ri],sheet=original.s,key=JSON.stringify(original.lot.points);
@@ -6373,6 +6390,7 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
    recheckOptions(ri);
    const a=offers(ri)[index];
    if(!a||a.status!=='fit'||!project.communityOfferedPlans?.includes(a.key))return false;
+   if(!approvals(ri).indices.includes(index))return false;
    locks[ri]=a.record;
    (sheet.communityChoices??={})[key]=a.record;
   }
@@ -6393,7 +6411,7 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   return rows.map((row,ri)=>{
    const w=winners[ri]||{},saved=!locks[ri]&&!preferred[ri]&&custom.has(ri),model=w.v?.model||null,t=w.t||null;
    const garage=model?.parts.find(p=>p.kind==='garage');
-   const originLabel=saved?'Saved fit':locks[ri]?'Customer choice':preferred[ri]?'My recommendation':labels[strategy];
+   const originLabel=saved?'Saved fit':locks[ri]?'Customer choice':preferred[ri]?'My estimate':labels[strategy];
    const usable=!!(w.usable&&garage&&!w.stale&&t?.fit?.fits&&!t.access?.blocked);
    const reason=!count?(explicit?'Choose offered plans in Community fit.':'Add a foundation in Custom lot fits.'):
     w.stale?'This customer choice no longer clears the checks. Review the available options.':w.g?.rule||w.g?.issue||
@@ -6406,7 +6424,7 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
     state:w.state||'review',reason,usable,resizeDrive,omitPorch:w.v?.omit,hasPorch:!!model?.parts.some(p=>p.kind==='porch')};
   });
  }
- return {rows,picks,count,source,hasMix,hasPorch,offers,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
+ return {rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
 }
 
 return {communityFit,quantityFits};
@@ -6728,8 +6746,9 @@ export function customFits(root,host){
  const saved=p.customFits;
  let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
- const compareLot=compareRequests.get(p);compareRequests.delete(p);
- if(host.lotqty)return openLotQuantities(root,compareLot?{...host,compareLot}:host,optionsForRun=>
+ const compareLot=compareRequests.get(p),approvalLot=approvalRequests.get(p);
+ compareRequests.delete(p);approvalRequests.delete(p);
+ if(host.lotqty)return openLotQuantities(root,compareLot||approvalLot?{...host,compareLot,approvalLot}:host,optionsForRun=>
   __acf56_36.quantityFits({host,options,models,placed,civilSheet},optionsForRun));
  const initial=placed[0];
  let pos=options.findIndex(q=>q.lot===host.selected);

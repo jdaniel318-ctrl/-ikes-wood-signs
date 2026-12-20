@@ -1822,6 +1822,7 @@ import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcret
 import {communityStore} from './takeoff-communities.mjs?v=r65';
 import {lotWorkspace} from './takeoff-lots.mjs?v=r65';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
+import {validDecision} from './takeoff-layout-approval.mjs?v=r67';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
@@ -2536,7 +2537,7 @@ function valid(p){
  if(!p.items.every(x=>x&&typeof x.name==='string'&&typeof x.visible==='boolean'&&Object.hasOwn(methods,x.mode)))return false;
  if(!p.sources.every(s=>s&&typeof s.name==='string'&&typeof s.data==='string'&&
   (s.type==='pdf'?/^data:[^,]*;base64,[a-zA-Z0-9+/=]+$/.test(s.data):s.type==='image'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(s.data))))return false;
- return p.sheets.every(s=>s&&typeof s.title==='string'&&(s.pdfIntake===undefined||(s.pdfIntake&&typeof s.pdfIntake.code==='string'&&(s.pdfIntake.feetPerInch===null||positive(s.pdfIntake.feetPerInch))))&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(validLot)&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
+ return p.sheets.every(s=>s&&typeof s.title==='string'&&(s.pdfIntake===undefined||(s.pdfIntake&&typeof s.pdfIntake.code==='string'&&(s.pdfIntake.feetPerInch===null||positive(s.pdfIntake.feetPerInch))))&&Number.isInteger(s.source)&&p.sources[s.source]&&Number.isInteger(s.page)&&s.page>0&&(s.scale===null||positive(s.scale))&&(s.lots===undefined||(Array.isArray(s.lots)&&s.lots.every(l=>validLot(l)&&(l.customerLayouts===undefined||validDecision(l.customerLayouts)))&&(!s.lots.length||positive(s.scale))))&&Array.isArray(s.marks)&&s.marks.every(m=>m&&Number.isInteger(m.item)&&p.items[m.item]&&Object.hasOwn(methods,m.mode)&&typeof m.tag==='string'&&(m.mode==='count'||positive(s.scale))&&(m.mode!=='strip'||positive(m.width))&&(m.mode!=='volume'||positive(m.depth))&&Array.isArray(m.points)&&m.points.length>=({strip:2,line:2,area:3,volume:3,count:1}[m.mode])&&m.points.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite))));
 }
 function planCount(p) {
  return p.sources.length+' plan file'+(p.sources.length===1?'':'s')+' · '+p.sheets.length+' sheet'+(p.sheets.length===1?'':'s');
@@ -2737,7 +2738,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r66');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r67');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
