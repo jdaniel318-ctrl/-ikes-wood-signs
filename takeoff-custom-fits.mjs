@@ -1,8 +1,8 @@
-import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan,currentPlacement,batchDecision,variantKey} from './takeoff-layout-approval.mjs?v=r72';
+import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan,currentPlacement,batchDecision,variantKey,formatClearance,tightLines} from './takeoff-layout-approval.mjs?v=r73';
 import {lotStatus,setLotStatus as writeLotStatus} from './takeoff-availability.mjs?v=r72';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r72';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r73';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
@@ -4859,7 +4859,7 @@ const size=m=>dim(m).map(num).join(' × ')+' ft';
 const orientation=i=>['Per plan','Reverse'][i];
 const title={fits:'Fits',tight:'Fits tight',review:'Review',conflict:'Conflict',no:'Conflict',blocked:'Inlet conflict',excluded:'No slab',waiting:'Checking'};
 const boxModel=b=>({name:b.name,parts:[{kind:'body',x:0,y:0,w:b.width,d:b.depth}]});
-const fmt=n=>!Number.isFinite(n)?'—':Math.abs(n)<1e-6?'0.00':Math.abs(n)<.005?(n<0?'−':'')+'<0.01':n.toFixed(Math.abs(Math.abs(n)-.5)<.005&&Math.abs(Math.abs(n)-.5)>1e-6?3:2);
+const fmt=formatClearance;
 const q=v=>'"'+(typeof v==='string'&&/^[\s\u0000-\u001f]*[=+@-]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"';
 const csv=rows=>'\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
 const sameName=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -4941,19 +4941,6 @@ function classifyGroup(group,row,type){
 // One gate for Community fit and Lot quantities. Recheck this exact variant,
 // never the preferred orientation or another house. A provisional quantity
 // can be useful for budgeting without qualifying as a customer choice.
-function tightExplanation(fit,notes){
- const groups=new Map();
- for(const y of fit.rows){
-  const front=y.role==='front';
-  if(front?y.clearance>.500001&&y.clearance<=1.000001:y.clearance>=.999999)continue;
-  const clearance=Math.max(0,y.clearance);
-  const text=fmt(y.distance)+' ft from the line, '+num(y.setback)+' ft setback, '+
-   fmt(clearance)+' ft extra ('+(front?'0.5–1':'1')+' ft target).';
-  if(groups.get(text)==='Side A'&&y.role==='b')groups.set(text,'Both sides');
-  else groups.set(text,[groups.get(text),y.label].filter(Boolean).join(' and '));
- }
- return [...Array.from(groups,([text,label])=>label+' · '+text),...notes].join('\n');
-}
 function buyerCheck(project,row,e,v,ri,allowances,source){
  const g=v.results[ri];
  if(!g)return;
@@ -4987,7 +4974,7 @@ function buyerCheck(project,row,e,v,ri,allowances,source){
   if(current&&!unknown&&!fail&&tightCandidate(result)){
    result.tightEligible=true;
    result.tightEstimateNotes=q.estimateNotes;
-   result.tightNote=tightExplanation(t.fit,q.estimateNotes);
+   result.tightNote=[...tightLines(t.fit),...q.estimateNotes].join('\n');
    result.reason=result.tightNote;
   }
   cache.set(i,result);return offered(result);
@@ -6426,23 +6413,38 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   const o=lotSource(ri);
   if(!o)return {eligible:false,approved:false,reason:'Unconfirmed lot'};
   const all=offers(ri);
-  const {eligible,approved,reason}=batchDecision(project,o,rows[ri],all,index,lotStatus(o),locks[ri],all[index]);
-  return {eligible,approved,reason};
+  const {eligible,approved,reason,tight}=batchDecision(project,o,rows[ri],all,index,lotStatus(o),locks[ri],all[index]);
+  return {eligible,approved,reason,tight};
+ }
+ // Re-measure the exact pose being offered, including all foundation parts.
+ // The cached solver result cannot authorize a changed setback or driveway.
+ function stillMeasured(row,offer){
+  try{
+   const {model,t}=offer.candidate;
+   const fit=evaluateFit(row.lot,row.scale,model,offer.reverse,t.pose);
+   if(!fit.fits||!fit.inLot||fit.margin<0||JSON.stringify(fit)!==JSON.stringify(t.fit))return false;
+   const access=accessFor(row.civil,row.lot,row.scale,model,fit,t.pose);
+   return access?.status==='clear'&&JSON.stringify(access)===JSON.stringify(t.access);
+  }catch{return false;}
  }
  // Stage every addition against fresh quantities. Never substitute another
  // placement, replace a previous decision, or apply just part of a batch.
  function approveMany(selections){
   if(!Array.isArray(selections)||!selections.length||selections.length>rows.length)return false;
   const pending=new Map();
-  let variant;
+  let variant,group;
   for(const selection of selections){
-   const {ri,index}=selection||{},o=lotSource(ri);
+   const {ri,index,tightToken}=selection||{},o=lotSource(ri);
    if(!o||pending.has(o.lot)||!Number.isInteger(index)||index<0)return false;
    const previous=offers(ri)[index];
-   if(!previous)return false;
+   if(!previous||!stillMeasured(rows[ri],previous))return false;
    recheckOptions(ri);
-   const next=batchDecision(project,o,rows[ri],offers(ri),index,lotStatus(o),locks[ri],previous);
-   if(!next.eligible||variant&&next.variant!==variant)return false;
+   const next=batchDecision(project,o,rows[ri],offers(ri),index,lotStatus(o),locks[ri],previous,tightToken);
+   if(!next.eligible||!next.decision||variant&&next.variant!==variant)return false;
+   if(next.tight){
+    if(next.tight.token!==tightToken||group&&next.tight.group!==group)return false;
+    group=next.tight.group;
+   }
    const field=Object.getOwnPropertyDescriptor(o.lot,'customerLayouts');
    if(field?!field.writable:!Object.isExtensible(o.lot))return false;
    variant=next.variant;

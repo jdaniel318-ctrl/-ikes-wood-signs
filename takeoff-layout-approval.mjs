@@ -117,7 +117,57 @@ export function approveFor(project,o,...args){
 export function variantKey(a){
  return a?.key?JSON.stringify([a.key,a.plan,a.foundation,a.reverse,a.porch,a.garage]):'';
 }
-export function batchDecision(project,o,r,all,index,status,locked,previous){
+// Keep the same precision on a single-lot review and a shared review.
+// Only limiting yards are grouped. A longer backyard with the same rear
+// requirement does not change a side clearance review.
+export const formatClearance=n=>!finite(n)?'—':Math.abs(n)<1e-6?'0.00':Math.abs(n)<.005?(n<0?'−':'')+'<0.01':n.toFixed(Math.abs(Math.abs(n)-.5)<.005&&Math.abs(Math.abs(n)-.5)>1e-6?3:2);
+export function tightLines(fit){
+ const groups=new Map();
+ for(const y of fit.rows){
+  const front=y.role==='front';
+  if(front?y.clearance>.500001&&y.clearance<=1.000001:y.clearance>=.999999)continue;
+  const text=formatClearance(y.distance)+' ft from the line, '+Number(y.setback.toFixed(5))+' ft setback, '+
+   formatClearance(Math.max(0,y.clearance))+' ft extra ('+(front?'0.5–1':'1')+' ft target).';
+  if(groups.get(text)==='Side A'&&y.role==='b')groups.set(text,'Both sides');
+  else groups.set(text,[groups.get(text),y.label].filter(Boolean).join(' and '));
+ }
+ return Array.from(groups,([text,label])=>label+' · '+text);
+}
+
+// The confidence check applies to the screened parcel. The raw plan may
+// have preliminary edges which the road and lot layers resolved together.
+function measuredSetbacks(r,fit){
+ const lot=r.lot,roles=lot.roles;
+ if(lot.needsPlanReview||!Array.isArray(roles)||roles.length!==lot.points.length||
+   !roles.includes('front')||(!roles.includes('rear')&&lot.apex==null&&!lot.through)||
+   !fit?.inLot||!fit.fits||!finite(fit.margin)||fit.margin<0||!Array.isArray(fit.rows))return false;
+ const seen=new Set();
+ for(const y of fit.rows){
+  const role=y.role==='other'?'front':y.role==='apex'?'rear':y.role;
+  if(!['front','rear','street','a','b'].includes(role)||seen.has(y.role)||
+    ![y.setback,y.distance,y.clearance].every(finite)||y.setback<0||y.setback!==lot.rules?.[role]||
+    y.distance<y.setback||y.clearance<0||Math.abs(y.distance-y.setback-y.clearance)>1e-9)return false;
+  seen.add(y.role);
+ }
+ return roles.every(role=>seen.has(role))&&(lot.apex==null||seen.has('apex'))&&(!lot.through||seen.has('other'));
+}
+
+function reviewFor(o,r,a,key,variant,index){
+ const {model,t}=a.candidate,{fit}=t;
+ const lines=tightLines(fit),notes=[...new Set(a.q.estimateNotes)].sort();
+ if(!lines.length)return null;
+ if(o.lot.needsPlanReview)notes.unshift('Preliminary lot lines. Check against the plat.');
+ const requirements=fit.rows.map(y=>[y.role,y.setback]);
+ const group=JSON.stringify([variant,model.doorWidth,model.parts.map(p=>[p.kind,p.x,p.y,p.w,p.d]),
+   requirements,lines,notes]);
+ // The receipt is private to the open review. Include unrounded measurements
+ // and the original parcel, so two lots in a group cannot exchange receipts.
+ const token=JSON.stringify([group,o.sheetIndex,o.lotIndex,index,approvalStamp(o,r),
+  key,t.pose.origin,t.pose.angle,fit.rows.map(y=>[y.role,y.distance,y.setback]),o.lot.customerLayouts]);
+ return {group,token,minimum:Math.min(...fit.rows.map(y=>y.clearance)),lines,notes};
+}
+
+export function batchDecision(project,o,r,all,index,status,locked,previous,tightToken){
  const skip=reason=>({eligible:false,approved:false,reason});
  if(status!=='available')return skip(status==='reserved'?'Reserved':'Sold');
  if(locked||o.s.communityChoices?.[JSON.stringify(o.lot.points)])return skip('Customer choice recorded');
@@ -128,12 +178,16 @@ export function batchDecision(project,o,r,all,index,status,locked,previous){
  const a=Number.isInteger(index)&&index>=0&&all[index],variant=variantKey(a);
  if(!variant||!project.communityOfferedPlans?.includes(a.key))return skip('Placement unavailable');
  if(all.filter(b=>variantKey(b)===variant).length!==1)return skip('Check duplicate placements');
- if(a.tightEligible)return skip('Review tight fit');
- if(a.candidate?.t?.state!=='fits'||a.status!=='fit'||a.q?.status!=='fit')return skip(a.reason||'Check placement');
+ if(!a.tightEligible&&(a.candidate?.t?.state!=='fits'||a.status!=='fit'||a.q?.status!=='fit'))return skip(a.reason||'Check placement');
+ if(!measuredSetbacks(r,a.candidate?.t?.fit))return skip('Check setback measurements');
  const key=layoutKey(project,a);
  if(!key||(a!==previous&&key!==layoutKey(project,previous)))return skip('Placement changed');
- const decision=decisionFor(project,o,r,all,[...prior.indices,index],prior.highlight);
+ const tight=a.tightEligible?reviewFor(o,r,a,key,variant,index):null;
+ if(a.tightEligible&&!tight)return skip('Review tight fit');
+ if(tightToken!==undefined&&tightToken!==tight?.token)return skip('Placement changed');
+ const decision=decisionFor(project,o,r,all,[...prior.indices,index],prior.highlight,tight?[index]:[]);
  if(!decision)return skip('Check placement');
- return {eligible:true,approved:false,reason:'',decision,variant};
+ // Listing eligible lots must never grant an approval without confirmation.
+ return {eligible:true,approved:false,reason:'',decision:tight&&!tightToken?null:decision,variant,tight};
 }
 

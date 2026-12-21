@@ -1,4 +1,4 @@
-import {lotDocuments} from './takeoff-lot-documents.mjs?v=r71a';
+import {lotDocuments} from './takeoff-lot-documents.mjs?v=r73';
 import {applyYardTurn,yardTurnLabel} from './takeoff-yard-turns.mjs?v=yardsense18';
 import {softenReviews} from './takeoff-sheet-fits.mjs?v=r42';
 import {frontClearance} from './takeoff-setbacks.mjs?v=lotgauge13';

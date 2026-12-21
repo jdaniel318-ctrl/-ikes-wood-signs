@@ -284,7 +284,7 @@ export function bindQuoteRequest(root,ctx,model){
         const {bidPDF}=await import('./takeoff-vendor-pdf.mjs?v=r42');
         const options={ref,due,vendor,reply,plan};
         if(type==='zip'){
-          const {pdfZip}=await import('./takeoff-pdf-zip.mjs?v=r42');
+          const {pdfZip}=await import('./takeoff-pdf-zip.mjs?v=r73');
           const pack=pdfZip();
           for(const [i,group] of groups.entries()){
             if(!live())return;

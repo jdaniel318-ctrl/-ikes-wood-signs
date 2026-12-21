@@ -1,8 +1,8 @@
 /* Batch approvals share the lot quantities dialog and use its own scroll area. */
 .lq-desk dialog.ba-dialog {
  --ba-pad:clamp(12px,2.1vw,24px);
- width:min(1000px,95vw);
- height:min(840px,94dvh);
+ width:min(1320px,95vw);
+ height:min(930px,94dvh);
  overflow:hidden;
 }
 .lq-desk dialog.ba-dialog[open] {display:flex;flex-direction:column}
@@ -16,7 +16,6 @@
  display:block;width:100%;color:var(--ink);font-size:16px;font-weight:650;
  margin-top:5px;padding-inline:12px 26px;text-overflow:ellipsis;
 }
-.ba-dialog .ba-setup p {margin-top:9px}
 .ba-dialog .ba-alert {
  display:block;color:#734015;background:#fffaec;border:1px solid #efdbb1;border-radius:10px;
  padding:8px 12px;margin-top:8px;font-size:13px;
@@ -36,21 +35,21 @@
 .ba-dialog .ba-filters button span {font-size:12px;opacity:.87}
 .ba-dialog .ba-toolbar input {display:block;width:clamp(140px,17vw,205px);font-size:16px}
 .ba-dialog .ba-actions,.ba-dialog .ba-foot {display:flex;align-items:center;gap:10px}
-.ba-dialog .ba-actions {padding:0 var(--ba-pad) 5px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--rule)}
+.ba-dialog .ba-actions {padding:3px 13px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--rule)}
 .ba-dialog .ba-actions button,.ba-dialog .ba-row button {background:transparent;border:none;box-shadow:none;padding:8px}
 .ba-dialog .ba-actions button:first-child {padding-left:0}
 .ba-dialog .ba-actions button:hover,.ba-dialog .ba-row button:hover {text-decoration:underline}
 .ba-dialog .ba-actions span {margin-left:auto}
 .lq-desk .ba-dialog .ba-rows {min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;outline-offset:-3px}
 .ba-dialog .ba-row {
- padding:7px var(--ba-pad);display:grid;grid-template-columns:minmax(140px,24%) 1fr auto;
+ padding:7px 13px;display:grid;grid-template-columns:minmax(89px,23%) 1fr auto;
  gap:12px;align-items:center;border-bottom:1px solid #e3e9f3;
 }
-.ba-dialog .ba-picked {background:#eef9f5}
+.ba-dialog .ba-picked {background:#eff3ff}
 .ba-dialog .ba-row label {display:flex;align-items:center;gap:13px;min-height:46px;overflow-wrap:anywhere;cursor:pointer;font-size:15px}
-.ba-dialog .ba-row:not(.ba-clear) label {cursor:default}
+.ba-dialog .ba-row:is(.ba-approved,.ba-exceptions) label {cursor:default}
 .ba-dialog .ba-row input[type=checkbox] {
- display:block;flex:none;appearance:auto;accent-color:#157061;width:23px;height:23px;
+ display:block;flex:none;appearance:auto;accent-color:#4059a6;width:23px;height:23px;
  min-height:0;margin:0;padding:0;cursor:pointer;background:none;box-shadow:none;
 }
 .ba-dialog .ba-row input:disabled {opacity:.35;cursor:default}
@@ -59,7 +58,8 @@
 .ba-dialog .ba-info {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
 .ba-dialog .ba-info strong {font-size:12px;color:#1c6655;background:#e5f5ef;border-radius:24px;padding:5px 11px}
 .ba-dialog .ba-approved strong {background:#eaf1fe;color:#34539b}
-.ba-dialog .ba-exceptions strong {background:#fef3d9;color:#85511d}
+.ba-dialog .ba-tight strong {background:#fff2dc;color:#805219}
+.ba-dialog .ba-exceptions strong {background:#fff0ec;color:#953e34}
 .ba-dialog .ba-foot {padding:12px var(--ba-pad);background:#f7f9fd;justify-content:flex-end;border-top:1px solid var(--rule)}
 .ba-dialog .ba-foot [role=status] {margin-right:auto;font-size:16px}
 .ba-dialog .ba-foot button {font-size:14px;padding-inline:16px}
@@ -73,37 +73,114 @@
 .ba-dialog .ba-message h3:not(:first-child) {margin-top:20px;font-size:17px}
 .ba-dialog .ba-lots {display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:12px 0 16px;list-style:none}
 .ba-dialog .ba-lots li {background:#f2f6fd;border:1px solid #dce5f3;border-radius:9px;font-size:13px;font-weight:650;padding:6px 10px}
-@media (max-width:780px) {
- .ba-dialog .ba-toolbar {display:grid;grid-template-columns:1fr;gap:7px}
- .ba-dialog .ba-toolbar input {width:100%}
- .ba-dialog .ba-controls {gap:8px}
- .ba-dialog .ba-filters button {padding-inline:7px}
+.ba-filters [data-ba-filter]:not([data-ba-filter=all])::before{
+ content:'';display:block;width:11px;height:11px;border-radius:3px;border:1px solid #0002;flex:none
 }
-@media (max-width:560px) {
- .lq-desk dialog.ba-dialog {width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
- .ba-dialog .lq-modalhead {padding-block:6px}
- .ba-dialog .lq-modalhead h2 {font-size:18px}
- .ba-dialog .ba-setup {padding-top:8px}
- .ba-dialog .ba-controls {grid-template-columns:1fr}
- .ba-dialog .ba-controls select {margin-top:2px;padding-inline:8px}
- .ba-dialog .ba-toolbar {padding-block:8px 0}
- .ba-dialog .ba-filters button {font-size:12px;flex-direction:column;line-height:1.12;gap:2px;padding:4px}
- .ba-dialog .ba-actions {gap:3px;padding-bottom:0}
- .ba-dialog .ba-actions button {font-size:12px;padding-inline:3px}
- .ba-dialog .ba-actions span,.ba-dialog .ba-foot small {display:none}
- .ba-dialog .ba-row {grid-template-columns:minmax(90px,30%) 1fr auto;gap:8px}
- .ba-dialog .ba-row label {font-size:13px;gap:7px}
- .ba-dialog .ba-row button {font-size:12px;padding:4px;gap:4px}
- .ba-dialog .ba-info {font-size:12px}
- .ba-dialog .ba-foot {padding-block:8px;gap:7px;flex-wrap:wrap}
- .ba-dialog .ba-foot [role=status] {font-size:13px}
- .ba-dialog .ba-foot button {font-size:13px;padding-inline:8px}
+.ba-filters [data-ba-filter=clear]::before{background:#b7e7d4}
+.ba-filters [data-ba-filter=tight]::before{background:#ffe0a6}
+.ba-filters [data-ba-filter=exceptions]::before{background:#f6d3cd}
+.ba-filters [data-ba-filter=approved]::before{background:#d6e6fd}
+.ba-filters [data-ba-filter=selected]::before{background:#4059a6}
+.lq-desk .ba-picker .ba-work{
+ flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.47fr) minmax(364px,1fr);grid-template-rows:minmax(0,1fr);
+ gap:16px;padding:8px var(--ba-pad) 16px;
 }
-@media (max-height:680px) {
- .lq-desk dialog.ba-dialog {overflow:auto}
- .lq-desk .ba-dialog .ba-rows {min-height:180px}
- .lq-desk .ba-dialog .ba-foot {position:sticky;bottom:0}
- .ba-dialog .ba-setup p {display:none}
- .ba-dialog .lq-modalhead,.ba-dialog .ba-foot {padding-block:5px}
- .ba-dialog .ba-setup,.ba-dialog .ba-toolbar {padding-top:6px}
+.ba-dialog .ba-mapcard,.ba-dialog .ba-side{
+ min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid var(--rule);background:white;
+}
+.ba-dialog .ba-tools{display:flex;gap:13px;align-items:center;padding:8px 11px;background:#f8fafd;border-bottom:1px solid var(--rule)}
+.ba-dialog .ba-switch{display:flex;gap:2px;padding:3px;border-radius:13px;background:#e9eef8;flex:none}
+.ba-dialog .ba-switch button{color:#455b77;background:none;box-shadow:none;min-height:40px;padding:7px 11px;border:1px solid transparent;border-radius:10px}
+.ba-switch button[aria-pressed=true]{color:#314996;background:white;border-color:#bfcee7;box-shadow:0 2px 4px #25395717}
+.ba-switch svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;width:18px;height:18px}
+.ba-dialog .ba-tools p{font-size:13px;color:#425777;line-height:1.38;font-weight:550;overflow-wrap:anywhere;flex:1}
+.ba-dialog [data-batch=stop]{padding:6px;flex:none;font-size:12px}
+.ba-dialog .ba-map{flex:1;min-height:0;position:relative}
+.ba-dialog .ba-side .ba-actions{flex:none;background:#f8fafd;min-height:46px;gap:7px;font-weight:570}
+.ba-dialog .ba-row label{gap:9px}
+.ba-dialog .ba-row button{padding:4px 2px}
+.ba-dialog .ba-info{line-height:1.35;gap:3px 8px}
+.ba-dialog .ba-info strong{padding:4px 9px}
+.ba-dialog .ba-group{padding:10px 12px;background:#fffbf3;border-bottom:1px solid #ead8b6;overflow:auto;max-height:50%;flex:none}
+.ba-dialog .ba-group>div{display:flex;gap:8px}
+.ba-dialog .ba-group select{flex:1;display:block;width:100%;font-size:13px;white-space:nowrap;text-overflow:ellipsis;font-weight:650}
+.ba-dialog .ba-group button{flex:none;padding:8px}
+.ba-dialog .ba-group p{font-size:13px;margin-top:7px;color:#755022}
+.ba-dialog .ba-foot [data-batch=none]{background:transparent;border:none;box-shadow:none}
+.ba-dialog .ba-foot [data-batch=count]{font-size:17px}
+.ba-dialog .ba-message .ba-tight-review{border:1px solid #e7d4a9;background:#fffbf2;border-radius:14px;padding:15px 17px;margin-block:14px}
+.ba-dialog .ba-tight-review h3{font-size:17px;color:#72430e}
+.ba-dialog .ba-tight-review p{margin:6px 0 0;color:#68461e}
+.ba-dialog .ba-tight-review .ba-lots{margin:13px 0 0}
+.ba-dialog .ba-tight-review li{background:white;border-color:#e8dbc4}
+.ba-dialog .ba-tight-review .ba-caution{font-weight:650}
+.ba-dialog .ba-confirm-tight{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid #c5d3ef;border-radius:13px;background:#f4f7ff;font-weight:600;cursor:pointer}
+.ba-dialog .ba-confirm-tight input[type=checkbox]{display:block;appearance:auto;padding:0;min-height:0;width:24px;height:24px;flex:none;accent-color:#156a5c;cursor:pointer}
+.ba-dialog .ba-omitted{margin:12px 0;color:var(--sub)}
+.ba-dialog .ba-omitted summary{cursor:pointer;font-weight:650}
+@media(max-width:1120px){
+ .lq-desk .ba-dialog{--ba-pad:14px}
+ .ba-dialog .ba-filters button{padding-inline:7px;gap:5px}
+ .lq-desk .ba-picker .ba-work{grid-template-columns:minmax(0,1.35fr) minmax(344px,1fr);gap:10px}
+ .ba-dialog .ba-row{gap:7px;padding-inline:10px}
+ .ba-dialog .ba-row label{font-size:14px}
+ .ba-dialog .ba-foot{gap:7px}
+ .ba-dialog .ba-foot button{padding-inline:11px}
+ .ba-dialog .ba-toolbar{padding-top:10px;gap:8px}
+ .ba-dialog .ba-tools{gap:9px}
+}
+@media(max-width:980px){
+ .ba-dialog .ba-filters button{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;justify-content:center;line-height:1.16;gap:2px 4px;padding:5px}
+ .ba-dialog [data-ba-filter=all]{grid-template-columns:auto}
+ .ba-dialog .ba-filters button span{grid-column:1/-1}
+ .ba-dialog .ba-filters button:not([data-ba-filter=all])::before{height:10px;width:10px}
+ .ba-dialog .ba-toolbar input{width:122px}
+ .ba-dialog .ba-tools{flex-wrap:wrap;justify-content:space-between}
+ .ba-dialog .ba-tools p{order:3;flex:0 0 100%}
+ .ba-dialog .ba-foot [data-batch=none]{padding-inline:5px}
+}
+@media(max-width:900px) and (orientation:portrait), (max-width:740px){
+ .lq-desk .ba-picker .ba-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(300px,1.25fr) minmax(220px,1fr)}
+ .ba-dialog .ba-tools p{order:0;flex:1}
+ .ba-dialog .ba-row{padding-block:3px}
+ .ba-dialog .ba-foot button{font-size:13px}
+}
+@media(max-width:740px),(max-height:630px){
+ .lq-desk dialog.ba-picker{overflow:auto}
+ .lq-desk .ba-picker .ba-work{flex:none;display:flex;flex-direction:column}
+ .ba-dialog .ba-mapcard{height:clamp(310px,47dvh,480px)}
+ .ba-dialog .ba-side{height:clamp(355px,50dvh,500px)}
+ .lq-desk .ba-dialog .ba-foot{position:sticky;bottom:0;z-index:2}
+ .ba-dialog .lq-modalhead,.ba-dialog .ba-foot{padding-block:5px}
+ .ba-dialog .ba-setup,.ba-dialog .ba-toolbar{padding-top:6px}
+ .ba-dialog .ba-foot{flex-wrap:wrap;gap:6px}
+ .ba-dialog .ba-foot button{padding-inline:9px}
+ .ba-dialog .ba-controls{gap:9px}
+ .ba-dialog .ba-controls select{font-size:14px;padding-inline:8px}
+ .ba-dialog .ba-tools{gap:6px;padding:6px 9px}
+}
+@media(max-width:675px){
+ .ba-dialog .ba-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-bottom:0}
+ .ba-dialog .ba-toolbar input{width:100%}
+ .ba-dialog .ba-foot [role=status]{flex:1 0 100%;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+ .ba-dialog .ba-foot [data-batch=count]{font-size:14px}
+ .ba-dialog .ba-foot small{font-size:11px}
+ .ba-dialog .ba-foot button{font-size:12px;padding:5px 8px}
+ .ba-dialog .ba-foot [data-batch=none]{margin-right:auto}
+}
+@media(max-width:560px){
+ .lq-desk dialog.ba-dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;--ba-pad:10px}
+ .ba-dialog .lq-modalhead h2{font-size:18px}
+ .ba-dialog .ba-controls{grid-template-columns:1fr;gap:4px}
+ .ba-dialog .ba-controls select{margin-top:2px;font-size:15px}
+ .ba-dialog .ba-filters{display:grid;grid-template-columns:repeat(3,1fr)}
+ .ba-dialog .ba-filters button{display:flex;font-size:12px;gap:5px;padding:3px 1px;min-height:38px}
+ .ba-dialog .ba-tools p{order:3;flex:0 0 100%;font-size:12px}
+ .ba-dialog .ba-row label,.ba-dialog .ba-row button,.ba-dialog .ba-actions button{font-size:12px}
+ .ba-dialog .ba-row{grid-template-columns:83px 1fr auto}
+ .ba-dialog .ba-info,.ba-dialog .ba-actions{font-size:12px}
+ .ba-dialog .ba-actions button{padding-inline:4px}
+ .ba-dialog .ba-foot [data-batch=none]{font-size:0}
+ .ba-dialog .ba-foot [data-batch=none]::before{content:"Clear";font-size:12px}
+ .ba-dialog .ba-foot:has([data-batch=undo]:not([hidden])) [data-batch=back]{display:none}
 }

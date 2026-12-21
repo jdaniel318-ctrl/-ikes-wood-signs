@@ -1811,7 +1811,7 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r71a';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r73';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=r72';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
 import {projectHome} from './takeoff-home.mjs?v=r72';
@@ -1821,9 +1821,9 @@ import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcret
 
 import {openingPanel,lotBookmark} from './takeoff-recovery.mjs?v=r69';
 import {communityStore} from './takeoff-communities.mjs?v=r69';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r71a';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r73';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
-import {validDecision} from './takeoff-layout-approval.mjs?v=r72';
+import {validDecision} from './takeoff-layout-approval.mjs?v=r73';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
@@ -2792,7 +2792,7 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
-import {offeredPlans} from './takeoff-offered-map.mjs?v=r72';
+import {offeredPlans} from './takeoff-offered-map.mjs?v=r73';
 const offered=offeredPlans({
  project:()=>project,version:()=>edits,loading:()=>busy,
  inputs:{sourceDoc,pdfLib:()=>pdfLib,screen:lots.screenRows},
@@ -2808,7 +2808,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r72');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r73');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
@@ -2935,6 +2935,19 @@ for(const [id,target,label] of [['fpHome','#acPlan .ac-maphead','Full screen'],[
  node.append(b);
 }
 atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.openDrawing(s),edit:recordEdit,refresh:scopeReport,download});
+// Keep production quantities on the same house and geometry as Lot quantities.
+// A scope button also respects the atlas guard for unsaved estimate forms.
+const irrigationScope=document.createElement('button');
+irrigationScope.type='button';irrigationScope.dataset.scope='irrigation';
+irrigationScope.textContent='Irrigation';irrigationScope.setAttribute('aria-haspopup','dialog');
+irrigationScope.onclick=()=>{
+ if(busy||draft||lots.locked()||document.body.dataset.acornPage!=='quantity')return;
+ mapRequest={entry:'irrigation',project};
+ home.navigate('lotqty');
+ if(mapRequest?.entry==='irrigation')mapRequest=null;
+};
+$('qaNav').append(irrigationScope);
+
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 // A shared device must not keep an old account's plans on screen.

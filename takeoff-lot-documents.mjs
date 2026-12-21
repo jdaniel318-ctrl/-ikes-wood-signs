@@ -1,5 +1,5 @@
 import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r71a';
-import {pdfZip} from './takeoff-pdf-zip.mjs?v=r42';
+import {pdfZip} from './takeoff-pdf-zip.mjs?v=r73';
 
 const el=id=>document.getElementById(id);
 const safe=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'-').replace(/\s+/g,' ').trim().slice(0,96)||'Community';

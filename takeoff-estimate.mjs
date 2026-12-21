@@ -1,7 +1,7 @@
 import {pavingSplit} from './takeoff-boundaries.mjs?v=r42';
 import {renderSite,bindSite,siteBidItems} from './takeoff-site.mjs?v=r42';
 import {renderScenarios,bindScenarios} from './takeoff-scenarios.mjs?v=r42';
-import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r71a';
+import {renderQuoteRequest,bindQuoteRequest} from './takeoff-quote-request.mjs?v=r73';
 import {renderBidReview,bindBidReview} from './takeoff-bid-review.mjs?v=r42';
 import {renderEstimateExtras, bindEstimateExtras} from './takeoff-estimate-extras.mjs?v=r44';
 import {hasPipeSpec, manualBidItems, renderEstimateItems, bindEstimateItems} from './takeoff-estimate-items.mjs?v=r42';

@@ -11,19 +11,23 @@ function checksum(bytes){
  for(const b of bytes)crc=table[(crc^b)&255]^(crc>>>8);
  return (crc^-1)>>>0;
 }
-export function pdfZip(){
+export function pdfZip(){return makeZip(true);}
+export function productionZip(){return makeZip(false);}
+function makeZip(pdf){
  const parts=[],central=[],names=new Set(),enc=new TextEncoder();
  let position=0,dirBytes=0;
  const now=new Date(),time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
  const date=(Math.max(0,Math.min(127,now.getFullYear()-1980))<<9)|((now.getMonth()+1)<<5)|now.getDate();
  function add(filename,data){
   if(names.size>=65534)throw Error('Split this export into smaller groups.');
-  let stem=String(filename).normalize('NFC').replace(/\.pdf$/i,'').replace(/[\u0000-\u001f<>:"/\\|?*]/g,'-').replace(/^[. ]+|[. ]+$/g,'').slice(0,150)||'Drawing';
+  const ext=pdf?'.pdf':String(filename).match(/\.(csv|svg)$/i)?.[0].toLowerCase();
+  if(!ext)throw Error('Expected a plan or takeoff.');
+  let stem=String(filename).normalize('NFC').replace(pdf?/\.pdf$/i:/\.(csv|svg)$/i,'').replace(/[\u0000-\u001f<>:"/\\|?*]/g,'-').replace(/^[. ]+|[. ]+$/g,'').slice(0,150)||'Drawing';
   while(enc.encode(stem).length>220)stem=stem.slice(0,-1);
-  let entry=stem+'.pdf';
-  for(let n=2;names.has(entry.toLowerCase());n++)entry=stem+' ('+n+').pdf';
+  let entry=stem+ext;
+  for(let n=2;names.has(entry.toLowerCase());n++)entry=stem+' ('+n+')'+ext;
   const label=enc.encode(entry),payload=data instanceof Uint8Array?data:new Uint8Array(data);
-  if(payload.length<5||String.fromCharCode(...payload.subarray(0,5))!=='%PDF-')throw Error('A PDF could not be generated. Please retry.');
+  if(pdf&&(payload.length<5||String.fromCharCode(...payload.subarray(0,5))!=='%PDF-'))throw Error('A PDF could not be generated. Please retry.');
   if(position+dirBytes+payload.length+2*label.length+98>=0xffffffff)throw Error('Split this export into smaller groups.');
   names.add(entry.toLowerCase());
   const local=new DataView(new ArrayBuffer(30)),info=new DataView(new ArrayBuffer(46));

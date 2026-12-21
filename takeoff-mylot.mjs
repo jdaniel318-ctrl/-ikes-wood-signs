@@ -1,4 +1,7 @@
-import {openBatch} from './takeoff-batch.mjs?v=r72';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r73';
+import {openIrrigation} from './takeoff-irrigation.mjs?v=r73';
+import {lotInputs,communityFile} from './takeoff-irrigation-export.mjs?v=r73';
+import {openBatch} from './takeoff-batch.mjs?v=r73';
 import {statusLabels,statusOptions} from './takeoff-availability.mjs?v=r72';
 import {homeArt} from './takeoff-home-art.mjs?v=r71a';
 import {detailsFor,editDrawing} from './takeoff-home-details.mjs?v=r71a';
@@ -18,7 +21,7 @@ const icon=k=>'<svg class="lq-icon" viewBox="0 0 24 24" aria-hidden="true"><path
  settings:'M3 7h5m5 0h8M3 17h10m5 0h3M8 4h5v6H8zM13 14h5v6h-5z',
  drive:'M3 21l4-18h10l4 18zM12 7v3m0 4v3',walk:'M3 20V5h6v9h12v6zM3 10h6m6 4v6',
  sod:'M5 18c-4-7 2-13 15-15 1 13-4 19-13 16M3 22l12-12',reset:'M3 8h6M3 2v6a9 9 0 1 1-1 8',zoom:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
- check:'M5 12l5 5L20 6',house:'M3 11l9-8 9 8M5 10v10h14V10M9 20v-7h6v7'
+ water:'M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12zM8.5 14a3.5 3.5 0 0 0 3.5 3.5',check:'M5 12l5 5L20 6',house:'M3 11l9-8 9 8M5 10v10h14V10M9 20v-7h6v7'
 })[k]+'"/></svg>';
 const title={fit:'Fits',review:'Review',hold:'On hold'};
 const badge=(q,review='Review')=>'<span class="lq-flag lq-'+q.status+'">'+(q.status==='review'?review:title[q.status])+'</span>';
@@ -478,6 +481,36 @@ export function openLotQuantities(root,host,load){
   if(active&&list)list.scrollTop=Math.max(0,active.offsetTop+active.offsetHeight>list.clientHeight?active.offsetTop-4:0);
  }
 
+ // Only the active production lot needs a draft. Defer calculation until after
+ // navigation so a quick series of taps does not run the solver for every lot.
+ let irrigationTimer;
+ function irrigationMetric(){
+  clearTimeout(irrigationTimer);
+  const b=$('irrigation'),i=pos,q=results[i];
+  if(!b||!live())return;
+  const hint=b.querySelector('small'),count=b.querySelector('.lq-num');
+  const check=()=>{hint.textContent='Production · Check layout';count.innerHTML=icon('next');};
+  if(q.status==='hold')return check();
+  irrigationTimer=setTimeout(()=>{
+   if(!live()||!b.isConnected||i!==pos||$('modal')?.open)return;
+   try{
+    const values=lotInputs(project,rows,results).load(i);
+    const p=planIrrigation(q,values);
+    if(p.error)return check();
+    const length=p.pipes.reduce((n,r)=>n+r.length,0);
+    hint.textContent='Production · '+p.zones.length+(p.zones.length===1?' zone':' zones')+' · '+fmt(length)+' ft pipe';
+    count.innerHTML=p.heads.length+'<small>heads</small>';
+   }catch{check();}
+  },100);
+ }
+ function irrigation(){
+  if(!live()||dirty)return;
+  const {load,save}=lotInputs(project,rows,results,()=>{host.modified();saveStatus();});
+  const download=(name,blob)=>host.download(name,blob);
+  openIrrigation({project,results,pos,showModal,valid:live,load,download,
+   save:(i,s)=>live()&&save(i,s),setDirty:v=>{dirty=!!v;},
+   exportAll:(button,current,values,pack)=>communityFile({button,project,results,current,values,pack,load,valid:live,line,download})});
+ }
  function detail(){
   const q=results[pos],ok=q.status!=='hold',row=rows[pos];
   const corner=row.lot.roles?.includes('street');
@@ -500,7 +533,9 @@ export function openLotQuantities(root,host,load){
     </section>
     <section class="lq-read ac-surface">
     <div class="lq-rhead"><h2>${ok?'Early estimate':'Quantity hold'}</h2><span>${esc(q.name)}</span></div>
-    ${ok?`<div data-lq="metrics"></div>
+    ${ok?'<div data-lq="metrics"></div>':''}
+    ${host.entry||host.approvalLot?'':`<button type="button" data-lq="irrigation" class="lq-metric lq-irrigation" aria-haspopup="dialog" style="--wash:#e2f4fa;--stroke:#177588"><i>${icon('water')}</i><span><b>Irrigation</b><small>Production · Plan &amp; materials</small></span><span class="lq-num">${icon('next')}</span></button>`}
+    ${ok?`
     <div class="lq-combined"><b>Drive + lead walk</b><strong>${sf(q.flatSF,0)}</strong></div>
     <div data-lq="basis" class="lq-basis"></div>`:`<div class="lq-stop"><h3>${esc(q.reason)}</h3><p>This lot is excluded from the totals. ${row.parcelLabel==='mismatch'?'Compare the printed number with the selected outline.':'Review the placement or adjust the lot assumptions to calculate quantities.'}</p>${record('Property area',sf(q.lotSF))}<button data-lq="review">${row.parcelLabel==='mismatch'?'Open Lot fit':'Open Community fit'} ${icon('next')}</button></div>`}
     </section>
@@ -508,6 +543,7 @@ export function openLotQuantities(root,host,load){
    ${ok&&q.reason?'<div class="lq-note"><b>Review</b> '+esc(q.reason)+'</div>':''}
    <div class="lq-context"><b>${pos+1} of ${rows.length} lots</b> · ${esc(data.source)} · ${esc(q.source)}${data.hasPorch&&q.plan?(q.porch?' · With optional porch':' · Without optional porch'):''}${edits.has(row.key)?' · Lot adjustments':''}</div>
    ${ok?'<p class="lq-small">'+esc(q.driveEnd==='Back of curb'?'Drive to back of curb, less mapped public sidewalk.':'Drive to property line only. Confirm curb and public walk.')+' Lead walk and sod are estimates. Tap a quantity for details. '+(corner?'Check sight and drainage easements on the civil plans.':'Confirm easements and field conditions before construction.')+'</p>':''}`;
+  if($('irrigation')){$('irrigation').onclick=irrigation;irrigationMetric();}
   $('select').onchange=e=>go(+e.target.value);
   $('prev').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
   if(view==='overlay'&&!ok)view='sheet';
@@ -549,7 +585,7 @@ export function openLotQuantities(root,host,load){
  function showModal(kind,title,content){
   const d=$('modal');d.cleanup?.();d.cleanup=null;d.className=kind;
   d.innerHTML='<div class="lq-modalhead"><h2 id="lqDialogTitle">'+esc(title)+'</h2><button data-lq="close" aria-label="Close">'+icon('close')+'</button></div>'+content;
-  if(d.matches('.ba-dialog,.sq-community,.ap-dialog')){
+  if(d.matches('.ba-dialog,.sq-community,.ap-dialog,.ir-dialog')){
    const sync=document.createElement('small');
    sync.dataset.lq='sync';sync.setAttribute('role','status');
    $('close').before(sync);modalStatus();
@@ -564,7 +600,8 @@ export function openLotQuantities(root,host,load){
   }
   $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){
    d.cleanup?.();d.cleanup=null;cleanLarge?.();cleanLarge=null;dirty=false;resumeBatch=null;d.replaceChildren();
-   if(host.entry&&live())host.navigate('home');
+   if(host.entry&&live())host.navigate(host.entry==='irrigation'?'quantity':'home');
+   else if(live())irrigationMetric();
   }};
   if(!d.open)d.showModal();else{d.scrollTop=0;$('close').focus({preventScroll:true});}return d;
  }
@@ -654,7 +691,8 @@ export function openLotQuantities(root,host,load){
    $('all').onclick=()=>{listing=!listing;render();};
    saveStatus();refresh();root.firstElementChild.classList.add('lq-ready');
    const selectedLot=project.sheets[rows[pos].sheetIndex]?.lots?.[rows[pos].lotIndex];
-   if(host.entry==='sales')sales().browse();
+   if(host.entry==='irrigation')irrigation();
+   else if(host.entry==='sales')sales().browse();
    else if(host.entry==='batch')batch();
    else if(host.approvalLot&&host.approvalLot===selectedLot)choose(host.approvalIndex,host.approvalIndex===null&&rows[pos].saved?'The map shows a saved custom fit. Check these automatic placements separately before approving.':'');
    else if(host.compareLot&&host.compareLot===selectedLot)compareHouses();
@@ -663,5 +701,5 @@ export function openLotQuantities(root,host,load){
   }
  }
  start();
- return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot settings?'),destroy(){clearPaper();cleanLarge?.();controller.abort();const dialog=$('modal');if(dialog){dialog.cleanup?.();dialog.cleanup=null;dialog.close();}root.replaceChildren();}};
+ return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot settings?'),destroy(){clearTimeout(irrigationTimer);clearPaper();cleanLarge?.();controller.abort();const dialog=$('modal');if(dialog){dialog.cleanup?.();dialog.cleanup=null;dialog.close();}root.replaceChildren();}};
 }
