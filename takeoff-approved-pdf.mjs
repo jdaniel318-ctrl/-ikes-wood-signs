@@ -1,177 +1,137 @@
-// A new, local document from the approved customer fields only. No source
-// pages, annotations, attachments, project data or application links travel.
-const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/g,' ').trim().slice(0,200);
-const fmt=(v,unit,d=0)=>Number.isFinite(v)?Number(v.toFixed(5)).toLocaleString('en-US',{maximumFractionDigits:d})+' '+unit:'—';
-const area=n=>fmt(n,'sq ft');
-const distance=n=>fmt(n,'ft',2);
-const point=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
-const ring=ps=>Array.isArray(ps)&&ps.length>=3&&ps.every(point);
-const ink='#1F3451',muted='#506580',blue='#465EAA',accent='#206753',rule='#D9E2ED';
-const cover={body:'#344F70',garage:'#92A9C8',porch:'#C7D5EF',extra:'#B8C6D4'};
-const green='#95D7B4',drive='#88B6EB',walk='#F1BC72';
-function extent(item){
- if(!clean(item?.name)||!ring(item.outline)||!ring(item.drivePath)||!item.parts?.length||
-    !item.parts.every(p=>ring(p.points)))throw Error('Check the layout before exporting.');
- let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
- for(const ps of [item.outline,item.drivePath])for(const [x,y] of ps){
-  l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
- }
- if(!(r>l&&b>t))throw Error('Check the lot dimensions before exporting.');
- return {cx:(l+r)/2,cy:(t+b)/2,w:r-l,h:b-t};
+import {homeArt} from './takeoff-home-art.mjs?v=r69';
+
+// This is a fresh single-page document. It never embeds the underlying plan,
+// the original SVG, annotations, user data, a link or a project attachment.
+const plain=value=>String(value??'').normalize('NFC')
+ .replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/g,' ').trim();
+const polygon=p=>Array.isArray(p)&&p.length>=3&&p.every(xy=>Array.isArray(xy)&&xy.length>=2&&Number.isFinite(xy[0])&&Number.isFinite(xy[1]));
+const pine='#173f38',muted='#4c665e',paper='#fbfaf6',rule='#c8d6cf';
+const lines=new Set(['Front','Left','Right','Rear','Street side','Side','Rear tip']);
+
+function handout({project,lot,items}){
+ if(!Array.isArray(items)||items.length!==1||!Array.isArray(items[0]?.previews)||items[0].previews.length!==1)
+  throw Error('Choose one home and one placement first.');
+ const [home]=items,[p]=home.previews;
+ const names=[project,lot,home.name].map(plain);
+ if(!names[1]||!names[2]||names.some(n=>n.length>200||/(?:sq(?:uare)?\.?\s*(?:ft|feet|foot)\b|ft\s*(?:²|\^?2)|\d\s*s\.?\s*f\b|\$\s*\d)/i.test(n)))
+  throw Error('Check the community, lot and home names before exporting.');
+ if(!polygon(p?.outline)||!polygon(p.drivePath)||!Array.isArray(p.parts)||!p.parts.some(part=>part?.kind==='body')||
+    !p.parts.every(part=>polygon(part?.points))||p.porch!==p.parts.some(part=>part.kind==='porch'))
+  throw Error('Check the selected placement before exporting.');
+ const preview={outline:p.outline,parts:p.parts.map(({kind,points})=>({kind,points})),drivePath:p.drivePath,
+  walks:p.walks||[],sidewalks:p.sidewalks||[],curbs:p.curbs||[],porch:p.porch};
+ const distances=Array.isArray(p.distances)?p.distances
+  .filter(d=>lines.has(d?.label)&&Number.isFinite(d.feet)&&d.feet>=0)
+  .slice(0,4).map(d=>({label:d.label,feet:d.feet})):[];
+ return {names,preview,distances};
 }
-// Keep only the visible portion of each public walk. A street can run far
-// beyond the subject property, even when the other lots are absent.
-function clip(points,x,y,w,h){
- let p=points;
- for(const [axis,edge,sign] of [[0,x,1],[0,x+w,-1],[1,y,1],[1,y+h,-1]]){
-  const q=[];
-  for(let i=0;i<p.length;i++){
-   const a=p[(i+p.length-1)%p.length],b=p[i],v=(a[axis]-edge)*sign,z=(b[axis]-edge)*sign;
-   if((v>=0)!==(z>=0))q.push([a[0]+(b[0]-a[0])*v/(v-z),a[1]+(b[1]-a[1])*v/(v-z)]);
-   if(z>=0)q.push(b);
-  }
-  p=q;
+
+async function paintHome(doc,preview){
+ // Explicit intrinsic dimensions keep the vector illustration crisp when
+ // Safari rasterizes it. One bounded canvas also limits peak iPad memory.
+ const w=1800,h=1550;
+ const svg=homeArt(preview).replace(/<svg\b[^>]*>/,tag=>tag
+  .replace(/\s(?:width|height)=["'][^"']*["']/g,'')
+  .replace('<svg',`<svg width="${w}" height="${h}"`));
+ const image=new Image(),canvas=document.createElement('canvas');
+ try{
+  await new Promise((resolve,reject)=>{
+   image.onload=resolve;image.onerror=()=>reject(Error('The home illustration could not be drawn.'));
+   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.fillStyle='#f1f5ec';ctx.fillRect(0,0,w,h);
+  ctx.drawImage(image,0,0,w,h);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.955));
+  if(!blob)throw Error('The illustration could not be exported.');
+  const bytes=await blob.arrayBuffer();
+  return blob.type==='image/png'?doc.embedPng(bytes):doc.embedJpg(bytes);
+ }finally{
+  image.onload=null;image.onerror=null;image.removeAttribute('src');
+  canvas.width=canvas.height=1;
  }
- return p;
 }
-export async function approvedPDF({lot,project,items}){
- if(!Array.isArray(items)||!items.length)throw Error('Approve a layout for this lot first.');
- const frames=items.map(extent);
+
+export async function approvedPDF(input){
+ const {names:[community,lot,name],preview,distances}=handout(input);
  const {default:P}=await import('./takeoff-pdf-writer.mjs');
- const doc=await P.PDFDocument.create(),H=612,W=792;
- doc.setTitle('AcornDoor | Home options');
+ const doc=await P.PDFDocument.create(),W=612,H=792,pad=36,end=W-pad;
+ doc.setTitle('AcornDoor | Home placement');
  doc.setCreator('AcornDoor');doc.setProducer('AcornDoor');
+ const page=doc.addPage([W,H]);
  const regular=await doc.embedFont(P.StandardFonts.Helvetica);
- const strong=await doc.embedFont(P.StandardFonts.HelveticaBold);
+ const bold=await doc.embedFont(P.StandardFonts.HelveticaBold);
+ const display=await doc.embedFont(P.StandardFonts.TimesRoman);
  const colors=new Map(),color=hex=>{
   if(!colors.has(hex))colors.set(hex,P.rgb(...hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255)));
   return colors.get(hex);
  };
- const pages=Math.ceil(items.length/2);
- const scale=Math.min(...frames.map(f=>Math.min(222/f.w,174/f.h)));
- for(let start=0;start<items.length;start+=2){
-  const page=doc.addPage([W,H]),pair=items.slice(start,start+2),pending=[];
-  const box=(x,y,w,h,c)=>page.drawRectangle({x,y:H-y-h,width:w,height:h,color:color(c)});
-  function line(x,y,r,b,c,width=.7){
-   page.drawLine({start:{x,y:H-y},end:{x:r,y:H-b},color:color(c),thickness:width});
-  }
-  // Draw all polygons in a band together so adjacent trapezoids don't
-  // produce white seams at the edges of the measured backyard.
-  function paths(rings,fill,stroke,lw=.7){
-   const ops=[P.pushGraphicsState()];
-   if(fill)ops.push(P.setFillingColor(color(fill)));
-   if(stroke)ops.push(P.setStrokingColor(color(stroke)),P.setLineWidth(lw),P.setLineJoin(1));
-   let used=false;
-   for(const ps of rings){
-    if(!ring(ps))continue;
-    used=true;
-    ops.push(P.moveTo(ps[0][0],H-ps[0][1]));
-    for(let i=1;i<ps.length;i++)ops.push(P.lineTo(ps[i][0],H-ps[i][1]));
-    ops.push(P.closePath());
-   }
-   if(!used)return;
-   ops.push(fill&&stroke?P.fillAndStroke():fill?P.fill():P.stroke(),P.popGraphicsState());
-   for(let i=0;i<ops.length;i+=2048)page.pushOperators(...ops.slice(i,i+2048));
-  }
-  function text(x,y,s,size=11,bold=false,c=ink,max=730,align='left'){
-   s=clean(s);if(!s)return;
-   const font=bold?strong:regular,left=w=>align==='center'?x-w/2:align==='right'?x-w:x;
-   let w;
-   try{w=font.widthOfTextAtSize(s,size);}
-   catch{
-    // Preserve names outside the PDF standard fonts on iPad.
-    if(typeof document==='undefined')throw Error('This name requires browser text support.');
-    const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
-    const k=4,f=(bold?'bold ':'')+size*k+'px Arial, sans-serif';
-    g.font=f;w=Math.min(max-2,g.measureText(s).width/k);
-    canvas.width=Math.ceil((w+2)*k);canvas.height=Math.ceil(size*1.65*k);
-    g.font=f;g.fillStyle=c;g.fillText(s,k,size*1.15*k,w*k);
-    const pixels=canvas.toDataURL('image/png');
-    pending.push(doc.embedPng(pixels).then(im=>page.drawImage(im,{x:left(w)-1,y:H-y+size*1.15-im.height/k,width:im.width/k,height:im.height/k})));
-    canvas.width=canvas.height=1;
-    return;
-   }
-   if(w>max){
-    size=Math.max(Math.min(9,size),size*max/w);
-    if(font.widthOfTextAtSize(s,size)>max){
-     const a=Array.from(s);
-     while(a.length&&font.widthOfTextAtSize(a.join('')+'…',size)>max)a.pop();
-     s=a.join('')+'…';
-    }
-    w=font.widthOfTextAtSize(s,size);
-   }
-   page.drawText(s,{x:left(w),y:H-y,font,size,color:color(c)});
-  }
-  function diagram(item,f,x,y,w,h){
-   const xy=([u,v])=>[x+w/2+(u-f.cx)*scale,y+h/2+(v-f.cy)*scale];
-   const draw=(rings,fill,stroke,lw)=>paths(rings.map(p=>p.map(xy)),fill,stroke,lw);
-   box(x,y,w,h,'#F2F6FA');
-   draw([item.outline],'#E2EFE8');
-   draw(item.yardCells,green);
-   draw([item.drivePath],drive,'#5384B8');
-   draw(item.walks,walk,'#B68846',.5);
-   for(const p of item.sidewalks){
-    const clipped=clip(p.map(xy),x+1,y+1,w-2,h-2);
-    paths([clipped],'#FFFFFF','#ADBBCB',.6);
-   }
-   draw([item.outline],null,'#397463',1);
-   for(const k of ['body','extra','porch','garage'])for(const p of item.parts){
-    if(p.kind===k)draw([p.points],cover[k],'#29405D');
-   }
-  }
-  const pad=34,end=W-pad,mid=232,slot=(end-mid)/pair.length;
-  const center=j=>mid+slot*(j+.5);
-  // AcornDoor's white doorway mark on a compact indigo tile.
-  box(pad,22,23,23,blue);
-  line(38,40,43,27,'#FFFFFF',1.5);line(43,27,48,27,'#FFFFFF',1.5);
-  line(48,27,53,40,'#FFFFFF',1.5);line(40,35,51,35,'#FFFFFF',1.5);
-  text(65,39,'AcornDoor',16,true);
-  text(end,37,project,13,true,muted,480,'right');
-  text(pad,77,clean(lot)+'  ·  '+(items.length===1?'Home layout':'Home options'),26,true,ink,600);
-  text(end,75,(start/2+1)+' / '+pages,11,false,muted,90,'right');
-  line(pad,91,end,91,ink,1.2);
-  text(pad,117,'READING THE PLAN',10,true,blue);
-  text(pad,139,'The driveway faces down.',11,false,muted);
-  if(items.length>1)text(pad,155,'Layouts use the same scale.',11,false,muted);
-  const legend=[[green,'Backyard'],[cover.body,'House'],[cover.garage,'Garage']];
-  if(items.some(i=>i.porch))legend.push([cover.porch,'Covered porch']);
-  legend.push([drive,'Driveway'],[walk,'Front sidewalk']);
-  if(items.some(i=>i.sidewalks.length))legend.push(['#FFFFFF','Public sidewalk']);
-  legend.forEach(([shade,title],i)=>{
-   const y=178+i*25;
-   if(shade==='#FFFFFF'){
-    box(pad,y,12,12,'#ADBBCB');
-    box(pad+1,y+1,10,10,shade);
-   }else box(pad,y,12,12,shade);
-   text(pad+21,y+10,title,11);
-  });
-  const rows=[
-   ['Backyard',a=>area(a.backyard)],['Distance to rear line',a=>distance(a.rear)],
-   ['House footprint',a=>area(a.footprint)],['Overall width × depth',a=>distance(a.width)+' × '+distance(a.depth)],
-   ['Driveway',a=>area(a.drive)],['Front sidewalk',a=>area(a.walk)],['Sod',a=>area(a.sod)]
-  ];
-  rows.forEach(([title,read],i)=>{
-   const y=363+25*i;
-   if(i===0)box(pad,y,end-pad,25,'#E7F4ED');
-   if(i>0&&i%2===0)box(pad,y,end-pad,25,'#F2F6FA');
-   text(pad+9,y+16.7,title,11.5,i===0,i===0?accent:ink);
-   pair.forEach((item,j)=>text(center(j),y+16.7,read(item),12,true,i===0?accent:ink,slot-20,'center'));
-  });
-  pair.forEach((item,j)=>{
-   const x=mid+slot*j,c=center(j),max=slot-18;
-   const count=items.length>1?'OPTION '+String(start+j+1).padStart(2,'0'):'LAYOUT';
-   text(c,110,count+(item.highlight===true?'   ·   Worth a look':''),10,true,muted,max,'center');
-   text(c,132,item.name,19,true,ink,max,'center');
-   const specs=[item.orientation,item.garage,item.porch?'Covered porch':'No porch'];
-   if(item.foundation&&item.foundation!=='Unspecified')specs.push(item.foundation);
-   text(c,148,specs.join('  ·  '),10,false,muted,max,'center');
-   diagram(item,frames[start+j],x+5,158,slot-10,194);
-  });
-  if(pair.length===2)line(mid+slot,363,mid+slot,538,rule);
-  line(pad,539,end,539,rule);
-  text(pad,558,'Footprint includes the garage and any covered porch. Backyard begins behind the rearmost wall or porch.',10,false,muted,724);
-  text(pad,574,'Driveway area excludes public sidewalk crossings. Measurements are preliminary estimates. Confirm final placement with your builder.',10,false,muted,724);
-  await Promise.all(pending);
+ function stroke(x,y,r,b,c,width=.75){
+  page.drawLine({start:{x,y:H-y},end:{x:r,y:H-b},color:color(c),thickness:width,lineCap:P.LineCapStyle.Round});
  }
+ function rounded(x,y,w,h,r){
+  const l=x,t=H-y,b=t-h,z=x+w,k=.55228475*r;
+  return [P.moveTo(l+r,t),P.lineTo(z-r,t),P.appendBezierCurve(z-r+k,t,z,t-r+k,z,t-r),
+   P.lineTo(z,b+r),P.appendBezierCurve(z,b+r-k,z-r+k,b,z-r,b),P.lineTo(l+r,b),
+   P.appendBezierCurve(l+r-k,b,l,b+r-k,l,b+r),P.lineTo(l,t-r),P.appendBezierCurve(l,t-r+k,l+r-k,t,l+r,t),P.closePath()];
+ }
+ async function text(x,y,s,font,size,max,align='left',c=pine){
+  if(!s)return;
+  const left=w=>align==='center'?x-w/2:align==='right'?x-w:x;
+  let width=Infinity;
+  try{width=font.widthOfTextAtSize(s,size);}catch{/* Unsupported font character. */}
+  if(width*10/size>max){
+   // Render names with uncommon characters or a long title at print resolution.
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   const k=4,style=()=> (font===bold?'bold ':'')+(size*k)+'px '+(font===display?'Georgia, serif':'Arial, sans-serif');
+   try{
+    ctx.font=style();
+    size=Math.max(10,Math.min(size,size*(max-2)*k/ctx.measureText(s).width));
+    ctx.font=style();
+    const w=Math.min(max-2,ctx.measureText(s).width/k);
+    canvas.width=Math.ceil((w+2)*k);canvas.height=Math.ceil(size*1.65*k);
+    ctx.font=style();ctx.fillStyle=c;ctx.fillText(s,k,size*1.15*k,w*k);
+    const img=await doc.embedPng(canvas.toDataURL('image/png'));
+    page.drawImage(img,{x:left(w)-1,y:H-y+size*1.15-img.height/k,width:img.width/k,height:img.height/k});
+    return;
+   }finally{canvas.width=canvas.height=1;}
+  }
+  if(width>max){size*=max/width;width=max;}
+  page.drawText(s,{x:left(width),y:H-y,size,font,color:color(c)});
+ }
+
+ page.drawRectangle({x:0,y:0,width:W,height:H,color:color(paper)});
+ page.pushOperators(P.pushGraphicsState(),P.setFillingColor(color(pine)),...rounded(pad,31,28,28,7),P.fill(),P.popGraphicsState());
+ stroke(42.5,52,47.5,38,paper,1.9);stroke(47.5,38,52.5,38,paper,1.9);
+ stroke(52.5,38,57.5,52,paper,1.9);stroke(45,47,55,47,paper,1.9);
+ await text(73,51,'AcornDoor',bold,17,115);
+ await text(end,50,community,bold,16,360,'right');
+ const showLines=distances.length>0,captionAbove=showLines&&preview.porch;
+ const baseline=captionAbove?124:137;
+ stroke(pad,captionAbove?71:77,end,captionAbove?71:77,rule);
+ await text(pad,baseline,name,display,53,360);
+ await text(end,baseline-3,lot,bold,22,160,'right');
+ if(captionAbove)await text(pad,149,'Shown with a covered porch',regular,13,360,'left',muted);
+
+ const art=await paintHome(doc,preview);
+ const w=W-2*pad,h=w*620/720,top=preview.porch||showLines?164:186;
+ page.pushOperators(P.pushGraphicsState(),...rounded(pad,top,w,h,16),P.clip(),P.endPath());
+ page.drawImage(art,{x:pad,y:H-top-h,width:w,height:h});
+ page.pushOperators(P.popGraphicsState());
+ if(showLines){
+  const title='Approximate distance from home to property line',gap=bold.widthOfTextAtSize(title,13)/2+15;
+  stroke(pad,651,W/2-gap,651,rule);stroke(W/2+gap,651,end,651,rule);
+  await text(W/2,655,title,bold,13,w,'center');
+  const col=w/distances.length;
+  for(const [i,d] of distances.entries()){
+   const x=pad+col*(i+.5);
+   if(i)stroke(x-col/2,673,x-col/2,702,rule);
+   await text(x,680,d.label,regular,12,col-8,'center',muted);
+   await text(x,701,d.feet.toLocaleString('en-US',{maximumFractionDigits:2})+' ft',bold,16,col-8,'center');
+  }
+ }else if(preview.porch)await text(W/2,671,'Shown with a covered porch',regular,15,w,'center');
+ stroke(pad,719,end,719,rule);
+ await text(W/2,751,'Illustration of home placement. Appearance and landscaping may vary.',regular,11,w,'center',muted);
  return new Blob([await doc.save()],{type:'application/pdf'});
 }

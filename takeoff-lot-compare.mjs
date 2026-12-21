@@ -168,11 +168,10 @@ export const label=(r,set)=>{
  return r.a.plan+(ids.length>1?' · '+(r.a.foundation||'Plan')+' '+(ids.indexOf(r.a.key)+1):'');
 };
 const fact=(note,k)=>note?'<span class="lc-'+k+'">'+esc(note)+'</span>':'';
-function column(x,tag,set,customer,scale){
- const {a,q}=x,others=customer?set.cleared:set.items;
+function column(x,tag,set,scale){
+ const {a,q}=x,others=set.items;
  const choices=others.map(y=>`<option value="${y.index}"${x===y?' selected':''}>${esc(label(y,set)+' · '+variant(y)+(y.clear?'':' · Review only'))}</option>`).join('');
- const hint=customer?(x.index===set.highlight?'Worth a look':''):
-  [set.approval.indices.includes(x.index)?'Approved':'',x===set.best?'Suggested':'',x===set.largest?'Largest':'',a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
+ const hint=[set.approval.indices.includes(x.index)?'Approved':'',x===set.best?'Suggested':'',x===set.largest?'Largest':'',a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
  return `<div class="lc-card">
   ${sketch(x,scale)}
   <div class="lc-data">
@@ -184,7 +183,7 @@ function column(x,tag,set,customer,scale){
   </div>
  </div>`;
 }
-function metrics(rows,customer,expanded,set){
+function metrics(rows,expanded,set){
  const both=rows.length>1,lines=[];
  function line(name,get,format=area,precision=0,kind='',detail=null){
   const values=rows.map(get);
@@ -207,19 +206,17 @@ function metrics(rows,customer,expanded,set){
  line('Driveway · net',r=>r.q.driveSF,area,0,'',drive);
  line('Sidewalk to door',r=>r.q.walkSF,area,0,'',front);
  line('Public sidewalk crossing',cross);
- line('Sod · net',r=>r.q.sodSF,area,0,'',!customer&&rows.some(r=>r.q.settings.waste>0)?r=>area(r.q.orderSF)+' ordered':null);
- if(!customer)line('Est. site cost',r=>r.bill.total,money,0,'lc-total');
+ line('Sod · net',r=>r.q.sodSF,area,0,'',rows.some(r=>r.q.settings.waste>0)?r=>area(r.q.orderSF)+' ordered':null);
+ line('Est. site cost',r=>r.bill.total,money,0,'lc-total');
  if(expanded){
   line('Beyond rear setback',r=>r.extra,feet,2);
   line('Driveway · gross',r=>r.q.grossSF);
   line('Public walk in lot',publicArea);
-  if(!customer){
    line('Sod ordered',r=>r.q.orderSF);
    line('Driveway cost',r=>r.bill.drive,fullMoney,2);
    line('Front walk cost',r=>r.bill.walk,fullMoney,2);
    line('Sod cost',r=>r.bill.sod,fullMoney,2);
    line('Total to cents',r=>r.bill.total,fullMoney,2,'lc-total');
-  }
  }
  return `<table class="lc-grid" aria-label="House and site comparison"><thead><tr><th scope="col">On this lot</th>
  ${rows.map((x,i)=>'<th scope="col">'+(i?'B':'A')+' · '+esc(label(x,set))+'</th>').join('')}${both?'<th scope="col">B minus A</th>':''}
@@ -253,29 +250,29 @@ function consequences(set,rows){
   rows[1]===best?trade(rows[1],rows[0],'B','A'):trade(rows[0],rows[1]):'';
  return `<strong>Why ${esc(label(best,set))}${selected?' · '+(rows[0]===best?'A':'B'):''}</strong><p>${esc(line)}${compare?' '+esc(compare):''}</p>`;
 }
-function summary(set,pair,customer,expanded){
+function summary(set,pair,expanded){
  const rows=pair.filter(Boolean),[a,b]=rows;
  const scale=Math.min(...rows.map(r=>{const box=dims(r);return Math.min(100/box.w,126/box.h);}));
  const review=rows.filter(r=>!r.clear);
- const body=rows.map((x,i)=>column(x,i?'B':'A',set,customer,scale)).join('');
+ const body=rows.map((x,i)=>column(x,i?'B':'A',set,scale)).join('');
  const more=expanded?`<div class="lc-method">${explanation}
- <p>${customer?'Sod covers the estimated lawn area across the whole lot, including any lawn in the backyard.':'Net sod uses '+num(a.q.settings.coverage,2)+'% coverage after '+area(a.q.settings.exclude)+' of other deductions. The order includes '+num(a.q.settings.waste,2)+'% waste. Costs use unrounded areas.'}</p>
- ${customer?'':'<p>For houses with optional porches, the suggestion and Largest use the porch setting in Assumptions when available. Fixed plans stay in consideration. AcornDoor suggests the largest footprint that meets the rear goal. If none do, it suggests the deepest yard. Equal qualifying areas favor lower site costs, then more depth. The estimate follows the customer’s choice first, then your estimate pick, saved placement or automatic selection.</p>'}
+ <p>${'Net sod uses '+num(a.q.settings.coverage,2)+'% coverage after '+area(a.q.settings.exclude)+' of other deductions. The order includes '+num(a.q.settings.waste,2)+'% waste. Costs use unrounded areas.'}</p>
+ <p>For houses with optional porches, the suggestion and Largest use the porch setting in Assumptions when available. Fixed plans stay in consideration. AcornDoor suggests the largest footprint that meets the rear goal. If none do, it suggests the deepest yard. Equal qualifying areas favor lower site costs, then more depth. The estimate follows the customer’s choice first, then your estimate pick, saved placement or automatic selection.</p>
  </div>`:'';
- const notes=customer?'':`<div class="lc-allowance"><b>${esc(costsNote(set.p))}</b><p>${scopeNote}</p></div>`;
+ const notes=`<div class="lc-allowance"><b>${esc(costsNote(set.p))}</b><p>${scopeNote}</p></div>`;
  return `<div class="lc-cards ${b?'':'lc-only'}">${body}</div>
- ${customer?'':`<div class="lc-why">${consequences(set,rows)}</div>`}
+ <div class="lc-why">${consequences(set,rows)}</div>
  ${review.length===2&&reasonFor(a)===reasonFor(b)?'<p class="lc-review"><b>Both layouts</b> · '+esc(reasonFor(a))+'</p>':review.map(r=>`<p class="lc-review"><b>${r===a?'A':'B'} · Review only</b> ${esc(reasonFor(r))}</p>`).join('')}
- ${metrics(rows,customer,expanded,set)}
+ ${metrics(rows,expanded,set)}
  ${notes}${more}
- <div class="lc-extras"><button data-act="detail" aria-expanded="${expanded}">${expanded?'Fewer details':customer?'How we measured':'Cost breakdown & measurements'}</button>
- ${customer?'':`<button data-act="offers">All ${set.all.length} layouts · ${set.cleared.length} clear</button>`}</div>`;
+ <div class="lc-extras"><button data-act="detail" aria-expanded="${expanded}">${expanded?'Fewer details':'Cost breakdown & measurements'}</button>
+ <button data-act="offers">All ${set.all.length} layouts · ${set.cleared.length} clear</button></div>`;
 }
 
 // The comparison is a preview. Only the explicit actions below can persist
 // project rates or request a recommendation. Customer choices stay in the
 // existing, separately validated confirmation flow.
-export function mountComparison(d,initial,{save,dirty,recommend,offers,present,chosenOnHold,mineOnHold,startIndex}){
+export function mountComparison(d,initial,{save,dirty,recommend,offers,sales,chosenOnHold,mineOnHold,startIndex}){
  let set=initial,expanded=false,editing=false;
  const preview=set.items.find(x=>x.index===startIndex);
  let pair=[preview||set.first,set.next];
@@ -308,18 +305,18 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,present,c
   }
   const [a,b]=pair;
   const n=set.approval.indices.length;
-  const switcher=n?`<button data-act="customer">Customer view · ${n}</button>`:'<span class="ap-private">Builder only</span>';
+  const switcher=n?`<button data-act="sales">Sales view · ${n}</button>`:'<span class="ap-private">Builder only</span>';
   const mark=(x,t)=>x?.clear?`<button data-mark="${x.index}" ${x.a.mine?'disabled':''}>${x.a.mine?'Estimate · ':'Estimate with '}${t}</button>`:'';
   const owner=set.mine?'My estimate · '+identity(set.mine):mineOnHold?'Estimate needs review':'';
   const current=set.chosen?'Customer choice · '+identity(set.chosen):chosenOnHold?'Customer choice on hold':'';
   const badges=[current,owner].filter(Boolean).map(t=>'<small>'+esc(t)+'</small>').join('');
   const footer=`<div class="lc-bottom">
-    <div>${badges||'<small>Estimates stay private. Select the layouts customers can see under Customer options.</small>'}</div>
-    <div>${mark(a,'A')}${mark(b,'B')}<button class="lq-primary" data-act="offers">Customer options</button></div>
+    <div>${badges||'<small>Estimates stay private. Approve layouts for sales under Lot approvals.</small>'}</div>
+    <div>${mark(a,'A')}${mark(b,'B')}<button class="lq-primary" data-act="offers">Lot approvals</button></div>
    </div>`;
   const shortcuts=`${set.best?'<button data-act="suggest" aria-pressed="'+(a===set.best)+'">Suggested</button><button data-act="largest" aria-pressed="'+(a===set.largest)+'">Largest</button>':''}<button data-act="rates">Goal & rates</button>`;
   box.innerHTML=`<div class="lc-top"><div>${shortcuts}</div>${switcher}</div>
-   <div class="lc-scroll">${summary(set,pair,false,expanded)}</div>
+   <div class="lc-scroll">${summary(set,pair,expanded)}</div>
    <p hidden class="lc-review" role="alert"></p>${footer}`;
 
   if(focus){
@@ -347,7 +344,7 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,present,c
    return;
   }
   switch(action){
-   case 'customer':if(set.approval.indices.length)present();return;
+   case 'sales':if(set.approval.indices.length)sales(pair.find(x=>x&&set.approval.indices.includes(x.index))?.index);return;
    case 'suggest':place(0,set.best);break;
    case 'largest':place(0,set.largest);break;
    case 'detail':{
@@ -368,50 +365,3 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,present,c
  };
  update();
 }
-
-
-// This screen is an in-person presentation. It receives only the approved
-// subset, with no builder switches, private picks, prices or review notes.
-export function customerSet(set){
- const {indices,highlight}=set.approval;
- const items=indices.map(i=>set.cleared.find(r=>r.index===i)).filter(Boolean);
- return {items,cleared:items,highlight};
-}
-export function customerHandout(set){
- return set.items.map(r=>{
-  const {a,q,yard}=r;
-  return {name:label(r,set),orientation:a.reverse?'Reverse':'Per plan',garage:a.garage,
-   foundation:a.foundation==='Unspecified'?'':a.foundation,porch:a.porch,highlight:set.highlight===r.index,
-   footprint:q.houseSF,backyard:yard.area,rear:r.rear,drive:q.driveSF,walk:q.walkSF,sod:q.sodSF,
-   width:yard.width,depth:yard.depth,outline:q.boundary,parts:q.parts,drivePath:q.drive,
-   walks:q.walks,yardCells:yard.cells,sidewalks:q.sidewalks};
- });
-}
-export function mountCustomer(d,set){
- const box=d.querySelector('.lc-frame'),items=set.items;
- if(!items.length)return;
- const first=items[0],pair=[first,otherPlan(items,first)||items[1]];
- const cue=items.find(x=>x.index===set.highlight);
- if(cue&&!pair.includes(cue))pair[cue.a.key===first.a.key?0:1]=cue;
- let expanded=false;
- function paint(){
-  box.innerHTML=`<div class="ap-customer-head"><b>${items.length===1?'Your layout':items.length+' layouts to explore'}</b><span>${items.length>2?'Tap a house name to change the comparison.':'Green shows the backyard.'}</span></div>
-   <div class="lc-scroll">${summary(set,pair,true,expanded)}
-   <p class="ap-fine">Preliminary measurements. Confirm placement and final dimensions with your builder.</p></div>`;
- }
- box.onchange=e=>{
-  const tag=e.target.dataset.lcPick;
-  if(!tag)return;
-  const x=items.find(y=>y.index===Number(e.target.value)),i=tag==='A'?0:1;
-  if(!x||!x.clear)return;
-  if(pair[1-i]===x)pair.reverse();else pair[i]=x;
-  paint();box.querySelector('[data-lc-pick="'+tag+'"]')?.focus({preventScroll:true});
- };
- box.onclick=e=>{
-  if(!e.target.closest('[data-act=detail]'))return;
-  expanded=!expanded;paint();
-  if(expanded)box.querySelector('.lc-method')?.scrollIntoView({block:'nearest'});
- };
- paint();
-}
-

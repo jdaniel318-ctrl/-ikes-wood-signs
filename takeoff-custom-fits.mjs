@@ -1,7 +1,7 @@
 import {approvalsFor,approveFor} from './takeoff-layout-approval.mjs?v=r67';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r65';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r67';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r69';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
@@ -5030,7 +5030,7 @@ function frame(name){
  <p><b>Review</b> means the driveway, lot edges or plan details still need checking. <b>Conflict</b> means the search found a setback conflict, an inlet overlap or a foundation restriction. Use the lot filter to see each cause.</p>
  <p><b>Best plan per lot</b> tests only your offered plans for the selected porch option. Fixed plans keep their only layout. <b>Best clearance</b> keeps the original order. It favors Fits, then Fits tight, then margins over 6 inches before comparing footprint size. <b>Largest house</b> favors the largest eligible footprint, including garage and selected porch, even when tight. It counts overlapping sections once. <b>Builder mix</b> gets as close as possible to the percentage targets across qualifying lots, then favors clearance. Set a plan to 0% to exclude it from automatic picks. Filters do not change the allocation.</p>
  <p><b>Street variety</b> looks for different models next door within the best available fit class. It uses shared side lot lines on the same sheet. Builder mix also spreads models when target counts and placement priorities allow. Use the Same next door filter to see repeats. These are model suggestions only. Elevations, colors and completed homes are outside this check.</p>
- <p>Approve the exact house, porch and garage side under <b>Lot quantities → Customer options</b> first. To record a buyer’s decision, open that layout here and tap <b>Keep customer choice</b>. The choice stays on that lot across strategies and counts toward your mix, even with a 0% target. A blue outline marks it. Check any choice that stops qualifying. Use <b>Return lot to automatic picks</b> to release it.</p>
+ <p>Approve the exact house, porch and garage side under <b>Lot quantities → Lot approvals</b> first. To record a buyer’s decision, open that layout here and tap <b>Keep customer choice</b>. The choice stays on that lot across strategies and counts toward your mix, even with a 0% target. A blue outline marks it. Check any choice that stops qualifying. Use <b>Return lot to automatic picks</b> to release it.</p>
  <p><b>Better without porch</b> shows lots where removing the porch improves the best available fit class to Fits or Fits tight. The proposed alternative can change the house or garage side. It leaves the active allocation unchanged. Review candidates are preliminary. Conflicts have no recommended plan. Saved custom fits stay separate.</p>
  <p>Projected drives extend from garage doors to the mapped curb. Any contact with an inlet blocks that placement. A gap of 6 inches or less needs review. Switch orientations or adjust the house to clear it. Check access when a door, frontage or curb cannot be verified. A waterline crossing is a note only.</p>
  <p>No slab applies to all slab plans and both porch options on that lot. Other foundation types stay eligible. Set an unspecified type to check eligibility. Use the lot toggle again to remove the restriction. Box checks omit the driveway when there is no garage.</p>
@@ -5292,7 +5292,7 @@ function communityFit(root,host){
   const exact=saved&&saved.key===e.key&&saved.turn===turn&&saved.omit===v.omit;
   const ok=offered.includes(entries.indexOf(e))&&v.results[ri]?.validate?.(turn)?.status==='fit';
   if(!ok&&!exact)return '';
-  if(ok&&!exact&&!approvedChoice(ri,v,turn))return '<button type="button" class="cm-keep" data-customer-approval>Review for customers</button>';
+  if(ok&&!exact&&!approvedChoice(ri,v,turn))return '<button type="button" class="cm-keep" data-customer-approval>Review for sales</button>';
   return '<button type="button" class="cm-keep" '+(exact?'data-release>Return lot to automatic picks':('data-keep>'+icon('best')+(saved?'Change customer choice':'Keep customer choice')))+'</button>';
  }
  function choiceContext(ri){

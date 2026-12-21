@@ -1,4 +1,5 @@
-import {compareSet,why,trade,identity,isExample,label as planLabel,preferences,mountComparison,customerSet,customerHandout,mountCustomer} from './takeoff-lot-compare.mjs?v=r67';
+import {salesDesk} from './takeoff-sales.mjs?v=r69';
+import {compareSet,why,trade,identity,isExample,label as planLabel,preferences,mountComparison} from './takeoff-lot-compare.mjs?v=r69';
 import {drawSource} from './takeoff-mylot-source.mjs?v=r65';
 import {lotMap} from './takeoff-mylot-map.mjs?v=r65';
 import {defaults,bounds,clean,estimate,withNeighbors} from './takeoff-mylot-math.mjs?v=r65';
@@ -50,7 +51,7 @@ const lead=(p)=>'<button type="button" data-lq="home" class="lq-crumb">'+icon('p
 function option(k,label,selected){return '<option value="'+esc(k)+'"'+(k===selected?' selected':'')+'>'+esc(label)+'</option>';}
 const layout=(p)=>`<div class="lq-desk">
  <div class="lq-head"><div>${lead(p)}<h1>Lot quantities</h1></div>
- <div class="lq-tools"><button data-lq="all">${icon('list')}All lots</button><button data-lq="csv">${icon('down')}Export CSV</button><button class="lq-primary" data-lq="settings">${icon('settings')}Assumptions</button></div></div>
+ <div class="lq-tools"><button data-lq="sales">${icon('house')}Sales view</button><button data-lq="all">${icon('list')}All lots</button><button data-lq="csv">${icon('down')}Export CSV</button><button class="lq-primary" data-lq="settings">${icon('settings')}Assumptions</button></div></div>
  <div data-lq="main"></div>
  <div data-lq="store" class="lq-store"></div><dialog data-lq="modal" aria-labelledby="lqDialogTitle"></dialog>
  </div>`;
@@ -133,7 +134,7 @@ export function openLotQuantities(root,host,load){
  }
  function pickLabel(ri){
   const {n,checks}=pickSummary(ri),{indices,stale}=data.approvals(ri);
-  return '<button data-lq="choices" class="lq-choices">'+icon('house')+'<span><b>Customer options</b><small>'+
+  return '<button data-lq="choices" class="lq-choices">'+icon('house')+'<span><b>Lot approvals</b><small>'+
    (indices.length?indices.length+' approved':'Private')+' · '+(stale?stale+(stale===1?' needs':' need')+' review':n?n+' clear':checks?checks+' to review':'No clear layouts')+
    '</small></span>'+icon('next')+'</button>';
  }
@@ -145,7 +146,7 @@ export function openLotQuantities(root,host,load){
   const warn=(data.held(i)?'Customer choice on hold. ':'')+(stale?'Your estimate pick needs a new check. ':'');
   const msg=r.parcelLabel==='mismatch'?'Verify this outline on the source sheet.':!data.explicit?'Choose offered plans in Community fit.':
     checks?(clear.length===0&&all.filter(a=>a.status==='review').every(a=>/yard edges/i.test(a.reason))?'Confirm yard edges in Lot fit, then recheck these layouts.':'Review the flagged layouts before offering one.'):
-    all.length&&all.every(a=>/setback/i.test(a.reason))?'No tested layout meets the setbacks. Try another foundation.':'See the conflict for each layout under Customer options.';
+    all.length&&all.every(a=>/setback/i.test(a.reason))?'No tested layout meets the setbacks. Try another foundation.':'See the conflict for each layout under Lot approvals.';
   return {title:'No clear layout yet',note:warn+msg};
  }
  function comparisonForLot(){
@@ -179,16 +180,19 @@ export function openLotQuantities(root,host,load){
     d.close();host.modified();saveStatus();focus='all';refresh();
     return true;
    },
-   present:customerView,
+   sales:i=>sales().browse(pos,i),
    offers(indices){choose(indices.find(Number.isInteger),'',indices);}
   });
  }
- function customerView(){
-  const set=customerSet(comparisonForLot());
-  if(!set.items.length||dirty||!live())return;
-  const q=results[pos];
-  const d=showModal('lc-dialog lc-customer',[project.name,q.name,multi?q.code:''].filter(Boolean).join(' · '),'<div class="lc-frame"></div>');
-  mountCustomer(d,set);
+ function sales(){
+  return salesDesk({
+   data,results,project,showModal,valid:()=>live()&&!dirty,
+   download:(name,blob)=>host.download(name,blob),
+   record(ri,i){
+    if(dirty||!live()||!data.setOffer(ri,i))return false;
+    host.modified();saveStatus();refresh();return true;
+   }
+  });
  }
  function choose(startIndex,notice='',compared=[]){
   const set=comparisonForLot(),{all,approval}=set,held=data.held(pos),personal=data.proposed(pos);
@@ -221,17 +225,17 @@ export function openLotQuantities(root,host,load){
   }).join('')}</details>`:'';
   const status=n?n+' approved':'Private';
   const any=!!eligible.length;
-  const d=showModal('ap-dialog',[lot,multi?results[pos].code:'','Customer options'].filter(Boolean).join(' · '),`
+  const d=showModal('ap-dialog',[lot,multi?results[pos].code:'','Lot approvals'].filter(Boolean).join(' · '),`
    <div class="ap-summary">
     <div><b class="ap-state ${n?'ap-live':''}">${status}</b><span>${eligible.length} of ${all.length} layouts clear</span></div>
     <div>${set.items.length?'<button data-lq="sideBySide">Compare houses</button>':''}
-    ${n?'<button data-lq="pdf">'+icon('down')+'Customer PDF</button><button class="lq-primary" data-lq="present">Customer view '+icon('next')+'</button>':''}</div>
+    ${n?'<button data-lq="pdf">'+icon('down')+'Preview PDF</button><button class="lq-primary" data-lq="salesPick">Sales view '+icon('next')+'</button>':''}</div>
    </div>
    <div data-lq="approvalStatus" class="ap-notice ${stale&&!notice?'ap-error':''}" role="status" ${notice||stale?'':'hidden'}>${esc(notice||(stale?stale+' previous approval'+(stale===1?' needs':'s need')+' review. Affected layouts are hidden.':''))}</div>
    <div class="ap-body ${any?'':'ap-empty'}">
     <section class="ap-panel">
-     <h3>${any?'Choose what customers see':'No layout is ready for customers'}</h3>
-     <p>${any?(pairShown?'Compared layouts appear first. Check the ones you want to offer.':'Check one or more layouts. Tap a name to inspect the placement.'):esc(noOptions(pos).note)}</p>
+     <h3>${any?'Approve homes for sales':'No layouts ready for approval'}</h3>
+     <p>${any?(pairShown?'Compared layouts appear first. Check the ones you want to offer.':'Check the layouts to offer. Select an approved layout to enable Preview PDF.'):esc(noOptions(pos).note)}</p>
      <div class="ap-list">${eligible.map(clearRow).join('')}${unavailable}</div>
     </section>
     ${any?`<section class="ap-panel ap-inspect">
@@ -244,9 +248,9 @@ export function openLotQuantities(root,host,load){
     ${personal?'<button data-lq="forget">Clear estimate pick</button>':''}
     ${n||stale?'<button data-lq="withdraw">Withdraw all approvals</button>':''}</div>`:''}
    <div class="ap-foot">${any?`
-    <label>“Worth a look” <span>· Optional</span><select data-lq="highlight"></select></label>
+    <label>“Worth a look” <span>· Optional sales note</span><select data-lq="highlight"></select></label>
     <div><small data-lq="draft" role="status"></small><button data-lq="resetApproval" hidden>Reset</button>
-    <button data-lq="approve" class="lq-primary">Approve for customer</button></div>`:
+    <button data-lq="approve" class="lq-primary">Approve for sales</button></div>`:
     '<p>Review the placement before approval.</p><button data-lq="review">'+(rows[pos].lot.yardEdgesUncertain||rows[pos].parcelLabel==='mismatch'?'Open Lot fit':'Open Community fit')+icon('next')+'</button>'}</div>`);
   const $d=k=>d.querySelector('[data-lq="'+k+'"]');
   const statusMessage=(text,error=false)=>{
@@ -259,13 +263,14 @@ export function openLotQuantities(root,host,load){
    const ids=selectedIndices();
    if(!picks.has(highlight))highlight=null;
    dirty=ids.length!==n||ids.some(i=>!approval.indices.includes(i))||highlight!==approval.highlight;
-   for(const k of ['present','pdf','sideBySide','forget','release'])if($d(k))$d(k).disabled=dirty;
+   for(const k of ['salesPick','sideBySide','forget','release'])if($d(k))$d(k).disabled=dirty;
+   if($d('pdf'))$d('pdf').disabled=dirty||!approval.indices.includes(selected);
    if(!any)return;
    $d('highlight').innerHTML=option('','No label',highlight===null?'':highlight)+ids.map(i=>option(i,fullName(i),highlight)).join('');
    $d('highlight').disabled=!ids.length;
    $d('resetApproval').hidden=!dirty;
    $d('approve').disabled=!ids.length||(!dirty&&!stale);
-   $d('approve').textContent=(!dirty&&n&&!stale)?'Approved · '+n:'Approve for customer'+(ids.length?' · '+ids.length:'');
+   $d('approve').textContent=(!dirty&&n&&!stale)?'Approved · '+n:'Approve for sales'+(ids.length?' · '+ids.length:'');
    $d('draft').textContent=dirty?(ids.length?'Unapproved changes':'Use Withdraw all approvals to hide every option.'):(n?'Showing '+n+' approved':'Private until approved');
    d.querySelectorAll('[data-row]').forEach(el=>{
     const i=Number(el.dataset.row);
@@ -309,25 +314,11 @@ export function openLotQuantities(root,host,load){
   if($d('forget'))$d('forget').onclick=()=>recommend(null);
   if($d('release'))$d('release').onclick=()=>commit(null);
   if($d('sideBySide'))$d('sideBySide').onclick=()=>{if(!dirty)compareHouses(selected<0?undefined:selected);};
-  if($d('present'))$d('present').onclick=customerView;
-  if($d('pdf'))$d('pdf').onclick=async()=>{
-   const button=$d('pdf'),ri=pos,snapshot=JSON.stringify(data.approvals(ri));
-   if(dirty||!live())return;
-   button.disabled=true;
-   try{
-    const {approvedPDF}=await import('./takeoff-approved-pdf.mjs?v=r67');
-    if(!live()||pos!==ri||!button.isConnected||!d.open||dirty)return;
-    const items=customerHandout(customerSet(comparisonForLot()));
-    if(!items.length||snapshot!==JSON.stringify(data.approvals(ri)))return conflict();
-    const code=multi?results[ri].code:'';
-    const pdf=await approvedPDF({project:project.name,lot:[lot,code].filter(Boolean).join(' · '),items});
-    if(!live()||pos!==ri||!button.isConnected||!d.open||dirty)return;
-    if(snapshot!==JSON.stringify(data.approvals(ri)))return conflict();
-    const name=[lot,code,project.name,'Home options'].filter(Boolean).join('-').replace(/[^a-zA-Z0-9-]+/g,'-').slice(0,132);
-    host.download(name+'.pdf',pdf);
-    statusMessage('Customer PDF prepared. It contains only the '+items.length+' approved layout'+(items.length===1?'':'s')+'.');
-   }catch{if(button.isConnected)statusMessage('The customer PDF could not be prepared. Check the update and try again.',true);}
-   finally{if(button.isConnected)button.disabled=dirty;}
+  if($d('salesPick'))$d('salesPick').onclick=()=>{
+   if(!dirty)sales().browse(pos,selected);
+  };
+  if($d('pdf'))$d('pdf').onclick=()=>{
+   if(!dirty&&approval.indices.includes(selected))sales().proof(pos,selected,()=>choose(selected,'',compared));
   };
   if($d('withdraw'))$d('withdraw').onclick=()=>{
    if(!confirm('Hide all layouts for '+lot+' and discard draft changes? Existing customer choices and estimate picks will be kept.'))return;
@@ -345,7 +336,7 @@ export function openLotQuantities(root,host,load){
   $d('approve').onclick=()=>{
    const ids=selectedIndices();
    if(!ids.length||!data.setApproval(pos,ids,highlight))return conflict();
-   redraw(selected,ids.length+' layout'+(ids.length===1?'':'s')+' approved for '+lot+'. Customer view and the PDF show only approved layouts.');
+   redraw(selected,ids.length+' layout'+(ids.length===1?'':'s')+' approved for '+lot+'. Sales can prepare one PDF per approved layout.');
   };
   d.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>inspect(+b.dataset.option));
   d.querySelectorAll('[data-allow]').forEach(b=>b.onchange=()=>{
@@ -405,9 +396,9 @@ export function openLotQuantities(root,host,load){
   const summaries=results.map((_,i)=>({...pickSummary(i),...data.approvals(i)}));
   const n=results.filter(q=>q.status!=='hold').length,nr=results.filter(q=>q.status==='review').length;
   $('main').innerHTML=`<div class="lq-list ac-surface"><div class="lq-lhead"><h2>All lots</h2><span>${n} estimated · ${nr} to review · ${results.length-n} on hold</span></div>
-   <p>${esc(data.source)} · ${esc(stratNames[strategy])} · Review lots are included. On-hold lots are excluded. Only your approved layouts appear in Customer view.</p>
+   <p>${esc(data.source)} · ${esc(stratNames[strategy])} · Review lots are included. On-hold lots are excluded. Sales view includes only approved layouts.</p>
    <div class="lq-filter"><input type="search" data-lq="find" placeholder="Lot or house" aria-label="Find a lot or house" value="${esc(search)}"><select data-lq="filter" aria-label="Quantity status">${Object.entries({all:'All statuses',fit:'Fits',review:'Review',hold:'On hold',approved:'Approved for customers',private:'Private',stale:'Approvals to review',clear:'Has clear layouts',unready:'No clear layouts'}).map(([k,v])=>option(k,v,filter)).join('')}</select><span data-lq="count"></span></div>
-   <div data-lq="summary"></div><div class="lq-scroll"><table><thead><tr><th>Lot</th><th>Proposed house</th><th>Estimate</th><th>Customers</th><th>Drive SF</th><th>Walk SF</th><th>Sod SF</th></tr></thead><tbody data-lq="body"></tbody></table></div></div>`;
+   <div data-lq="summary"></div><div class="lq-scroll"><table><thead><tr><th>Lot</th><th>Proposed house</th><th>Estimate</th><th>Approvals</th><th>Drive SF</th><th>Walk SF</th><th>Sod SF</th></tr></thead><tbody data-lq="body"></tbody></table></div></div>`;
   function table(){
    const query=search.trim().toLowerCase(),shown=results.flatMap((q,i)=>(filter==='all'||q.status===filter||filter==='approved'&&summaries[i].indices.length||filter==='private'&&!summaries[i].indices.length||filter==='stale'&&summaries[i].stale||filter==='clear'&&summaries[i].n>0||filter==='unready'&&summaries[i].n===0)&&(!query||(/^\d+$/.test(query)?q.name.replace(/^lot\s*#?\s*/i,'')===query:[q.name,q.code,q.plan].join(' ').toLowerCase().includes(query)))?[i]:[]);
    const picked=shown.map(i=>results[i]),eligible=picked.filter(q=>q.status!=='hold').length;
@@ -415,7 +406,7 @@ export function openLotQuantities(root,host,load){
    $('summary').innerHTML=order.map(k=>'<div class="lq-'+k+'"><span>'+labels[k]+'</span><b>'+(eligible?sf(totals(picked,k+'SF'),0):'—')+'</b></div>').join('');
    $('body').innerHTML=shown.map(i=>{
     const q=results[i];
-    return `<tr data-pos="${i}"${i===pos?' class="lq-current"':''}><td><button data-go="${i}">${esc(q.name)}${icon('next')}</button>${multi?'<small>'+esc(q.code)+'</small>':''}</td><td><strong>${chosen(q)}</strong><small>${esc([hand(q),q.porch?'Porch':'',q.source].filter(Boolean).join(' · '))}</small></td><td>${badge(q)}</td><td><button class="lq-count" data-pick="${i}" aria-label="Customer options for ${esc(q.name)}">${summaries[i].indices.length?summaries[i].indices.length+' approved':'Private'}</button><small>${summaries[i].stale?summaries[i].stale+(summaries[i].stale===1?' needs':' need')+' review':summaries[i].n+' clear'}</small></td>${order.map(k=>'<td>'+fmt(q[k+'SF'])+'</td>').join('')}</tr>`;
+    return `<tr data-pos="${i}"${i===pos?' class="lq-current"':''}><td><button data-go="${i}">${esc(q.name)}${icon('next')}</button>${multi?'<small>'+esc(q.code)+'</small>':''}</td><td><strong>${chosen(q)}</strong><small>${esc([hand(q),q.porch?'Porch':'',q.source].filter(Boolean).join(' · '))}</small></td><td>${badge(q)}</td><td><button class="lq-count" data-pick="${i}" aria-label="Lot approvals for ${esc(q.name)}">${summaries[i].indices.length?summaries[i].indices.length+' approved':'Private'}</button><small>${summaries[i].stale?summaries[i].stale+(summaries[i].stale===1?' needs':' need')+' review':summaries[i].n+' clear'}</small></td>${order.map(k=>'<td>'+fmt(q[k+'SF'])+'</td>').join('')}</tr>`;
    }).join('')||'<tr><td colspan="7">No lots match these filters.</td></tr>';
   }
   $('find').oninput=e=>{search=e.target.value;table();};$('filter').onchange=e=>{filter=e.target.value;table();};
@@ -519,6 +510,7 @@ export function openLotQuantities(root,host,load){
    multi=new Set(data.rows.map(r=>r.sheetIndex)).size>1;
    root.innerHTML=layout(project);
    $('home').onclick=()=>host.navigate('home');
+   $('sales').onclick=()=>sales().browse(pos);
    $('settings').onclick=()=>edit(false);$('csv').onclick=()=>download(host,results);
    $('all').onclick=()=>{listing=!listing;render();};
    saveStatus();refresh();root.firstElementChild.classList.add('lq-ready');

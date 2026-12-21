@@ -245,6 +245,15 @@ export function communityStore(host, progress) {
       return JSON.parse(localStorage.getItem(key));
     }catch{return null;}
   }
-  return {list,open,save,last,remember,rememberView,view,lastReview,cacheScope,readFoundation,trackSource:files.track,
+  // View preferences never enter a project record or the buyer approval list.
+  function quantityBookmark(id,entry){
+    if(!id||!isCurrent())return null;
+    const key='acorn.quantity.v1.'+JSON.stringify([endpoint.origin,owner,id]);
+    try{
+      if(entry)localStorage.setItem(key,JSON.stringify(entry));
+      return JSON.parse(localStorage.getItem(key));
+    }catch{return null;}
+  }
+  return {list,open,save,last,remember,rememberView,view,lastReview,quantityBookmark,cacheScope,readFoundation,trackSource:files.track,
     libraryPlans,builderAccounts,newBuilder,builderPlans,addBuilderPlan,checkSession,isCurrent};
 }

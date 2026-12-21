@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.261",
-  "release": "LotApproval",
-  "seal": "lotapproval-8820261",
+  "build": "8.8.20.263",
+  "release": "HomeChoice",
+  "seal": "homechoice-8820263",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "LotApproval",
-  "name": "LotApproval",
-  "releaseName": "LotApproval"
+  "release_name": "HomeChoice",
+  "name": "HomeChoice",
+  "releaseName": "HomeChoice"
 }

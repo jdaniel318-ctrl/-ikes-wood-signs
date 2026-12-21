@@ -1,0 +1,30 @@
+/* Before the account is ready, show one unambiguous entry point. */
+#acRecovery[hidden],#acRecovery [hidden],#acResumeLot[hidden]{display:none!important}
+#acRecovery:not([hidden])~#appContent{visibility:hidden}
+#acRecovery{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;overflow:auto;background:radial-gradient(ellipse at 40% 20%,#fafcff,#e9eef7);color:#21314c}
+#acRecovery .ar-sheet{box-sizing:border-box;width:min(100%,540px);min-width:0;padding:clamp(20px,4vw,36px);border-radius:24px;border:1px solid #ced8ea;background:linear-gradient(135deg,#fff,#fafdff);box-shadow:0 2px 3px #17365e19,0 15px 40px #29478214}
+#acRecovery .ar-brand{display:flex;gap:10px;align-items:center;font-size:22px;letter-spacing:-.045em;font-weight:720}
+#acRecovery .ac-mark{width:36px;height:36px}
+#acRecovery .ar-brand svg{position:static;height:36px;width:36px;color:white}
+#acRecovery h1{font:inherit;font-size:clamp(25px,3vw,32px);font-weight:730;line-height:1.18;letter-spacing:-.04em;margin:26px 0 10px;outline:none;overflow-wrap:anywhere}
+#acRecovery p{font:inherit;font-size:16px;color:#475d79;line-height:1.5;margin:0 0 18px;overflow-wrap:anywhere}
+#acRecovery .ar-actions{display:flex;gap:10px;flex-wrap:wrap}
+#acRecovery progress{display:block;width:100%;height:9px;margin-bottom:16px;accent-color:#485fb5}
+#acRecovery :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;font:inherit;font-weight:620;font-size:15px;padding:8px 17px;color:#364e94;border:1px solid #c9d4ec;background:#fff;text-decoration:none;box-shadow:0 2px 3px #19345c12;cursor:pointer}
+#acRecovery button.ar-primary{color:#fff;background:linear-gradient(140deg,#546bc6,#40549e);border-color:#354e9c}
+#acRecovery #acBack{min-height:44px;margin:12px 0 -8px;padding:6px 0;border:0;box-shadow:none;background:none;font-size:14px}
+#acLocalNotice{margin:0 0 8px;border:1px solid #d7dfef;border-radius:12px;background:#f2f6ff;color:#344c73;font-size:14px;padding:12px}
+#acLocalNotice a{font-weight:650;color:#394f98}
+#acHome .ac-heading:has(#acResumeLot:not([hidden])){flex-wrap:wrap;gap:12px}
+#acHome .ac-heading>div:first-child{overflow-wrap:anywhere;min-width:0}
+#acHome #acResumeLot{display:inline-flex;align-items:center;justify-content:space-between;gap:18px;margin-left:auto;padding:10px 16px;text-align:left;border:1px solid #c1d1e8;border-radius:15px;background:linear-gradient(135deg,#f3f7ff,#e7effc);box-shadow:var(--ac-soft);color:#22497b;max-width:100%;overflow-wrap:anywhere;min-height:48px}
+#acResumeLot strong,#acResumeLot small{display:block;line-height:1.35}
+#acResumeLot strong{font-size:15px;font-weight:700}
+#acResumeLot small{margin-top:2px;font-size:13px;color:#475c78;font-weight:500}
+#acResumeLot span:last-child{font-size:25px;font-weight:400}
+@media(max-width:760px){
+ #acHome #acResumeLot{order:3;width:100%;margin:0}
+ #acRecovery{padding:14px}
+ #acRecovery .ar-actions>*{flex:auto}
+}
+

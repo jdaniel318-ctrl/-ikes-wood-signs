@@ -1819,7 +1819,8 @@ import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r65';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
-import {communityStore} from './takeoff-communities.mjs?v=r65';
+import {openingPanel,lotBookmark} from './takeoff-recovery.mjs?v=r69';
+import {communityStore} from './takeoff-communities.mjs?v=r69';
 import {lotWorkspace} from './takeoff-lots.mjs?v=r65';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validDecision} from './takeoff-layout-approval.mjs?v=r67';
@@ -1835,8 +1836,15 @@ const positive=n=>Number.isFinite(n)&&n>0;
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const say=s=>{$('status').textContent=s;};
 const sheet=()=>project.sheets[current];
-let store=null;
-try{store=communityStore(window.parent, saveMessage);}catch{}
+const recover=openingPanel();
+let store=null,bookmark=null,ended=false;
+const windowStamp=()=>{
+ try{
+  const s=parent.DarkSkyAdmiralSession?.status?.();
+  return s?.reusable?s.startedAt:null;
+ }catch{return null;}
+};
+const launchStamp=windowStamp();
 let communities=new Map(),activeId=crypto.randomUUID(),revision=0,syncedSources=0;
 let edits=0,saveTimer=null,saving=null,pendingWrite=null,conflict=false;
 let snapshot=null;
@@ -1859,7 +1867,7 @@ const scope=scopes[0];
 const dimension=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let basisReady=false,basisPending=false;
 let atlas=null,directory=null,runMessage='',runningScope=false;
-let home=null,openingName='',initialOpen=!!store;
+let home=null,openingName='',initialOpen=recover.embedded;
 const recentLots=new WeakMap(),projectIds=new WeakMap();
 const cacheKey=s=>{
  if(!project.sheets.includes(s))return null;
@@ -2543,6 +2551,8 @@ function planCount(p) {
  return p.sources.length+' plan file'+(p.sources.length===1?'':'s')+' · '+p.sheets.length+' sheet'+(p.sheets.length===1?'':'s');
 }
 function saveMessage(message,warning=false) {
+ if(ended)return;
+ if(!warning&&initialOpen)recover.progress(message);
  if(planUpload?.saving&&!warning){
   const part=/^Saving (.+) · (\d+)%$/.exec(message);
   if(part)planUpload.show(part[2]==='100'?'Confirming save':'Saving plan · '+part[2]+'%',part[1],Number(part[2]));
@@ -2613,12 +2623,14 @@ async function beforeSwitch(){
  return true;
 }
 async function activate(p,row=null){
+ if(row)store.checkSession();
  if(!valid(p))throw Error('This file or saved record is not a valid takeoff project.');
  const staged=[];
  try{
   for(const src of p.sources)staged.push(await sourceDoc(src));
   if(p.sheets.some(s=>s.page>(staged[s.source].numPages||1)))throw Error('Invalid plan page.');
  }catch(error){for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}throw error;}
+ if(row)store.checkSession();
  const previous=project,previousPage=current,nextId=row?.id||crypto.randomUUID();
  projectIds.set(p,nextId);
  lots.leaveCatalog(true);modelsOf(p);project=p;
@@ -2627,6 +2639,7 @@ async function activate(p,row=null){
  const remembered=view&&Number.isInteger(view.sheet)?p.sheets[view.sheet]:null;
  try{
   await indexSheets(p.sources,p.sheets);
+  if(row)store.checkSession();
   const selected=preferredSheet(p.sheets,'lot') || remembered;
   if(remembered&&view.task==='quantity')taskViews.quantity=remembered;
   current=selected?p.sheets.indexOf(selected):0;
@@ -2636,42 +2649,87 @@ async function activate(p,row=null){
  catch(error){project=previous;current=previousPage;taskViews=oldViews;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
  planUpload?.close();
+ if(row)store.checkSession();
  activeId=nextId;revision=row?.revision||0;snapshot=null;
  syncedSources=row?p.sources.length:0;edits=0;dirty=false;pendingWrite=null;conflict=false;
  $('retrySave').hidden=true;$('copyCommunity').hidden=true;
  $('name').value=p.name;layerControls();sheetOptions();lots.openProject(p);
  if(row){communities.set(row.id,row);store.remember(row.id);saveMessage(p.sheets.length ? 'Opened from your account · '+planCount(p)+'.' : 'Community opened. No plan files have been saved yet.');}
  projectList();runMessage='';toggleMeasurementTools(false);home?.reset();
+ if(row)await bookmark.restore();else bookmark.clear();
  say(sheet()?.lots?.length?'Tap a lot or select its number to test a home.':
   taskViews.lot?'Opened '+sheetLabel(sheet())+' for Lot fit.':
   sheet()?'Choose the layout from Plan sheet or trace a boundary.':'Upload a community plan PDF to begin.');
 }
 async function openCommunity(row){
  openingName=row.name||'Community';home?.schedule();
+ if(initialOpen)recover.progress('Opening '+openingName+'…');
  try{const saved=await store.open(row.id);await activate(saved.project,saved.row);}
  finally{openingName='';home?.schedule();}
 }
+// A valid Engine Room can be visible before its account client is ready.
+// Retry client acquisition only. Never renew an idle session or retry a write.
+async function acquireAccount(){
+ if(store){store.checkSession();return true;}
+ for(const wait of [0,200,500,1100]){
+  if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+  if(ended||!launchStamp||windowStamp()!==launchStamp)return false;
+  let next=null;
+  try{next=communityStore(parent,saveMessage);}catch{}
+  if(!next||!next.isCurrent())continue;
+  store=next;watchAccount();return true;
+ }
+ return false;
+}
 async function loadSaved(){
- if(!store){saveMessage('Open through the signed-in Engine Room to use saved communities.',true);return;}
  const rows=await store.list();
+ store.checkSession();
+ if(!Array.isArray(rows)||rows.some(r=>!r?.id||typeof r.name!=='string'||typeof r.updated_at!=='string'))throw Error('Check the saved project list.');
  communities=new Map(rows.map(row=>[row.id,row]));projectList();
- if(resumeId&&!communities.has(resumeId)){
-  postSnapshot(null);resumeId=null;
-  saveMessage('This project is no longer available. Choose another saved project.',true);
-  $('retrySave').hidden=true;
-  requestAnimationFrame(()=>{if(!revision&&!dirty)document.querySelector('[data-route="projects"]')?.click();});
-  return;
+ const previous=resumeId||store.last();
+ if(previous&&!communities.has(previous)&&!revision&&!dirty){
+  postSnapshot(null);
+  saveMessage('Your last project is unavailable for this account. Check Saved communities.',true);
+  recover.show('missing',{choose:true,...(!rows.length?{
+   title:'No saved communities found',
+   message:'This account returned an empty list. Check your sign-in before creating a new project.'
+  }:{})});
+  return false;
  }
  if(rows.length&&!dirty&&!revision){
-  const choice=communities.get(resumeId)||communities.get(store.last())||rows[0];
-  await openCommunity(choice);
+  await openCommunity(communities.get(previous)||rows[0]);
  }else if(!revision&&!dirty)saveMessage('Create a community and upload its plan PDF. Changes save to your account.');
- $('retrySave').hidden=true;
+ return true;
 }
 async function loadListWithStatus(){
- try{await loadSaved();}
- catch(error){saveMessage('Could not open saved communities. '+error.message,true);$('retrySave').hidden=false;}
- finally{initialOpen=false;home?.schedule();}
+ if(!recover.embedded){
+  recover.localNotice();
+  saveMessage('Open through the signed-in Engine Room to use saved communities.',true);
+  return;
+ }
+ initialOpen=!revision&&!dirty;
+ if(initialOpen)recover.show('loading');
+ try{
+  if(!await acquireAccount()){
+   if(!ended)recover.show('account');
+   return;
+  }
+  recover.progress('Checking saved communities…');
+  if(!await loadSaved())return;
+  store.checkSession();
+  if(ended)return;
+  $('retrySave').hidden=true;
+  recover.finish();
+ }catch(error){
+  if(ended)return;
+  const account=[401,403].includes(error?.status)||/sign in|sign-in|signed-in/i.test(error?.message);
+  const msg=account?'Sign in again through the Engine Room.':'Could not open saved communities. '+(error?.message||'Try again.');
+  saveMessage(msg,true);$('retrySave').hidden=false;
+  if(initialOpen){
+   const opts=!account&&communities.size?{choose:true,title:'Your saved plan couldn’t open',message:'The project list loaded. Try again or open Projects to choose another community.'}:{};
+   recover.show(account?'account':'service',opts);
+  }
+ }finally{initialOpen=false;home?.schedule();}
 }
 $('communityPicker').onchange=()=>run(async()=>{
  const id=$('communityPicker').value;projectList();
@@ -2719,6 +2777,9 @@ function exportQuantities(totals,records,suffix,concrete=null){
  download(filename()+'-'+suffix+'.csv',new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 };
 async function leave(){
+ if(!ended&&recover.embedded&&$('acRecovery')&&!$('acRecovery').hidden&&!revision&&!dirty){
+  ended=true;parent.postMessage('close-community-takeoffs',location.origin);return;
+ }
  if(customDesk&&!customDesk.canLeave())return;
  if(document.body.dataset.acornPage==='quantity'&&document.querySelector('#qaEstimate .ed-dashboard[data-draft]')?.guardDraft?.())return;
  if(busy)return;
@@ -2738,7 +2799,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r67');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r69');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
@@ -2755,8 +2816,12 @@ async function customPage(page){
     builders:()=>store.builderAccounts(),create:name=>store.newBuilder(name),
     plans:id=>store.builderPlans(id),add:(id,plan)=>store.addBuilderPlan(id,plan)
    }:null,
-   project:p,selected:currentParcel()?.original,sheet:sheet(),screen:lots.screenRows,download,
-   selectParcel:row=>ticket===customRun&&project===p&&selectParcel(row),
+   project:p,selected:currentParcel()?.original||(page==='lotqty'?bookmark?.current()?.original:null),sheet:sheet(),screen:lots.screenRows,download,
+   selectParcel:row=>{
+    if(ticket!==customRun||project!==p||!selectParcel(row))return false;
+    if(page==='lotqty')void bookmark.remember(row.sheetIndex,row.lotIndex);
+    return true;
+   },
    navigate:route=>home.navigate(route),active:()=>ticket===customRun&&project===p,
    source:async src=>{
     if(!src.data)await store.readFoundation(src);
@@ -2780,7 +2845,7 @@ home=projectHome({
  planNotice:()=>intake.notice(preferredSheet(project.sheets,'lot')||sheet()),
  screen:lots.screenRows,download,
  canLeaveCustom:()=>!customDesk||customDesk.canLeave(),
- pageChanged(page){customPage(page);if(page==='quantity')scopeReport();if(page==='sheets')directory?.openIndex();else directory?.hide();if(page!=='lot'){studio.show(null);refs.update(null);}},
+ pageChanged(page){if(page==='home')bookmark?.refresh();customPage(page);if(page==='quantity')scopeReport();if(page==='sheets')directory?.openIndex();else directory?.hide();if(page!=='lot'){studio.show(null);refs.update(null);}},
  project:()=>project,sheet,shape:()=>shape?.sheet===sheet()?shape:null,canvas:ctx.canvas,overview:s=>lots.overviewSheet(s),
  loading:()=>busy&&!draft&&!lots.locked(),editable:()=>!busy&&!draft&&!lots.locked(),commitCatalog:()=>lots.leaveCatalog(),
  opening:()=>openingName||(initialOpen?'Opening project':''),
@@ -2846,12 +2911,11 @@ atlas=quantitiesAtlas({sourceDoc,project:()=>project,openDrawing:s=>directory.op
 options($('method'),Object.entries(methods));layerControls();controls();report();
 lots.openProject(project);
 // A shared device must not keep an old account's plans on screen.
-if(store){
- let ended=false;
+function watchAccount(){
  function checkAccount(){
   if(ended)return;
   try{if(store.isCurrent())return;}catch{}
-  ended=true;clearInterval(watch);clearTimeout(saveTimer);++customRun;
+  ended=true;clearInterval(watch);clearTimeout(saveTimer);++customRun;bookmark?.clear();
   try{customDesk?.destroy();}catch{}
   document.body.replaceChildren('Account changed. Reopen AcornDoor from the Engine Room.');
   if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);
@@ -2860,9 +2924,24 @@ if(store){
  for(const event of ['storage','pageshow','focus'])window.addEventListener(event,checkAccount);
  document.addEventListener('visibilitychange',checkAccount);
 }
-run(loadListWithStatus).then(async()=>{
- if(!resumeId||!revision||activeId!==resumeId||!communities.has(activeId))return;
+bookmark=lotBookmark({
+ session:()=>!ended&&revision&&store?{store,id:activeId,project}:null,
+ visit(row){
+  if(!busy&&!draft&&!lots.locked()&&selectParcel(row))home.navigate('lotqty');
+ }
+});
+async function openAccount(){
+ if(ended||busy||dirty||revision)return;
+ await run(loadListWithStatus);
+ if(ended||!resumeId||!revision||activeId!==resumeId||!communities.has(activeId))return;
  const quantities=document.querySelector('#acRail [data-route="quantity"]');
  if(quantities)await quantities.onclick();
  if(document.body.dataset.acornPage==='quantity'&&activeId===resumeId)document.querySelector('#qaNav [data-scope="estimate"]')?.click();
-});
+}
+$('acBack').onclick=leave;
+$('acRetry').onclick=openAccount;
+$('acPickAnother').onclick=()=>{
+ if(ended||busy||dirty||revision||!store?.isCurrent())return;
+ resumeId=null;recover.finish();home.navigate('projects');
+};
+openAccount();
