@@ -1,8 +1,10 @@
 // The job total is based on one current quantity estimate per parcel. Sales variants
 // are intentionally excluded from the loop so a second offer cannot double a lot.
 import {productionZip} from './takeoff-pdf-zip.mjs?v=r73';
-import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r74';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r74';
+import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r75';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r75';
+import {normalizeBook,costOrder} from './takeoff-irrigation-prices.mjs?v=r75';
+import {costRows} from './takeoff-irrigation-cost-file.mjs?v=r75';
 
 // A picked supply is expressed in the lot estimate's local drawing frame.
 // Invalidate it if the orientation or mapped surfaces change.
@@ -38,7 +40,7 @@ export async function communityFile({button,project,results,current,values,pack,
  const d=button.closest('dialog');
  if(!d?.open||!valid()||button.disabled||button.dataset.busy)return;
  const alive=()=>valid()&&button.isConnected&&d.open;
- const label=button.textContent,targets=[...d.querySelectorAll('.ir-header,.ir-grid,.ir-foot')];
+ const label=button.textContent,targets=[...d.querySelectorAll('.ip-nav,.ir-header,.ir-grid,.ir-foot')];
  const status=d.querySelector('[data-ir=status]');
  const initial=status.textContent;
  button.dataset.busy='true';button.disabled=true;
@@ -46,7 +48,8 @@ export async function communityFile({button,project,results,current,values,pack,
  let complete='';
  try{
   const archive=pack?productionZip():null;
-  const totals=new Map(),lots=[],detail=[];
+  const totals=new Map(),lots=[],detail=[],plans=[];
+  const book=normalizeBook(project.irrigationPrices);
   let included=0;
   for(let i=0;i<results.length;i++){
    if(!alive())return;
@@ -58,6 +61,9 @@ export async function communityFile({button,project,results,current,values,pack,
    const id=[q.code,q.name,q.plan,q.plan?(q.reverse?'Reverse':'Per plan'):'',q.garage,q.plan?(q.porch?'Yes':'No'):''];
    let plan;
    try{plan=planIrrigation(q,s);}catch{plan={error:'Unable to calculate. Check lot geometry.'};}
+   // Retain just the takeoff, never the entire community's drawing geometry.
+   plans.push(plan.error?{error:plan.error,basis}:
+    {materials:plan.materials,basis,heads:plan.heads.length,zones:plan.zones.length});
    if(plan.error){
     lots.push(line(...id,'Skipped',basis,...Array(16).fill(''),[q.reason,plan.error].filter(Boolean).join(' ')));
     continue;
@@ -79,12 +85,14 @@ export async function communityFile({button,project,results,current,values,pack,
    }
   }
   const header=['Sheet','Lot','House','Orientation','Garage','Optional porch'];
+  const prices=costOrder(plans,book);
   const csv=[line('AcornDoor · Irrigation takeoff',project.name),line('Lots included',included,'Skipped',results.length-included),
    line('Production draft. One current estimate per lot. Includes review lots and per-lot pipe allowances.'),
    line('Sod only. Check the assumed foundation bed width on each lot. Gaps and multiple arcs are sampled, not a watering schedule.'),
    line('Flow reserves the stated full-circle GPM by arc for every throw. Check actual nozzles and matched precipitation.'),
    line('Confirm supply, usable flow, pressure loss, pipe sizes, fittings, routing and local backflow requirements before ordering.'),
    line('Totals group like items. Check each lot for nozzle throws, controller stations, valve counts and field checks.'),'',
+   ...costRows(project,results,plans,book,prices,line),'',
    line('Material','Total','Unit','Lots'),...[...totals.values()].map(m=>line(m.name,m.qty,m.unit,m.lots)),'',
    line(...header,'Estimate','Inputs','Max throw (ft)','Usable flow (GPM)','360° flow (GPM)','Pipe waste (%)','Supply','Supply X (ft)','Supply Y (ft)','Sod target (sq ft)','Sampled sod reach (%)','Heads','Zones','Planting strip (ft)','Beds excluded (sq ft)','Target zones','Multiple arcs (%)','Unreached sod (sq ft)','Review notes'),...lots,'',
    line(...header,'Material','Quantity','Unit','Basis'),...detail];
@@ -96,6 +104,8 @@ export async function communityFile({button,project,results,current,values,pack,
    if(alive())download(name+'-Irrigation-Production.zip',archive.finish());
   }else download(name+'-Irrigation-All-lots.csv',totalsFile);
   complete=included+' lots included · '+(results.length-included)+' skipped';
+  const unpriced=included-prices.lots.filter(r=>!r.error&&Number.isFinite(r.total)).length;
+  if(unpriced>0)complete+=' · '+unpriced+' included without pricing';
  }catch{complete='Could not export. Try Lot CSV.';}
  finally{
   for(const t of targets)t.inert=false;

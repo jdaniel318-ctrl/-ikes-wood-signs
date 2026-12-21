@@ -49,14 +49,27 @@ function strips(p,width){
   const half=ps=>{
    const line=[];
    for(const a of ps){
-    while(line.length>1&&turn(line.at(-2),line.at(-1),a)<=1e-9)line.pop();
+    while(line.length>1&&turn(line.at(-2),line.at(-1),a)<=0)line.pop();
     line.push(a);
    }
    return line.slice(0,-1);
   };
   return half(corners).concat(half(corners.reverse()));
  }
- const n=p.length,signs=p.map((a,i)=>turn(a,p[(i+1)%n],p[(i+2)%n]));
+ const n=p.length;
+ // A rotated plan is transformed back into house coordinates. Its nominally
+ // vertical sides can differ by ~1e-13 ft. Sorting them by X and applying
+ // an epsilon to the hull turns used to bevel entire 6 ft corners. Use the
+ // enclosing bounds only for true axis-aligned box parts, and never shave
+ // a shallow positive turn from a general polygon.
+ if(n===4){
+  const xs=p.map(pt=>pt[0]),ys=p.map(pt=>pt[1]);
+  const x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
+  const corners=[[x,y],[X,y],[X,Y],[x,Y]];
+  if(X-x>1e-7&&Y-y>1e-7&&corners.every(([a,b])=>p.some(([i,j])=>Math.abs(i-a)<1e-8&&Math.abs(j-b)<1e-8)))
+   return [[[x-width,y-width],[X+width,y-width],[X+width,Y+width],[x-width,Y+width]]];
+ }
+ const signs=p.map((a,i)=>turn(a,p[(i+1)%n],p[(i+2)%n]));
  return signs.some(x=>x>1e-7)&&signs.some(x=>x< -1e-7)?edges(p).map(offset):[offset(p)];
 }
 function gridFor(q,s){
@@ -89,7 +102,8 @@ function gridFor(q,s){
   let best=-1;
   for(const i of grass){
    const a=xy(i),d=dist(a,p);
-   if(d<max){best=i;max=d;}
+   // A source on the grid midpoint should always snap to the same side.
+   if(d<max-1e-9||Math.abs(d-max)<=1e-9){best=i;max=Math.min(max,d);}
   }
   return best;
  };

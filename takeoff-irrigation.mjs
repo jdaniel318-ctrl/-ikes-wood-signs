@@ -1,6 +1,8 @@
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r75';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r75';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r74';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r75';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
@@ -122,18 +124,28 @@ export function lotFile(project,q,p,s){
   csv('Head','Zone','X (ft)','Y (ft)','Arc (deg)','Start angle (deg)','Radius (ft)','Flow (GPM)'),
   ...p.heads.map((h,i)=>csv(i+1,h.zone,h.x,h.y,h.arc,h.angle,h.radius,h.flow)),'',
   csv('Lot vertex','X (ft)','Y (ft)'),...q.boundary.map(([x,y],i)=>csv(i+1,x,y))];
+ const pricing=costOrder([p],normalizeBook(project.irrigationPrices));
+ const estimate=pricing.lots[0];
+ rows.push('',csv('Production materials · USD','Order this lot separately'),
+  csv('Rate basis',!project.irrigationPrices?'Starter estimates':validateBook(project.irrigationPrices)?'Starter estimates · Check saved rates':'Project price library'),
+  csv('Excludes labor, freight, tax, permits and testing. Verify backflow and supply.'),
+  csv('Item','Supplier','Needed','Unit','Units per pack','Packs','Pack USD','Discount %','Net pack USD','Extended USD'),
+  ...pricing.lines.map(r=>csv(r.name,r.supplier,r.qty,r.unit,r.pack,r.packs,r.price,r.discount,r.netPrice,r.total)));
+ if(estimate.error)rows.push(csv('Unpriced',estimate.error));
+ else rows.push(csv('Before discounts',pricing.base),csv('Volume discounts',pricing.savings),csv('Lot materials USD',pricing.total));
  return new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
 }
 
-export function openIrrigation({project,results,pos,showModal,valid,load,save,download,exportAll,setDirty=()=>{}}){
+export function openIrrigation({project,results,pos,showModal,valid,load,save,savePrices,download,exportAll,setDirty=()=>{}}){
  if(!valid()||!results[pos])return;
  let ri=pos,q,zone=0,spray=true,placing=false,dirty=false,tab='materials',p,source,s,baseline;
+ let libraryDirty=false;
  const title=['Irrigation','Production',project.name].filter(Boolean).join(' · ');
  const d=showModal('ir-dialog',title,`
  <div class="ir-header">
   <select aria-label="Irrigation lot" data-ir="lot">${results.map((a,i)=>'<option value="'+i+'">'+esc([a.name,a.code].filter(Boolean).join(' · '))+'</option>').join('')}</select>
   <div class="ir-home"><h3 data-ir="name"></h3><small data-ir="description"></small><small data-ir="basis">${basis}</small></div>
-  <span class="ir-badge">Early estimate</span>
+  <button type="button" data-ir="amount" class="ip-amount" aria-label="View lot material cost"></button>
  </div>
  <section class="ir-grid">
   <div class="ir-drawing">
@@ -199,7 +211,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
  }
  function editState(){
   dirty=JSON.stringify(values())!==baseline;
-  setDirty(dirty);
+  setDirty(dirty||libraryDirty);
   const invalid=keys.find(k=>!field(k).validity.valid);
   get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':load(ri)?.gpm?'Lot inputs on file':'Using example inputs';
   get('all').disabled=get('pack').disabled=!!invalid;
@@ -245,7 +257,15 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   transform();
  }
  const motion=trackPlan(stage,{current:matrix,change});
- d.cleanup=()=>motion.destroy();
+ const costs=mountCosts({dialog:d,project,results,load,active,download,savePrices,
+  current:()=>({i:ri,plan:p,input:s,dirty}),
+  setPriceDirty:value=>{libraryDirty=value;setDirty(dirty||libraryDirty);},
+  switchLot:i=>{
+   if(i===ri)return true;
+   if(dirty&&!confirm('Discard the unsaved irrigation inputs on '+q.name+'?'))return false;
+   loadRow(i);return true;
+  }});
+ d.cleanup=()=>{costs.destroy();motion.destroy();};
  get('plus').onclick=()=>{zoom=Math.min(10,zoom*1.65);transform();};
  get('minus').onclick=()=>{zoom=Math.max(1,zoom/1.65);transform();};
  get('fit').onclick=()=>{zoom=1;transform();};
@@ -278,6 +298,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   if(!ok)p={error:'Check the highlighted inputs in Assumptions.'};
   else if(q.status==='hold')p={error:q.reason||'Confirm a house placement and driveway in Lot quantities.'};
   else p=planIrrigation(q,s,true);
+  costs.updateLot();
   for(const key of ['plan','csv','zone','spray','place','save'])get(key).disabled=!!p.error;
   get('zoom').hidden=!!p.error;
   get('key').hidden=!!p.error;

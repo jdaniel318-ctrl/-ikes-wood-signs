@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.269",
-  "release": "SodOnly",
-  "seal": "sodonly-8820269",
+  "build": "8.8.20.271",
+  "release": "IrrigationCosts",
+  "seal": "irrigationcosts-8820271",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "SodOnly",
-  "name": "SodOnly",
-  "releaseName": "SodOnly"
+  "release_name": "IrrigationCosts",
+  "name": "IrrigationCosts",
+  "releaseName": "IrrigationCosts"
 }
