@@ -1812,9 +1812,9 @@ const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
 import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r71a';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r70';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r72';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r70';
+import {projectHome} from './takeoff-home.mjs?v=r72';
 import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r70';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
@@ -1823,7 +1823,7 @@ import {openingPanel,lotBookmark} from './takeoff-recovery.mjs?v=r69';
 import {communityStore} from './takeoff-communities.mjs?v=r69';
 import {lotWorkspace} from './takeoff-lots.mjs?v=r71a';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
-import {validDecision} from './takeoff-layout-approval.mjs?v=r70';
+import {validDecision} from './takeoff-layout-approval.mjs?v=r72';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
@@ -2557,9 +2557,9 @@ function saveMessage(message,warning=false) {
   const part=/^Saving (.+) · (\d+)%$/.exec(message);
   if(part)planUpload.show(part[2]==='100'?'Confirming save':'Saving plan · '+part[2]+'%',part[1],Number(part[2]));
  }
+ $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
  $('saveStatus').textContent=message;home?.setStatus(message,warning);customDesk?.saveStatus(warning);
  $('fbSaveIssue').hidden=!(warning&&dirty);$('fbSaveIssue').textContent=warning&&dirty?message:'';
- $('saveStatus').parentElement.dataset.state=warning?'warning':'normal';
 }
 function projectList(){
  const sorted=[...communities.values()].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)||a.id.localeCompare(b.id));
@@ -2792,7 +2792,7 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
-import {offeredPlans} from './takeoff-offered-map.mjs?v=r71a';
+import {offeredPlans} from './takeoff-offered-map.mjs?v=r72';
 const offered=offeredPlans({
  project:()=>project,version:()=>edits,loading:()=>busy,
  inputs:{sourceDoc,pdfLib:()=>pdfLib,screen:lots.screenRows},
@@ -2808,12 +2808,13 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r71a');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r72');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
    community:page==='community',lotqty:page==='lotqty',loadPlacements:offered.load,
    approvalLot:fromMap?.lot,approvalIndex:fromMap?.option,
+   entry:fromMap?.project===p?fromMap.entry:null,
    account:store?{
     current:()=>ticket===customRun&&p===project&&store.isCurrent(),
     read:async()=>{
@@ -2844,6 +2845,10 @@ async function customPage(page){
     store?.trackSource(src,pdf);return src;
    },
    modified(){if(ticket===customRun&&p===project)recordEdit();},
+   writeState(){
+    if(dirty)return !store||conflict||$('saveStatus').parentElement.dataset.state==='warning'?'warning':'saving';
+    return $('saveStatus').textContent.startsWith('Saved to your account')?'saved':'';
+   },
    saved:()=>store?$('saveStatus').textContent:'This session only · Export a backup from Projects to keep changes.',
    exportBackup:()=>$('save').click()
   });
@@ -2853,6 +2858,11 @@ async function customPage(page){
 }
 home=projectHome({
  offeredOverview:offered.overview,
+ openSales(entry){
+  if(busy||draft||lots.locked())return;
+  mapRequest={entry,project};
+  home.navigate('lotqty');
+ },
  reviewOffered(i,option){
   const s=sheet(),lot=s?.lots?.[i];
   if(!lot||busy||draft||lots.locked()||!selectParcel({sheetIndex:current,lotIndex:i,lot}))return;

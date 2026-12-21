@@ -1,6 +1,8 @@
+import {openBatch} from './takeoff-batch.mjs?v=r72';
+import {statusLabels,statusOptions} from './takeoff-availability.mjs?v=r72';
 import {homeArt} from './takeoff-home-art.mjs?v=r71a';
 import {detailsFor,editDrawing} from './takeoff-home-details.mjs?v=r71a';
-import {salesDesk} from './takeoff-sales.mjs?v=r71a';
+import {salesDesk} from './takeoff-sales.mjs?v=r72';
 import {compareSet,why,trade,identity,isExample,label as planLabel,preferences,mountComparison,fitSummary,sizeTag} from './takeoff-lot-compare.mjs?v=r71a';
 import {drawSource} from './takeoff-mylot-source.mjs?v=r65';
 import {lotMap} from './takeoff-mylot-map.mjs?v=r65';
@@ -53,7 +55,7 @@ const lead=(p)=>'<button type="button" data-lq="home" class="lq-crumb">'+icon('p
 function option(k,label,selected){return '<option value="'+esc(k)+'"'+(k===selected?' selected':'')+'>'+esc(label)+'</option>';}
 const layout=(p)=>`<div class="lq-desk">
  <div class="lq-head"><div>${lead(p)}<h1>Lot quantities</h1></div>
- <div class="lq-tools"><button data-lq="sales">${icon('house')}Sales view</button><button data-lq="all">${icon('list')}All lots</button><button data-lq="csv">${icon('down')}Export CSV</button><button class="lq-primary" data-lq="settings">${icon('settings')}Assumptions</button></div></div>
+ <div class="lq-tools"><button data-lq="sales">${icon('house')}Sales view</button><button data-lq="batch">${icon('check')}Approve lots</button><button data-lq="all">${icon('list')}All lots</button><button data-lq="csv">${icon('down')}Export CSV</button><button class="lq-primary" data-lq="settings">${icon('settings')}Assumptions</button></div></div>
  <div data-lq="main"></div>
  <div data-lq="store" class="lq-store"></div><dialog data-lq="modal" aria-labelledby="lqDialogTitle"></dialog>
  </div>`;
@@ -81,7 +83,16 @@ export function openLotQuantities(root,host,load){
  let base=clean(state.base),edits=new Map(),comparison=preferences(project.lotComparison);
  base.entryOffset=0;base.exclude=0;
  const $=k=>root.querySelector('[data-lq="'+k+'"]');
+ function modalStatus(){
+  const el=$('sync');
+  if(!el)return;
+  const status=host.writeState?.();
+  el.hidden=!status;
+  el.classList.toggle('lq-unsaved',status==='warning');
+  el.textContent=status==='warning'?'Save unconfirmed · Check Projects':status==='saving'?'Saving changes…':status==='saved'?'Saved to your account':'';
+ }
  function saveStatus(warn=false){
+  modalStatus();
   const el=$('store');if(!el)return;
   el.classList.toggle('lq-alert',warn);
   el.textContent=host.saved?.()||'';
@@ -141,9 +152,9 @@ export function openLotQuantities(root,host,load){
   return checks?checks+' to review':'No layouts available';
  }
  function pickLabel(ri){
-  const summary={...pickSummary(ri),...data.approvals(ri)},n=summary.indices.length;
+  const summary={...pickSummary(ri),...data.approvals(ri)},n=summary.indices.length,state=data.statusFor(ri);
   return '<button data-lq="choices" class="lq-choices">'+icon('house')+'<span><b>Lot approvals</b><small>'+
-   (n?n+' approved':'Private')+' · '+fitCount(summary)+
+   (state==='available'?'':statusLabels[state]+' · ')+(n?n+' approved':'Private')+' · '+fitCount(summary)+
    '</small></span>'+icon('next')+'</button>';
  }
  // These are offers grouped by the exact foundation, porch and hand.
@@ -196,16 +207,37 @@ export function openLotQuantities(root,host,load){
    dirty:value=>{dirty=value;},
    recommend(i){
     if(!data.setRecommendation(pos,i))return false;
-    d.close();host.modified();saveStatus();focus='all';refresh();
+    host.modified();saveStatus();focus='all';refresh();
+    if(resumeBatch)choose(i,'Estimate pick saved privately.');else d.close();
     return true;
    },
    sales:i=>sales().browse(pos,i),
    offers(indices){choose(indices.find(Number.isInteger),'',indices);}
   });
  }
+ let resumeBatch=null;
+ function changeStatus(ri,status,expected){
+  if(!live()||dirty||data.statusFor(ri)!==expected||!Object.hasOwn(statusLabels,status))return false;
+  const name=results[ri].name+(multi?' · '+results[ri].code:'');
+  const note=status==='available'?'Sales can offer approved placements again.':'Sales can still see the lot, but cannot record a new choice or prepare a customer PDF.';
+  if(!confirm('Mark '+name+' as '+statusLabels[status]+'?\n'+note+' Existing approvals and choices will stay in place.'))return false;
+  if(!live()||dirty||data.statusFor(ri)!==expected||!data.setLotStatus(ri,status))return false;
+  host.modified();saveStatus();refresh();return true;
+ }
+ function batch(){
+  if(!live()||dirty)return;
+  openBatch({data,results,project,showModal,valid:()=>live()&&!dirty,statusFor:ri=>data.statusFor(ri),
+   review(ri,index,resume){
+    if(!live()||dirty||!rows[ri])return;
+    resumeBatch=resume;go(ri);choose(index);
+   },
+   committed(){host.modified();saveStatus();refresh();},
+   back(){if(live())$('modal').close();}
+  });
+ }
  function sales(){
   return salesDesk({
-   data,results,project,showModal,valid:()=>live()&&!dirty,
+   data,results,project,showModal,valid:()=>live()&&!dirty,changeStatus,batch,
    download:(name,blob)=>host.download(name,blob),
    record(ri,i){
     if(dirty||!live()||!data.setOffer(ri,i))return false;
@@ -249,11 +281,11 @@ export function openLotQuantities(root,host,load){
    const blocked=all[startIndex];
    notice=fullName(startIndex)+' needs review. '+(blocked.reason||'Check the lot in Community fit.');
   }
-  const any=!!eligible.length;
+  const any=!!eligible.length,availability=data.statusFor(pos);
   const d=showModal('ap-dialog',[lot,multi?results[pos].code:'','Lot approvals'].filter(Boolean).join(' · '),`
    <div class="ap-summary">
     <div><b class="ap-state ${n?'ap-live':''}">${status}</b><span>${summary}</span></div>
-    <div>${set.items.length?'<button data-lq="sideBySide">Compare houses</button>':''}
+    <div>${resumeBatch?'<button data-lq="resumeBatch">'+icon('prev')+'Back to batch</button>':''}${set.items.length?'<button data-lq="sideBySide">Compare houses</button>':''}
     ${n?'<button data-lq="pdf">'+icon('down')+'Preview PDF</button><button class="lq-primary" data-lq="salesPick">Sales view '+icon('next')+'</button>':''}</div>
    </div>
    <div data-lq="approvalStatus" class="ap-notice ${stale&&!notice||Number.isInteger(startIndex)&&!available.has(startIndex)?'ap-error':''}" role="status" ${notice||stale?'':'hidden'}>${esc(notice||(stale?stale+' previous approval'+(stale===1?' needs':'s need')+' review. Affected layouts are hidden.':''))}</div>
@@ -268,11 +300,12 @@ export function openLotQuantities(root,host,load){
      <div class="ap-choice"><button data-lq="recommend">Use for estimate</button><button data-lq="keep">Record customer choice</button></div>
     </section>`:''}
    </div>
-   ${held||personal||n||stale?`<div class="ap-manage">
+   <div class="ap-manage">
+    <label class="ap-availability">Lot status <select data-lq="availability">${statusOptions(availability)}</select></label>
     ${n?'<button data-lq="draftIllustration" hidden>Draft illustration</button>':''}
     ${held?'<button data-lq="release">Release customer choice</button>':''}
     ${personal?'<button data-lq="forget">Clear estimate pick</button>':''}
-    ${n||stale?'<button data-lq="withdraw">Withdraw all approvals</button>':''}</div>`:''}
+    ${n||stale?'<button data-lq="withdraw">Withdraw all approvals</button>':''}</div>
    <div class="ap-foot">${any?`
     <label>“Worth a look” <span>· Optional sales note</span><select data-lq="highlight"></select></label>
     <div><small data-lq="draft" role="status"></small><button data-lq="resetApproval" hidden>Reset</button>
@@ -284,12 +317,18 @@ export function openLotQuantities(root,host,load){
    el.textContent=text;el.hidden=!text;el.classList.toggle('ap-error',error);
   };
   let selected=-1,highlight=approval.highlight;
+  if($d('resumeBatch'))$d('resumeBatch').onclick=()=>$('close').click();
+  $d('availability').onchange=e=>{
+   const next=e.target.value;
+   e.target.value=availability;
+   if(changeStatus(pos,next,availability))choose(selected>=0?selected:undefined,'Lot marked '+statusLabels[next]+'.',compared);
+  };
   const selectedIndices=()=>eligible.filter(i=>picks.has(i)).sort((a,b)=>a-b);
   const sync=()=>{
    const ids=selectedIndices();
    if(!picks.has(highlight))highlight=null;
    dirty=ids.length!==n||ids.some(i=>!approval.indices.includes(i))||highlight!==approval.highlight;
-   for(const k of ['salesPick','sideBySide','forget','release'])if($d(k))$d(k).disabled=dirty;
+   for(const k of ['salesPick','sideBySide','forget','release','availability'])if($d(k))$d(k).disabled=dirty;
    if($d('pdf'))$d('pdf').disabled=dirty||!approval.indices.includes(selected);
    if(!any)return;
    $d('highlight').innerHTML=option('','No label',highlight===null?'':highlight)+ids.map(i=>option(i,fullName(i),highlight)).join('');
@@ -307,8 +346,8 @@ export function openLotQuantities(root,host,load){
    if($d('draftIllustration'))$d('draftIllustration').disabled=dirty;
    const item=all[selected];
    if(!item)return;
-   $d('keep').disabled=dirty||!approval.indices.includes(selected)||item.chosen;
-   $d('keep').textContent=item.chosen?'Customer choice':!approval.indices.includes(selected)?'Approve before choosing':held?'Replace customer choice':'Record customer choice';
+   $d('keep').disabled=dirty||availability!=='available'||!approval.indices.includes(selected)||item.chosen;
+   $d('keep').textContent=item.chosen?'Customer choice':availability!=='available'?'Lot '+availability:!approval.indices.includes(selected)?'Approve before choosing':held?'Replace customer choice':'Record customer choice';
    $d('recommend').disabled=dirty||item.mine||item.status!=='fit';
    $d('recommend').textContent=item.mine?'My estimate':'Use for estimate';
   };
@@ -402,7 +441,7 @@ export function openLotQuantities(root,host,load){
    const commitList=()=>{
     if(!live()||!d.open||!data.setApproval(pos,ids,highlight,tight))return conflict();
     const pending=ids.some(i=>!detailsFor(project,all[i]).ready);
-    redraw(selected,ids.length+' layout'+(ids.length===1?'':'s')+' approved for '+lot+'. '+(pending?'Check the highlighted drawing details before preparing a customer PDF.':'Sales can prepare one PDF per approved layout.'),true);
+    redraw(selected,ids.length+' layout'+(ids.length===1?'':'s')+' approved for '+lot+'. '+(availability!=='available'?'This lot is '+availability+'. Sales PDFs are paused.':pending?'Check the highlighted drawing details before preparing a customer PDF.':'Sales can prepare one PDF per approved layout.'),true);
    };
    if(!tight.length)return commitList();
    // The checkboxes are only a draft. Confirm the precise placements and
@@ -442,7 +481,7 @@ export function openLotQuantities(root,host,load){
  function detail(){
   const q=results[pos],ok=q.status!=='hold',row=rows[pos];
   const corner=row.lot.roles?.includes('street');
-  host.selectParcel?.(row);
+  if(!host.entry||resumeBatch)host.selectParcel?.(row);
   const select=rows.map((r,i)=>option(i,r.lot.name+(multi?' · '+r.code:''),pos)).join('');
   $('main').innerHTML=`<div class="lq-strap ac-surface">
    <div class="lq-picker"><button data-lq="prev" aria-label="Previous lot" ${pos===0?'disabled':''}>${icon('prev')}</button>
@@ -508,13 +547,25 @@ export function openLotQuantities(root,host,load){
   if(listing)list();else detail();
  }
  function showModal(kind,title,content){
-  const d=$('modal');d.className=kind;
+  const d=$('modal');d.cleanup?.();d.cleanup=null;d.className=kind;
   d.innerHTML='<div class="lq-modalhead"><h2 id="lqDialogTitle">'+esc(title)+'</h2><button data-lq="close" aria-label="Close">'+icon('close')+'</button></div>'+content;
+  if(d.matches('.ba-dialog,.sq-community,.ap-dialog')){
+   const sync=document.createElement('small');
+   sync.dataset.lq='sync';sync.setAttribute('role','status');
+   $('close').before(sync);modalStatus();
+  }
   function close(){
    if(dirty&&!confirm(d.classList.contains('ap-dialog')?'Discard unapproved changes? Your saved list will stay the same.':'Discard these unsaved settings?'))return;
-   dirty=false;d.close();
+   dirty=false;
+   if(resumeBatch&&live()){
+    const resume=resumeBatch;resumeBatch=null;resume();return;
+   }
+   d.close();
   }
-  $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){cleanLarge?.();cleanLarge=null;dirty=false;d.replaceChildren();}};
+  $('close').onclick=close;d.oncancel=e=>{e.preventDefault();close();};d.onclose=()=>{if(!d.open){
+   d.cleanup?.();d.cleanup=null;cleanLarge?.();cleanLarge=null;dirty=false;resumeBatch=null;d.replaceChildren();
+   if(host.entry&&live())host.navigate('home');
+  }};
   if(!d.open)d.showModal();else{d.scrollTop=0;$('close').focus({preventScroll:true});}return d;
  }
  function expand(){
@@ -598,17 +649,19 @@ export function openLotQuantities(root,host,load){
    multi=new Set(data.rows.map(r=>r.sheetIndex)).size>1;
    root.innerHTML=layout(project);
    $('home').onclick=()=>host.navigate('home');
-   $('sales').onclick=()=>sales().browse(pos);
+   $('sales').onclick=()=>sales().browse(pos);$('batch').onclick=batch;
    $('settings').onclick=()=>edit(false);$('csv').onclick=()=>download(host,results);
    $('all').onclick=()=>{listing=!listing;render();};
    saveStatus();refresh();root.firstElementChild.classList.add('lq-ready');
    const selectedLot=project.sheets[rows[pos].sheetIndex]?.lots?.[rows[pos].lotIndex];
-   if(host.approvalLot&&host.approvalLot===selectedLot)choose(host.approvalIndex,host.approvalIndex===null&&rows[pos].saved?'The map shows a saved custom fit. Check these automatic placements separately before approving.':'');
+   if(host.entry==='sales')sales().browse();
+   else if(host.entry==='batch')batch();
+   else if(host.approvalLot&&host.approvalLot===selectedLot)choose(host.approvalIndex,host.approvalIndex===null&&rows[pos].saved?'The map shows a saved custom fit. Check these automatic placements separately before approving.':'');
    else if(host.compareLot&&host.compareLot===selectedLot)compareHouses();
   }catch(e){
    if(live()&&e.name!=='AbortError')showEmpty('Could not prepare lot quantities. '+(e.message||'Try again.'),'retry','Retry');
   }
  }
  start();
- return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot settings?'),destroy(){clearPaper();cleanLarge?.();controller.abort();$('modal')?.close();root.replaceChildren();}};
+ return {saveStatus,canLeave:()=>!dirty||confirm('Discard unsaved lot settings?'),destroy(){clearPaper();cleanLarge?.();controller.abort();const dialog=$('modal');if(dialog){dialog.cleanup?.();dialog.cleanup=null;dialog.close();}root.replaceChildren();}};
 }

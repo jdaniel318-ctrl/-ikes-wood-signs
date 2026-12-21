@@ -71,7 +71,10 @@ export function projectHome(host){
  </section>
  <section id="acHome" aria-labelledby="acTitle">
  <button class="ac-crumb" data-route="projects">${icon('back')} Projects</button>
- <div class="ac-heading"><div><h1 id="acTitle">Project home</h1><p id="acSubtitle"></p><label id="acLocationLabel" hidden>Project location<input id="acLocation" maxlength="120" placeholder="City, state"></label></div><button id="acCustomize" class="ac-pill"></button></div>
+ <div class="ac-heading"><div><h1 id="acTitle">Project home</h1><p id="acSubtitle"></p><label id="acLocationLabel" hidden>Project location<input id="acLocation" maxlength="120" placeholder="City, state"></label></div><div class="ac-launch">
+ <button type="button" id="acSales" class="ac-pill" hidden>${icon('houses')}Sales view</button>
+ <button type="button" id="acBatch" class="ac-pill" hidden>${icon('check')}Approve lots</button>
+ <button id="acCustomize" class="ac-pill"></button></div></div>
  <div id="pcHomeNote" role="status" hidden><div><strong></strong><span></span></div><button id="pcHomeGo" type="button" class="ac-pill" data-route="lot">Open Lot fit</button></div>
  <div id="acBoard" data-size="standard">
  <section id="acPlan" class="ac-surface" aria-label="Community plan"><div id="acMap"><canvas id="acBasemap" aria-hidden="true"></canvas><svg id="acParcels" aria-label="Select a lot on the community plan"></svg></div>
@@ -177,6 +180,8 @@ export function projectHome(host){
  }
  for(const el of app.querySelectorAll('[data-route]'))el.onclick=()=>navigate(el.dataset.route);
  $('acExit').onclick=host.back;
+ $('acSales').onclick=()=>host.openSales('sales');
+ $('acBatch').onclick=()=>host.openSales('batch');
  $('acManageSave').onclick=()=>navigate('projects');
  function reset(){
    turn.sync(null);editing=false;lastProject=host.project();layout=normalized(lastProject.homeLayout);
@@ -585,6 +590,11 @@ export function projectHome(host){
     $('pcHomeGo').disabled=!host.editable();
    }
    $('acCustomize').disabled=!host.editable();
+   const hasLots=p.sheets.some(sheet=>sheet.lots?.length);
+   for(const id of ['acSales','acBatch']){
+    $(id).hidden=editing||!hasLots;
+    $(id).disabled=!!opening||!host.editable();
+   }
    $('acCode').hidden=editing||!s;$('acCode').textContent=s?.pdfIntake?.code||s&&'Sheet '+s.page||'';
    const shape=host.shape(),available=shape&&s&&host.offeredOverview?.(s);
    offered=mapMode(available);

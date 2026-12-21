@@ -1,3 +1,5 @@
+import {mountSalesMap} from './takeoff-sales-map.mjs?v=r72';
+import {statusLabels,statusOptions} from './takeoff-availability.mjs?v=r72';
 import {detailsFor} from './takeoff-home-details.mjs?v=r71a';
 import {lotThumbnail} from './takeoff-lot-plan.mjs?v=r71a';
 import {propertyLines} from './takeoff-home-lines.mjs?v=r71a';
@@ -19,11 +21,22 @@ function drawing(a,details){
  return {porch:a.porch,outline:boundary,parts:details.shapes,
   drivePath:drive,walks,sidewalks,curbs,distances:propertyLines(a)};
 }
+// The PDF uses a street-facing frame. On the community map retain the exact
+// approved sheet rings, and transform only the approach back into that frame.
+function placement(a,details,scale){
+ const {fit,pose}=a.candidate.t;
+ if(!details.ready||!(scale>0)||fit.rings?.length!==details.shapes.length)return [];
+ const angle=pose.angle*Math.PI/180,c=Math.cos(angle)/scale,s=Math.sin(angle)/scale;
+ const project=([x,y])=>[pose.origin[0]+x*c-y*s,pose.origin[1]+x*s+y*c];
+ const parts=details.shapes.map((part,j)=>({kind:part.finish||part.kind,points:fit.rings[j]}));
+ return [...[a.q.drive,...a.q.walks].map(poly=>({kind:'paving',points:poly.map(project)})),
+  ...parts.filter(p=>p.kind==='body'),...parts.filter(p=>p.kind!=='body')];
+}
 const unique=(list,key)=>[...new Map(list.map(it=>[it[key],it])).values()];
 const conflict='This placement needs a fresh approval check. Reopen Lot quantities before preparing a PDF.';
 const feet=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})+' ft';
 
-export function salesDesk({data,results,project,showModal,valid,download,record}){
+export function salesDesk({data,results,project,showModal,valid,download,record,changeStatus,batch}){
  const lots=results.map(r=>compact(r.name));
  const projectName=compact(project.name);
  const lotLabel=ri=>{
@@ -41,76 +54,122 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
    const name=homeName(a),details=detailsFor(project,a),has=k=>details.sections.some(s=>s.finish===k);
    const layout=[a.porch?'Covered porch':has('covered')?'Fixed covered porch':'No porch',has('patio')?'Open patio':'',a.garage,
     a.foundation&&a.foundation!=='Unspecified'?a.foundation:''].filter(Boolean).join(' · ');
-   return [{ri,i,name,layout,lot:lotLabel(ri),highlight:i===highlight,chosen:a.chosen,key:a.key,ready:details.ready,art:drawing(a,details)}];
+   return [{ri,i,name,layout,state:data.statusFor(ri),footprint:placement(a,details,data.rows[ri].scale),lot:lotLabel(ri),highlight:i===highlight,chosen:a.chosen,key:a.key,ready:details.ready,art:drawing(a,details)}];
   });
  }
  function fresh(item){
   const next=options(item.ri).find(x=>x.i===item.i);
-  return !!next&&next.ready===item.ready&&projectName===compact(project.name)&&next.key===item.key&&next.lot===item.lot&&
+  return !!next&&next.state===item.state&&next.ready===item.ready&&projectName===compact(project.name)&&next.key===item.key&&next.lot===item.lot&&
    next.name===item.name&&next.layout===item.layout&&JSON.stringify(next.art)===JSON.stringify(item.art);
  }
- function browse(ri,i,mode='lot',notice=''){
+ function browse(ri,i,mode='lot',notice='',tab='map'){
   if(!valid())return;
   const all=results.flatMap((_,r)=>options(r));
-  const d=showModal('sq-dialog','Sales view'+(projectName?' · '+projectName:''),'<div class="sq-body"></div>');
+  const d=showModal('sq-dialog sq-community','Sales view'+(projectName?' · '+projectName:''),'<div class="sq-body"></div>');
   const body=d.querySelector('.sq-body');
   if(!all.length){
-   body.innerHTML='<div class="sq-empty"><h2>No approved homes yet</h2><p>In Lot quantities, open Lot approvals on a lot and approve the layouts you want your sales team to offer.</p></div>';
+   body.innerHTML='<div class="sq-empty"><h2>No approved homes yet</h2><p>Approve placements for this community to show them on the sales map.</p><button class="lq-primary" data-sales="batch">Approve lots</button></div>';
+   body.querySelector('button').onclick=batch;
    return;
   }
-  let current=all.find(x=>x.ri===ri&&x.i===i)||all.find(x=>x.ri===ri&&x.chosen)||all.find(x=>x.ri===ri)||all[0];
-  if(current.ri!==ri)notice='No approved homes on '+lots[ri]+'. Showing '+current.lot+'.';
+  let current=all.find(x=>x.ri===ri&&x.i===i)||all.find(x=>x.ri===ri&&x.chosen)||all.find(x=>x.ri===ri)||
+   all.find(x=>x.state==='available')||all[0];
+  if(Number.isInteger(ri)&&current.ri!==ri)notice='No approved homes on '+lots[ri]+'. Showing '+current.lot+'.';
   const get=k=>body.querySelector('[data-sales="'+k+'"]');
+  const approved=new Set(all.map(x=>x.ri));
+  body.innerHTML=`<section class="sq-left">
+   <div class="sq-mode sq-tabs" role="group" aria-label="View"><button data-sales="map">Community map</button><button data-sales="plan">Lot plan</button></div>
+   <section class="sq-overview"><div class="sq-map"></div><div class="sq-key" aria-live="polite"></div></section>
+   <section class="sq-stage" hidden></section>
+  </section><section class="sq-panel"></section>`;
+  const overview=body.querySelector('.sq-overview'),key=body.querySelector('.sq-key');
+  const stage=body.querySelector('.sq-stage'),panel=body.querySelector('.sq-panel');
+  let map;
+  d.cleanup=()=>{map?.destroy();map=null;};
+  const selectLot=(target,focus)=>{
+   const matches=all.filter(x=>x.ri===target&&(mode==='lot'||x.name===current.name));
+   change(matches.find(x=>x.name===current.name&&x.layout===current.layout)||matches.find(x=>x.chosen)||
+    matches.find(x=>x.name===current.name)||matches[0],focus);
+  };
+  function change(next,focus){
+   if(!next||!valid()||!body.isConnected)return;
+   current=next;notice='';draw(focus);
+  }
+  function visual(){
+   const {name,lot,art,ri}=current;
+   const plan=tab==='plan';
+   get('map').setAttribute('aria-pressed',String(!plan));
+   get('plan').setAttribute('aria-pressed',String(plan));
+   overview.hidden=plan;stage.hidden=!plan;
+   if(plan){
+    stage.innerHTML=`<div class="sq-caption"><h2>${esc(name)}</h2><span>${esc(lot)}</span></div>
+     ${!current.ready?'<div class="sq-scene hd-pending"><strong>Check drawing</strong><p>Confirm the home details in Lot approvals before preparing a customer PDF.</p></div>':`<div class="sq-scene" role="img" aria-label="${esc(name+' on '+lot+(art.porch?' with covered porch':''))}">${lotThumbnail(art)}</div>`}
+     ${art.distances.length?`<div class="sq-lines"><small>Home to property line</small><div>${art.distances.map(line=>`<span>${line.label}<b>${feet(line.feet)}</b></span>`).join('')}</div></div>`:''}`;
+    return;
+   }
+   stage.replaceChildren();
+   const matched=mode==='lot'?approved:new Set(all.filter(x=>x.name===name).map(x=>x.ri));
+   const parcels=data.rows.map((r,j)=>({ri:j,name:r.lot.name,code:r.code,sheetIndex:r.sheetIndex,points:r.lot.points,
+    status:data.statusFor(j),match:matched.has(j),footprint:j===ri?current.footprint:null,approved:approved.has(j),curbs:r.civil?.curbs}));
+   key.innerHTML=`<strong>${mode==='home'?esc(name)+' · ':''}${matched.size} approved lot${matched.size===1?'':'s'}</strong><div>${
+    Object.entries(statusLabels).map(([s,title])=>`<span data-state="${s}">${parcels.filter(x=>x.match&&x.status===s).length} ${title}</span>`).join('')}</div>`;
+   if(!map)map=mountSalesMap(body.querySelector('.sq-map'),{lots:parcels,selected:ri,onSelect:target=>selectLot(target)});
+   else map.update({lots:parcels,selected:ri});
+  }
+  for(const value of ['map','plan'])get(value).onclick=()=>{tab=value;visual();};
   function draw(focus){
-   const {name,lot,art,ri,i,chosen,highlight}=current;
+   const {name,lot,ri,i,chosen,highlight,state,ready}=current;
    const homes=unique(mode==='home'?all:all.filter(x=>x.ri===ri),'name');
    const parcels=unique(mode==='lot'?all:all.filter(x=>x.name===name),'ri');
    const layouts=all.filter(x=>x.ri===ri&&x.name===name);
+   const available=state==='available';
    const field=(id,title,list,key,caption)=>`<label>${title}<select data-sales="${id}" ${list.length===1?'disabled':''}>${list.map(x=>
     `<option value="${esc(x[key])}" ${current[key]===x[key]?'selected':''}>${esc(caption(x))}</option>`).join('')}</select></label>`;
    const home=field('home','Home',homes,'name',x=>x.name);
-   const parcel=field('lot','Lot',parcels,'ri',x=>x.lot);
+   const parcel=field('lot','Lot',parcels,'ri',x=>x.lot+(x.state!=='available'?' · '+statusLabels[x.state]:''));
    const variant=field('layout','Placement',layouts,'i',x=>x.layout+(layouts.filter(y=>y.layout===x.layout).length>1?' · Plan '+(x.i+1):''));
-   body.innerHTML=`<section class="sq-stage">
-    <div class="sq-caption"><h2>${esc(name)}</h2><span>${esc(lot)}</span></div>
-    ${!current.ready?'<div class="sq-scene hd-pending"><strong>Check drawing</strong><p>Confirm the home details in Lot approvals before preparing a customer PDF.</p></div>':`<div class="sq-scene" role="img" aria-label="${esc(name+' on '+lot+(art.porch?' with covered porch':''))}">${lotThumbnail(art)}</div>`}
-    ${art.distances.length?`<div class="sq-lines"><small>Home to property line</small><div>${art.distances.map(line=>`<span>${line.label}<b>${feet(line.feet)}</b></span>`).join('')}</div></div>`:''}
-   </section>
-   <section class="sq-panel">
-    <div><h3>Approved homes & lots</h3><p>${mode==='lot'?'Pick a lot to see the homes you can offer.':'Pick a home to see the lots you can offer.'}</p></div>
+   const chips=mode==='lot'&&homes.length>1?`<div class="sq-homes" aria-label="Approved homes on ${esc(lot)}">${homes.map((x,j)=>`<button data-home="${j}" aria-pressed="${x.name===name}">${esc(x.name)}</button>`).join('')}</div>`:'';
+   panel.innerHTML=`<div><h3>Approved homes & lots</h3><p>${mode==='lot'?'Choose a lot to see its approved homes.':'Choose a home to find its approved lots.'}</p></div>
     <div class="sq-mode" role="group" aria-label="Search by"><button data-sales="byLot" aria-pressed="${mode==='lot'}">By lot</button><button data-sales="byHome" aria-pressed="${mode==='home'}">By home</button></div>
-    ${mode==='lot'?parcel+home:home+parcel}${variant}
-    <div class="sq-meta"><span>${chosen?'Customer choice':'Approved'}${highlight?' · Worth a look':''}</span><small data-sales="note" role="status">${esc(notice)}</small></div>
-    <div class="sq-actions"><button data-sales="pdf" class="lq-primary" ${current.ready?'':'disabled'}>Preview customer PDF</button>
-    <button data-sales="keep" ${chosen?'disabled':''}>${chosen?'Choice recorded':data.held(ri)?'Replace customer choice':'Record customer choice'}</button></div>
-   </section>`;
-   function change(next,focus){
-    if(!next)return;
-    current=next;notice='';draw(focus);
-   }
+    <div class="sq-pair">${mode==='lot'?parcel+home:home+parcel}</div>${chips}${variant}
+    <div class="sq-stock"><label>Lot status<select data-sales="status" data-state="${state}">${statusOptions(state)}</select></label>
+    <div class="sq-meta"><span>${chosen?'Customer choice':'Approved'}${highlight?' · Worth a look':''}</span></div></div>
+    <small data-sales="note" role="status">${esc(notice||(!available?'This lot is '+state+'. New choices and sales PDFs are paused.':!ready?'Check drawing in Lot approvals to enable the customer PDF.':''))}</small>
+    <div class="sq-actions"><button data-sales="pdf" class="lq-primary" ${ready&&available?'':'disabled'}>Preview customer PDF</button>
+    <button data-sales="keep" ${chosen||!available?'disabled':''}>${chosen?'Choice recorded':data.held(ri)?'Replace customer choice':'Record customer choice'}</button></div>`;
+   visual();
    get('byHome').onclick=()=>{mode='home';change(current,'byHome');};
    get('byLot').onclick=()=>{mode='lot';change(current,'byLot');};
-   get('lot').onchange=e=>{
-    const matches=all.filter(x=>x.ri===+e.target.value);
-    change(matches.find(x=>x.name===name&&x.layout===current.layout)||matches.find(x=>x.name===name)||
-     (mode==='lot'&&(matches.find(x=>x.chosen)||matches[0])),'lot');
-   };
-   get('home').onchange=e=>{
-    const matches=all.filter(x=>x.name===e.target.value);
-    change(matches.find(x=>x.ri===ri&&x.chosen)||matches.find(x=>x.ri===ri)||(mode==='home'&&matches[0]),'home');
-   };
+   get('lot').onchange=e=>selectLot(+e.target.value,'lot');
+   function pickHome(value){
+    const matches=all.filter(x=>x.name===value);
+    change(matches.find(x=>x.ri===ri&&x.chosen)||matches.find(x=>x.ri===ri)||
+     (mode==='home'&&(matches.find(x=>x.state==='available')||matches[0])),'home');
+   }
+   get('home').onchange=e=>pickHome(e.target.value);
+   for(const b of panel.querySelectorAll('[data-home]'))b.onclick=()=>pickHome(homes[+b.dataset.home].name);
    get('layout').onchange=e=>change(layouts.find(x=>x.i===+e.target.value),'layout');
-   get('pdf').onclick=()=>{
+   get('status').onchange=e=>{
+    const next=e.target.value;
+    e.target.value=state;
     if(!fresh(current)){get('note').textContent=conflict;return;}
-    proof(ri,i,()=>browse(ri,i,mode));
+    if(changeStatus(ri,next,state)){
+     for(const x of all)if(x.ri===ri)x.state=next;
+     notice=lot+' marked '+statusLabels[next]+'.'+(next==='available'?'':' New choices and sales PDFs are paused.');
+     draw('status');
+    }
+   };
+   get('pdf').onclick=()=>{
+    if(!available||!ready||!fresh(current)){get('note').textContent=conflict;return;}
+    proof(ri,i,()=>browse(ri,i,mode,'',tab));
    };
    get('keep').onclick=()=>{
-    if(chosen)return;
+    if(chosen||!available)return;
     if(!fresh(current)){get('note').textContent=conflict;return;}
     const action=data.held(ri)?'Replace the saved customer choice':'Record the customer choice';
     if(!confirm(action+' for '+lot+'?\n'+name+' · '+current.layout+'\nThe estimate will follow this choice.'))return;
     if(!fresh(current)||!record(ri,i)){get('note').textContent=conflict;return;}
-    browse(ri,i,mode,'Choice recorded. The estimate follows this placement.');
+    browse(ri,i,mode,'Choice recorded. The estimate follows this placement.',tab);
    };
    if(focus)get(focus)?.focus({preventScroll:true});
   }

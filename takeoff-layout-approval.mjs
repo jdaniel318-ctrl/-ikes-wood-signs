@@ -17,7 +17,7 @@ export function approvalPlan(project,key){
  const model=project.customFits?.models?.find(m=>'plan.'+m.id===key)?.model;
  return JSON.stringify([model?.name,model?.parts,model?.doorWidth,model?.foundationType,project.communityFoundations?.[key]]);
 }
-function current(project,o,r){
+export function currentPlacement(project,o,r){
  return !!(o&&r&&o.s&&project.sheets[o.sheetIndex]===o.s&&o.s.lots?.[o.lotIndex]===o.lot&&
   r.sheetIndex===o.sheetIndex&&r.lotIndex===o.lotIndex&&o.s.scale===r.scale&&
   o.lot.name===r.lot.name&&JSON.stringify(o.lot.points)===JSON.stringify(r.lot.points)&&
@@ -70,7 +70,7 @@ export function approvalsFor(project,o,r,all){
  const v=o?.lot?.customerLayouts;
  if(!v)return empty(0);
  if(!validDecision(v))return empty(1);
- if(!current(project,o,r)||r.parcelLabel==='mismatch'||contract(o,r)!==v.lot)return empty(v.layouts.length);
+ if(!currentPlacement(project,o,r)||r.parcelLabel==='mismatch'||contract(o,r)!==v.lot)return empty(v.layouts.length);
  const map=new Map();
  all.forEach((a,i)=>{
   const key=layoutKey(project,a);
@@ -83,18 +83,15 @@ export function approvalsFor(project,o,r,all){
  }
  return {indices,highlight,stale:v.layouts.length-indices.length};
 }
-// Call only with revalidated options. Commit as one change or leave every
-// previous approval intact. An empty list explicitly withdraws this lot.
-export function approveFor(project,o,r,all,indices,highlight=null,confirmedTightIndices=[]){
- if(!current(project,o,r)||!Array.isArray(indices)||new Set(indices).size!==indices.length||
+// Build a decision without writing it. Individual and batch approvals use
+// the same geometry keys, validation and rules for retaining tight fits.
+function decisionFor(project,o,r,all,indices,highlight=null,confirmedTightIndices=[]){
+ if(!currentPlacement(project,o,r)||!Array.isArray(indices)||new Set(indices).size!==indices.length||
   !indices.every(i=>Number.isInteger(i)&&i>=0&&i<all.length)||
   (highlight!==null&&!indices.includes(highlight)))return false;
  if(!Array.isArray(confirmedTightIndices)||new Set(confirmedTightIndices).size!==confirmedTightIndices.length||
   !confirmedTightIndices.every(i=>indices.includes(i)&&all[i]?.tightEligible))return false;
- if(!indices.length){
-  if(!o.lot.customerLayouts)return false;
-  delete o.lot.customerLayouts;return true;
- }
+ if(!indices.length)return o.lot.customerLayouts?null:false;
  if(r.parcelLabel==='mismatch')return false;
  const keys=all.map(a=>layoutKey(project,a)),layouts=indices.map(i=>keys[i]);
  if(layouts.some(k=>!k||keys.indexOf(k)!==keys.lastIndexOf(k)))return false;
@@ -103,7 +100,40 @@ export function approveFor(project,o,r,all,indices,highlight=null,confirmedTight
  const prior=approvalsFor(project,o,r,all).indices;
  if(indices.some(i=>all[i].tightEligible&&!prior.includes(i)&&!confirmedTightIndices.includes(i)))return false;
  const v={version:1,lot:contract(o,r),layouts,highlight:highlight===null?null:indices.indexOf(highlight)};
- if(!validDecision(v))return false;
- o.lot.customerLayouts=v;return true;
+ return validDecision(v)?v:false;
+}
+// An empty list explicitly withdraws this lot.
+export function approveFor(project,o,...args){
+ const v=decisionFor(project,o,...args);
+ if(v===false)return false;
+ const lot=o.lot;
+ if(v===null)delete lot.customerLayouts;
+ else lot.customerLayouts=v;
+ return true;
+}
+
+// Match placements across parcels by plan identity and exact options. Pose
+// and quantities remain specific to each lot's persisted approval.
+export function variantKey(a){
+ return a?.key?JSON.stringify([a.key,a.plan,a.foundation,a.reverse,a.porch,a.garage]):'';
+}
+export function batchDecision(project,o,r,all,index,status,locked,previous){
+ const skip=reason=>({eligible:false,approved:false,reason});
+ if(status!=='available')return skip(status==='reserved'?'Reserved':'Sold');
+ if(locked||o.s.communityChoices?.[JSON.stringify(o.lot.points)])return skip('Customer choice recorded');
+ const prior=approvalsFor(project,o,r,all);
+ if(prior.stale)return skip('Review stale approvals');
+ if(prior.indices.includes(index))return {eligible:false,approved:true,reason:'Already approved'};
+ if(!currentPlacement(project,o,r)||r.parcelLabel==='mismatch'||r.lot.yardEdgesUncertain)return skip('Unconfirmed lot');
+ const a=Number.isInteger(index)&&index>=0&&all[index],variant=variantKey(a);
+ if(!variant||!project.communityOfferedPlans?.includes(a.key))return skip('Placement unavailable');
+ if(all.filter(b=>variantKey(b)===variant).length!==1)return skip('Check duplicate placements');
+ if(a.tightEligible)return skip('Review tight fit');
+ if(a.candidate?.t?.state!=='fits'||a.status!=='fit'||a.q?.status!=='fit')return skip(a.reason||'Check placement');
+ const key=layoutKey(project,a);
+ if(!key||(a!==previous&&key!==layoutKey(project,previous)))return skip('Placement changed');
+ const decision=decisionFor(project,o,r,all,[...prior.indices,index],prior.highlight);
+ if(!decision)return skip('Check placement');
+ return {eligible:true,approved:false,reason:'',decision,variant};
 }
 

@@ -1,0 +1,37 @@
+/* Standalone parcel layer. Keep controls outside the gesture surface. */
+.sm-map,.sm-map .sm-stage,.sm-map .sm-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+.sm-map{isolation:isolate;background:radial-gradient(circle,#56796522 .8px,transparent 1px) 0 0/17px 17px,linear-gradient(150deg,#eff5ee,#dfece3);font-variant-numeric:tabular-nums}
+.sm-map [hidden],.sm-map .sm-message:empty{display:none!important}
+.sm-map .sm-stage,.sm-map .sm-stage svg{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.sm-map .sm-stage:active{cursor:grabbing}
+.sm-map .sm-parcels>*{stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sm-map .sm-parcels polyline{fill:none;stroke:#799088;stroke-opacity:.6;stroke-width:1.25;pointer-events:none}
+.sm-map [data-sm-state=context]{fill:#f3f5f3;stroke:#a1b4ab;stroke-width:.85}
+.sm-map [data-sm-state=available]{fill:#a8e2cc;stroke:#16725a}
+.sm-map [data-sm-state=reserved]{fill:#ffdda2;stroke:#99600b}
+.sm-map [data-sm-state=sold]{fill:#d7cfe6;stroke:#705887}
+.sm-map polygon[role=button]{stroke-width:1.6;cursor:pointer;outline:none}
+.sm-map polygon[aria-pressed=true]{stroke:#304ca1;stroke-width:3}
+.sm-map polygon[role=button]:focus-visible{stroke:#182e6f;stroke-width:3.5;stroke-dasharray:6 2}
+.sm-map .sm-labels{pointer-events:none;font-weight:580;fill:#64736f}
+.sm-map .sm-labels .sm-match{font-weight:740;fill:#1b3442}
+.sm-map .sm-labels rect{fill:#304ca1;stroke:white;stroke-width:1.5}
+.sm-map .sm-labels rect+text{fill:white}
+.sm-map .sm-tools,.sm-map select[data-sm=sheet],.sm-map .sm-message{position:absolute;bottom:9px;right:9px;display:flex;margin:0;background:#fffffff7;border:1px solid #c4d1d7;box-shadow:0 2px 6px #1e434824;border-radius:13px;overflow:hidden}
+.sm-map .sm-tools button[data-sm]{display:grid;place-items:center;margin:0;padding:0;min-height:44px;min-width:44px;width:44px;height:44px;touch-action:manipulation;background:transparent;color:#374f88;border:0;box-shadow:none;border-radius:0}
+.sm-map .sm-tools button[data-sm]+button[data-sm]{border-left:1px solid #dae3e7}
+.sm-map .sm-tools button[data-sm] svg{position:static;width:21px;height:21px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;fill:none;pointer-events:none}
+.sm-map .sm-tools button[data-sm]:focus-visible{outline-offset:-4px}
+.sm-map .sm-tools button[data-sm]:active{background:#e0e7f8}
+.sm-map .sm-tools button[data-sm]:disabled{opacity:.4}
+.sm-map select[data-sm=sheet]{top:9px;left:9px;bottom:auto;right:auto;max-width:calc(100% - 18px);width:auto;display:block;min-height:44px;padding:7px 10px;color:#25473d;font-size:15px;font-weight:630}
+.sm-map .sm-message{bottom:auto;top:50%;right:50%;transform:translate(50%,-50%);padding:10px 14px;color:#334859;font-size:14px;pointer-events:none;white-space:nowrap}
+@media(hover:hover){
+ .sm-map polygon[role=button]:hover{stroke:#304ca1;stroke-width:2.5}
+ .sm-map .sm-tools button[data-sm]:enabled:hover{background:#edf1f9}
+}
+.sm-map .sm-placement polygon{vector-effect:non-scaling-stroke;stroke:#254760;stroke-width:1.1;fill:#536e87;pointer-events:none}
+.sm-map .sm-placement [data-sm-part=garage]{fill:#c5d9e8}
+.sm-map .sm-placement :is([data-sm-part=porch],[data-sm-part=covered],[data-sm-part=patio]){fill:#ffdfab;stroke:#986427}
+.sm-map .sm-placement [data-sm-part=paving]{fill:#f2f0e8;stroke:#818984;stroke-width:.85}
+.sm-map .sm-placement [data-sm-part=entry]{fill:#dcdad0;stroke:#817b6c}

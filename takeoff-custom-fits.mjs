@@ -1,7 +1,8 @@
-import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan} from './takeoff-layout-approval.mjs?v=r70';
+import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan,currentPlacement,batchDecision,variantKey} from './takeoff-layout-approval.mjs?v=r72';
+import {lotStatus,setLotStatus as writeLotStatus} from './takeoff-availability.mjs?v=r72';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r71a';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r72';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
@@ -5316,6 +5317,7 @@ function communityFit(root,host){
   if(!bestMode)return '';
   const saved=heldAt(ri);
   const exact=saved&&saved.key===e.key&&saved.turn===turn&&saved.omit===v.omit;
+  if(!exact&&lotStatus(host.options[ri])!=='available')return '';
   const placement=v.results[ri]?.validate?.(turn);
   const ok=offered.includes(entries.indexOf(e))&&(placement?.status==='fit'||placement?.tightEligible);
   if(!ok&&!exact)return '';
@@ -5337,6 +5339,7 @@ function communityFit(root,host){
   if(!clear&&!b.hasAttribute('data-keep'))return false;
   const row=host.options[ri],key=choiceKeys[ri],saved=heldAt(ri);
   if(!live()||!bestMode||!row)return true;
+  if(!clear&&lotStatus(row)!=='available')return true;
   const s=row.s;
   if(clear){
    if(!saved)return true;
@@ -6408,10 +6411,51 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   recheckOptions(ri);
   return approveFor(project,options[ri],rows[ri],offers(ri),indices,highlight,confirmedTightIndices);
  }
+ function lotSource(ri){
+  if(!Number.isInteger(ri)||ri<0||ri>=rows.length||signal?.aborted||host.active?.()===false)return null;
+  return currentPlacement(project,options[ri],rows[ri])?options[ri]:null;
+ }
+ function statusFor(ri){
+  return lotStatus(lotSource(ri));
+ }
+ function setLotStatus(ri,status){
+  const o=lotSource(ri);
+  return !!o&&writeLotStatus(o,status);
+ }
+ function batchEligibility(ri,index){
+  const o=lotSource(ri);
+  if(!o)return {eligible:false,approved:false,reason:'Unconfirmed lot'};
+  const all=offers(ri);
+  const {eligible,approved,reason}=batchDecision(project,o,rows[ri],all,index,lotStatus(o),locks[ri],all[index]);
+  return {eligible,approved,reason};
+ }
+ // Stage every addition against fresh quantities. Never substitute another
+ // placement, replace a previous decision, or apply just part of a batch.
+ function approveMany(selections){
+  if(!Array.isArray(selections)||!selections.length||selections.length>rows.length)return false;
+  const pending=new Map();
+  let variant;
+  for(const selection of selections){
+   const {ri,index}=selection||{},o=lotSource(ri);
+   if(!o||pending.has(o.lot)||!Number.isInteger(index)||index<0)return false;
+   const previous=offers(ri)[index];
+   if(!previous)return false;
+   recheckOptions(ri);
+   const next=batchDecision(project,o,rows[ri],offers(ri),index,lotStatus(o),locks[ri],previous);
+   if(!next.eligible||variant&&next.variant!==variant)return false;
+   const field=Object.getOwnPropertyDescriptor(o.lot,'customerLayouts');
+   if(field?!field.writable:!Object.isExtensible(o.lot))return false;
+   variant=next.variant;
+   pending.set(o.lot,next.decision);
+  }
+  for(const [lot,decision] of pending)lot.customerLayouts=decision;
+  return true;
+ }
  function setOffer(ri,index){
   check();
-  const original=options[ri],sheet=original.s,key=JSON.stringify(original.lot.points);
-  if(!rows[ri]||project.sheets[original.sheetIndex]!==sheet||sheet.lots[original.lotIndex]!==original.lot)return false;
+  const original=lotSource(ri);
+  if(!original||index!=null&&lotStatus(original)!=='available')return false;
+  const sheet=original.s,key=JSON.stringify(original.lot.points);
   if(index==null){
    if(!locks[ri])return false;
    delete sheet.communityChoices[key];
@@ -6456,7 +6500,8 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   });
  }
  const rosterNames=entries.map(e=>({id:e.key,name:e.model.name}));
- return {roster:rosterNames,rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
+ return {roster:rosterNames,rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit,
+  lotSource,statusFor,setLotStatus,batchEligibility,variantKey,approveMany};
 }
 
 return {communityFit,quantityFits};

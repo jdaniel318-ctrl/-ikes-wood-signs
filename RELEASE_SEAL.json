@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.266",
-  "release": "LotPlan",
-  "seal": "lotplan-8820266",
+  "build": "8.8.20.267",
+  "release": "SalesMap",
+  "seal": "salesmap-8820267",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "LotPlan",
-  "name": "LotPlan",
-  "releaseName": "LotPlan"
+  "release_name": "SalesMap",
+  "name": "SalesMap",
+  "releaseName": "SalesMap"
 }

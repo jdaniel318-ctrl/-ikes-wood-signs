@@ -1,0 +1,109 @@
+/* Batch approvals share the lot quantities dialog and use its own scroll area. */
+.lq-desk dialog.ba-dialog {
+ --ba-pad:clamp(12px,2.1vw,24px);
+ width:min(1000px,95vw);
+ height:min(840px,94dvh);
+ overflow:hidden;
+}
+.lq-desk dialog.ba-dialog[open] {display:flex;flex-direction:column}
+.lq-desk .ba-dialog>* {flex:none}
+.ba-dialog .lq-modalhead {padding:10px var(--ba-pad);background:linear-gradient(125deg,#f8fbff,#edf3fd)}
+.ba-dialog .lq-modalhead h2 {overflow-wrap:anywhere}
+.ba-dialog .ba-setup {padding:16px var(--ba-pad) 0}
+.ba-dialog .ba-controls {display:grid;grid-template-columns:2fr 3fr;gap:16px}
+.ba-dialog .ba-controls label {display:block;font-size:13px;font-weight:650;color:var(--sub)}
+.ba-dialog .ba-controls select {
+ display:block;width:100%;color:var(--ink);font-size:16px;font-weight:650;
+ margin-top:5px;padding-inline:12px 26px;text-overflow:ellipsis;
+}
+.ba-dialog .ba-setup p {margin-top:9px}
+.ba-dialog .ba-alert {
+ display:block;color:#734015;background:#fffaec;border:1px solid #efdbb1;border-radius:10px;
+ padding:8px 12px;margin-top:8px;font-size:13px;
+}
+.ba-dialog .ba-toolbar {display:flex;align-items:center;gap:12px;padding:14px var(--ba-pad) 6px}
+.ba-dialog .ba-filters {
+ display:flex;align-items:center;flex:1;gap:2px;padding:3px;
+ background:#ecf1fa;border-radius:13px;overflow:auto;scrollbar-width:none;
+}
+.ba-dialog .ba-filters button {
+ flex:1 0 auto;background:transparent;box-shadow:none;border:1px solid transparent;
+ color:#445971;border-radius:10px;padding:7px 9px;gap:6px;
+}
+.ba-dialog .ba-filters button[aria-pressed=true] {
+ background:white;color:#324d9d;border-color:#bbcbe7;box-shadow:0 1px 3px #25395718;
+}
+.ba-dialog .ba-filters button span {font-size:12px;opacity:.87}
+.ba-dialog .ba-toolbar input {display:block;width:clamp(140px,17vw,205px);font-size:16px}
+.ba-dialog .ba-actions,.ba-dialog .ba-foot {display:flex;align-items:center;gap:10px}
+.ba-dialog .ba-actions {padding:0 var(--ba-pad) 5px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--rule)}
+.ba-dialog .ba-actions button,.ba-dialog .ba-row button {background:transparent;border:none;box-shadow:none;padding:8px}
+.ba-dialog .ba-actions button:first-child {padding-left:0}
+.ba-dialog .ba-actions button:hover,.ba-dialog .ba-row button:hover {text-decoration:underline}
+.ba-dialog .ba-actions span {margin-left:auto}
+.lq-desk .ba-dialog .ba-rows {min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;outline-offset:-3px}
+.ba-dialog .ba-row {
+ padding:7px var(--ba-pad);display:grid;grid-template-columns:minmax(140px,24%) 1fr auto;
+ gap:12px;align-items:center;border-bottom:1px solid #e3e9f3;
+}
+.ba-dialog .ba-picked {background:#eef9f5}
+.ba-dialog .ba-row label {display:flex;align-items:center;gap:13px;min-height:46px;overflow-wrap:anywhere;cursor:pointer;font-size:15px}
+.ba-dialog .ba-row:not(.ba-clear) label {cursor:default}
+.ba-dialog .ba-row input[type=checkbox] {
+ display:block;flex:none;appearance:auto;accent-color:#157061;width:23px;height:23px;
+ min-height:0;margin:0;padding:0;cursor:pointer;background:none;box-shadow:none;
+}
+.ba-dialog .ba-row input:disabled {opacity:.35;cursor:default}
+.ba-dialog .ba-row button {justify-self:end;gap:7px}
+.ba-dialog .ba-row button span {font-size:20px;line-height:1}
+.ba-dialog .ba-info {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.ba-dialog .ba-info strong {font-size:12px;color:#1c6655;background:#e5f5ef;border-radius:24px;padding:5px 11px}
+.ba-dialog .ba-approved strong {background:#eaf1fe;color:#34539b}
+.ba-dialog .ba-exceptions strong {background:#fef3d9;color:#85511d}
+.ba-dialog .ba-foot {padding:12px var(--ba-pad);background:#f7f9fd;justify-content:flex-end;border-top:1px solid var(--rule)}
+.ba-dialog .ba-foot [role=status] {margin-right:auto;font-size:16px}
+.ba-dialog .ba-foot button {font-size:14px;padding-inline:16px}
+.ba-dialog .ba-foot button.ba-apply {
+ color:#fff;border-color:#116857;background:linear-gradient(160deg,#268370,#116555);box-shadow:0 2px 6px #113e3424;
+}
+.lq-desk dialog.ba-confirm,.lq-desk dialog.ba-empty {height:fit-content;width:min(700px,95vw)}
+.lq-desk .ba-dialog .ba-message {padding:var(--ba-pad);overflow:auto;max-height:100%;flex:1 1 auto;overflow-wrap:anywhere}
+.ba-dialog .ba-message h3 {font-size:20px}
+.ba-dialog .ba-message p {font-size:14px;margin:4px 0 14px}
+.ba-dialog .ba-message h3:not(:first-child) {margin-top:20px;font-size:17px}
+.ba-dialog .ba-lots {display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:12px 0 16px;list-style:none}
+.ba-dialog .ba-lots li {background:#f2f6fd;border:1px solid #dce5f3;border-radius:9px;font-size:13px;font-weight:650;padding:6px 10px}
+@media (max-width:780px) {
+ .ba-dialog .ba-toolbar {display:grid;grid-template-columns:1fr;gap:7px}
+ .ba-dialog .ba-toolbar input {width:100%}
+ .ba-dialog .ba-controls {gap:8px}
+ .ba-dialog .ba-filters button {padding-inline:7px}
+}
+@media (max-width:560px) {
+ .lq-desk dialog.ba-dialog {width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+ .ba-dialog .lq-modalhead {padding-block:6px}
+ .ba-dialog .lq-modalhead h2 {font-size:18px}
+ .ba-dialog .ba-setup {padding-top:8px}
+ .ba-dialog .ba-controls {grid-template-columns:1fr}
+ .ba-dialog .ba-controls select {margin-top:2px;padding-inline:8px}
+ .ba-dialog .ba-toolbar {padding-block:8px 0}
+ .ba-dialog .ba-filters button {font-size:12px;flex-direction:column;line-height:1.12;gap:2px;padding:4px}
+ .ba-dialog .ba-actions {gap:3px;padding-bottom:0}
+ .ba-dialog .ba-actions button {font-size:12px;padding-inline:3px}
+ .ba-dialog .ba-actions span,.ba-dialog .ba-foot small {display:none}
+ .ba-dialog .ba-row {grid-template-columns:minmax(90px,30%) 1fr auto;gap:8px}
+ .ba-dialog .ba-row label {font-size:13px;gap:7px}
+ .ba-dialog .ba-row button {font-size:12px;padding:4px;gap:4px}
+ .ba-dialog .ba-info {font-size:12px}
+ .ba-dialog .ba-foot {padding-block:8px;gap:7px;flex-wrap:wrap}
+ .ba-dialog .ba-foot [role=status] {font-size:13px}
+ .ba-dialog .ba-foot button {font-size:13px;padding-inline:8px}
+}
+@media (max-height:680px) {
+ .lq-desk dialog.ba-dialog {overflow:auto}
+ .lq-desk .ba-dialog .ba-rows {min-height:180px}
+ .lq-desk .ba-dialog .ba-foot {position:sticky;bottom:0}
+ .ba-dialog .ba-setup p {display:none}
+ .ba-dialog .lq-modalhead,.ba-dialog .ba-foot {padding-block:5px}
+ .ba-dialog .ba-setup,.ba-dialog .ba-toolbar {padding-top:6px}
+}
