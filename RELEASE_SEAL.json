@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.264",
-  "release": "TrueFit",
-  "seal": "truefit-8820264",
+  "build": "8.8.20.266",
+  "release": "LotPlan",
+  "seal": "lotplan-8820266",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "TrueFit",
-  "name": "TrueFit",
-  "releaseName": "TrueFit"
+  "release_name": "LotPlan",
+  "name": "LotPlan",
+  "releaseName": "LotPlan"
 }

@@ -1,7 +1,7 @@
-import {homeArt} from './takeoff-home-art.mjs?v=r69';
+import {lotPlan} from './takeoff-lot-plan.mjs?v=r71a';
 
-// This is a fresh single-page document. It never embeds the underlying plan,
-// the original SVG, annotations, user data, a link or a project attachment.
+// One approved placement per customer document. Build only the vector lot
+// plan. No draft artwork, underlying foundation sheets or attachments.
 const plain=value=>String(value??'').normalize('NFC')
  .replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/g,' ').trim();
 const polygon=p=>Array.isArray(p)&&p.length>=3&&p.every(xy=>Array.isArray(xy)&&xy.length>=2&&Number.isFinite(xy[0])&&Number.isFinite(xy[1]));
@@ -15,42 +15,17 @@ function handout({project,lot,items}){
  const names=[project,lot,home.name].map(plain);
  if(!names[1]||!names[2]||names.some(n=>n.length>200||/(?:sq(?:uare)?\.?\s*(?:ft|feet|foot)\b|ft\s*(?:²|\^?2)|\d\s*s\.?\s*f\b|\$\s*\d)/i.test(n)))
   throw Error('Check the community, lot and home names before exporting.');
- if(!polygon(p?.outline)||!polygon(p.drivePath)||!Array.isArray(p.parts)||!p.parts.some(part=>part?.kind==='body')||
+ if(!polygon(p?.outline)||!polygon(p.drivePath)||!Array.isArray(p.parts)||p.parts.filter(part=>part?.kind==='body').length!==1||p.parts.filter(part=>part?.kind==='garage').length!==1||
     !p.parts.every(part=>polygon(part?.points))||p.porch!==p.parts.some(part=>part.kind==='porch'))
   throw Error('Check the selected placement before exporting.');
- const preview={outline:p.outline,parts:p.parts.map(({kind,points})=>({kind,points})),drivePath:p.drivePath,
+ if(p.parts.some(s=>!['garage','body','extra','porch'].includes(s.kind)||
+  s.kind==='extra'&&!['enclosed','covered','patio','entry'].includes(s.finish)))throw Error('Check drawing details first.');
+ const preview={outline:p.outline,parts:p.parts.map(({kind,points,finish})=>kind==='extra'?{kind,points,finish}:{kind,points}),drivePath:p.drivePath,
   walks:p.walks||[],sidewalks:p.sidewalks||[],curbs:p.curbs||[],porch:p.porch};
  const distances=Array.isArray(p.distances)?p.distances
   .filter(d=>lines.has(d?.label)&&Number.isFinite(d.feet)&&d.feet>=0)
-  .slice(0,4).map(d=>({label:d.label,feet:d.feet})):[];
+  .slice(0,4).map(d=>({label:d.label,feet:d.feet,segment:d.segment})):[];
  return {names,preview,distances};
-}
-
-async function paintHome(doc,preview){
- // Explicit intrinsic dimensions keep the vector illustration crisp when
- // Safari rasterizes it. One bounded canvas also limits peak iPad memory.
- const w=1800,h=1550;
- const svg=homeArt(preview).replace(/<svg\b[^>]*>/,tag=>tag
-  .replace(/\s(?:width|height)=["'][^"']*["']/g,'')
-  .replace('<svg',`<svg width="${w}" height="${h}"`));
- const image=new Image(),canvas=document.createElement('canvas');
- try{
-  await new Promise((resolve,reject)=>{
-   image.onload=resolve;image.onerror=()=>reject(Error('The home illustration could not be drawn.'));
-   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-  });
-  canvas.width=w;canvas.height=h;
-  const ctx=canvas.getContext('2d',{alpha:false});
-  ctx.fillStyle='#f1f5ec';ctx.fillRect(0,0,w,h);
-  ctx.drawImage(image,0,0,w,h);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.955));
-  if(!blob)throw Error('The illustration could not be exported.');
-  const bytes=await blob.arrayBuffer();
-  return blob.type==='image/png'?doc.embedPng(bytes):doc.embedJpg(bytes);
- }finally{
-  image.onload=null;image.onerror=null;image.removeAttribute('src');
-  canvas.width=canvas.height=1;
- }
 }
 
 export async function approvedPDF(input){
@@ -107,31 +82,13 @@ export async function approvedPDF(input){
  stroke(52.5,38,57.5,52,paper,1.9);stroke(45,47,55,47,paper,1.9);
  await text(73,51,'AcornDoor',bold,17,115);
  await text(end,50,community,bold,16,360,'right');
- const showLines=distances.length>0,captionAbove=showLines&&preview.porch;
- const baseline=captionAbove?124:137;
- stroke(pad,captionAbove?71:77,end,captionAbove?71:77,rule);
- await text(pad,baseline,name,display,53,360);
- await text(end,baseline-3,lot,bold,22,160,'right');
- if(captionAbove)await text(pad,149,'Shown with a covered porch',regular,13,360,'left',muted);
-
- const art=await paintHome(doc,preview);
- const w=W-2*pad,h=w*620/720,top=preview.porch||showLines?164:186;
- page.pushOperators(P.pushGraphicsState(),...rounded(pad,top,w,h,16),P.clip(),P.endPath());
- page.drawImage(art,{x:pad,y:H-top-h,width:w,height:h});
- page.pushOperators(P.popGraphicsState());
- if(showLines){
-  const title='Approximate distance from home to property line',gap=bold.widthOfTextAtSize(title,13)/2+15;
-  stroke(pad,651,W/2-gap,651,rule);stroke(W/2+gap,651,end,651,rule);
-  await text(W/2,655,title,bold,13,w,'center');
-  const col=w/distances.length;
-  for(const [i,d] of distances.entries()){
-   const x=pad+col*(i+.5);
-   if(i)stroke(x-col/2,673,x-col/2,702,rule);
-   await text(x,680,d.label,regular,12,col-8,'center',muted);
-   await text(x,701,d.feet.toLocaleString('en-US',{maximumFractionDigits:2})+' ft',bold,16,col-8,'center');
-  }
- }else if(preview.porch)await text(W/2,671,'Shown with a covered porch',regular,15,w,'center');
- stroke(pad,719,end,719,rule);
- await text(W/2,751,'Illustration of home placement. Appearance and landscaping may vary.',regular,11,w,'center',muted);
+ stroke(pad,71,end,71,rule);
+ await text(pad,124,name,display,53,360);
+ await text(end,121,lot,bold,22,160,'right');
+ await text(pad,149,'Lot plan',bold,14,360,'left',muted);
+ const cx=k=>{const xs=preview.parts.find(p=>p.kind===k).points.map(pt=>pt[0]);return (Math.min(...xs)+Math.max(...xs))/2;};
+ const delta=cx('garage')-cx('body');
+ if(Math.abs(delta)>.01)await text(end,149,delta>0?'Garage on the right':'Garage on the left',regular,12,235,'right',muted);
+ await lotPlan({P,page,preview,distances,text,regular,bold,stroke,color,rounded});
  return new Blob([await doc.save()],{type:'application/pdf'});
 }

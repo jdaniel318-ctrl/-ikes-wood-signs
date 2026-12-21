@@ -1,4 +1,4 @@
-import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r42';
+import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r71a';
 // Only send public work descriptions. No estimates, saved rates, plan images, notes,
 // street assignments, internal keys or arbitrary project data go into the files.
 import { quoteMatch, validateQuoteSheet } from './takeoff-quote-library.mjs?v=r42';

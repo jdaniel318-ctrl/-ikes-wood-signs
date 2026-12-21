@@ -1811,7 +1811,7 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r70';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r71a';
 import {lotStudio} from './takeoff-lot-studio.mjs?v=r70';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
 import {projectHome} from './takeoff-home.mjs?v=r70';
@@ -1821,7 +1821,7 @@ import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcret
 
 import {openingPanel,lotBookmark} from './takeoff-recovery.mjs?v=r69';
 import {communityStore} from './takeoff-communities.mjs?v=r69';
-import {lotWorkspace} from './takeoff-lots.mjs?v=r65';
+import {lotWorkspace} from './takeoff-lots.mjs?v=r71a';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
 import {validDecision} from './takeoff-layout-approval.mjs?v=r70';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
@@ -2792,7 +2792,7 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
-import {offeredPlans} from './takeoff-offered-map.mjs?v=r70';
+import {offeredPlans} from './takeoff-offered-map.mjs?v=r71a';
 const offered=offeredPlans({
  project:()=>project,version:()=>edits,loading:()=>busy,
  inputs:{sourceDoc,pdfLib:()=>pdfLib,screen:lots.screenRows},
@@ -2808,7 +2808,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r70');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r71a');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,

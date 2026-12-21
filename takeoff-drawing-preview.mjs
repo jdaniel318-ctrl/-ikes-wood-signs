@@ -1,6 +1,6 @@
 // Read-only proof of the actual PDF bytes. Render one page at a time and
 // release PDF.js, object URLs and backing stores when the viewer closes.
-export function drawingPreview(blob,name,trigger,stillCurrent=()=>true){
+export function drawingPreview(blob,name,trigger,stillCurrent=()=>true,firstPage=1){
  if(!blob||blob.type!=='application/pdf'||!stillCurrent()||document.querySelector('#drawingProof'))return;
  const dialog=document.createElement('dialog');
  dialog.id='drawingProof';dialog.setAttribute('aria-labelledby','proofName');
@@ -104,6 +104,7 @@ export function drawingPreview(blob,name,trigger,stillCurrent=()=>true){
   const outline=await loaded.getOutline().catch(()=>null);
   if(!valid())return;
   doc=loaded;
+  if(Number.isInteger(firstPage)&&firstPage>0&&firstPage<=doc.numPages)pageNo=firstPage;
   for(let n=1;n<=doc.numPages;n++){
    const label=outline?.length===doc.numPages&&outline[n-1]?.title;
    const opt=new Option((label||'Page '+n)+' / '+doc.numPages,String(n));select.append(opt);

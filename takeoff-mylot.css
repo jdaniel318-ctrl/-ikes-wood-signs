@@ -563,3 +563,47 @@ body:has(.lq-desk dialog[open]){overflow:hidden}
 .lq-desk .ap-confirm header{display:block;color:#20334f;position:static;flex:none;border-radius:0}
 .lq-desk .ap-confirm header h2{color:#20334f;letter-spacing:-.035em;line-height:1.25}
 .lq-desk .ap-confirm footer{position:static;flex:none}
+
+/* The draft lives in Lot approvals. Only the plan can be exported. */
+.lq-desk .sq-dialog.draft-home[open]{width:min(690px,96vw);height:fit-content;max-height:96dvh;border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.draft-home .lq-modalhead{flex:none}
+.draft-home .draft-sheet{background:#fbfaf6;padding:20px 26px;overflow:auto;display:grid;gap:14px}
+.lq-desk .draft-sheet .sq-caption{flex-direction:row;align-items:center}
+.draft-home .sq-scene{grid-column:auto;grid-row:auto}
+.lq-desk .draft-sheet .sq-scene>svg{max-height:min(54dvh,530px);border-radius:16px}
+.lq-desk .draft-sheet p{font-size:14px;line-height:1.45;text-align:center;color:#4d635d;max-width:470px;margin:auto}
+.lq-desk .draft-home .hd-footer{justify-content:flex-end}
+.lq-desk .sq-stage{background:#fbfaf6}
+.lq-desk .sq-stage .sq-scene{display:flex}
+.lq-desk .sq-stage .sq-scene>svg{margin:8px 0}
+@media print{.lq-desk .draft-home[open]{display:none!important}}
+.lq-desk .sq-proof .sq-proofpage canvas[hidden]{display:none}
+.sq-scene.hd-pending{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:360px;gap:6px;margin:auto;padding:16px}
+.lq-desk .ap-description .hd-edit{font-size:13px;min-height:34px;float:right;padding:6px 10px;margin:0 0 4px 8px}
+.lq-desk .ap-description .hd-needed{color:#7d500f;border-color:#ecd1a2;background:#fff7e6}
+.ap-description .ap-buffer{clear:both}
+.lq-desk .hd-dialog[open]{display:flex;flex-direction:column;width:min(858px,96vw);max-width:96vw;overflow:hidden}
+.hd-dialog .lq-modalhead{flex:none;background:linear-gradient(125deg,#f8fbff,#edf3fd)}
+.hd-content{display:grid;grid-template-columns:1fr 1.2fr;gap:22px;overflow:auto;padding:20px}
+.hd-sketch{display:grid;align-items:center;background:radial-gradient(#d3deef .72px,transparent .82px) 0 0/14px 14px,#f6f9fc;border-radius:16px;border:1px solid var(--rule);position:sticky;top:0;align-self:start}
+.hd-sketch svg{display:block;position:static;inset:auto;width:100%;height:auto;max-height:51dvh;stroke:none}
+.lq-desk .hd-fields{display:flex;flex-direction:column;gap:11px;min-width:0;align-items:start}
+.lq-desk .hd-fields h3{font-size:22px;overflow-wrap:anywhere}
+.lq-desk .hd-fields h3+p{margin-top:-9px}
+.lq-desk .hd-fields p{font-size:14px;line-height:1.42}
+.lq-desk .hd-fields .hd-note{font-size:13px;color:#53637b}
+.lq-desk .hd-fields [role=status]:empty{display:none}
+.lq-desk .hd-fields label{display:grid;gap:6px;width:100%;color:#273e5f;font-size:14px;font-weight:620}
+.hd-fields label b{display:inline-grid;place-items:center;margin-right:4px;background:#4159a4;color:white;width:23px;height:23px;border-radius:100%}
+.lq-desk .hd-fields select{font-size:16px;width:100%;min-height:45px}
+.hd-footer{flex:none;border-top:1px solid var(--rule);background:#f8faff;display:flex;align-items:center;justify-content:space-between;padding:11px 18px}
+@media(max-width:690px){
+ .sq-toolbar{display:grid;grid-template-columns:auto 1fr;gap:5px}
+ .sq-toolbar>div:last-child{justify-content:end}
+ .lq-desk .sq-proof .sq-toolbar [data-pdf]{padding-inline:10px;font-size:13px}
+ .hd-content{display:flex;flex-direction:column;padding:12px;gap:13px}
+ .hd-content .hd-sketch{position:static;align-self:stretch}
+ .hd-sketch svg{height:26dvh}
+ .hd-footer{padding:8px}
+ .hd-footer button{font-size:14px;padding-inline:10px}
+}

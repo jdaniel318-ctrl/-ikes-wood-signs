@@ -5,7 +5,7 @@ import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledge
 import {el,sheetDescription} from './takeoff-drawings.mjs?v=r70';
 import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r70';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=r42';
-import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r44';
+import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r71a';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'Pending':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

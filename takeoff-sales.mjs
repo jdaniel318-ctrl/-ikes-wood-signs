@@ -1,5 +1,6 @@
-import {homeArt} from './takeoff-home-art.mjs?v=r69';
-import {propertyLines} from './takeoff-home-lines.mjs?v=r69';
+import {detailsFor} from './takeoff-home-details.mjs?v=r71a';
+import {lotThumbnail} from './takeoff-lot-plan.mjs?v=r71a';
+import {propertyLines} from './takeoff-home-lines.mjs?v=r71a';
 
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const compact=text=>String(text||'').replace(/\s+/g,' ').trim();
@@ -13,9 +14,9 @@ function homeName(a){
  while(extra.test(n)&&n.replace(extra,'').trim())n=n.replace(extra,'').trim();
  return n||'Home';
 }
-function drawing(a){
- const {boundary,parts,drive,walks,sidewalks,curbs}=a.q;
- return {porch:a.porch,outline:boundary,parts:parts.map(({kind,points})=>({kind,points})),
+function drawing(a,details){
+ const {boundary,drive,walks,sidewalks,curbs}=a.q;
+ return {porch:a.porch,outline:boundary,parts:details.shapes,
   drivePath:drive,walks,sidewalks,curbs,distances:propertyLines(a)};
 }
 const unique=(list,key)=>[...new Map(list.map(it=>[it[key],it])).values()];
@@ -37,15 +38,15 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
   return indices.flatMap(i=>{
    const a=all[i];
    if(a?.status!=='fit'||a.q?.status!=='fit')return [];
-   const name=homeName(a);
-   const layout=[a.porch?'Covered porch':'No porch',a.garage,
+   const name=homeName(a),details=detailsFor(project,a),has=k=>details.sections.some(s=>s.finish===k);
+   const layout=[a.porch?'Covered porch':has('covered')?'Fixed covered porch':'No porch',has('patio')?'Open patio':'',a.garage,
     a.foundation&&a.foundation!=='Unspecified'?a.foundation:''].filter(Boolean).join(' · ');
-   return [{ri,i,name,layout,lot:lotLabel(ri),highlight:i===highlight,chosen:a.chosen,key:a.key,art:drawing(a)}];
+   return [{ri,i,name,layout,lot:lotLabel(ri),highlight:i===highlight,chosen:a.chosen,key:a.key,ready:details.ready,art:drawing(a,details)}];
   });
  }
  function fresh(item){
   const next=options(item.ri).find(x=>x.i===item.i);
-  return !!next&&projectName===compact(project.name)&&next.key===item.key&&next.lot===item.lot&&
+  return !!next&&next.ready===item.ready&&projectName===compact(project.name)&&next.key===item.key&&next.lot===item.lot&&
    next.name===item.name&&next.layout===item.layout&&JSON.stringify(next.art)===JSON.stringify(item.art);
  }
  function browse(ri,i,mode='lot',notice=''){
@@ -72,7 +73,7 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
    const variant=field('layout','Placement',layouts,'i',x=>x.layout+(layouts.filter(y=>y.layout===x.layout).length>1?' · Plan '+(x.i+1):''));
    body.innerHTML=`<section class="sq-stage">
     <div class="sq-caption"><h2>${esc(name)}</h2><span>${esc(lot)}</span></div>
-    <div class="sq-scene" role="img" aria-label="${esc(name+' on '+lot+(art.porch?' with covered porch':''))}">${homeArt(art)}</div>
+    ${!current.ready?'<div class="sq-scene hd-pending"><strong>Check drawing</strong><p>Confirm the home details in Lot approvals before preparing a customer PDF.</p></div>':`<div class="sq-scene" role="img" aria-label="${esc(name+' on '+lot+(art.porch?' with covered porch':''))}">${lotThumbnail(art)}</div>`}
     ${art.distances.length?`<div class="sq-lines"><small>Home to property line</small><div>${art.distances.map(line=>`<span>${line.label}<b>${feet(line.feet)}</b></span>`).join('')}</div></div>`:''}
    </section>
    <section class="sq-panel">
@@ -80,7 +81,7 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
     <div class="sq-mode" role="group" aria-label="Search by"><button data-sales="byLot" aria-pressed="${mode==='lot'}">By lot</button><button data-sales="byHome" aria-pressed="${mode==='home'}">By home</button></div>
     ${mode==='lot'?parcel+home:home+parcel}${variant}
     <div class="sq-meta"><span>${chosen?'Customer choice':'Approved'}${highlight?' · Worth a look':''}</span><small data-sales="note" role="status">${esc(notice)}</small></div>
-    <div class="sq-actions"><button data-sales="pdf" class="lq-primary">Preview customer PDF</button>
+    <div class="sq-actions"><button data-sales="pdf" class="lq-primary" ${current.ready?'':'disabled'}>Preview customer PDF</button>
     <button data-sales="keep" ${chosen?'disabled':''}>${chosen?'Choice recorded':data.held(ri)?'Replace customer choice':'Record customer choice'}</button></div>
    </section>`;
    function change(next,focus){
@@ -118,9 +119,10 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
  async function proof(ri,i,back){
   const item=options(ri).find(x=>x.i===i);
   if(!valid())return;
-  const d=showModal('sq-proof','Customer PDF',`<div class="sq-proofpage"><canvas hidden aria-label="Customer PDF preview"></canvas>
+  const d=showModal('sq-proof','Customer PDF · Lot plan',`<div class="sq-proofpage"><canvas hidden aria-label="Customer PDF preview"></canvas>
     <span role="status">Preparing your PDF…</span></div>
-    <div class="sq-toolbar"><button data-pdf="back">Back</button><div><button data-pdf="share" hidden>Share PDF</button>
+    <div class="sq-toolbar"><button data-pdf="back">Back</button>
+    <div><button data-pdf="share" hidden>Share PDF</button>
     <button data-pdf="save" class="lq-primary" disabled>Save PDF</button></div></div>`);
   const get=k=>d.querySelector('[data-pdf="'+k+'"]');
   get('back').onclick=back;
@@ -129,30 +131,38 @@ export function salesDesk({data,results,project,showModal,valid,download,record}
   const error=message=>{canvas.hidden=true;save.disabled=share.disabled=true;status.hidden=false;status.textContent=message;};
   const check=()=>{
    if(!active())return false;
-   if(item&&fresh(item))return true;
+   if(item?.ready&&fresh(item))return true;
    error(conflict);return false;
   };
   if(!check())return;
   let job;
   try{
-   const [{approvedPDF},reader]=await Promise.all([import('./takeoff-approved-pdf.mjs?v=r69'),import('./takeoff-pdf.min.mjs')]);
+   const [{approvedPDF},reader]=await Promise.all([import('./takeoff-approved-pdf.mjs?v=r71a'),import('./takeoff-pdf.min.mjs')]);
    if(!check())return;
    const {name,lot,art}=item;
    const blob=await approvedPDF({project:projectName,lot,items:[{name,previews:[art]}]});
    if(!check())return;
-   const title=[projectName,lot,name,art.porch?'Covered porch':''].filter(Boolean).join(' - ');
-   const filename=title.replace(/[^\p{L}\p{N} -]+/gu,'').replace(/\s+/g,'-').replace(/-+/g,'-').slice(0,156)+'.pdf';
+   const title=[projectName,lot,name,art.porch||art.parts.some(p=>p.finish==='covered')?'Covered porch':'',art.parts.some(p=>p.finish==='patio')?'Open patio':''].filter(Boolean).join(' - ');
+   const garageSide=item.art.parts.find(p=>p.kind==='garage');
+   const axis=p=>p?.points.reduce((sum,pt)=>sum+pt[0],0)/p?.points.length;
+   const side=axis(garageSide)-axis(item.art.parts.find(p=>p.kind==='body'));
+   const suffix=Math.abs(side)>.01?(side>0?'-Right':'-Left'):'';
+   const filename=title.replace(/[^\p{L}\p{N} -]+/gu,'').replace(/\s+/g,'-').replace(/-+/g,'-').slice(0,150)+suffix+'.pdf';
    // The screen, download and optional native share all use the very same PDF.
    reader.GlobalWorkerOptions.workerSrc=new URL('./takeoff-pdf.worker.min.mjs',import.meta.url).href;
    job=reader.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false});
    const doc=await job.promise;
    if(!check())return;
+   if(doc.numPages!==1)throw Error('Expected a single lot plan.');
    const page=await doc.getPage(1),viewport=page.getViewport({scale:2});
+   if(!check())return;
    canvas.width=viewport.width;canvas.height=viewport.height;
    await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+   page.cleanup();
    if(!check())return;
-   canvas.setAttribute('aria-label',title);canvas.hidden=false;status.hidden=true;
-   save.disabled=false;
+   canvas.dataset.page='1';
+   canvas.setAttribute('aria-label',title+' · Lot plan');
+   canvas.hidden=false;status.hidden=true;save.disabled=false;
    save.onclick=()=>{if(check())download(filename,blob);};
    if(navigator.share&&navigator.canShare){
     const files=[new File([blob],filename,{type:'application/pdf'})];

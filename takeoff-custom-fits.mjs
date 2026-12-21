@@ -1,7 +1,7 @@
 import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan} from './takeoff-layout-approval.mjs?v=r70';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r70';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r71a';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.

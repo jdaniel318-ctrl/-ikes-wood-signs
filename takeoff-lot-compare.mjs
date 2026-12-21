@@ -64,8 +64,16 @@ const bySize=(a,b)=>byArea(a,b)||byPrice(a,b)||byDepth(a,b)||stable(a,b);
 const byYard=(a,b)=>byDepth(a,b)||bySize(a,b);
 const byPlan=(a,b)=>Number(b.clear)-Number(a.clear)||a.index-b.index;
 const otherPlan=(list,a)=>list.find(b=>b.a.key!==a.a.key);
-export function compareSet(all,porch,p){
+export function compareSet(all,porch,p,approval={indices:[],highlight:null,stale:0}){
  const items=all.map((a,i)=>measure(a,i,p)).filter(Boolean).sort(byPlan);
+ // Size is a property of the footprint, independent of the suggestion goal
+ // and the porch preference. A pending tight fit may be compared, never
+ // estimated, suggested or sold on the strength of this ranking.
+ const eligible=items.filter(x=>x.clear||x.a.tightEligible);
+ const sizes=[...eligible].sort(bySize);
+ const largest=sizes[0];
+ const approved=sizes.filter(x=>x.clear&&approval.indices.includes(x.index));
+ const largestApproved=approved[0];
  // Match Community fit. A fixed footprint remains eligible in either
  // porch mode. Determine optionality before filtering out blocked variants.
  const optional=new Set(all.filter(x=>x.porch).map(x=>x.key));
@@ -76,19 +84,35 @@ export function compareSet(all,porch,p){
  const ranked=[...pool].sort(bySize);
  const target=ranked.filter(r=>reaches(r,p.goal));
  const deepest=ranked.filter(r=>depth(r)>=0).sort(byYard);
- const largest=ranked[0];
- const best=target[0]||deepest[0]||largest;
+ const goalLargest=ranked[0];
+ const best=target[0]||deepest[0]||goalLargest;
  const mine=cleared.find(x=>x.a.mine),chosen=cleared.find(x=>x.a.chosen);
- const first=best||items[0];
- const next=!first?null:best!==largest?largest:
+ const first=best||eligible[0]||items[0];
+ const next=!first?null:best!==goalLargest?goalLargest:
+  largest&&byArea(largest,first)<0?largest:
   otherPlan(ranked,first)||otherPlan(cleared,first)||cleared.find(x=>x!==first)||
+  otherPlan(eligible,first)||eligible.find(x=>x!==first)||
   otherPlan(items,first)||items.find(x=>x!==first)||null;
- return {all,items,cleared,ranked,pool,largest,best,first,next,mine,chosen,p,porch,
+ return {all,items,eligible,approval,approved,largest,largestApproved,
+  cleared,ranked,pool,goalLargest,best,first,next,mine,chosen,p,porch,
   met:!!target.length,alternative:!!pool.length&&!matching.length,
   hasPorch:switches.size>0};
 }
 
-const variant=x=>[x.a.reverse?'Reverse':'Per plan',x.a.garage,x.a.porch?'With porch':'No porch'].filter(Boolean).join(' · ');
+// Show equal footprints on both hands. The tie-breaker only chooses which
+// layout the shortcut opens. One approval alone needs no superlative.
+export function sizeTag(x,set){
+ if(!set.eligible.includes(x))return '';
+ if(!byArea(x,set.largest))return 'Largest footprint';
+ return set.approved.length>1&&set.approved.includes(x)&&!byArea(x,set.largestApproved)?'Largest approved':'';
+}
+export function fitSummary(n,pending){
+ if(!n)return 'No layouts available for approval';
+ if(n===pending)return n+' within setbacks · Review tight fit'+(n===1?'':'s');
+ return n+' within setbacks'+(pending?' · '+pending+' tight fit'+(pending===1?'':'s')+' to review':'');
+}
+
+const variant=x=>[x.a.reverse?'Reverse':'Per plan',x.a.garage,x.feature||(x.a.porch?'With porch':'No porch')].filter(Boolean).join(' · ');
 export const identity=x=>x.a.plan+' · '+variant(x);
 const list=words=>words.length>1?words.slice(0,-1).join(', ')+' and '+words.at(-1):words[0];
 export function trade(a,b,first='A',second='B'){
@@ -111,11 +135,11 @@ export function trade(a,b,first='A',second='B'){
  return text?text+'.':'These layouts have the same displayed areas and cost.';
 }
 export function why(set){
- const {best:b,largest:g,p,met,alternative,pool,hasPorch}=set;
+ const {best:b,goalLargest:g,p,met,alternative,pool,hasPorch}=set;
  if(!b&&set.items.some(x=>x.a.tightEligible))return 'Tight fits meet the setbacks. Check the clearances in Lot approvals to decide which layouts to offer.';
  if(!b)return 'No layout has cleared all checks. Review the flagged items before offering a house.';
  const mixed=pool.some(r=>r.a.porch!==b.a.porch);
- const scope=hasPorch&&!mixed?(b.a.porch?' with a porch':' without a porch'):'';
+ const scope=hasPorch&&!mixed?(b.a.porch?' with a porch':b.feature?.includes('Fixed covered')?' without the optional porch':' without a porch'):'';
  const start=alternative?'No layout clears the preferred porch setting. ':'';
  const goal=feet(p.goal),place=b.tip?' to the rear tip line':' to the rear line';
  const distance=x=>!reaches(x,p.goal)&&feet(x.rear)===goal?'just under '+goal:feet(x.rear);
@@ -123,9 +147,9 @@ export function why(set){
  let s;
  if(pool.length===1)s='This is the only cleared layout'+scope+'.'+(finite(b.rear)?' It leaves '+distance(b)+place+'.':'');
  else if(!finite(b.rear))s='This is the largest cleared footprint'+scope+'. Rear depth is unavailable.';
- else if(!met)s='No measured layout'+scope+' reaches the '+goal+' goal. This one leaves the most depth at '+distance(b)+'.';
+ else if(!met)s='No cleared layout'+scope+' reaches the '+goal+' goal. This one leaves the most depth at '+distance(b)+'.';
  else if(byArea(b,g)===0)s='The largest cleared footprint'+scope+' leaves '+feet(b.rear)+place+', meeting the '+goal+' goal.';
- else s='This is the largest footprint'+scope+' that meets the '+goal+' goal. It leaves '+feet(b.rear)+place+'. '+(finite(g.rear)?label(g,set)+' leaves '+distance(g)+'.':'Rear distance for '+label(g,set)+' is unverified.');
+ else s='This is the largest '+(set.eligible.length>set.cleared.length?'cleared ':'')+'footprint'+scope+' that meets the '+goal+' goal. It leaves '+feet(b.rear)+place+'. '+(finite(g.rear)?label(g,set)+' leaves '+distance(g)+'.':'Rear distance for '+label(g,set)+' is unverified.');
  if(same.some(x=>byPrice(x,b)>0))s+=' Lower site cost breaks a size tie.';
  else if(same.some(x=>x!==b&&byPrice(x,b)===0&&byDepth(x,b)>0))s+=' More rear depth breaks a tie on size and cost.';
  else if(same.some(x=>x!==b&&byPrice(x,b)===0&&byDepth(x,b)===0&&x.a.key===b.a.key))s+=' Both garage sides tie.';
@@ -171,12 +195,16 @@ export const label=(r,set)=>{
 const fact=(note,k)=>note?'<span class="lc-'+k+'">'+esc(note)+'</span>':'';
 function column(x,tag,set,scale){
  const {a,q}=x,others=set.items;
- const choices=others.map(y=>`<option value="${y.index}"${x===y?' selected':''}>${esc(label(y,set)+' · '+variant(y)+(y.clear?'':' · Review only'))}</option>`).join('');
- const hint=[a.tightEligible?'Tight fit':'',set.approval.indices.includes(x.index)?'Approved':'',x===set.best?'Suggested':'',x===set.largest?'Largest':'',a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
+ const choices=others.map(y=>{
+  const state=set.approved.includes(y)?'Approved':y.a.tightEligible?'Tight fit':y.clear?'':'Review only';
+  return `<option value="${y.index}"${x===y?' selected':''}>${esc([label(y,set),variant(y),state].filter(Boolean).join(' · '))}</option>`;
+ }).join('');
+ const sizeName=sizeTag(x,set);
+ const hint=[a.tightEligible?'Tight fit':x.clear?'':'Review only',set.approved.includes(x)&&sizeName!=='Largest approved'?'Approved':'',x===set.best?'Suggested':'',sizeName,a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
  return `<div class="lc-card">
   ${sketch(x,scale)}
   <div class="lc-data">
-   <div class="lc-kicker"><span>${tag}</span>${!x.clear?fact(a.tightEligible?'Tight fit':'Review only','warn'):fact(hint,'hint')}</div>
+   <div class="lc-kicker"><span>${tag}</span>${fact(hint,x.clear?'hint':'warn')}</div>
    <div class="lc-select"><b>${esc(label(x,set))}</b><span aria-hidden="true">⌄</span>
    <select data-lc-pick="${tag}" aria-label="Layout ${tag}" ${others.length===1?'disabled':''}>${choices}</select></div>
    <small>${esc(variant(x))}</small>
@@ -247,7 +275,7 @@ function consequences(set,rows){
  if(!best)return '<strong>Review needed</strong><p>'+esc(why(set))+'</p>';
  const selected=rows.includes(best);
  const line=(selected?'':'The suggested layout is '+variant(best)+'. ')+why(set);
- const compare=rows.length===2&&rows.every(x=>x.clear)?
+ const compare=rows.length===2&&rows.every(x=>set.eligible.includes(x))?
   rows[1]===best?trade(rows[1],rows[0],'B','A'):trade(rows[0],rows[1]):'';
  return `<strong>Why ${esc(label(best,set))}${selected?' · '+(rows[0]===best?'A':'B'):''}</strong><p>${esc(line)}${compare?' '+esc(compare):''}</p>`;
 }
@@ -258,7 +286,8 @@ function summary(set,pair,expanded){
  const body=rows.map((x,i)=>column(x,i?'B':'A',set,scale)).join('');
  const more=expanded?`<div class="lc-method">${explanation}
  <p>${'Net sod uses '+num(a.q.settings.coverage,2)+'% coverage after '+area(a.q.settings.exclude)+' of other deductions. The order includes '+num(a.q.settings.waste,2)+'% waste. Costs use unrounded areas.'}</p>
- <p>For houses with optional porches, the suggestion and Largest use the porch setting in Assumptions when available. Fixed plans stay in consideration. AcornDoor suggests the largest footprint that meets the rear goal. If none do, it suggests the deepest yard. Equal qualifying areas favor lower site costs, then more depth. The estimate follows the customer’s choice first, then your estimate pick, saved placement or automatic selection.</p>
+ <p>Largest footprint compares all layouts available for approval, including tight fits and both porch options. Largest approved compares only the layouts you have approved for sales.</p>
+ <p>Suggestions use cleared layouts and the porch setting in Assumptions when available. Fixed plans stay in consideration. AcornDoor suggests the largest qualifying footprint that meets the rear goal. If none do, it suggests the deepest yard. Equal qualifying areas favor lower site costs, then more depth. The estimate follows the customer’s choice first, then your estimate pick, saved placement or automatic selection.</p>
  </div>`:'';
  const notes=`<div class="lc-allowance"><b>${esc(costsNote(set.p))}</b><p>${scopeNote}</p></div>`;
  return `<div class="lc-cards ${b?'':'lc-only'}">${body}</div>
@@ -267,7 +296,7 @@ function summary(set,pair,expanded){
  ${metrics(rows,expanded,set)}
  ${notes}${more}
  <div class="lc-extras"><button data-act="detail" aria-expanded="${expanded}">${expanded?'Fewer details':'Cost breakdown & measurements'}</button>
- <button data-act="offers">All ${set.all.length} layouts · ${set.cleared.length} clear</button></div>`;
+ <button data-act="offers">All ${set.all.length} layouts · ${fitSummary(set.eligible.length,set.eligible.length-set.cleared.length)}</button></div>`;
 }
 
 // The comparison is a preview. Only the explicit actions below can persist
@@ -315,7 +344,11 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,sales,cho
     <div>${badges||'<small>Estimates stay private. Approve layouts for sales under Lot approvals.</small>'}</div>
     <div>${mark(a,'A')}${mark(b,'B')}<button class="lq-primary" data-act="offers">Lot approvals</button></div>
    </div>`;
-  const shortcuts=`${set.best?'<button data-act="suggest" aria-pressed="'+(a===set.best)+'">Suggested</button><button data-act="largest" aria-pressed="'+(a===set.largest)+'">Largest</button>':''}<button data-act="rates">Goal & rates</button>`;
+  const shortcut=(key,item,title)=>item?`<button data-act="${key}" aria-pressed="${a===item}">${title}</button>`:'';
+  const shortcuts=shortcut('suggest',set.best,'Suggested')+
+   shortcut('largest',set.largest,'Largest footprint')+
+   shortcut('approved',set.largestApproved!==set.largest&&set.largestApproved,set.approved.length>1?'Largest approved':'Approved layout')+
+   '<button data-act="rates">Goal & rates</button>';
   box.innerHTML=`<div class="lc-top"><div>${shortcuts}</div>${switcher}</div>
    <div class="lc-scroll">${summary(set,pair,expanded)}</div>
    <p hidden class="lc-review" role="alert"></p>${footer}`;
@@ -348,6 +381,7 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,sales,cho
    case 'sales':if(set.approval.indices.length)sales(pair.find(x=>x&&set.approval.indices.includes(x.index))?.index);return;
    case 'suggest':place(0,set.best);break;
    case 'largest':place(0,set.largest);break;
+   case 'approved':place(0,set.largestApproved);break;
    case 'detail':{
     const scroll=$('.lc-scroll'),top=scroll.scrollTop;
     expanded=!expanded;update('detail');
@@ -359,7 +393,7 @@ export function mountComparison(d,initial,{save,dirty,recommend,offers,sales,cho
    case 'defaults':
     for(const [k] of fields)$('.lc-form').elements.namedItem(k).value=demo[k];
     dirty(true);return;
-   case 'offers':offers(pair.map(x=>x?.clear?x.index:null));return;
+   case 'offers':offers(pair.map(x=>set.eligible.includes(x)?x.index:null));return;
    default:return;
   }
   update(action);

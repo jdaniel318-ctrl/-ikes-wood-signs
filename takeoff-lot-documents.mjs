@@ -1,4 +1,4 @@
-import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r42';
+import {drawingPreview} from './takeoff-drawing-preview.mjs?v=r71a';
 import {pdfZip} from './takeoff-pdf-zip.mjs?v=r42';
 
 const el=id=>document.getElementById(id);

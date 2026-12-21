@@ -31,14 +31,23 @@ function distance([x,y],p){
 const xml=(p,color,stroke,w=.6,open=false,extra='')=>`<${open?'polyline':'polygon'} points="${pts(p)}" fill="${color}"${stroke?' stroke="'+stroke+'" stroke-width="'+round(w)+'"':''}${extra}/>`;
 const dot=(x,y,r,c)=>`<circle cx="${round(x)}" cy="${round(y)}" r="${round(r)}" fill="${c}"/>`;
 const shift=(x,y,s=1)=>`translate(${round(x)} ${round(y)}) scale(${round(s)})`;
+// Only the builder's classification can make a projection a room or a roof.
+// A missing or unsupported finish stays an outline during internal review.
+const finishes=new Set(['entry','patio','enclosed','covered']);
 export function homeArt(item){
  if(!valid(item?.outline))return '';
- const land=item.outline,parts=(item.parts||[]).filter(a=>valid(a.points)).map(a=>({...box(a.points),kind:a.kind,points:a.points}));
+ const land=item.outline,parts=(item.parts||[]).filter(a=>valid(a.points)).map(a=>({...box(a.points),kind:a.kind,points:a.points,
+  finish:a.kind==='extra'&&finishes.has(a.finish)?a.finish:null}));
  const main=parts.find(p=>p.kind==='body'),garage=parts.find(p=>p.kind==='garage');
  if(!main)return '';
+ const flat=parts.filter(p=>p.kind==='extra'&&p.finish!=='enclosed'&&p.finish!=='covered');
+ const solid=parts.filter(p=>!flat.includes(p));
  const drive=valid(item.drivePath)?item.drivePath:[],walks=(item.walks||[]).filter(a=>valid(a)),sidewalks=(item.sidewalks||[]).filter(a=>valid(a));
  const prefix='hs'+(++serial)+'-',url=n=>'url(#'+prefix+n+')';
- const yaw=.47,pitch=.72,co=Math.cos(yaw),si=Math.sin(yaw),rise=Math.sqrt(1-pitch*pitch);
+ // Look down a little farther when the roof would hide a rear patio.
+ // Do not displace or enlarge the paving to make it visible.
+ const rearDepth=Math.min(...flat.filter(p=>p.t<main.t-.01).map(p=>Math.min(p.d,main.t-p.t)));
+ const yaw=.47,pitch=Math.min(.94,Math.max(.72,1/Math.hypot(1,rearDepth/17))),co=Math.cos(yaw),si=Math.sin(yaw),rise=Math.sqrt(1-pitch*pitch);
  const project=([x,y,z=0])=>[co*x-si*y,pitch*(si*x+co*y)-z*rise];
  // Keep raised edges in frame even for a tight rear corner. Street context
  // can extend beyond the parcel for blocks, so it never sets the zoom.
@@ -135,9 +144,9 @@ export function homeArt(item){
   const [u,v]=at([x+h*.75,y+h*.42]);
   out+=`<ellipse cx="${round(u)}" cy="${round(v)}" rx="${round(r*k*1.2)}" ry="${round(r*k*.92)}"/>`;
  }
- for(const a of parts)out+=shade(a.points,6,1.5);
+ for(const a of solid)out+=shade(a.points,6,1.5);
  out+='</g><g opacity=".28">';
- for(const a of parts)out+=shade(a.points,1.4,1.1);
+ for(const a of solid)out+=shade(a.points,1.4,1.1);
  out+='</g></g>';
  const drawPlant=({x,y,r,h,c})=>{
   const [u,v]=at([x,y,h]);
@@ -159,6 +168,7 @@ export function homeArt(item){
    const dep=a.d/Math.max(1,Math.round(a.d/10));
    for(let y=t+dep*.5;y<b-.5;y+=dep){
     if(dep<5)break;
+    if(solid.some(p=>p!==a&&p.r>r+.01&&p.l<=r+.01&&y>p.t-1.5&&y<p.b+1.5))continue;
     const glass=(h,w,c,s)=>face([[r,y-w,h],[r,y+w,h],[r,y+w,7],[r,y-w,7]],c,s,1.6);
     str+=glass(2.5,1.48,'#537084','#f5f4e8')+glass(4.4,1.18,'#99b6bb');
     str+=line([[r,y,2.6],[r,y,6.9]],'#e5e9da',.9)+line([[r,y-1.4,4.6],[r,y+1.4,4.6]],'#edf2e7',.8);
@@ -195,11 +205,39 @@ export function homeArt(item){
 
  function canopy(a,z){
   let s=face(corners(a.l,a.t,a.r,a.b,.3),url('amber'),'#af865a',1);
-  for(const [x,y] of corners(a.l+.35,a.t+.35,a.r-.35,a.b-.35))
+  const inset=Math.min(.35,a.w/4,a.d/4);
+  for(const [x,y] of corners(a.l+inset,a.t+inset,a.r-inset,a.b-inset))
    s+=line([[x,y],[x,y,z]],'#a48d71',k*.8)+line([[x-.12,y],[x-.12,y,z]],'#fff7e4',k*.5);
   return s+cap(a,z,true);
  }
- for(const a of parts)if(a.kind==='porch'||(a.kind==='extra'&&a.b<=main.t+.1))out+=canopy(a,8.8);
+ function paving(a){
+  if(!a.finish)return face(a.points,'none','#546877',2,false,' stroke-dasharray="4 3"');
+  const {l,t,r,b,w,d}=a,z=a.finish==='entry' ? .55 : .12;
+  let s=face([[l,b],[r,b],[r,t],[r,t,z],[r,b,z],[l,b,z]],'#b1a58c','#9f9d89',1);
+  s+=face(corners(l,t,r,b,z),url('paver'),'#fdfbf1',1.35);
+  if(a.finish==='entry'){
+   const step=b-Math.min(.8,d*.45);
+   return s+line([[l,step,z],[r,step,z]],'#b7b3a7',.85);
+  }
+  // Patio control joints stop at the actual slab edges.
+  const nx=Math.min(24,Math.round(w/4)),ny=Math.min(24,Math.round(d/4));
+  for(let i=1;i<nx;i++){
+   const x=l+i*w/nx;s+=line([[x,t,z],[x,b,z]],'#bcb5a8',.7);
+  }
+  for(let i=1;i<ny;i++){
+   const y=t+i*d/ny;s+=line([[l,y,z],[r,y,z]],'#bcb5a8',.7);
+  }
+  return s;
+ }
+ // Ground first, then structures from far to near. Position controls
+ // occlusion only, never whether a section has walls or a roof.
+ for(const a of flat)out+=paving(a);
+ const extensions=solid.filter(p=>p.kind==='porch'||p.kind==='extra')
+  .sort((a,b)=>si*(a.x-b.x)+co*(a.y-b.y));
+ const behind=a=>a.b<=main.t+.01||a.r<=main.l+.01||
+  (a.t<main.t-.01&&a.r<=main.r+.01&&a.b<=main.b+.01);
+ const addition=a=>a.kind==='porch'||a.finish==='covered'?canopy(a,8.8):walls(a,10)+cap(a,10);
+ for(const a of extensions)if(behind(a))out+=addition(a);
  out+=walls(main,10);
  if(entry){
   const x=entry.x,y=main.b;
@@ -207,15 +245,7 @@ export function homeArt(item){
   out+=face([[x-1.1,y,4],[x+1.1,y,4],[x+1.1,y,6.35],[x-1.1,y,6.35]],'#495969');
  }
  out+=cap(main,10);
- for(const a of parts)if(a.kind==='extra'&&a.b>main.t+.1){
-  // A projection at the lead walk is the entry stoop, distinct from a
-  // covered porch. Keep it open to make both placements easy to tell apart.
-  if(entry&&entry.x>=a.l&&entry.x<=a.r&&a.b>main.b){
-   out+=face(corners(a.l,main.b,a.r,a.b),'#b1a58c','#9f9d89',1.2);
-   out+=face(corners(a.l,main.b,a.r,a.b,.55),url('paver'),'#fffff2',.9);
-   out+=line([[a.l,a.b-.8,.55],[a.r,a.b-.8,.55]],'#b7b3a7',.85);
-  }else out+=walls(a,8.8)+cap(a,8.8);
- }
+ for(const a of extensions)if(!behind(a))out+=addition(a);
  if(garage){
   const a=garage,z=9.3,t=Math.max(a.t,Math.min(a.b-.05,main.b)),y=a.b+.9;
   out+=walls({...a,t},z);

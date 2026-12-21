@@ -6,7 +6,17 @@ export function propertyLines(a){
  const rows=fit.rows.filter(r=>Number.isFinite(r?.distance)&&r.distance>=0);
  const result=[];
  function add(label,row){
-  if(row)result.push({label,feet:row.distance});
+  if(!row)return;
+  // Use measured endpoints in the same street-facing frame as the rings.
+  // Never estimate a width from the bounding box of a curved or angled lot.
+  const d={label,feet:row.distance},scale=a.candidate?.scale;
+  if(scale>0&&pose?.origin&&Number.isFinite(pose.angle)&&row.from&&row.to){
+   const theta=pose.angle*Math.PI/180,c=Math.cos(theta)*scale,s=Math.sin(theta)*scale;
+   const local=([x,y])=>[(x-pose.origin[0])*c+(y-pose.origin[1])*s,(y-pose.origin[1])*c-(x-pose.origin[0])*s];
+   const p=local(row.from),q=local(row.to);
+   if(Math.abs(Math.hypot(p[0]-q[0],p[1]-q[1])-d.feet)<.001)d.segment=[p,q];
+  }
+  result.push(d);
  }
  // A rear tip is a projected setback line, not a measured property segment.
  add('Front',rows.find(r=>r.role==='front'));
