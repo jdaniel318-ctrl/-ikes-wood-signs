@@ -112,6 +112,7 @@ export function trade(a,b,first='A',second='B'){
 }
 export function why(set){
  const {best:b,largest:g,p,met,alternative,pool,hasPorch}=set;
+ if(!b&&set.items.some(x=>x.a.tightEligible))return 'Tight fits meet the setbacks. Check the clearances in Lot approvals to decide which layouts to offer.';
  if(!b)return 'No layout has cleared all checks. Review the flagged items before offering a house.';
  const mixed=pool.some(r=>r.a.porch!==b.a.porch);
  const scope=hasPorch&&!mixed?(b.a.porch?' with a porch':' without a porch'):'';
@@ -171,11 +172,11 @@ const fact=(note,k)=>note?'<span class="lc-'+k+'">'+esc(note)+'</span>':'';
 function column(x,tag,set,scale){
  const {a,q}=x,others=set.items;
  const choices=others.map(y=>`<option value="${y.index}"${x===y?' selected':''}>${esc(label(y,set)+' · '+variant(y)+(y.clear?'':' · Review only'))}</option>`).join('');
- const hint=[set.approval.indices.includes(x.index)?'Approved':'',x===set.best?'Suggested':'',x===set.largest?'Largest':'',a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
+ const hint=[a.tightEligible?'Tight fit':'',set.approval.indices.includes(x.index)?'Approved':'',x===set.best?'Suggested':'',x===set.largest?'Largest':'',a.chosen?'Customer choice':'',a.mine?'My estimate':''].filter(Boolean).join(' · ');
  return `<div class="lc-card">
   ${sketch(x,scale)}
   <div class="lc-data">
-   <div class="lc-kicker"><span>${tag}</span>${!x.clear?fact('Review only','warn'):fact(hint,'hint')}</div>
+   <div class="lc-kicker"><span>${tag}</span>${!x.clear?fact(a.tightEligible?'Tight fit':'Review only','warn'):fact(hint,'hint')}</div>
    <div class="lc-select"><b>${esc(label(x,set))}</b><span aria-hidden="true">⌄</span>
    <select data-lc-pick="${tag}" aria-label="Layout ${tag}" ${others.length===1?'disabled':''}>${choices}</select></div>
    <small>${esc(variant(x))}</small>
@@ -230,7 +231,7 @@ const explanation=`<p>Backyard is the green portion of the lot behind the farthe
  <p>Driveway length runs from the garage to the back of curb, or only to the front lot line where no curb is mapped. Net area follows the actual frontage and excludes the public sidewalk crossing.</p>
  <p>The private sidewalk connects the entry to the driveway. Public crossing is the sidewalk strip taken out of the driveway. The public walk in the lot may overlap that strip. Both belong to the public sidewalk scope. A dash indicates missing data.</p>`;
 const scopeNote='Includes driveway, private sidewalk and sod with waste. Excludes public work, grading, utilities and house construction.';
-const reasonFor=r=>r.a.reason||r.q.reason||'Review the fit and driveway first.';
+const reasonFor=r=>r.a.tightNote||r.a.reason||r.q.reason||'Review the fit and driveway first.';
 function settingsPanel(p){
  return `<form class="lc-form">
   <h3>Backyard goal and unit rates</h3>
@@ -262,7 +263,7 @@ function summary(set,pair,expanded){
  const notes=`<div class="lc-allowance"><b>${esc(costsNote(set.p))}</b><p>${scopeNote}</p></div>`;
  return `<div class="lc-cards ${b?'':'lc-only'}">${body}</div>
  <div class="lc-why">${consequences(set,rows)}</div>
- ${review.length===2&&reasonFor(a)===reasonFor(b)?'<p class="lc-review"><b>Both layouts</b> · '+esc(reasonFor(a))+'</p>':review.map(r=>`<p class="lc-review"><b>${r===a?'A':'B'} · Review only</b> ${esc(reasonFor(r))}</p>`).join('')}
+ ${review.length===2&&reasonFor(a)===reasonFor(b)?'<p class="lc-review"><b>Both layouts</b> · '+esc(reasonFor(a))+'</p>':review.map(r=>`<p class="lc-review"><b>${r===a?'A':'B'} · ${r.a.tightEligible?'Tight fit':'Review only'}</b> ${esc(reasonFor(r))}</p>`).join('')}
  ${metrics(rows,expanded,set)}
  ${notes}${more}
  <div class="lc-extras"><button data-act="detail" aria-expanded="${expanded}">${expanded?'Fewer details':'Cost breakdown & measurements'}</button>

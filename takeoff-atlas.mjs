@@ -2,8 +2,8 @@ import {gradeView} from './takeoff-grade.mjs?v=r42';
 import {renderReconciliation,reconciliationCSV} from './takeoff-reconcile.mjs?v=r42';
 import {planExplorer} from './takeoff-map.mjs?v=r42';
 import {labels,units,utilityPages,pendingStreet,makeBooks} from './takeoff-ledger.mjs?v=r42';
-import {el,sheetDescription} from './takeoff-drawings.mjs?v=r65';
-import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r65';
+import {el,sheetDescription} from './takeoff-drawings.mjs?v=r70';
+import {atlasBasis,sheetImage} from './takeoff-atlas-source.mjs?v=r70';
 import {scheduledFootprints} from './takeoff-atlas-math.mjs?v=r42';
 import {renderEstimate,bindEstimate,estimateModel} from './takeoff-estimate.mjs?v=r44';
 

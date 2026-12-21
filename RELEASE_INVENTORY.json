@@ -1,9 +1,9 @@
 {
-  "release": "HomeChoice",
-  "name": "HomeChoice",
-  "build": "8.8.20.263",
-  "seal": "homechoice-8820263",
-  "file_count": 1486,
+  "release": "TrueFit",
+  "name": "TrueFit",
+  "build": "8.8.20.264",
+  "seal": "truefit-8820264",
+  "file_count": 1487,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1412,6 +1412,7 @@
     "takeoff-mylot.css",
     "takeoff-mylot.mjs",
     "takeoff-note-map.mjs",
+    "takeoff-offered-map.mjs",
     "takeoff-overview-worker.mjs",
     "takeoff-overview.mjs",
     "takeoff-pdf-writer-LICENSE.txt",

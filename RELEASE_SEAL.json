@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.263",
-  "release": "HomeChoice",
-  "seal": "homechoice-8820263",
+  "build": "8.8.20.264",
+  "release": "TrueFit",
+  "seal": "truefit-8820264",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "HomeChoice",
-  "name": "HomeChoice",
-  "releaseName": "HomeChoice"
+  "release_name": "TrueFit",
+  "name": "TrueFit",
+  "releaseName": "TrueFit"
 }

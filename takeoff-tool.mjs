@@ -1811,11 +1811,11 @@ const preferredSheet = __acf58_3.preferredSheet;
 const sheetLabel = __acf58_3.sheetLabel;
 const planIntake = __acf58_4.planIntake;
 
-import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r65';
-import {lotStudio} from './takeoff-lot-studio.mjs?v=r65';
+import {quantitiesAtlas} from './takeoff-atlas.mjs?v=r70';
+import {lotStudio} from './takeoff-lot-studio.mjs?v=r70';
 import {planWindow,planReferences} from './takeoff-plan-glass.mjs?v=r42';
-import {projectHome} from './takeoff-home.mjs?v=r65';
-import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r65';
+import {projectHome} from './takeoff-home.mjs?v=r70';
+import {drawings, sheetDescription, el} from './takeoff-drawings.mjs?v=r70';
 import {scopes, scopeTotals, applyMeasuredSheets, concreteBreakdown, loadConcreteBasis} from './takeoff-scope.mjs?v=r42';
 
 
@@ -1823,7 +1823,7 @@ import {openingPanel,lotBookmark} from './takeoff-recovery.mjs?v=r69';
 import {communityStore} from './takeoff-communities.mjs?v=r69';
 import {lotWorkspace} from './takeoff-lots.mjs?v=r65';
 import {modelsOf,validPlans} from './takeoff-fit-models.mjs?v=r42';
-import {validDecision} from './takeoff-layout-approval.mjs?v=r67';
+import {validDecision} from './takeoff-layout-approval.mjs?v=r70';
 import {validLot} from './takeoff-setbacks.mjs?v=lotgauge13';
 import {defaults,methods,units,distance,quantities,simplePolygon} from './takeoff-model.mjs';
 const $=id=>document.getElementById(id);
@@ -2647,6 +2647,7 @@ async function activate(p,row=null){
   await drawSheet();
  }
  catch(error){project=previous;current=previousPage;taskViews=oldViews;for(const src of p.sources){docs.get(src)?.destroy?.();docs.delete(src);}await drawSheet();throw error;}
+ offered.stop();
  for(const src of previous.sources){docs.get(src)?.destroy?.();docs.delete(src);}
  planUpload?.close();
  if(row)store.checkSession();
@@ -2791,19 +2792,28 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
-let customDesk=null,customRun=0;
+import {offeredPlans} from './takeoff-offered-map.mjs?v=r70';
+const offered=offeredPlans({
+ project:()=>project,version:()=>edits,loading:()=>busy,
+ inputs:{sourceDoc,pdfLib:()=>pdfLib,screen:lots.screenRows},
+ active:p=>p===project&&!ended,redraw:()=>home?.schedule()
+});
+let customDesk=null,customRun=0,mapRequest=null;
 async function customPage(page){
- const ticket=++customRun,root=$('acCustom'),p=project;
+ const ticket=++customRun,root=$('acCustom'),p=project,fromMap=mapRequest;
+ mapRequest=null;
+ if(!['home','lot','lotqty'].includes(page))offered.stop();
  customDesk?.destroy();customDesk=null;root.replaceChildren();
  if(!['custom','community','lotqty'].includes(page))return;
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r69');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r70');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
-   community:page==='community',lotqty:page==='lotqty',
+   community:page==='community',lotqty:page==='lotqty',loadPlacements:offered.load,
+   approvalLot:fromMap?.lot,approvalIndex:fromMap?.option,
    account:store?{
     current:()=>ticket===customRun&&p===project&&store.isCurrent(),
     read:async()=>{
@@ -2842,6 +2852,13 @@ async function customPage(page){
  }
 }
 home=projectHome({
+ offeredOverview:offered.overview,
+ reviewOffered(i,option){
+  const s=sheet(),lot=s?.lots?.[i];
+  if(!lot||busy||draft||lots.locked()||!selectParcel({sheetIndex:current,lotIndex:i,lot}))return;
+  mapRequest={lot,option};
+  home.navigate('lotqty');
+ },
  planNotice:()=>intake.notice(preferredSheet(project.sheets,'lot')||sheet()),
  screen:lots.screenRows,download,
  canLeaveCustom:()=>!customDesk||customDesk.canLeave(),
@@ -2882,7 +2899,7 @@ directory=drawings({
  chooseReplacement,replacePlan,removePlan,
  currentPaper:s=>s===shape?.sheet?ctx.canvas:null,
  previews:s=>home.lotPreviews(s),homeView:s=>home.homeView(s),
- reviewLot:(s,i)=>{if(s===sheet())home.openLot(i);},
+ reviewLot:(s,i)=>{if(s===sheet())home.inspect(i);},
  lotFor:s=>s===sheet()&&lots.active()?lots.selected():null,
  draftFor:s=>s===sheet()&&draft?.type==='measure'?draft:null,
  repaint(){controls();paint();},
@@ -2916,6 +2933,7 @@ function watchAccount(){
   if(ended)return;
   try{if(store.isCurrent())return;}catch{}
   ended=true;clearInterval(watch);clearTimeout(saveTimer);++customRun;bookmark?.clear();
+  offered.stop();
   try{customDesk?.destroy();}catch{}
   document.body.replaceChildren('Account changed. Reopen AcornDoor from the Engine Room.');
   if(parent!==window)parent.postMessage('close-community-takeoffs',location.origin);

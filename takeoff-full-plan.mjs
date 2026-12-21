@@ -156,7 +156,13 @@ export function fullPlan(host,description){
    for(const [i,lot] of (s.lots||[]).entries()){
     markPath(groups,{mode:'area',points:lot.points},i===review?'#b54616':'#4167b2');
     const house=previews?.[i]?.house;
-    if(house?.points)svg(groups,'polygon',{points:house.points,fill:'#377e74','fill-opacity':.62,stroke:'#145456','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
+    if(house?.parts){
+     const weight={body:0,extra:1,garage:2,porch:3};
+     for(const {kind,points} of [...house.parts].sort((a,b)=>(weight[a.kind]??1)-(weight[b.kind]??1))){
+      const fill=kind==='garage'?'#c9dae9':kind==='porch'?'#f6e4bd':house.color||'#377e74';
+      svg(groups,'polygon',{'data-part':kind,points,fill,'fill-opacity':.86,stroke:'#385660','stroke-width':1.1,'vector-effect':'non-scaling-stroke'});
+     }
+    }else if(house?.points)svg(groups,'polygon',{points:house.points,fill:'#377e74','fill-opacity':.62,stroke:'#145456','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
    }
   }
   $('fpShowLots').nextElementSibling.textContent=previews?'Lots and house previews':'Lot outlines';
@@ -243,7 +249,7 @@ export function fullPlan(host,description){
      const rows=host.previews?.(s),name=s.lots[i].name||'Lot '+(i+1);
      if(!rows){status(name,true);return;}
      const house=rows[i]?.house;review=i;status();
-     $('fpReview').textContent=name+(house?' · '+house.label+' · '+house.width+' × '+house.depth+' ft':'')+'  ·  Open Lot fit  ›';
+     $('fpReview').textContent=name+(house?' · '+house.label+' · '+house.width+' × '+house.depth+' ft':'')+(rows[i]?.status&&document.body.dataset.acornPage==='home'?'  ·  Lot approvals  ›':'  ·  Open Lot fit  ›');
      $('fpReview').hidden=false;renderLayers();return;
     }
     hideReview();renderLayers();

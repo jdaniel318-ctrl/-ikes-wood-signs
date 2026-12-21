@@ -9,25 +9,55 @@ const contract=(o,r)=>{
  return JSON.stringify([o.sheetIndex,s.source,s.page,o.code,l.name,l.points,l.roles,sorted(l.rules),
   l.apex,l.through,l.needsPlanReview,s.scale,y.roles,sorted(y.rules),y.apex,y.through,r.noSlab]);
 };
+export function approvalStamp(o,r){
+ return JSON.stringify([contract(o,r),o.lot.yardEdgesUncertain,r.lot.yardEdgesUncertain,
+  !!o.s.communityNoSlab?.includes(JSON.stringify(o.lot.points)),o.s.pdfIntake?.code]);
+}
+export function approvalPlan(project,key){
+ const model=project.customFits?.models?.find(m=>'plan.'+m.id===key)?.model;
+ return JSON.stringify([model?.name,model?.parts,model?.doorWidth,model?.foundationType,project.communityFoundations?.[key]]);
+}
 function current(project,o,r){
  return !!(o&&r&&o.s&&project.sheets[o.sheetIndex]===o.s&&o.s.lots?.[o.lotIndex]===o.lot&&
   r.sheetIndex===o.sheetIndex&&r.lotIndex===o.lotIndex&&o.s.scale===r.scale&&
-  o.lot.name===r.lot.name&&JSON.stringify(o.lot.points)===JSON.stringify(r.lot.points));
+  o.lot.name===r.lot.name&&JSON.stringify(o.lot.points)===JSON.stringify(r.lot.points)&&
+  (!r.approvalStamp||r.approvalStamp===approvalStamp(o,r)));
 }
 // The solver can vary in its last floating-point bits across browsers. Use
 // sub-millimetre coordinate precision. Neither pricing nor a private pick
 // is part of the geometry that the customer sees.
 const rounded=(_,v)=>typeof v==='number'?+v.toFixed(6):v;
+// Only a measured shortfall against the preferred buffer can qualify.
+// Evaluate the actual distances, never the rounded measurements printed
+// on a plan. Ignore floating point noise smaller than one billionth of a foot.
+export function tightCandidate(a){
+ const c=a?.candidate,t=c?.t,fit=t?.fit,access=t?.access,q=a?.q;
+ return !!(c?.usable&&c.parcelLabel!=='mismatch'&&!c.lot?.yardEdgesUncertain&&
+  t?.state==='tight'&&t.geometry?.state==='tight'&&c.reason===t.geometry.reason&&
+  fit?.fits&&fit.inLot&&finite(fit.margin)&&fit.margin>=-1e-9&&fit.rows?.some(y=>y.role==='front')&&
+  fit.rows.every(y=>[y.distance,y.setback,y.clearance].every(finite)&&y.setback>=0&&
+    y.distance>=y.setback-1e-9&&y.clearance>=-1e-9)&&
+  access?.status==='clear'&&access.drive?.length&&!access.blocked&&!access.uncertainFront&&
+  !access.water?.length&&!access.hits?.length&&!access.near?.length&&
+  ['review','fit'].includes(q?.status)&&q.siteIssues?.length===0&&Array.isArray(q.estimateNotes));
+}
 function layoutKey(project,a){
- if(!a||a.status!=='fit'||a.q?.status!=='fit'||!project.communityOfferedPlans?.includes(a.key))return null;
+ if(!a||!project.communityOfferedPlans?.includes(a.key))return null;
+ if(a.tightEligible){
+  if(!tightCandidate(a))return null;
+ }else if(a.status!=='fit'||a.q?.status!=='fit'||a.candidate?.t?.state==='tight')return null;
  const {q,candidate:c}=a,fit=c?.t?.fit,pose=c?.t?.pose;
+ if(c?.approvalPlan&&c.approvalPlan!==approvalPlan(project,a.key))return null;
  if(!pose||!fit?.fits||!fit.inLot||c.parcelLabel==='mismatch'||!c.usable||
   !q.parts?.length||!q.drive?.length||![q.houseSF,q.driveSF,q.walkSF,q.sodSF,q.orderSF,q.crossSF,q.publicSF].every(finite))return null;
  const model=c.model;
  return JSON.stringify([a.key,a.plan,a.foundation,a.reverse,a.porch,a.garage,
   model.doorWidth,model.parts.map(p=>[p.kind,p.x,p.y,p.w,p.d]),pose.origin,pose.angle,
   fit.rows.map(x=>[x.role,x.distance,x.setback]),sorted(q.settings),
-  q.drive,q.walks,q.houseSF,q.driveSF,q.walkSF,q.sodSF,q.orderSF,q.crossSF,q.publicSF],rounded);
+  q.drive,q.walks,q.houseSF,q.driveSF,q.walkSF,q.sodSF,q.orderSF,q.crossSF,q.publicSF,
+  // An exception cannot be inherited from a clear approval. Preserve
+  // exact R67–69 keys for clear layouts and bind any cautions to the waiver.
+  ...(a.tightEligible?['tight-v1',q.estimateNotes]:[])],rounded);
 }
 export function validDecision(v){
  return !!(v&&v.version===1&&typeof v.lot==='string'&&v.lot.length>0&&v.lot.length<=300000&&
@@ -55,10 +85,12 @@ export function approvalsFor(project,o,r,all){
 }
 // Call only with revalidated options. Commit as one change or leave every
 // previous approval intact. An empty list explicitly withdraws this lot.
-export function approveFor(project,o,r,all,indices,highlight=null){
+export function approveFor(project,o,r,all,indices,highlight=null,confirmedTightIndices=[]){
  if(!current(project,o,r)||!Array.isArray(indices)||new Set(indices).size!==indices.length||
   !indices.every(i=>Number.isInteger(i)&&i>=0&&i<all.length)||
   (highlight!==null&&!indices.includes(highlight)))return false;
+ if(!Array.isArray(confirmedTightIndices)||new Set(confirmedTightIndices).size!==confirmedTightIndices.length||
+  !confirmedTightIndices.every(i=>indices.includes(i)&&all[i]?.tightEligible))return false;
  if(!indices.length){
   if(!o.lot.customerLayouts)return false;
   delete o.lot.customerLayouts;return true;
@@ -66,6 +98,10 @@ export function approveFor(project,o,r,all,indices,highlight=null){
  if(r.parcelLabel==='mismatch')return false;
  const keys=all.map(a=>layoutKey(project,a)),layouts=indices.map(i=>keys[i]);
  if(layouts.some(k=>!k||keys.indexOf(k)!==keys.lastIndexOf(k)))return false;
+ // Rechecking a retained exception is automatic. A new or changed
+ // exception needs a separate, explicit confirmation of that exact variant.
+ const prior=approvalsFor(project,o,r,all).indices;
+ if(indices.some(i=>all[i].tightEligible&&!prior.includes(i)&&!confirmedTightIndices.includes(i)))return false;
  const v={version:1,lot:contract(o,r),layouts,highlight:highlight===null?null:indices.indexOf(highlight)};
  if(!validDecision(v))return false;
  o.lot.customerLayouts=v;return true;

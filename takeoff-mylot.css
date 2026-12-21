@@ -538,3 +538,28 @@ body:has(.lq-desk dialog[open]){overflow:hidden}
  .sq-toolbar,.sq-toolbar>div{gap:5px}
  .sq-proofpage{padding:5px}
 }
+
+/* The extra buffer is a builder decision on this placement only. */
+.ap-preview .ap-tight-tag{color:#865016;font-weight:660}
+.ap-checked .ap-preview .ap-tight-tag{color:#196557}
+.ap-buffer,.ap-confirm-list section{border:1px solid #e9d3a9;border-radius:12px;background:#fff9ed;color:#73431c}
+.ap-buffer{padding:9px 11px;margin:8px 0 5px;font-size:13px;line-height:1.42}
+.ap-buffer span{display:block;margin-top:2px;white-space:pre-line}
+.lq-desk .ap-confirm[open]{display:flex;flex-direction:column;overflow:hidden;max-height:min(88dvh,720px);width:min(520px,93vw)}
+.ap-confirm header{padding:18px 20px 14px;background:linear-gradient(130deg,#f6f9ff,#edf3ff);border-bottom:1px solid #d8e1ec;overflow-wrap:anywhere}
+.ap-confirm header small{font-size:13px;color:#475e80;font-weight:620}
+.ap-confirm header h2{font-size:24px;margin-top:3px}
+.ap-confirm-list{padding:16px 20px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.ap-confirm-list p{font-size:15px;color:#405370;line-height:1.46}
+.ap-confirm-list section{padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.ap-confirm-list section h3{color:#623a13}
+.ap-confirm-list section small{display:block;font-size:14px;margin-block:3px;color:#7a4c1c}
+.ap-confirm-list section p{white-space:pre-line;font-size:14px;font-variant-numeric:tabular-nums;margin-top:9px;color:#59391d}
+.ap-confirm footer{padding:13px 20px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid #d8e1ec}
+.ap-confirm footer button{font-size:14px;min-height:46px}
+.ap-confirm footer .lq-primary{background:linear-gradient(160deg,#20816a,#126557);border-color:#186957}
+@media(max-width:470px){.ap-confirm footer{padding:10px;gap:6px}.ap-confirm footer button{font-size:13px;padding:9px}.ap-confirm-list{padding:12px 15px}}
+
+.lq-desk .ap-confirm header{display:block;color:#20334f;position:static;flex:none;border-radius:0}
+.lq-desk .ap-confirm header h2{color:#20334f;letter-spacing:-.035em;line-height:1.25}
+.lq-desk .ap-confirm footer{position:static;flex:none}

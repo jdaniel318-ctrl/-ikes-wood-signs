@@ -30,7 +30,10 @@ export const icon=k=>'<svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24
 const navButton=(id,label,k,count='')=>'<button data-route="'+id+'">'+icon(k)+'<span>'+label+'</span>'+(count?'<small id="'+count+'"></small>':'')+'</button>';
 const handle=kind=>'<button class="ac-handle" data-handle="'+kind+'" aria-label="Move '+(kind==='mix'?'House mix':'Review queue')+' to the other position" title="Drag, or tap to swap positions">'+icon('move')+'</button>';
 const groups=[['empty','No automatic fit'],['larger','Larger house to review'],['other','Placement to review']];
-const palette=['#659dbc','#ac93c4','#56a38e','#b77b98','#849aba','#8f9d60'];
+const offerGroups=[['tight','Tight fits'],['review','Check placement'],['empty','No fit found']];
+const offerState={chosen:'Customer choice',approved:'Approved for sales',estimate:'My estimate',preview:'Preview',tight:'Tight fit',review:'Check placement',empty:'No fit found'};
+const approved=row=>row?.status==='chosen'||row?.status==='approved';
+const palette=['#659dbc','#ac93c4','#56a38e','#b77b98','#849aba','#8f9d60','#d0995c','#5d77ab','#93857a','#58aeb2','#c97e75','#8678bf'];
 const numberLabel=(n,one)=>n+' '+one+(n===1?'':'s');
 const normalized=layout=>({version:1,size:layout?.size==='wide'?'wide':'standard',order:layout?.order?.[0]==='queue'?['queue','mix']:['mix','queue'],location:typeof layout?.location==='string'?layout.location.trim().slice(0,120):''});
 function nameOf(name){return name?.replace(/ · test$/,'')||'Saved footprint';}
@@ -72,12 +75,15 @@ export function projectHome(host){
  <div id="pcHomeNote" role="status" hidden><div><strong></strong><span></span></div><button id="pcHomeGo" type="button" class="ac-pill" data-route="lot">Open Lot fit</button></div>
  <div id="acBoard" data-size="standard">
  <section id="acPlan" class="ac-surface" aria-label="Community plan"><div id="acMap"><canvas id="acBasemap" aria-hidden="true"></canvas><svg id="acParcels" aria-label="Select a lot on the community plan"></svg></div>
- <div class="ac-maphead"><span class="ac-glass">${icon('layers')} Community plan</span><span id="acCode" class="ac-glass"></span><div id="acSizes" aria-label="Plan card width" hidden><button data-size="standard">Standard</button><button data-size="wide">Wide</button></div></div>
+ <div class="ac-maphead"><span class="ac-glass" id="acPlanTitle">${icon('layers')} Community plan</span>
+ <label class="ac-glass" id="acMapChoice" hidden>${icon('layers')}<select id="acMapMode" aria-label="Homes on the community plan"><option value="offers">Offered plans</option><option value="types">House types</option></select></label>
+ <span id="acCode" class="ac-glass"></span><div id="acSizes" aria-label="Plan card width" hidden><button data-size="standard">Standard</button><button data-size="wide">Wide</button></div></div>
  <div id="acTurnKeys"><button type="button" id="acStraight" class="ac-glass" title="Reset rotation" hidden>↺ <span></span></button><button type="button" id="acFit" class="ac-glass" title="Show entire community" hidden>Fit</button></div>
  <p id="acEmpty" hidden></p><button id="acStats" class="ac-glass" title="Open Lot fit"></button></section>
  <div id="acCards">
  <section id="acMix" class="ac-widget ac-surface" data-card="mix"><div class="ac-cardhead"><i>${icon('mix')}</i><h2>House mix</h2>${handle('mix')}</div>
- <div class="ac-metric"><strong id="acHomes">0</strong><span>house previews</span></div><div id="acBar" aria-hidden="true"></div><ul id="acLegend"></ul></section>
+ <div class="ac-metric"><strong id="acHomes">0</strong><span id="acHomeUnit">house previews</span></div><div id="acBar" aria-hidden="true"></div><ul id="acLegend"></ul>
+ <div id="acOfferKey" hidden><span>${icon('check')}<b id="acApproved"></b></span><span id="acOfferHint"></span></div></section>
  <section id="acQueue" class="ac-widget ac-surface" data-card="queue"><div class="ac-cardhead"><i>${icon('flag')}</i><h2>Review queue</h2>${handle('queue')}</div>
  <div class="ac-metric"><strong id="acReviews">0</strong><span id="acReviewUnit">lots to review</span></div><div id="acGroups"></div></section></div></div>
  <button id="acContinue" class="ac-surface"><i>${icon('lot')}</i><span><b>Continue lot review</b><small id="acContinueLine"></small></span>${icon('next')}</button>
@@ -90,6 +96,30 @@ export function projectHome(host){
  let lo=false,tools=false,allLots=false,queueKey='',pickerKey='',lastLotSheet=null;
  const turn=communityTurn(()=>!editing&&(page==='home'||(lo&&!tools)));
  let planRows=[],reviewSets=new Map(),entry=null,activeReview=null,noticeTimer=0;
+ let offered=null,showOffers=true,focusPlan='',rosterKey='';
+ function mapMode(available){
+   const menu=$('acMapMode');
+   if(available?.phase==='done'){
+    const models=available.models,key=JSON.stringify(models);
+    if(key!==rosterKey){
+     rosterKey=key;
+     const group=document.createElement('optgroup');group.label='Show one home';
+     for(const m of models)group.append(new Option(m.name,'plan:'+m.id));
+     menu.replaceChildren(new Option('Offered plans','offers'),group,new Option('House types','types'));
+    }
+    if(!models.some(m=>m.id===focusPlan))focusPlan='';
+    if(showOffers&&focusPlan)available={...available,rows:available.focus(focusPlan)};
+   }
+   menu.value=showOffers&&available?(focusPlan?'plan:'+focusPlan:'offers'):'types';
+   return showOffers&&available||null;
+ }
+ const reviewTypes=()=>offered?offerGroups:groups;
+ const groupOf=row=>!offered?reviewGroup(row):row?.priority?.length?(row.status==='tight'?'tight':row.status==='empty'?'empty':'review'):null;
+ $('acMapMode').onchange=()=>{
+   const value=$('acMapMode').value;
+   showOffers=value!=='types';focusPlan=value.startsWith('plan:')?value.slice(5):'';
+   mapKey=queueKey=groupKey=listSignature='';schedule();
+ };
  let rasterKey='',mapKey='',mapImage=null,mapSheet=null,fitSignature=null,rasterGeneration=0,legendSignature='',listSignature='';
  const snapshot=()=>({p:host.project(),s:host.sheet()});
  function showsMap(){return page==='home';}
@@ -150,6 +180,7 @@ export function projectHome(host){
  $('acManageSave').onclick=()=>navigate('projects');
  function reset(){
    turn.sync(null);editing=false;lastProject=host.project();layout=normalized(lastProject.homeLayout);
+   offered=null;showOffers=true;focusPlan='';rosterKey='';$('acMapMode').replaceChildren(new Option('Offered plans','offers'),new Option('House types','types'));activeReview=null;$('acReviewDialog').close();
    mapKey='';groupKey='';legendSignature='';listSignature='';planRows=[];entry=null;
    showPage('home');applyLayout();
  }
@@ -213,8 +244,17 @@ export function projectHome(host){
    if(editing||!host.editable()||!host.sheet()?.lots?.[i])return;
    $('acReviewDialog').close();showPage('lot');host.openLot(i);
  }
- $('acParcels').onclick=e=>{const hit=e.target.closest('[data-lot]');if(hit)openLot(Number(hit.dataset.lot));};
- $('acParcels').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const hit=e.target.closest('[data-lot]');if(hit){e.preventDefault();openLot(Number(hit.dataset.lot));}}};
+ // The dashboard opens the offer review. The Lot fit map and studio retain their
+ // own editing route, including when yard edges still need to be confirmed.
+ function inspect(i){
+   if(editing||!host.editable()||!host.sheet()?.lots?.[i])return;
+   if(page==='home'&&offered&&host.reviewOffered&&mapSheet===host.sheet()){
+     $('acReviewDialog').close();host.reviewOffered(i,planRows[i]?.option);return;
+   }
+   openLot(i);
+ }
+ $('acParcels').onclick=e=>{const hit=e.target.closest('[data-lot]');if(hit)inspect(Number(hit.dataset.lot));};
+ $('acParcels').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const hit=e.target.closest('[data-lot]');if(hit){e.preventDefault();inspect(Number(hit.dataset.lot));}}};
  $('acContinue').onclick=async()=>{
    const target=entry,project=host.project(),s=project.sheets[target?.sheet],lot=s?.lots?.[target?.lot];
    if(!lot)return;
@@ -227,23 +267,27 @@ export function projectHome(host){
  function reviewList(){
    if(!activeReview)return;
    const list=reviewSets.get(activeReview)||[],s=host.sheet();
-   const key=JSON.stringify([activeReview,list.map(i=>[i,planRows[i]?.priority])]);
+   const key=JSON.stringify([activeReview,list.map(i=>[i,s?.lots[i]?.name,planRows[i]?.house?.label,planRows[i]?.priority])]);
    if(key===listSignature)return;listSignature=key;
-   $('acReviewTitle').textContent=groups.find(g=>g[0]===activeReview)[1];
+   const title=reviewTypes().find(g=>g[0]===activeReview);
+   if(!title){$('acReviewDialog').close();return;}
+   $('acReviewTitle').textContent=title[1];
    $('acReviewList').replaceChildren(...list.map(i=>{
      const li=document.createElement('li'),btn=document.createElement('button'),desc=document.createElement('small');
      const row=planRows[i];btn.textContent=s.lots[i].name+(row.house?' · '+nameOf(row.house.label):'');
-     desc.textContent=row.priority.join(' · ');btn.append(desc);btn.onclick=()=>openLot(i);li.append(btn);return li;
+     desc.textContent=row.priority.join(' · ');btn.append(desc);btn.onclick=()=>inspect(i);li.append(btn);return li;
    }));
  }
  function summaries(models,s,rows,phase){
-   const counts=new Map(models.map((m,i)=>[m.id,{label:nameOf(m.name),n:0,color:palette[i%palette.length]}]));
-   reviewSets=new Map(groups.map(([k])=>[k,[]]));
+   const counts=new Map(models.map((m,i)=>[m.id,{label:nameOf(m.name),n:0,color:palette[i%palette.length]}])
+    .filter(([id])=>!offered||!focusPlan||id===focusPlan));
+   $('acMix').querySelector('h2').textContent=offered&&focusPlan?'Selected home':'House mix';
+   reviewSets=new Map(reviewTypes().map(([k])=>[k,[]]));
    let homes=0;
    rows.forEach((r,i)=>{
      const h=r?.house;
      if(h){const key=h.id??('local:'+h.label);homes++;if(!counts.has(key))counts.set(key,{label:nameOf(h.label),n:0,color:h.label==='Custom'?'#4661bb':'#819aa3'});counts.get(key).n++;}
-     const group=reviewGroup(r);if(group)reviewSets.get(group).push(i);
+     const group=groupOf(r);if(group)reviewSets.get(group).push(i);
    });
    const values=[...counts.values()].sort((a,b)=>b.n-a.n),sig=JSON.stringify(values);
    if(sig!==legendSignature){
@@ -255,11 +299,11 @@ export function projectHome(host){
      $('acBar').replaceChildren(...values.filter(v=>v.n).map(v=>{const part=document.createElement('i');part.style.flex=v.n;part.style.background=v.color;return part;}));
    }
    const listed=[...reviewSets.values()].flat(),total=listed.length;
-   const displayGroups=groups.filter(([k])=>k!=='other'||reviewSets.get(k).length);
-   const gkey=JSON.stringify(displayGroups.map(([k])=>[k,reviewSets.get(k).length,editing]));
+   const displayGroups=reviewTypes().filter(([k])=>k!=='other'||reviewSets.get(k).length);
+   const gkey=JSON.stringify(displayGroups.map(([k,label])=>[k,label,reviewSets.get(k).length,editing]));
    if(gkey!==groupKey){
      groupKey=gkey;$('acGroups').replaceChildren(...displayGroups.map(([k,label])=>{
-       const b=document.createElement('button'),n=document.createElement('b');n.textContent=reviewSets.get(k).length;
+       const b=document.createElement('button'),n=document.createElement('b');n.textContent=reviewSets.get(k).length;b.dataset.group=k;
        b.append(document.createTextNode(label),n);b.disabled=editing||!Number(n.textContent);
        b.onclick=()=>{activeReview=k;reviewList();$('acReviewDialog').showModal();};return b;
      }));
@@ -267,6 +311,22 @@ export function projectHome(host){
    reviewList();$('acReviews').textContent=total;$('acReviewUnit').textContent=total===1?'lot to review':'lots to review';$('acHomes').textContent=homes;
    const lots=s?.lots||[],busy=lots.length&&s.scale&&phase!=='done'&&phase!=='error';
    $('acStats').textContent=lots.length?numberLabel(lots.length,'lot')+' · '+numberLabel(homes,'home')+(busy?' · Checking…':phase==='error'?' · Check interrupted':''):'Open Lot fit';
+   $('acOfferKey').hidden=!offered||phase!=='done';
+   $('acHomeUnit').textContent=homes===1?'house preview':'house previews';
+   if(offered){
+     const ready=phase==='done';
+     if(ready){
+       const n=rows.filter(approved).length;
+       $('acApproved').textContent=numberLabel(n,'lot')+' approved';
+       $('acOfferHint').textContent=focusPlan?'Tap a lot to check this home.':'Tap a lot to review its options.';
+     }else{
+       const text=phase==='error'?'Check interrupted':offered.progress||'Checking offered plans…';
+       $('acHomes').textContent=$('acReviews').textContent='–';
+       $('acHomeUnit').textContent=text;
+       $('acReviewUnit').textContent=phase==='error'?'Open Community fit to review plans.':'Checking lots…';
+       $('acStats').textContent=numberLabel(lots.length,'lot')+' · '+(phase==='error'?'Check interrupted':'Checking…');
+     }
+   }
    const p=host.project(),last=host.recent(),lastSheet=p.sheets[last?.sheet],recent=lastSheet?.lots?.[last?.lot];
    const valid=recent&&(!last.name||recent.name===last.name);
    const i=valid?last.lot:(listed[0]??(lots.length?0:-1));
@@ -326,18 +386,18 @@ export function projectHome(host){
      pickerKey=nameKey;
      $('loSelect').replaceChildren(new Option('Go to lot…',-1),...lots.map((l,i)=>new Option(l.name,i)));
    }
-   const complete=phase==='done',pending=phase==='error'?'Check interrupted':'Checking placements…';
+   const complete=phase==='done',pending=phase==='error'?'Check interrupted':offered?.progress||'Checking placements…';
    const preliminary=s?.pdfIntake?.preliminary;
    const delta=preliminary?.coverAcres?Math.round(preliminary.outlineArea-preliminary.coverAcres*43560):0;
    const badge=preliminary?.held?.length?'Preliminary · Held '+preliminary.held.slice(0,4).join(', ')+(preliminary.held.length>4?'…':'')+' · ':preliminary?'Preliminary · '+(delta?Math.abs(delta).toLocaleString('en-US')+' sq ft '+(delta>0?'above':'below')+' cover at import · ':'Check plat · '):'';
-   $('loSummary').textContent=badge+[numberLabel(lots.length,'lot'),numberLabel(homes,'house preview'),complete?review.length+' to review':pending].join(' · ');
+   $('loSummary').textContent=badge+[numberLabel(lots.length,'lot'),offered&&!complete?'':numberLabel(homes,'house preview'),complete?review.length+' to review':pending].filter(Boolean).join(' · ');
    const mode=allLots||(!review.length&&complete);
    $('loReview').textContent='Review ('+review.length+')';
    $('loReview').disabled=complete&&!review.length;
    $('loReview').setAttribute('aria-pressed',String(!mode));
    $('loAll').textContent='All lots ('+lots.length+')';
    $('loAll').setAttribute('aria-pressed',String(mode));
-   const key=JSON.stringify([mode,nameKey,phase,[...counts.values()],rows.map(r=>[r?.house?.label,r?.house?.width,r?.house?.depth,r?.priority,reviewGroup(r)])]);
+   const key=JSON.stringify([mode,nameKey,phase,!!offered,[...counts.values()],rows.map(r=>[r?.house?.label,r?.house?.width,r?.house?.depth,r?.status,r?.priority,groupOf(r)])]);
    if(key===queueKey)return;
    queueKey=key;
    const legend=$('loLegend');legend.replaceChildren();
@@ -346,7 +406,11 @@ export function projectHome(host){
      if(!h)continue;
      const item=document.createElement('span'),dot=document.createElement('i'),size=document.createElement('small');
      dot.style.background=c.color;size.textContent=h.width+' × '+h.depth+' ft';
-     item.append(dot,document.createTextNode(c.label),size);legend.append(item);
+     item.append(dot,document.createTextNode(c.label));if(!offered)item.append(size);legend.append(item);
+   }
+   if(offered&&rows.some(approved)){
+     const item=document.createElement('span');item.innerHTML=icon('check');item.className='ac-sales-key';
+     item.append(document.createTextNode('Approved'));legend.append(item);
    }
    if(review.length){
      const item=document.createElement('span'),dot=document.createElement('i');
@@ -356,14 +420,15 @@ export function projectHome(host){
    const indices=mode?lots.map((l,i)=>i):review;
    if(!indices.length)frag.append(document.createTextNode(pending));
    for(const i of indices){
-     const row=rows[i],h=row?.house,type=reviewGroup(row),button=document.createElement('button');
+     const row=rows[i],h=row?.house,type=groupOf(row),button=document.createElement('button');
      const line=document.createElement('span'),name=document.createElement('b'),tag=document.createElement('small');
      button.type='button';button.dataset.index=i;button.onclick=()=>openLot(i);
      name.textContent=lots[i].name;
      tag.textContent=h?nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':(row?'No automatic fit':pending);
+     if(offered)tag.textContent=[h&&nameOf(h.label),offerState[row?.status]||pending].filter(Boolean).join(' · ');
      if(type){
        button.className='lo-flag';
-       if(h)tag.textContent=type==='larger'?'Larger house to review':'Check placement';
+       if(!offered&&h)tag.textContent=type==='larger'?'Larger house to review':'Check placement';
        button.title=row.priority.join(' · ');
      }
      line.append(name,tag);button.innerHTML=icon('next');button.prepend(line);frag.append(button);
@@ -380,11 +445,37 @@ export function projectHome(host){
    const center=h?.home?.center||(area?[x/(3*area),y/(3*area)]:points[0]);
    if(!center)return;
    const name=String(lot.name||'').replace(/^Lot\s*/i,'');
-   const size=Math.min(13,Math.max(7,width/72))*unit;
+   const size=Math.min(14,Math.max(7,width/72,h?.parts&&h.width/(unit*host.sheet().scale)>65?14:0))*unit;
    if(name.length>6)return;
+   const model=h?.parts&&nameOf(h.label).split(' · ')[0];
+   const room=model&&Math.min(h.width,h.depth)/(host.sheet().scale*unit);
+   if(model&&room>=Math.max(82,model.length*9+12)){
+     mark(g,'text',{x:center[0],y:center[1]-size*1.18,'text-anchor':'middle','font-size':size*.94,'font-weight':700,
+       fill:'#182e45',stroke:'#fff','stroke-width':size*.16,'stroke-linejoin':'round','paint-order':'stroke',
+       'pointer-events':'none','aria-hidden':'true'},model);
+   }
    mark(g,'text',{x:center[0],y:center[1],dy:'.35em','text-anchor':'middle','font-size':size,'font-weight':740,
      fill:'#182e45',stroke:'#fffffa','stroke-width':size*.22,'stroke-linejoin':'round','paint-order':'stroke',
      'pointer-events':'none','aria-hidden':'true'},name);
+ }
+ function showFoundation(g,h,unit,fill){
+   // Retain the solver's sheet coordinates for the actual hand and porch.
+   // Overlay the garage on the body even when the rectangles overlap.
+   const weight={body:0,extra:1,garage:2,porch:3};
+   const parts=[...h.parts].sort((a,b)=>(weight[a.kind]??1)-(weight[b.kind]??1));
+   for(const {kind,points} of parts){
+     const other=kind==='garage'||kind==='porch';
+     mark(g,'polygon',{'data-part':kind,points,fill:other?(kind==='garage'?'#c9dae9':'#f6e4bd'):fill,
+       'fill-opacity':other ? .96:.90,stroke:'#385660','stroke-width':.64*unit,'stroke-linejoin':'round'});
+   }
+ }
+ function stampLot(g,lot,ready,unit){
+   const [ax,ay]=lot.points[0],n=lot.points.length;
+   const [mx,my]=lot.points.reduce(([u,v],[x,y])=>[u+x/n,v+y/n],[0,0]);
+   const x=ax+(mx-ax)*.24,y=ay+(my-ay)*.24,r=ready?4.6:2.8;
+   const pin=mark(g,'g',{transform:'translate('+x+' '+y+') scale('+unit+')','pointer-events':'none','aria-hidden':'true'});
+   mark(pin,'circle',{cx:0,cy:0,r,fill:ready?'#176955':'#bd6b15',stroke:'white','stroke-width':.9});
+   if(ready)mark(pin,'path',{d:'M-2.1 0l1.5 1.55 2.9-3.1',fill:'none',stroke:'white','stroke-width':1.3,'stroke-linecap':'round','stroke-linejoin':'round'});
  }
  function drawMap(s,shape,rows,counts,signature,phase){
    const stage=$('acMap'),svg=$('acParcels'),canvas=$('acBasemap'),width=stage.clientWidth,height=stage.clientHeight;
@@ -446,22 +537,26 @@ export function projectHome(host){
      }
    }
    // The worker may return a different orientation in its final neighborhood pass.
-   const key=[rasterGeneration,phase,rows.filter(r=>r?.rings?.length).length,rows.filter(r=>r?.complete).length,editing].join('|');
+   const key=[rasterGeneration,phase,!!offered,rows.filter(r=>r?.rings?.length).length,rows.filter(r=>r?.complete).length,editing].join('|');
    if(mapKey===key)return;mapKey=key;
    const selected=svg.contains(document.activeElement)?document.activeElement?.dataset?.lot:null;
    const unit=svg.viewBox.baseVal.width/width,layer=document.createDocumentFragment();
    for(const [i,lot] of lots.entries()){
      const row=rows[i],h=row?.house,fill=counts.get(h?.id??('local:'+h?.label))?.color||'#819aa3';
-     const g=mark(layer,'g',{'data-lot':i,role:'button',tabindex:editing?-1:0,'aria-label':lot.name+(h?' · '+nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':'')});
+     const state=offered&&offerState[row?.status];
+     const g=mark(layer,'g',{'data-lot':i,role:'button',tabindex:editing?-1:0,'aria-label':lot.name+(h?' · '+nameOf(h.label)+' · '+h.width+' × '+h.depth+' ft':'')+(state?' · '+state:'')});
+     if(state)g.dataset.offer=row.status;
      mark(g,'title',{},g.getAttribute('aria-label'));
      mark(g,'polygon',{points:lot.points.map(p=>p.join(',')).join(' '),fill:lo&&row?.priority?.length?'#ffedc9':'#f3f3e7','fill-opacity':.87,stroke:lo?'#768f84':'#8a9c8e','stroke-width':(lo ? .95:.65)*unit,'stroke-opacity':lo ? .94:.65});
      if(!lo||s.lotLinesVisible!==false)for(const ring of row?.rings||[])mark(g,'polygon',{points:ring,fill:'#e4eddf','fill-opacity':.35,stroke:'#76957c','stroke-width':.65*unit,...(row.preliminary?{'stroke-dasharray':2*unit+' '+unit}:{})});
-     if(h){
+     if(h?.parts)showFoundation(g,h,unit,fill);
+     else if(h){
        mark(g,'polygon',{points:h.points,fill,'fill-opacity':.85,stroke:'#46656a','stroke-width':.65*unit});
-       if(!lo)sizeLabel(g,h.home,s.scale,unit);
+       if(!lo&&h.home)sizeLabel(g,h.home,s.scale,unit);
      }
-     if(lo)lotNumber(g,lot,h,unit,width);
-     if(row?.priority?.length){const [cx,cy]=lot.points[0];mark(g,'circle',{cx,cy,r:(lo?3.4:2.4)*unit,fill:lo?'#bd6b15':'#a76727',stroke:'#fff','stroke-width':.7*unit});}
+     if(lo||offered)lotNumber(g,lot,h,unit,width);
+     if(offered&&(approved(row)||row?.priority?.length))stampLot(g,lot,approved(row),unit);
+     else if(row?.priority?.length){const [cx,cy]=lot.points[0];mark(g,'circle',{cx,cy,r:(lo?3.4:2.4)*unit,fill:lo?'#bd6b15':'#a76727',stroke:'#fff','stroke-width':.7*unit});}
    }
    svg.replaceChildren(layer);
    if(selected!=null)svg.querySelector('[data-lot="'+selected+'"]')?.focus({preventScroll:true});
@@ -491,9 +586,16 @@ export function projectHome(host){
    }
    $('acCustomize').disabled=!host.editable();
    $('acCode').hidden=editing||!s;$('acCode').textContent=s?.pdfIntake?.code||s&&'Sheet '+s.page||'';
-   const shape=host.shape(),result=host.overview(shape?s:null);
+   const shape=host.shape(),available=shape&&s&&host.offeredOverview?.(s);
+   offered=mapMode(available);
+   $('acMapChoice').hidden=!available||editing;
+   $('acPlanTitle').hidden=!!available&&!editing;
+   const result=offered||host.overview(shape?s:null);
    planRows=result?.rows||[];
-   const counts=summaries(models,s,planRows,result?.phase);
+   const counts=summaries(offered?.models||models,s,planRows,result?.phase);
+   if(offered){
+     planRows=planRows.map(r=>r?.house?{...r,house:{...r.house,color:counts.get(r.house.id)?.color}}:r);
+   }
    const empty=$('acEmpty');empty.hidden=!!s;
    if(!s&&!empty.childElementCount){
      const title=document.createElement('strong'),action=document.createElement('button');title.textContent='Add a community plan';
@@ -520,7 +622,7 @@ export function projectHome(host){
    }
  });
  routeObserver.observe($('catalogPage'),{attributes:true,attributeFilter:['hidden']});
- reset();return {reset,schedule,openLot,syncLot,homeView:turn.pose,lotPreviews(s){
+ reset();return {reset,schedule,openLot,inspect,syncLot,homeView:turn.pose,lotPreviews(s){
    return (showsMap()||(lo&&!tools))&&!editing&&host.sheet()===s&&mapSheet===s?planRows:null;
  },navigate,outsideWorkspace:()=>['home','sheets','projects','custom','community','lotqty','capacity'].includes(page),setStatus};
 }

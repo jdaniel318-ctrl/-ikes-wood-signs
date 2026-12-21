@@ -117,15 +117,19 @@ export function estimate(r,input={}){
   const rawDrive=partition(q.drive,{house:home});
   if(rawDrive.inside.house>.02)return stop('Driveway overlaps a foundation projection. Review the entrance.');
   const sod=Math.max(0,p.remaining-o.exclude)*o.coverage/100;
-  const issues=[q.reason];
-  if(a.status!=='clear'&&!q.reason.includes(a.reason||'##'))issues.push(a.reason||'Verify garage access and inlets.');
-  if(!a.curb?.length)issues.push('Off-lot approach excluded until curb is mapped.');
-  if(!q.sidewalks.length)issues.push('No public sidewalk mapped here. Check crossing.');
-  if(a.water?.length)issues.push('Waterline easement at drive.');
-  if(!stoop&&!pine)issues.push('Check assumed entry position.');
-  if(width<r.model.doorWidth-.01)issues.push('Drive narrower than garage opening.');
-  const reason=[...new Set(issues.filter(Boolean))].join(' ');
-  return {...q,status:r.state==='review'||r.state==='tight'||reason?'review':'fit',reason,
+  // Keep estimate-only assumptions distinct from safety and access checks.
+  // The builder can acknowledge these along with a tight buffer. The
+  // takeoff itself continues to show "Review" and its full explanation.
+  const siteIssues=[],estimateNotes=[];
+  if(a.status!=='clear')siteIssues.push(a.reason||'Verify garage access and inlets.');
+  if(!a.curb?.length)siteIssues.push('Off-lot approach excluded until curb is mapped.');
+  if(a.water?.length)siteIssues.push('Waterline easement at drive.');
+  if(width<r.model.doorWidth-.01)siteIssues.push('Drive narrower than garage opening.');
+  if(!q.sidewalks.length)estimateNotes.push('No public sidewalk mapped here. Check crossing.');
+  if(!stoop&&!pine)estimateNotes.push('Check assumed entry position.');
+  const details=[...siteIssues,...estimateNotes].filter(note=>!q.reason.includes(note));
+  const reason=[q.reason,...new Set(details)].filter(Boolean).join(' · ');
+  return {...q,status:r.state==='review'||r.state==='tight'||reason?'review':'fit',reason,siteIssues,estimateNotes,
    garage:garageLeft?'Left':'Right',driveLF:depth,walkLF:p.inside.walk/ww,run:elbow-entryY,driveSF:net,walkSF:p.inside.walk,sodSF:sod,
    rawSF:p.remaining,orderSF:sod*(1+o.waste/100),lotSF:p.lot,houseSF:p.inside.home,publicSF:p.inside.public,insideSF:p.inside.drive,
    outsideSF:p.outside.drive,crossSF:Math.max(0,p.gross.drive-net),grossSF:p.gross.drive,flatSF:net+p.inside.walk};

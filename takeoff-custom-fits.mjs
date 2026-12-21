@@ -1,7 +1,7 @@
-import {approvalsFor,approveFor} from './takeoff-layout-approval.mjs?v=r67';
+import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan} from './takeoff-layout-approval.mjs?v=r70';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
-import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r65';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r69';
+import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r70';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
@@ -2654,7 +2654,7 @@ async function civilFor(project,sheet,sourceDoc,pdfLib){
 async function atlasCivil(project,sheet){
  if(!sheet||sheet.page!==3||!Number.isFinite(sheet.scale)||Math.abs(sheet.scale-100/72)>1e-5)return null;
  try{
-  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r65');
+  const {atlasBasis}=await import('./takeoff-atlas-source.mjs?v=r70');
   const {sources,data,templates,gradeHash}=await atlasBasis(project);
   if(sources.get(3)!==sheet||gradeHash!=='79e7c4c6a3be020392b53315f69afba1c068beffaccfc9760ab4b92dc363bfa9'||
      ![4,5,8,9,10].every(n=>sources.get(n)?.source===sheet.source))return null;
@@ -4940,14 +4940,34 @@ function classifyGroup(group,row,type){
 // One gate for Community fit and Lot quantities. Recheck this exact variant,
 // never the preferred orientation or another house. A provisional quantity
 // can be useful for budgeting without qualifying as a customer choice.
-function buyerCheck(project,row,e,v,ri,allowances){
+function tightExplanation(fit,notes){
+ const groups=new Map();
+ for(const y of fit.rows){
+  const front=y.role==='front';
+  if(front?y.clearance>.500001&&y.clearance<=1.000001:y.clearance>=.999999)continue;
+  const clearance=Math.max(0,y.clearance);
+  const text=fmt(y.distance)+' ft from the line, '+num(y.setback)+' ft setback, '+
+   fmt(clearance)+' ft extra ('+(front?'0.5–1':'1')+' ft target).';
+  if(groups.get(text)==='Side A'&&y.role==='b')groups.set(text,'Both sides');
+  else groups.set(text,[groups.get(text),y.label].filter(Boolean).join(' and '));
+ }
+ return [...Array.from(groups,([text,label])=>label+' · '+text),...notes].join('\n');
+}
+function buyerCheck(project,row,e,v,ri,allowances,source){
  const g=v.results[ri];
  if(!g)return;
+ // Cache measurements only. Withdrawal and reapproval take effect immediately
+ // in the same workspace, without restarting the solver or changing geometry.
+ function offered(a){
+  if(!a.tightEligible||!source?.lot?.customerLayouts||
+    !approvalsFor(project,source,row,[a]).indices.length)return a;
+  return {...a,tightApproved:true,status:'fit',reason:'',q:{...a.q,status:'fit'}};
+ }
  const cache=new Map();
  g.validate=i=>{
-  if(cache.has(i))return cache.get(i);
+  if(cache.has(i))return offered(cache.get(i));
   const model=v.model,t=g.items[i],garage=model.parts.find(p=>p.kind==='garage');
-  const candidate={...row,model,t,reverse:!!i,state:t?.state||g.state,originLabel:'Customer option',
+  const candidate={...row,model,t,approvalPlan:e.approvalPlan,reverse:!!i,state:t?.state||g.state,originLabel:'Customer option',
    usable:!!(t?.fit?.fits&&t.fit.inLot&&garage&&!g.rule&&!g.issue&&!t.access?.blocked),
    reason:g.rule||g.issue||t?.reason||(!garage?'Add a garage and a door width.':''),
    resizeDrive:width=>garage&&t&&accessFor(row.civil,row.lot,row.scale,{...model,doorWidth:width},t.fit,t.pose)};
@@ -4963,7 +4983,13 @@ function buyerCheck(project,row,e,v,ri,allowances){
    access?.uncertainFront?'Confirm the inlet location.':access?.water?.length?'Check waterline easement.':'Verify the house and driveway.');
   const result={status,reason,plan:model.name,foundation:typeFor(project,e),key:e.key,porch:model.parts.some(p=>p.kind==='porch'),
    reverse:!!i,garage:bearing(model,!!i),q,candidate};
-  cache.set(i,result);return result;
+  if(current&&!unknown&&!fail&&tightCandidate(result)){
+   result.tightEligible=true;
+   result.tightEstimateNotes=q.estimateNotes;
+   result.tightNote=tightExplanation(t.fit,q.estimateNotes);
+   result.reason=result.tightNote;
+  }
+  cache.set(i,result);return offered(result);
  };
 }
 function lotAllowances(project,row){
@@ -5088,7 +5114,7 @@ function communityFit(root,host){
  function revalidate(g,ri,e,v){
   if(!g)return;
   classifyGroup(g,rows[ri],typeOf(e));
-  buyerCheck(project,rows[ri],e,v,ri,lotAllowances(project,rows[ri]));
+  buyerCheck(project,rows[ri],e,v,ri,lotAllowances(project,rows[ri]),host.options[ri]);
  }
  const indices=()=>onlyOffered?offered:entries.map((_,i)=>i);
  const order=()=>rows.map((_,i)=>i).sort((a,b)=>rows[a].sheetIndex-rows[b].sheetIndex||
@@ -5290,7 +5316,8 @@ function communityFit(root,host){
   if(!bestMode)return '';
   const saved=heldAt(ri);
   const exact=saved&&saved.key===e.key&&saved.turn===turn&&saved.omit===v.omit;
-  const ok=offered.includes(entries.indexOf(e))&&v.results[ri]?.validate?.(turn)?.status==='fit';
+  const placement=v.results[ri]?.validate?.(turn);
+  const ok=offered.includes(entries.indexOf(e))&&(placement?.status==='fit'||placement?.tightEligible);
   if(!ok&&!exact)return '';
   if(ok&&!exact&&!approvedChoice(ri,v,turn))return '<button type="button" class="cm-keep" data-customer-approval>Review for sales</button>';
   return '<button type="button" class="cm-keep" '+(exact?'data-release>Return lot to automatic picks':('data-keep>'+icon('best')+(saved?'Change customer choice':'Keep customer choice')))+'</button>';
@@ -6294,6 +6321,10 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
    try{sample=lotSampler(grade,lot);}catch{ /* Unregistered grades cannot select a side. */ }
    return {...r,lot,sample,civil,parcelLabel:matchLabel(info,r)};
   });
+  // Refuse to save an approval against stale, in-place edits while the
+  // quantities workspace is open. Prices and customer selections can vary.
+  rows.forEach((row,ri)=>{row.approvalStamp=approvalStamp(options[ri],row);});
+  for(const e of entries)e.approvalPlan=approvalPlan(project,e.key);
   await runFits({project,rows,models:entries.map(e=>e.model),signal,onResult({rowIndex,modelIndex,omitPorch,poses,issue}){
    check();
    const row=rows[rowIndex],e=entries[modelIndex],v=e.variants.find(v=>v.omit===omitPorch);
@@ -6330,7 +6361,7 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
  }
  function recheckOptions(ri){
   const allowances=lotAllowances(project,rows[ri]);
-  for(const e of entries)for(const v of e.variants)buyerCheck(project,rows[ri],e,v,ri,allowances);
+  for(const e of entries)for(const v of e.variants)buyerCheck(project,rows[ri],e,v,ri,allowances,options[ri]);
  }
  function offers(ri){
   const out=[];
@@ -6371,11 +6402,11 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   if(!o?.lot?.customerLayouts)return {indices:[],highlight:null,stale:0};
   return approvalsFor(project,o,rows[ri],offers(ri));
  }
- function setApproval(ri,indices,highlight=null){
+ function setApproval(ri,indices,highlight=null,confirmedTightIndices=[]){
   check();
   if(!rows[ri]||!options[ri])return false;
   recheckOptions(ri);
-  return approveFor(project,options[ri],rows[ri],offers(ri),indices,highlight);
+  return approveFor(project,options[ri],rows[ri],offers(ri),indices,highlight,confirmedTightIndices);
  }
  function setOffer(ri,index){
   check();
@@ -6424,7 +6455,8 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
     state:w.state||'review',reason,usable,resizeDrive,omitPorch:w.v?.omit,hasPorch:!!model?.parts.some(p=>p.kind==='porch')};
   });
  }
- return {rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
+ const rosterNames=entries.map(e=>({id:e.key,name:e.model.name}));
+ return {roster:rosterNames,rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit};
 }
 
 return {communityFit,quantityFits};
@@ -6499,7 +6531,7 @@ async function gradeForProject(project,sheet){
  if(Math.abs(sheet.scale-100/72)>.00001||sheet.page!==3)return null;
  try{
    const [{atlasBasis},{gradeMatch,verifyGrid},{checkLand}]=await Promise.all([
-     import('./takeoff-atlas-source.mjs?v=r65'),import('./takeoff-grade-model.mjs?v=r42'),
+     import('./takeoff-atlas-source.mjs?v=r70'),import('./takeoff-grade-model.mjs?v=r42'),
      import('./takeoff-lot-balance.mjs?v=r42')]);
    const basis=await atlasBasis(project);
    if(!gradeMatch(basis)||basis.sources.get(3)!==sheet)return null;
@@ -6731,7 +6763,7 @@ function markup(project){
  <div data-cf="store"></div></div>`;
 }
 
-export function customFits(root,host){
+function placementInputs(host){
  const p=host.project,options=choices(p);
  const civilCache=new WeakMap();
  function civilSheet(sheet){
@@ -6742,14 +6774,23 @@ export function customFits(root,host){
   civilCache.set(sheet,{source,page,scale,promise});
   return promise;
  }
- let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null,queue=null;
+
  const saved=p.customFits;
  let trial=null,models=Array.isArray(saved?.models)?saved.models.filter(m=>typeof m?.id==='string'&&liveModel(m.model)):[];
  let placed=Array.isArray(saved?.placements)?saved.placements.filter(v=>v&&poseOk(v.pose)&&typeof v.key==='string'&&typeof v.reverse==='boolean'):[];
+ const load=optionsForRun=>__acf56_36.quantityFits({host,options,models,placed,civilSheet},optionsForRun);
+ return {p,options,civilSheet,saved,models,placed,load};
+}
+export function loadOfferedProject(host,request){
+ return placementInputs(host).load(request);
+}
+export function customFits(root,host){
+ let {p,options,civilSheet,saved,models,placed,load}=placementInputs(host);
+ let comparison=null,library,fromLibrary=false,gradeSeed=null,closeGrades=null,queue=null;
  const compareLot=compareRequests.get(p),approvalLot=approvalRequests.get(p);
  compareRequests.delete(p);approvalRequests.delete(p);
- if(host.lotqty)return openLotQuantities(root,compareLot||approvalLot?{...host,compareLot,approvalLot}:host,optionsForRun=>
-  __acf56_36.quantityFits({host,options,models,placed,civilSheet},optionsForRun));
+ if(host.lotqty)return openLotQuantities(root,compareLot||approvalLot?{...host,compareLot,approvalLot}:host,
+  host.loadPlacements&&p.communityOfferedPlans?.length?host.loadPlacements:load);
  const initial=placed[0];
  let pos=options.findIndex(q=>q.lot===host.selected);
  if(pos<0&&initial)pos=options.findIndex(q=>q.sheetIndex===initial.sheet&&q.lot.name===initial.lot);

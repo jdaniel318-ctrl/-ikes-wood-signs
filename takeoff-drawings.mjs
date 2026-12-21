@@ -72,7 +72,7 @@ return {sheetKind: sheetKind, sheetLabel: sheetLabel, bookmarkSheets: bookmarkSh
 
 // takeoff-drawings.mjs
 const sheetKind = __acf57_2.sheetKind;
-import {fullPlan} from './takeoff-full-plan.mjs?v=r42';
+import {fullPlan} from './takeoff-full-plan.mjs?v=r70';
 import {sheetText} from './takeoff-plan-reader.mjs?v=planview11';
 
 export const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;};
