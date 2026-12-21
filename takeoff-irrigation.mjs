@@ -1,18 +1,35 @@
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r73';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r74';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
-const labels={radius:'Max. throw (ft)',gpm:'Usable flow (GPM)',flow:'360° nozzle (GPM)',waste:'Pipe waste (%)'};
+const labels={bed:'Planting strip (ft)',target:'Target zones',radius:'Max. throw (ft)',gpm:'Usable flow (GPM)',flow:'360° flow budget (GPM)',waste:'Pipe waste (%)'};
 const keys=Object.keys(labels);
 const caution='Early estimate only. Verify water supply, flow at operating pressure, pressure loss, pipe sizes, nozzle spacing and local backflow requirements before ordering.';
+const sampling='Spray reach is sampled. Check gaps and even watering in the field.';
+const watering='Head count and overlap alone cannot predict water applied. Check nozzle output, pressure and run time.';
+const zoneName=z=>z?.name?' · '+z.name:'';
+const swatches={sod:'#ddf0e5',bed:'#e8cb99',gap:'#f69082'};
+const areaText=n=>n>0&&n<1?'<1':fmt(n,0);
+const reach=p=>p.unreached>0&&p.coverage>=99.95?'>99.9%':fmt(p.coverage)+'%';
+const strip=s=>s.bed?fmt(s.bed,2)+' ft planting strip excluded':'No planting strip excluded';
 const placement=q=>[q.plan,q.reverse?'Reverse':'Per plan',q.garage&&'Garage '+q.garage.toLowerCase(),q.porch?'With porch':'No optional porch'].filter(Boolean).join(' · ');
 const basis='Based on the current Lot quantities layout.';
 export const file=(project,q)=>[project.name,q.code,q.name,q.plan,q.garage,q.porch?'Porch':'','Irrigation'].filter(Boolean).map(x=>String(x).trim().replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,45)).join('-');
 const pipeLength=p=>p.pipes.reduce((n,r)=>n+r.length,0);
+function zoneChoices(p,target){
+ if(!p.options?.length)return '';
+ const options=[5,6].map(n=>p.options.find(o=>o.target===n));
+ if(!options.some(o=>o&&o.target===o.count))return '<p class="ir-zone-hint">The calculated count falls outside five to six zones. Check the inputs under Assumptions.</p>';
+ const choices=options.map((o,i)=>{
+  if(!o||o.count!==o.target)return '<div><b>'+(5+i)+' unavailable</b><small>'+(o?.count?'Would use '+o.count+' zones':'Check inputs')+'</small></div>';
+  return '<button type="button" data-ir-target="'+o.target+'" aria-pressed="'+(target===o.target)+'"><b>'+o.target+' zones</b><small>Peak '+fmt(o.peak,2)+' GPM</small><small>'+fmt(o.pipe,0)+' ft pipe</small></button>';
+ }).join('');
+ return '<div class="ir-zone-choices" role="group" aria-label="Compare zone counts">'+choices+'</div><p class="ir-zone-hint">Tap a count to preview. Save in Assumptions.</p>';
+}
 function warnings(q,p){
- return [...new Set([q.reason,p.omitted>0&&fmt(p.omitted)+' sq ft of isolated lawn omitted from this takeoff.',...p.warnings].filter(Boolean))];
+ return [...new Set([q.reason,p.omitted>0&&fmt(p.omitted)+' sq ft of isolated sod omitted from this takeoff.',...p.warnings].filter(Boolean))];
 }
 function sector({x,y,radius:r,arc,angle,zone}){
  const color=zoneColor(zone);
@@ -33,6 +50,13 @@ function drawing(q,p,zone,spray,numbers=false){
  const selected=a=>!zone||!a.zone||a.zone===zone;
  const heads=p.heads.filter(selected);
  const pipes=p.pipes.filter(selected);
+ // Draw the excluded beds and sampled gaps below the actual footprint and paving.
+ // Keep the spray sectors visible beyond the target so spill can still be reviewed.
+ const beds=(p.beds||[]).map(ps=>polygon(ps,swatches.bed,'none')).join('');
+ const gaps=spray&&!zone&&p.gaps?.length?'<path data-ir="gaps" fill="'+swatches.gap+'" d="'+
+  p.gaps.map(([x,y,w,h])=>'M'+x+' '+y+'h'+w+'v'+h+'h'+(-w)+'Z').join('')+'"/>':'';
+ const surface=beds||gaps?'<defs><clipPath id="ir-lot-edge">'+polygon(q.boundary,'white','none')+'</clipPath></defs>'+
+  '<g clip-path="url(#ir-lot-edge)">'+gaps+'<g data-ir="beds">'+beds+'</g></g>':'';
  const road=polygon(q.drive,'#f2f1ec','#9dacae')+q.walks.map(s=>polygon(s,'#f2f1ec','#9dacae')).join('');
  const house=q.parts.map(a=>polygon(a.points,({garage:'#bfd2e8',body:'#526b85',porch:'#f4cf95'})[a.kind]||'#c4cddb','#314658')).join('');
  const end=y+h+pad;
@@ -46,7 +70,7 @@ function drawing(q,p,zone,spray,numbers=false){
    '<g transform="translate('+pinX+' '+py+')"><circle r="'+3*u+'" fill="'+color+'" stroke="white" stroke-width="'+.5*u+'"/><text y="'+1.18*u+'" text-anchor="middle" font-family="sans-serif" font-size="'+3.55*u+'" font-weight="700" fill="white">'+letter+'</text></g>';
  };
  const dir=p.source[1]<=p.manifold[1]?-1:1;
- const artwork=polygon(q.boundary,'#ddf0e5','#679683',.48)+(q.sidewalks||[]).map(s=>polygon(s,'#e1e7e9','#bdc7ce')).join('')+road+house+
+ const artwork=polygon(q.boundary,swatches.sod,'#679683',.48)+surface+(q.sidewalks||[]).map(s=>polygon(s,'#e1e7e9','#bdc7ce')).join('')+road+house+
   (q.inlets||[]).filter(a=>a.poly?.length).map(a=>polygon(a.poly,'#8794a6','#526175')).join('')+
   polygon(q.boundary,'none','#557d6f',.36)+
   (spray?heads.map(sector).join(''):'')+
@@ -63,15 +87,20 @@ function drawing(q,p,zone,spray,numbers=false){
 export function planFile(project,q,p,s){
  const {view,artwork}=drawing(q,p,0,true,true);
  const title=[project.name,q.code,q.name].filter(Boolean).join(' · ');
- const rows=Math.ceil(p.zones.length/4),height=1010+rows*30;
+ const rows=Math.ceil(p.zones.length/3),height=1120+rows*28;
  const text=(x,y,message,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'">'+esc(message)+'</text>';
+ const key=(x,color,name,amount)=>'<rect x="'+x+'" y="824" width="15" height="15" rx="3" stroke="#556877" stroke-width=".6" fill="'+color+'"/>'+text(x+22,837,name+' · '+areaText(amount)+' sq ft',15);
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="820" height="'+height+'" viewBox="0 0 820 '+height+'" font-family="sans-serif" fill="#22324a"><rect width="100%" height="100%" fill="#fff"/>'+
   text(34,40,'AcornDoor · Irrigation · Production draft',19)+text(34,77,title.slice(0,60),22)+text(34,106,placement(q).slice(0,80),17)+
   '<svg x="30" y="126" width="760" height="682" viewBox="'+view.join(' ')+'">'+artwork+'</svg>'+
-  text(34,836,p.heads.length+' heads · '+fmt(pipeLength(p))+' ft routed pipe · '+fmt(p.coverage)+'% sampled yard coverage')+
-  text(34,862,'S = supply · V = valves at or near supply · '+s.gpm+' GPM per zone · '+s.radius+' ft maximum throw')+
-  p.zones.map((z,i)=>'<g fill="'+zoneColor(z.id)+'">'+text(34+i%4*190,899+Math.floor(i/4)*30,'Zone '+z.id+' · '+fmt(z.flow,2)+' GPM',15)+'</g>').join('')+
-  text(34,height-94,basis,15)+text(34,height-68,'Draft for estimating only. Review field checks and allowances in the lot CSV.',16)+text(34,height-40,'Confirm supply, pressure, piping, nozzle placement and backflow requirements before ordering.',15)+'</svg>';
+  key(34,swatches.sod,'Sod target',p.area)+key(292,swatches.bed,'Beds excluded',p.bedSF)+key(580,swatches.gap,'Gaps',p.unreached)+
+  text(34,867,'Sod only · '+strip(s)+' · '+reach(p)+' reached · '+fmt(p.overlap)+'% reached by multiple arcs',15)+
+  text(34,897,p.heads.length+' heads · '+p.zones.length+' zones (target '+s.target+') · '+fmt(pipeLength(p))+' ft routed pipe · '+fmt(s.gpm,2)+' GPM limit · '+fmt(s.radius,2)+' ft max. throw',15)+
+  text(34,927,'S = supply · V = valves · Head numbers match the lot CSV',15)+
+  p.zones.map((z,i)=>'<g fill="'+zoneColor(z.id)+'">'+text(34+i%3*254,965+Math.floor(i/3)*28,'Zone '+z.id+zoneName(z)+' · '+fmt(z.flow,2)+' GPM',15)+'</g>').join('')+
+  '<path d="M34 '+(height-155)+'h752" stroke="#ced8e1"/>'+
+  text(34,height-126,basis+' Review field checks and allowances in the lot CSV.',15)+text(34,height-97,sampling,15)+
+  text(34,height-68,watering,14)+text(34,height-39,'Confirm sod edges, supply, piping, nozzle placement and backflow requirements before ordering.',15)+'</svg>';
  return new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
 }
 export function lotFile(project,q,p,s){
@@ -81,10 +110,12 @@ export function lotFile(project,q,p,s){
   return '"'+a.replace(/"/g,'""')+'"';
  }).join(',');
  const fields=[['Project',project.name],['Sheet',q.code],['Lot',q.name],['Placement',placement(q)],['Stage','Production draft'],['Basis',basis],...keys.map(k=>[labels[k],s[k]]),
-  ['Supply point',s.source?'User placement':'Assumed'],['Source X (ft)',p.source[0]],['Source Y (ft)',p.source[1]],['Valve manifold X (ft)',p.manifold[0]],['Valve manifold Y (ft)',p.manifold[1]],['Yard (sq ft)',p.area],['Sampled coverage (%)',p.coverage]];
+  ['Supply point',s.source?'User placement':'Assumed'],['Source X (ft)',p.source[0]],['Source Y (ft)',p.source[1]],['Valve manifold X (ft)',p.manifold[0]],['Valve manifold Y (ft)',p.manifold[1]],
+  ['Sod target (sq ft)',p.area],['Planting beds excluded (sq ft)',p.bedSF],['Unreached sod (sq ft)',p.unreached],['Sampled sod reach (%)',p.coverage],['Sod reached by two or more arcs (%)',p.overlap],
+  ['Zone count',p.zones.length],...p.zones.map(z=>['Zone '+z.id+' area',z.name])];
  const rows=[csv('Irrigation takeoff','Quantity','Unit','Basis'),...p.materials.map(m=>csv(m.name,m.qty,m.unit,m.note)),'',
   csv('Zone','Heads','Flow (GPM)','Routed pipe (ft)'),...p.zones.map(z=>csv(z.id,z.heads,z.flow,z.length)),'',
-  csv('Plan','Value'),...fields.map(a=>csv(...a)),'',csv('Field checks'),...[caution,...warnings(q,p)].map(m=>csv(m)),'',
+  csv('Plan','Value'),...fields.map(a=>csv(...a)),'',csv('Field checks'),...[caution,sampling,watering,'Sod only. Verify the assumed planting strip against the landscape plan.',...warnings(q,p)].map(m=>csv(m)),'',
   csv('Head schedule · Production draft'),
   csv('Coordinates are local feet from the Lot quantities placement origin. X increases to the right and Y increases down the drawing toward the street.'),
   csv('Start angle is clockwise from positive X. Spray sweeps clockwise through the listed arc. The boundary vertices below are local references only.'),
@@ -101,7 +132,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
  const d=showModal('ir-dialog',title,`
  <div class="ir-header">
   <select aria-label="Irrigation lot" data-ir="lot">${results.map((a,i)=>'<option value="'+i+'">'+esc([a.name,a.code].filter(Boolean).join(' · '))+'</option>').join('')}</select>
-  <div class="ir-home"><h3 data-ir="name"></h3><small data-ir="description"></small><small>${basis}</small></div>
+  <div class="ir-home"><h3 data-ir="name"></h3><small data-ir="description"></small><small data-ir="basis">${basis}</small></div>
   <span class="ir-badge">Early estimate</span>
  </div>
  <section class="ir-grid">
@@ -113,7 +144,10 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
    </div>
    <div class="ir-board" data-ir="board"><div data-ir="canvas"></div><span data-ir="prompt" role="status" hidden></span>
     <div data-ir="zoom" class="ir-zoom"><button type="button" data-ir="plus" aria-label="Zoom in">+</button><button type="button" data-ir="minus" aria-label="Zoom out">−</button><button type="button" data-ir="fit" aria-label="Fit irrigation plan">Fit</button></div></div>
-   <div class="ir-key"><span data-ir="head" role="status"><i></i>Tap a head</span><span><i></i>Pipe</span><span data-ir="supply"></span><span data-ir="valve"></span></div>
+   <div class="ir-key" data-ir="key">
+    <div class="ir-areas" data-ir="areas"></div>
+    <span data-ir="head" role="status"><i></i>Tap a head</span><span class="ir-pipe"><i></i>Pipe</span><span data-ir="supply"></span><span data-ir="valve"></span>
+   </div>
   </div>
   <div class="ir-estimate">
    <div data-ir="summary" class="ir-stats"></div>
@@ -125,8 +159,9 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
     <div data-ir="zones" hidden></div>
     <form data-ir="settings" hidden>
      <h3>Inputs for this lot</h3>
-     <p>Start with example values. Enter usable flow at operating pressure and match the nozzle to its performance chart.</p>
-     <div class="ir-fields">${keys.map(k=>'<label>'+labels[k]+'<input name="'+k+'" type="number" step="any" required inputmode="decimal" min="'+bounds[k][0]+'" max="'+bounds[k][1]+'"></label>').join('')}</div>
+     <p>Measure the excluded planting strip from the house. Try 5 or 6 under Target zones. Small yards may need fewer zones, and limited flow may require more.</p>
+     <div class="ir-fields">${keys.map(k=>'<label>'+labels[k]+'<input name="'+k+'" type="number" step="'+(k==='target'?'1':'any')+'" required inputmode="'+(k==='target'?'numeric':'decimal')+'" min="'+bounds[k][0]+'" max="'+bounds[k][1]+'"></label>').join('')}</div>
+     <p>Replace example values with usable flow at operating pressure and nozzle data. Flow is reserved by arc, even for shorter throws. Check actual nozzle rates before ordering.</p>
      <p data-ir="settingsHint"></p>
      <div class="ir-edit"><button type="button" data-ir="auto">Reset supply</button><button type="button" data-ir="reset">Use examples</button></div>
      <p data-ir="error" role="alert" hidden></p>
@@ -171,7 +206,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   get('error').hidden=!invalid;
   if(invalid){
    const [min,max]=bounds[invalid];
-   get('error').textContent=labels[invalid]+' must be between '+min+' and '+max+'.';
+   get('error').textContent=labels[invalid]+' must be '+(invalid==='target'?'a whole number ':'')+'between '+min+' and '+max+'.';
   }
   return !invalid;
  }
@@ -180,7 +215,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   get('place').textContent=on?'Cancel':'Set supply';
   get('place').setAttribute('aria-pressed',on);
   get('board').classList.toggle('ir-placing',on);
-  get('prompt').textContent=msg||(on?'Tap the lawn at the water supply.':'');
+  get('prompt').textContent=msg||(on?'Tap the supply point on the lawn or planting strip.':'');
   get('prompt').hidden=!msg&&!on;
  }
  // Keep the original foot grid when zooming, so picking a supply after
@@ -228,6 +263,8 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   motion.reset();extents=view;
   if(zoom===1){cx=view[0]+view[2]/2;cy=view[1]+view[3]/2;}
   transform();
+  const areas=[['sod','Sod',p.area],['bed','Beds excluded',p.bedSF],['gap','Gaps',p.unreached]];
+  get('areas').innerHTML=areas.map(([key,name,n])=>'<span><i style="background:'+swatches[key]+'"'+(key==='gap'&&(!spray||zone)?' hidden':'')+'></i>'+name+' '+esc(areaText(n))+' sf</span>').join('');
   get('head').innerHTML='<i></i>Tap a head';
   get('supply').textContent='S · Supply'+(source?'':' (assumed)');
   get('valve').textContent='V · Valves';
@@ -240,14 +277,16 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
   zone=0;place(false);
   if(!ok)p={error:'Check the highlighted inputs in Assumptions.'};
   else if(q.status==='hold')p={error:q.reason||'Confirm a house placement and driveway in Lot quantities.'};
-  else p=planIrrigation(q,s);
+  else p=planIrrigation(q,s,true);
   for(const key of ['plan','csv','zone','spray','place','save'])get(key).disabled=!!p.error;
   get('zoom').hidden=!!p.error;
+  get('key').hidden=!!p.error;
+  get('basis').textContent=p.error?basis:'Lot quantities · Sod only · '+strip(s);
   get('auto').disabled=!source;
-  get('settingsHint').textContent=source?'This lot uses your chosen supply point.':'The water supply location is assumed. Use Set supply to move it to a point on the lawn.';
+  get('settingsHint').textContent=source?'This lot uses your chosen supply point.':'The water supply location is assumed. Use Set supply to move it to the lawn or planting strip.';
   const notes=p.error?[p.error]:warnings(q,p);
   get('checkTitle').textContent='Field checks'+(notes.length?' · '+notes.length+' flagged':'');
-  get('notes').innerHTML='<p>'+caution+'</p>'+(notes.length?'<ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>':'');
+  get('notes').innerHTML='<p>'+sampling+' '+watering+' '+caution+'</p>'+(notes.length?'<ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>':'');
   get('zone').innerHTML='<option value="0">All zones</option>';
   if(p.error){
    get('canvas').innerHTML='<p role="alert">'+esc(p.error)+'</p>';
@@ -257,11 +296,11 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
    return;
   }
   get('summary').hidden=false;
-  get('summary').innerHTML=[[p.heads.length,'Heads'],[p.zones.length,'Zones'],[fmt(pipeLength(p),0)+' ft','Routed pipe'],[fmt(p.coverage,0)+'%','Sampled cover']].map(([n,l])=>'<div><b>'+n+'</b><small>'+l+'</small></div>').join('');
-  for(const z of p.zones)get('zone').add(new Option('Zone '+z.id+' · '+fmt(z.flow,2)+' GPM',String(z.id)));
+  get('summary').innerHTML=[[p.heads.length,'Heads'],[p.zones.length,'Zones · target '+s.target],[fmt(pipeLength(p),0)+' ft','Routed pipe'],[reach(p),'Sod reach']].map(([n,l])=>'<div><b>'+esc(n)+'</b><small>'+l+'</small></div>').join('');
+  for(const z of p.zones)get('zone').add(new Option('Zone '+z.id+zoneName(z)+' · '+fmt(z.flow,2)+' GPM',String(z.id)));
   get('materials').innerHTML='<table><thead><tr><th>Material</th><th>Quantity</th></tr></thead><tbody>'+p.materials.map(m=>'<tr><td><b>'+esc(m.name)+'</b><small>'+esc(m.note)+'</small></td><td>'+fmt(m.qty,2)+' '+esc(m.unit)+'</td></tr>').join('')+'</tbody></table>';
-  get('zones').innerHTML='<p>Tap a zone to isolate its heads and pipes. Estimated spray reaches '+fmt(p.coverage)+'% of the sampled '+fmt(p.area,0)+' sq ft yard. Check overlap and overspray in the field.</p>'+
-   p.zones.map(z=>'<button type="button" data-ir-zone="'+z.id+'"><i style="background:'+zoneColor(z.id)+'"></i>Zone '+z.id+'<span>'+z.heads+' heads · '+fmt(z.length)+' ft</span><b>'+fmt(z.flow,2)+' GPM</b></button>').join('');
+  get('zones').innerHTML=zoneChoices(p,s.target)+'<p>Tap a zone to see its heads and pipes. Multiple arcs reach '+fmt(p.overlap)+'% of sampled sod. '+watering+'</p>'+
+   p.zones.map(z=>'<button type="button" data-ir-zone="'+z.id+'"><i style="background:'+zoneColor(z.id)+'"></i><strong>Zone '+z.id+esc(zoneName(z))+'</strong><span>'+z.heads+(z.heads===1?' head':' heads')+' · '+fmt(z.length)+' ft</span><b>'+fmt(z.flow,2)+' GPM</b></button>').join('');
   draw();
  }
  function loadRow(i){
@@ -279,6 +318,13 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
  for(const b of tabs)b.onclick=()=>view(b.dataset.irTab);
  get('zone').onchange=e=>{zone=+e.target.value;draw();};
  get('zones').onclick=e=>{
+  const choice=e.target.closest('[data-ir-target]');
+  if(choice&&active()){
+   field('target').value=choice.dataset.irTarget;
+   render();
+   get('zones').querySelector('[data-ir-target][aria-pressed=true]')?.focus({preventScroll:true});
+   return;
+  }
   const el=e.target.closest('[data-ir-zone]');
   if(el){zone=zone===+el.dataset.irZone?0:+el.dataset.irZone;draw();}
  };
@@ -299,7 +345,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,do
     if(d<dist){nearest=h;dist=d;}
    }
    const h=nearest;
-   if(h)get('head').textContent='Head '+(1+p.heads.indexOf(h))+' · Zone '+h.zone+' · '+h.arc+'° · '+fmt(h.radius)+' ft · '+fmt(h.flow,2)+' GPM';
+   if(h)get('head').textContent='Head '+(1+p.heads.indexOf(h))+' · Zone '+h.zone+zoneName(p.zones.find(z=>z.id===h.zone))+' · '+h.arc+'° · '+fmt(h.radius)+' ft · '+fmt(h.flow,2)+' GPM';
    else get('head').innerHTML='<i></i>Tap a head';
    return;
   }

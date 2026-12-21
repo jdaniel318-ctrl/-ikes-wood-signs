@@ -13,7 +13,7 @@
 .ir-drawing,.ir-estimate{display:flex;flex-direction:column;min-height:0}
 .ir-drawing{border:1px solid var(--rule);background:white;overflow:hidden;border-radius:16px}
 .ir-tools{padding:8px 12px;gap:14px;border-bottom:1px solid var(--rule)}
-.ir-tools select{display:block;flex:1;font-size:14px;font-weight:630;text-overflow:ellipsis}
+.ir-tools select{display:block;flex:1;min-width:0;font-size:14px;font-weight:630;text-overflow:ellipsis}
 .ir-tools label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:630;cursor:pointer}
 .ir-tools input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;cursor:pointer;accent-color:var(--accent);appearance:auto}
 .ir-tools button[aria-pressed=true]{background:#e9efff;color:#284894;border-color:#7c96de}
@@ -26,7 +26,11 @@
 .ir-key{padding:9px;justify-content:center;gap:6px 14px;flex-wrap:wrap;border-top:1px solid var(--rule);font-size:12px;font-weight:580;color:#3c5576}
 .ir-key span{display:inline-flex;align-items:center;gap:6px}
 .ir-key i,[data-ir-zone] i{width:10px;height:10px;border-radius:50%;background:#296fc1;flex:none}
-.ir-key span:nth-child(2) i{width:16px;height:3px;border-radius:2px}
+.ir-key .ir-pipe i{width:16px;height:3px;border-radius:2px}
+.ir-areas{display:flex;gap:4px 14px;justify-content:center;flex-wrap:wrap;flex:0 0 100%;color:#283c50}
+.ir-areas i{width:12px;height:12px;border-radius:3px;border:1px solid #11243c50}
+.ir-key[hidden],.ir-key i[hidden],.ir-stats[hidden]{display:none}
+.ir-key [data-ir=head]{overflow-wrap:anywhere}
 .ir-key span:empty{display:none}
 .ir-stats{display:grid;grid-template-columns:repeat(4,1fr);padding:13px 0;border:1px solid var(--rule);background:linear-gradient(165deg,#fbfdff,#f4f8ff);border-radius:15px;text-align:center;flex:none}
 .ir-stats div+div{border-left:1px solid var(--rule)}
@@ -45,12 +49,20 @@
 .ir-panel td b{font-weight:650}
 .ir-panel td small{margin-top:2px}
 .ir-panel [data-ir=materials]>p,.ir-panel [data-ir=zones],.ir-panel form{padding:15px}
-.ir-panel [data-ir-zone]{width:100%;justify-content:flex-start;gap:9px;padding:12px 10px;margin:9px 0 0;color:var(--ink);flex-wrap:wrap}
+.ir-panel [data-ir-zone]{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;width:100%;align-items:center;gap:4px 9px;padding:12px 10px;margin:9px 0 0;color:var(--ink);text-align:left;white-space:normal}
+.ir-panel [data-ir-zone] strong{overflow-wrap:anywhere;font-weight:670}
 .ir-panel [data-ir-zone] span{font-size:12px;font-weight:520;color:#4b617d}
 .ir-panel [data-ir-zone] b{margin-left:auto}
 .ir-panel [data-ir-zone][aria-pressed=true]{background:#ebf0ff;border-color:#5978c0}
+.ir-zone-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ir-panel .ir-zone-choices>*{display:grid;align-content:center;justify-content:center;gap:2px;text-align:center;white-space:normal;overflow-wrap:anywhere;padding:9px 5px;font-size:14px;line-height:1.25}
+.ir-zone-choices button[aria-pressed=true]{background:#e9efff;border-color:#5b74bb;box-shadow:inset 0 0 0 1px #5b74bb}
+.ir-zone-choices button[aria-pressed=true] b::before{content:"✓ ";color:#31549a}
+.ir-zone-choices small{font-size:12px}
+.ir-zone-choices>div{color:var(--sub);background:#f6f8fc;border-radius:12px}
+.ir-panel .ir-zone-hint{font-size:12px;font-weight:620;margin:6px 0 10px}
 .ir-panel form p{margin-top:6px}
-.ir-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.ir-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
 .ir-fields label{display:grid;gap:4px;font-weight:630;font-size:13px}
 .ir-fields input[type=number]{display:block;font-weight:530;font-size:16px;width:100%}
 .ir-fields input:invalid{background:#fff6f5;border-color:#d3694f}
@@ -75,6 +87,12 @@
  .ir-stats small{font-size:11px}
  .ir-foot{gap:6px}
  .ir-panel :is(td,th){padding:9px 10px}
+ .ir-areas,.ir-key{font-size:11px;gap:4px 9px}
+}
+@media(max-width:1110px){
+ .ir-panel [data-ir-zone]{grid-template-columns:12px minmax(0,1fr) auto;padding-block:9px}
+ .ir-panel [data-ir-zone] span{grid-column:2}
+ .ir-panel [data-ir-zone] b{grid-column:3;grid-row:1/3}
 }
 @media(max-height:700px){
  .ir-dialog .lq-modalhead,.ir-header,.ir-foot{padding-block:6px}

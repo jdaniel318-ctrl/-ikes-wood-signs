@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.268",
-  "release": "LotRuns",
-  "seal": "lotruns-8820268",
+  "build": "8.8.20.269",
+  "release": "SodOnly",
+  "seal": "sodonly-8820269",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "LotRuns",
-  "name": "LotRuns",
-  "releaseName": "LotRuns"
+  "release_name": "SodOnly",
+  "name": "SodOnly",
+  "releaseName": "SodOnly"
 }

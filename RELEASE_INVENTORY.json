@@ -1,8 +1,8 @@
 {
-  "release": "LotRuns",
-  "name": "LotRuns",
-  "build": "8.8.20.268",
-  "seal": "lotruns-8820268",
+  "release": "SodOnly",
+  "name": "SodOnly",
+  "build": "8.8.20.269",
+  "seal": "sodonly-8820269",
   "file_count": 1501,
   "files": [
     ".github/workflows/drydock-batch1.yml",

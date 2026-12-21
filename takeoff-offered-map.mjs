@@ -82,7 +82,7 @@ export function offeredPlans(host){
    j.stamp=performance.now();j.progress=done===total?'Preparing placements…':done+' of '+total+' checked';
    host.redraw();
   };
-  j.promise=import('./takeoff-custom-fits.mjs?v=r73').then(({loadOfferedProject})=>{
+  j.promise=import('./takeoff-custom-fits.mjs?v=r74').then(({loadOfferedProject})=>{
    if(!active(j))throw new DOMException('Closed','AbortError');
    return loadOfferedProject({...host.inputs,project:p,active:()=>active(j)},{signal:j.abort.signal,progress});
   });

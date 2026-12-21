@@ -1,8 +1,8 @@
 // The job total is based on one current quantity estimate per parcel. Sales variants
 // are intentionally excluded from the loop so a second offer cannot double a lot.
 import {productionZip} from './takeoff-pdf-zip.mjs?v=r73';
-import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r73';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r73';
+import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r74';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r74';
 
 // A picked supply is expressed in the lot estimate's local drawing frame.
 // Invalidate it if the orientation or mapped surfaces change.
@@ -59,7 +59,7 @@ export async function communityFile({button,project,results,current,values,pack,
    let plan;
    try{plan=planIrrigation(q,s);}catch{plan={error:'Unable to calculate. Check lot geometry.'};}
    if(plan.error){
-    lots.push(line(...id,'Skipped',basis,...Array(11).fill(''),[q.reason,plan.error].filter(Boolean).join(' ')));
+    lots.push(line(...id,'Skipped',basis,...Array(16).fill(''),[q.reason,plan.error].filter(Boolean).join(' ')));
     continue;
    }
    if(archive){
@@ -70,7 +70,7 @@ export async function communityFile({button,project,results,current,values,pack,
    included++;
    lots.push(line(...id,q.status==='review'?'Included · review':'Included',basis,
     s.radius,s.gpm,s.flow,s.waste,s.source?'Placed':'Assumed',plan.source[0],plan.source[1],
-    plan.area,plan.coverage,plan.heads.length,plan.zones.length,[...new Set([q.reason,...plan.warnings].filter(Boolean))].join(' ')));
+    plan.area,plan.coverage,plan.heads.length,plan.zones.length,s.bed,plan.bedSF,s.target,plan.overlap,plan.unreached,[...new Set([q.reason,...plan.warnings].filter(Boolean))].join(' ')));
    for(const {name,qty,unit,note} of plan.materials){
     const key=JSON.stringify([name,unit]);
     const m=totals.get(key)||{name,unit,qty:0,lots:0};
@@ -81,10 +81,12 @@ export async function communityFile({button,project,results,current,values,pack,
   const header=['Sheet','Lot','House','Orientation','Garage','Optional porch'];
   const csv=[line('AcornDoor · Irrigation takeoff',project.name),line('Lots included',included,'Skipped',results.length-included),
    line('Production draft. One current estimate per lot. Includes review lots and per-lot pipe allowances.'),
+   line('Sod only. Check the assumed foundation bed width on each lot. Gaps and multiple arcs are sampled, not a watering schedule.'),
+   line('Flow reserves the stated full-circle GPM by arc for every throw. Check actual nozzles and matched precipitation.'),
    line('Confirm supply, usable flow, pressure loss, pipe sizes, fittings, routing and local backflow requirements before ordering.'),
    line('Totals group like items. Check each lot for nozzle throws, controller stations, valve counts and field checks.'),'',
    line('Material','Total','Unit','Lots'),...[...totals.values()].map(m=>line(m.name,m.qty,m.unit,m.lots)),'',
-   line(...header,'Estimate','Inputs','Max throw (ft)','Usable flow (GPM)','360° flow (GPM)','Pipe waste (%)','Supply','Supply X (ft)','Supply Y (ft)','Yard (sq ft)','Sampled coverage (%)','Heads','Zones','Review notes'),...lots,'',
+   line(...header,'Estimate','Inputs','Max throw (ft)','Usable flow (GPM)','360° flow (GPM)','Pipe waste (%)','Supply','Supply X (ft)','Supply Y (ft)','Sod target (sq ft)','Sampled sod reach (%)','Heads','Zones','Planting strip (ft)','Beds excluded (sq ft)','Target zones','Multiple arcs (%)','Unreached sod (sq ft)','Review notes'),...lots,'',
    line(...header,'Material','Quantity','Unit','Basis'),...detail];
   if(!alive())return;
   const name=String(project.name||'AcornDoor').replace(/[^a-z0-9_-]+/gi,'-').slice(0,75);
