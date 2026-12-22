@@ -1,12 +1,12 @@
 // The job total is based on one current quantity estimate per parcel. Sales variants
 // are intentionally excluded from the loop so a second offer cannot double a lot.
 import {productionZip} from './takeoff-pdf-zip.mjs?v=r73';
-import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r77';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r77';
-import {normalizeBook} from './takeoff-irrigation-prices.mjs?v=r77';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r77';
-import {summarizePlan,installed,ratesFor,homeLabel} from './takeoff-irrigation-install.mjs?v=r77';
-import {costRows,installationRows,shoppingRows} from './takeoff-irrigation-cost-file.mjs?v=r77';
+import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r78';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r78';
+import {normalizeBook} from './takeoff-irrigation-prices.mjs?v=r78';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r78';
+import {summarizePlan,installed,ratesFor,homeLabel} from './takeoff-irrigation-install.mjs?v=r78';
+import {costRows,installationRows,shoppingRows} from './takeoff-irrigation-cost-file.mjs?v=r78';
 
 // A picked supply is expressed in the lot estimate's local drawing frame.
 // Invalidate it if the orientation or mapped surfaces change.

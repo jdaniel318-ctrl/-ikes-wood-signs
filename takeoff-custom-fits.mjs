@@ -2,7 +2,7 @@ import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan,curren
 import {lotStatus,setLotStatus as writeLotStatus} from './takeoff-availability.mjs?v=r72';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r77';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r78';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.

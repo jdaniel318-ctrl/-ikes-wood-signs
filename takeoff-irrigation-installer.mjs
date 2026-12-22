@@ -1,7 +1,8 @@
+import {blankBidCSV,revision} from './takeoff-irrigation-bid-data.mjs?v=r78';
 // Installer requests are made from physical takeoffs. They never receive the
 // private order, a bid, install rates, a price library or a production export.
-import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r77';
-import {mix,nozzleMix,homeLabel} from './takeoff-irrigation-install.mjs?v=r77';
+import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r78';
+import {mix,nozzleMix,homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r78';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=v=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
@@ -21,7 +22,7 @@ export function installerScope({community,results,plans}){
   const p=plans[i],{qty,error}=quantities(p);
   const name=label(q.name)||'Lot '+(i+1),code=label(q.code);
   if(error||q.status==='hold'||!Number.isFinite(p.trenchLength)||p.trenchLength<0){
-   excluded.push({name,code});return;
+   excluded.push({i,name,code});return;
   }
   const check=q.status==='review',example=p.basis==='Example',draft=p.basis==='Current draft';
   const lot={
@@ -30,17 +31,22 @@ export function installerScope({community,results,plans}){
    review:check,example,draft,items:physical(qty),trench:trench(p),
    heads:qty.body||0,zones:qty.valve||0,manifolds:mix([p]),nozzles:nozzleMix([p]),
    sod:Math.round(p.area),beds:Math.round(p.bedSF),reach:Math.round(p.coverage*10)/10,
+   unreached:Math.round(p.unreached||0),wallRisk:p.wallRisk||0,pairRisk:p.pairRisk||0,
    footprint:Math.round(q.houseSF)
   };
+  lot.drawingID=p.drawingID||summarizePlan(p).drawingID;
+  lot.revision=revision([label(community),name,code,lot.home,lot.placement,lot.footprint,lot.sod,
+   lot.trench,lot.nozzles,lot.items.map(m=>[m.id,m.unit,m.qty]),lot.drawingID,
+   p.source,p.manifold,p.controller,q.boundary,q.parts?.map(a=>[a.kind,a.points]),q.drive,q.walks,q.sidewalks]);
   for(const {id,qty:n} of lot.items)sum[id]=(sum[id]||0)+n;
   length+=lot.trench;review+=+check;examples+=+example;drafts+=+draft;
   lots.push(lot);included.push(p);
  });
  return {community:label(community)||'Community',request,reply,lots,excluded,total:results.length,
-  review,examples,drafts,items:physical(sum),trench:Math.round(length*1e6)/1e6,heads:sum.body||0,
+  review,below:lots.filter(r=>r.reach<95).length,examples,drafts,items:physical(sum),trench:Math.round(length*1e6)/1e6,heads:sum.body||0,
   zones:sum.valve||0,manifolds:mix(included),nozzles:nozzleMix(included)};
 }
-const lotStatus=r=>note(r.review?'Review layout':'',r.example?'Example inputs':'',r.draft?'Unsaved draft':'');
+const lotStatus=r=>note(r.reach<95?'Below 95% · '+r.reach+'% reach · '+r.unreached+' sf gap':'',r.wallRisk||r.pairRisk?'Check head spacing':'',r.review?'Review layout':'',r.example?'Preliminary inputs':'',r.draft?'Unsaved draft':'');
 const line=values=>values.map(value=>{
  let cell=label(value);
  if(typeof value==='string'&&/^[=+@-]/.test(cell))cell="'"+cell;
@@ -48,7 +54,7 @@ const line=values=>values.map(value=>{
 }).join(',');
 const excludedNames=s=>s.excluded.map(r=>note(r.name,r.code)).join(', ');
 const scopeNote=s=>note(s.lots.length+' of '+s.total+' lots',s.excluded.length?'Excluded from bid — '+excludedNames(s):'',
- s.review?s.review+' layouts to review':'',s.examples?s.examples+' with example inputs':'',s.drafts?'Includes unsaved draft':'');
+ s.review?s.review+' layouts to review':'',s.below?s.below+' below 95% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
 const checkSelection=(s,mode,i)=>{
  const chosen=mode==='single'?s.lots.filter(r=>r.i===i):s.lots;
  if(!['summary','single','packet'].includes(mode)||!chosen.length)throw Error('Select a valid layout.');
@@ -74,7 +80,7 @@ export function installerCSV(s,mode='summary',i){
 // this boundary. Do not copy project data or serialize private notes to files.
 export function installerDrawing(r,q,p){
  const {qty,error}=quantities(p);
- if(error||r.heads!==p.heads.length||r.zones!==p.zones.length||r.trench!==trench(p)||
+ if(error||r.drawingID!==summarizePlan(p).drawingID||r.heads!==p.heads.length||r.zones!==p.zones.length||r.trench!==trench(p)||
    r.items.length!==physical(qty).length||r.items.some(m=>qty[m.id]!==m.qty)){
   throw Error('Layout changed. Reopen Installer bid.');
  }
@@ -82,7 +88,7 @@ export function installerDrawing(r,q,p){
   {boundary:q.boundary,drive:q.drive,walks:q.walks||[],sidewalks:q.sidewalks||[],
    parts:q.parts.map(({kind,points})=>({kind,points})),inlets:(q.inlets||[]).map(({poly})=>({poly}))},
   {beds:p.beds,wire:p.wire,source:p.source,manifold:p.manifold,controller:p.controller,
-   pipes:p.pipes.map(({points,zone})=>({points,zone})),heads:p.heads.map(({x,y,zone})=>({x,y,zone})),
+   pipes:p.pipes.map(({points,zone})=>({points,zone})),heads:p.heads.map(({x,y,zone,angle,arc,radius})=>({x,y,zone,angle,arc,radius})),
    zones:p.zones.map(({id,heads})=>({id:Number(id),heads:Number(heads)}))}
  ];
 }
@@ -103,7 +109,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
    '<button type="button" data-mode="'+id+'"><b>'+title+'</b><small>'+desc+'</small></button>').join('')+'</div>'+
   '<select aria-label="Lot to include" hidden><option disabled value="">Choose an included lot</option>'+s.lots.map(r=>'<option value="'+r.i+'">'+esc(note(r.name,r.code,r.home))+'</option>').join('')+'</select>'+
   '<div class="iq-buttons"><button type="button" data-iq="pdf" class="lq-primary">Save PDF</button><button type="button" data-iq="csv">Save CSV</button>'+
-  '<button type="button" data-iq="share" hidden>Share PDF</button></div>'+
+  '<button type="button" data-iq="share" hidden>Share PDF</button><button type="button" data-iq="blank">Blank bid CSV</button></div><p class="iq-help">Ask the contractor to fill in the last column and return this CSV. Import it under Contractor bids.</p>'+
   '<p class="iq-status" role="status" aria-live="polite"></p></aside>'+
   '<div class="iq-preview"><div class="iq-heading"></div><div class="iq-scroll" tabindex="0" aria-label="Installer quantities"></div></div></div>';
  const find=sel=>el.querySelector(sel),select=find('select'),status=find('.iq-status');
@@ -115,7 +121,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   const one=mode==='single',packet=mode==='packet',r=one?selected:s;
   for(const b of el.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
   select.hidden=!one;select.value=selected?.i??'';
-  pdf.disabled=csv.disabled=one&&!selected;
+  find('[data-iq=blank]').disabled=pdf.disabled=csv.disabled=one&&!selected;
   if(one&&!selected){
    pdf.textContent='Save PDF';csv.textContent='Save CSV';
    status.textContent='Choose an included lot to prepare its files.';
@@ -125,7 +131,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   }
   const headline=one?note(r.name,r.home):s.community+' · '+s.lots.length+' of '+s.total+' lots';
   const details=one?note(r.code,r.placement,lotStatus(r)):note(s.excluded.length?s.excluded.length+' excluded':'All lots included',
-   s.review?s.review+' layouts to review':'',s.examples?s.examples+' with example inputs':'',s.drafts?'Includes unsaved draft':'');
+   s.review?s.review+' layouts to review':'',s.below?s.below+' below 95% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
   find('.iq-heading').innerHTML='<h3>'+esc(headline)+'</h3><p>'+esc(details)+'</p>'+
    (!one&&s.excluded.length?'<details><summary>Excluded lots</summary><p>'+esc(excludedNames(s))+'</p></details>':'')+
    '<div class="iq-numbers">'+[['Heads',r.heads],['Zones',r.zones],['Trench (ft)',r.trench]].map(([k,v])=>'<div><b>'+num(v)+'</b>'+k+'</div>').join('')+'</div>';
@@ -144,7 +150,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   const id=++ticket,alive=()=>ticket===id&&active();
   pdf.disabled=true;pdf.textContent='Preparing…';status.textContent='Preparing a quantities-only PDF…';
   try{
-   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r77');
+   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r78');
    if(!alive())return;
    const ready=await installerPDF({scope:s,mode,index:selected?.i,alive,progress:n=>{if(alive())status.textContent=n;},
     drawing:r=>installerDrawing(r,results[r.i],fullPlan(r.i))});
@@ -162,6 +168,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
  select.onchange=()=>{selected=s.lots.find(r=>r.i===Number(select.value));render();};
  pdf.onclick=()=>{if(active()){if(blob)download(title()+'.pdf',blob);else prepare();}};
  csv.onclick=()=>{if(active())download(title()+'.csv',installerCSV(s,mode,selected?.i));};
+ find('[data-iq=blank]').onclick=()=>{if(active())download(title()+'-Blank-Bid.csv',blankBidCSV(s,mode==='single'?selected.i:null));};
  // Keep the share call synchronous with a tap. The user picks the destination.
  share.onclick=async()=>{
   if(!active()||!blob)return;

@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.273",
-  "release": "InstallerBids",
-  "seal": "installerbids-8820273",
+  "build": "8.8.20.274",
+  "release": "ContractorBids",
+  "seal": "contractorbids-8820274",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "InstallerBids",
-  "name": "InstallerBids",
-  "releaseName": "InstallerBids"
+  "release_name": "ContractorBids",
+  "name": "ContractorBids",
+  "releaseName": "ContractorBids"
 }

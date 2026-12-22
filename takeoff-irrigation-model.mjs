@@ -83,7 +83,7 @@ function frontStrips(parts,width){
  return front.map(({x,y,u,v})=>[[x,y],[u,v],[u,v+width],[x,y+width]]);
 }
 function gridFor(q,s){
- const lot=q.boundary,solid=[...q.parts.map(p=>p.points),...(q.inlets||[]).map(p=>p?.poly)];
+ const lot=q.boundary,house=q.parts.map(p=>p.points),solid=[...house,...(q.inlets||[]).map(p=>p?.poly)];
  const paved=[q.drive,...q.walks,...(q.sidewalks||[])],polys=[lot,...solid,...paved];
  if(!polys.every(polygon)||polys.reduce((s,p)=>s+p.length,0)>2000)return null;
  const walls=[lot,...solid].flatMap(edges),hard=paved.flatMap(edges),all=walls.concat(hard);
@@ -118,7 +118,7 @@ function gridFor(q,s){
   }
   return best;
  };
- return {w,h,x0,y0,polys:polys.concat(beds),step,cols,N,xy,index,cell,grass,near,classify,walls,all,beds,barriers,solid,paved};
+ return {w,h,x0,y0,polys:polys.concat(beds),step,cols,N,xy,index,cell,grass,near,classify,walls,all,beds,barriers,solid,paved,house,foundation:house.flatMap(edges)};
 }
 
 // Build one least-cost tree. Hardscape carries an entry penalty, so a small
@@ -322,27 +322,45 @@ function clearances(g,x,y,a,limit){
  }
  return slices;
 }
-function layHeads(g,s,network,manifold,source){
+// Planning clearances in feet. The sod target and planting area stay intact.
+// Test the nearest point of every mapped wall, including returns and corners.
+const wallClearance=.5,pairClearance=4;
+function nearWall(g,x,y){
+ for(const [[a,b],[c,d]] of g.foundation){
+  const u=c-a,v=d-b;
+  const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));
+  if((x-a-u*t)**2+(y-b-v*t)**2<wallClearance**2-1e-8)return true;
+ }
+ return false;
+}
+function tooClose(a,b,ratio=0){
+ const limit=Math.max(pairClearance,ratio*Math.min(a.radius,b.radius));
+ return (a.x-b.x)**2+(a.y-b.y)**2<limit*limit-1e-8;
+}
+function layHeads(g,s,network,manifold,source,refine=false){
  const {xy,index,cell,grass,polys,step,cols,N}=g;
  const tries=new Map(),heads=[],picks=[],wet=new Uint16Array(N);
  const minThrow=Math.max(2,Math.min(s.radius*.45,4));
  function seed(i,a=0,edge=false){
   if(cell[i]!==1||!finite(network.cost[i])||dist(xy(i),manifold)<2.5||dist(xy(i),source)<2.5)return;
-  if(!tries.has(i))tries.set(i,{i,a,edge});
+  if(!tries.has(i)&&!nearWall(g,...xy(i)))tries.set(i,{i,a,edge});
  }
  // Use the perimeter to propose positions, without committing a head to
- // every edge, building corner and turn of the driveway.
+ // every edge, building corner and turn of the driveway. Add half a
+ // cell to the nominal setback, then check each snapped point exactly.
+ const spacing=refine?Math.max(1,step):Math.max(2.5,2*step);
  for(const p of polys)for(const [a,b] of edges(p)){
   const length=dist(a,b);
   if(length<.01)continue;
-  const dx=(b[0]-a[0])/length,dy=(b[1]-a[1])/length,n=Math.min(500,Math.max(1,Math.ceil(length/Math.max(2.5,2*step))));
+  const dx=(b[0]-a[0])/length,dy=(b[1]-a[1])/length,n=Math.min(500,Math.max(1,Math.ceil(length/spacing)));
+  const offset=g.house.includes(p)?wallClearance+step*.5:step*(refine ? .5 : .7);
   for(let j=0;j<=n;j++)for(const side of [-1,1]){
    const t=j===0?step*.6:j===n?length-step*.6:j*length/n;
-   const i=index(a[0]+dx*t-side*dy*step*.7,a[1]+dy*t+side*dx*step*.7);
+   const i=index(a[0]+dx*t-side*dy*offset,a[1]+dy*t+side*dx*offset);
    seed(i,Math.atan2(dy,dx)/rad,true);
   }
  }
- const stride=Math.max(2,Math.round(Math.min(4,s.radius/3)/step));
+ const stride=Math.max(2,Math.round(Math.min(refine?3:4,s.radius/3)/step));
  for(const i of grass){
   const x=i%cols,y=Math.floor(i/cols);
   const border=cell[i+cols]!==1||cell[i-cols]!==1||cell[i-1]!==1||cell[i+1]!==1;
@@ -417,7 +435,7 @@ function layHeads(g,s,network,manifold,source){
   const c=pool[top]?.pop();
   if(!c){top--;continue;}
   const h=c.head;
-  if(heads.some(p=>Math.hypot(p.x-h.x,p.y-h.y)<Math.min(p.radius,h.radius)*.72))continue;
+  if(heads.some(p=>tooClose(p,h,.72)))continue;
   const left=score(c);
   if(left<top){if(left)enqueue(c,left);continue;}
   heads.push(h);picks.push(c);
@@ -443,7 +461,7 @@ function layHeads(g,s,network,manifold,source){
   for(const c of candidates){
    const test=c.head;
    if(test.flow>h.flow||(h.x-test.x)**2+(h.y-test.y)**2>(h.radius*.75)**2)continue;
-   if(heads.some(p=>h!==p&&(p.x-test.x)**2+(p.y-test.y)**2<(Math.min(p.radius,test.radius)*.68)**2))continue;
+   if(heads.some(p=>h!==p&&tooClose(p,test,.68)))continue;
    const gain=benefit(c);
    if(gain>high){winner=c;high=gain;}
   }
@@ -551,7 +569,7 @@ function closeGaps(g,s,body,surfaces,result,plan){
   let best=0,choice;
   const target=audit.dry-Math.floor(audit.total/20);
   for(const h of spares){
-   if(heads.some(p=>(p.x-h.x)**2+(p.y-h.y)**2<(.67*Math.min(p.radius,h.radius))**2))continue;
+   if(heads.some(p=>tooClose(p,h,.67)))continue;
    const {x,y,radius:r,angle,arc}=h;
    const ux=Math.cos(angle*rad),uy=Math.sin(angle*rad);
    const vx=Math.cos((angle+arc)*rad),vy=Math.sin((angle+arc)*rad);
@@ -752,13 +770,28 @@ export function planIrrigation(q,settings={},compare=false){
  const {source,manifold,network,controller}=service;
  const result=layHeads(g,s,network,manifold,source);
  if(!result)return {error:'Too many heads for a single draft. Check the lot scale, nozzle radius and supply.'};
- const {heads}=result;
+ let {heads}=result;
  if(!heads.length)return {error:'No suitable spray locations found. Check the source, flow and nozzle settings.'};
  let surfaces;
  try{surfaces=partition(q.boundary,{solid:g.solid,paved:g.paved,beds:g.beds});}
  catch{return {error:'Check the lot outline and mapped surface boundaries.'};}
  const area=round(surfaces.remaining),bedSF=round(surfaces.inside.beds);
- const plan=closeGaps(g,s,body,surfaces,result,sampleReach(g,surfaces,heads));
+ const audit=draft=>closeGaps(g,s,body,surfaces,draft,sampleReach(g,surfaces,draft.heads));
+ let plan=audit(result);
+ // On a small lot near the target, test a denser seed pattern once.
+ // Keep the exact same lawn, sample grid, flow and clearance constraints.
+ // Limit additions and keep the same circuit budget as the first attempt.
+ if(plan.dry*20>plan.total&&plan.dry*10<=plan.total&&heads.length<=60&&grass.length<=24000){
+  const next=layHeads(g,s,network,manifold,source,true);
+  if(next?.heads.length){
+   const alternative=audit(next);
+   if(alternative.dry<plan.dry&&next.heads.length<=heads.length+3&&
+      (alternative.dry*20<=alternative.total||next.heads.length<=heads.length)&&
+      circuitOrder(next.heads,body).needed(s.gpm)<=Math.max(s.target,circuitOrder(heads,body).needed(s.gpm))){
+    plan=alternative;heads=next.heads;
+   }
+  }
+ }
  if(!plan.total||area<=0)return {error:'No measurable sod remains after deductions. Check the bed width.'};
  const links=routingTrees(network,heads);
  const net=zoneRoute(g,links,service,heads,s,body);
@@ -771,6 +804,11 @@ export function planIrrigation(q,settings={},compare=false){
  const unreached=round(area*plan.dry/plan.total),overlap=Math.floor(1000*plan.multi/plan.total)/10;
  const coverage=Math.floor((plan.total-plan.dry)*1000/plan.total)/10;
  const omitted=round(area*grass.filter(i=>!finite(network.cost[i])).length/grass.length);
+ const wallRisk=heads.filter(h=>nearWall(g,h.x,h.y)).length;
+ let pairRisk=0;
+ for(let i=0;i<heads.length;i++)for(let j=0;j<i;j++)if(tooClose(heads[i],heads[j]))pairRisk++;
+ if(wallRisk)warnings.push('Check heads less than '+(wallClearance*12)+' in from the house ('+wallRisk+').');
+ if(pairRisk)warnings.push('Check head pairs less than '+pairClearance+' ft apart ('+pairRisk+').');
  if(s.source==null)warnings.push('Assumed supply point. Verify the water connection.');
  if(s.manifold==null||s.controller==null)warnings.push('Check the assumed '+[s.manifold==null&&'valves opposite the garage',s.controller==null&&'controller in the garage'].filter(Boolean).join(' and ')+'.');
  if(service.cable.crossings)warnings.push('Control cable crosses paving. Confirm conduit and any additional sleeve requirements.');
@@ -789,5 +827,5 @@ export function planIrrigation(q,settings={},compare=false){
  return {source,controller,wire:net.wire,wireLength:net.wireLength,trenchLength:net.trenchLength,
   mainLength:net.main,lateralLength:net.lateral,mainTurns:net.mainTurns,lateralTurns:net.elbows,crossings:net.crossings,
   heads:heads.map(({i,...h})=>h),pipes:net.pipes,manifold:net.manifold,zones:net.zones,
-  materials:takeoff(heads,net,s),warnings,area,coverage,omitted,beds:g.beds,bedSF,overlap,unreached,gaps:plan.gaps,options};
+  materials:takeoff(heads,net,s),warnings,area,coverage,wallRisk,pairRisk,omitted,beds:g.beds,bedSF,overlap,unreached,gaps:plan.gaps,options};
 }
