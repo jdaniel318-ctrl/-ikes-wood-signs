@@ -1,7 +1,8 @@
-import {costOrder,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r75';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r75';
-import {openIrrigation} from './takeoff-irrigation.mjs?v=r75';
-import {lotInputs,communityFile} from './takeoff-irrigation-export.mjs?v=r75';
+import {costOrder,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r76';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r76';
+import {openIrrigation} from './takeoff-irrigation.mjs?v=r76';
+import {lotInputs,communityFile} from './takeoff-irrigation-export.mjs?v=r76';
+import {irrigationHouses} from './takeoff-irrigation-houses.mjs?v=r76';
 import {openBatch} from './takeoff-batch.mjs?v=r73';
 import {statusLabels,statusOptions} from './takeoff-availability.mjs?v=r72';
 import {homeArt} from './takeoff-home-art.mjs?v=r71a';
@@ -485,38 +486,46 @@ export function openLotQuantities(root,host,load){
  // Only the active production lot needs a draft. Defer calculation until after
  // navigation so a quick series of taps does not run the solver for every lot.
  let irrigationTimer;
+ function productionHouses(){
+  return irrigationHouses({project,rows,data,base:results,dialog:$('modal'),active:live,
+   inputs:(i,q)=>lotInputs(project,[rows[i]],[q]).load(0),
+   changed:()=>{host.modified();saveStatus();}});
+ }
  function irrigationMetric(){
   clearTimeout(irrigationTimer);
-  const b=$('irrigation'),i=pos,q=results[i];
+  const b=$('irrigation'),i=pos;
   if(!b||!live())return;
   const hint=b.querySelector('small'),count=b.querySelector('.lq-num');
   const check=()=>{hint.textContent='Production · Check layout';count.innerHTML=icon('next');};
-  if(q.status==='hold')return check();
   irrigationTimer=setTimeout(()=>{
    if(!live()||!b.isConnected||i!==pos||$('modal')?.open)return;
    try{
-    const values=lotInputs(project,rows,results).load(i);
+    const q=productionHouses().resolve(i);
+    if(q.status==='hold')return check();
+    const values=lotInputs(project,[rows[i]],[q]).load(0);
     const p=planIrrigation(q,values);
     if(p.error)return check();
     const length=p.pipes.reduce((n,r)=>n+r.length,0);
     const price=costOrder([p],normalizeBook(project.irrigationPrices)).lots[0];
-    hint.textContent='Production · '+p.zones.length+(p.zones.length===1?' zone':' zones')+' · '+fmt(length)+' ft pipe'+(price.error?' · Check rates':' · '+price.total.toLocaleString('en-US',{style:'currency',currency:'USD'})+' materials');
+    hint.textContent=(q.irrigationOverride?q.plan+' · ':'')+p.zones.length+(p.zones.length===1?' zone':' zones')+' · '+fmt(length)+' ft pipe'+(price.error?' · Check rates':' · '+price.total.toLocaleString('en-US',{style:'currency',currency:'USD'})+' materials alone · Library');
     count.innerHTML=p.heads.length+'<small>heads</small>';
    }catch{check();}
   },100);
  }
  function irrigation(){
   if(!live()||dirty)return;
-  const {load,save}=lotInputs(project,rows,results,()=>{host.modified();saveStatus();});
+  const houses=productionHouses(),production=houses.results;
+  const {load,save}=lotInputs(project,rows,production,()=>{host.modified();saveStatus();});
   const download=(name,blob)=>host.download(name,blob);
-  openIrrigation({project,results,pos,showModal,valid:live,load,download,
+  openIrrigation({project,results:production,houses,pos,showModal,valid:live,load,download,
+   saveCosts:()=>{if(!live())return false;host.modified();saveStatus();return true;},
    save:(i,s)=>live()&&save(i,s),setDirty:v=>{dirty=!!v;},
    savePrices:book=>{
     if(!live())return false;
     project.irrigationPrices=book;
     host.modified();saveStatus();return true;
    },
-   exportAll:(button,current,values,pack)=>communityFile({button,project,results,current,values,pack,load,valid:live,line,download})});
+   exportAll:(button,current,values,pack)=>communityFile({button,project,results:production,current,values,pack,load,valid:live,line,download})});
  }
  function detail(){
   const q=results[pos],ok=q.status!=='hold',row=rows[pos];

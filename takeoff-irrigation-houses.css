@@ -1,0 +1,34 @@
+/* Production only. A house preview shares the final irrigation plan renderer. */
+.ir-dialog [data-ir=house]{white-space:nowrap}
+.lq-desk dialog.ih-picker[open]{width:min(740px,94vw);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;--ih-space:18px}
+.lq-desk .ih-picker::backdrop{background:#192c47a1}
+.lq-desk .ih-picker header,.lq-desk .ih-picker footer{position:static;color:var(--ink);box-shadow:none;z-index:auto;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px var(--ih-space);background:#f6f9fe;flex:none}
+.lq-desk .ih-picker h2{overflow-wrap:anywhere}
+.ih-picker header{border-bottom:1px solid var(--rule)}
+.ih-picker footer{border-top:1px solid var(--rule)}
+.ih-picker [data-ih=save]{margin-left:auto}
+.ih-picker .ih-body{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:var(--ih-space);padding:var(--ih-space) var(--ih-space) 0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.ih-visual{display:flex;flex-direction:column;min-height:300px;border-radius:14px;border:1px solid var(--rule);background:radial-gradient(circle,#53667f25 .8px,transparent 1px) 0 0/16px 16px,#f5f8fb;text-align:center}
+.ih-visual [data-ih=image]{flex:1;position:relative;display:grid;place-items:center;color:var(--sub)}
+.ih-visual [data-ih=image] svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+.ih-visual strong{display:block;overflow-wrap:anywhere;padding:9px 5px;font-size:12px;background:white;color:var(--ip-green);border-radius:0 0 14px 14px}
+.ih-picker .ih-fields,.ih-picker .ih-fields label{display:flex;flex-direction:column;gap:10px}
+.ih-picker .ih-fields label{font-size:13px;gap:5px;font-weight:640;color:var(--sub)}
+.ih-picker .ih-fields select{display:block;text-overflow:ellipsis;width:100%;font-size:15px;font-weight:600;color:var(--ink)}
+.ih-compare{border-radius:12px;border:1px solid var(--rule);overflow:hidden}
+.ih-compare:empty{display:none}
+.ih-compare div{display:grid;grid-template-columns:1.32fr .84fr .84fr;text-align:right;gap:6px;padding:6px 11px;font-size:13px}
+.ih-compare div:first-child{font-weight:650;color:var(--sub);background:#f1f5fa}
+.ih-compare div+div{border-top:1px solid #e8eef5}
+.ih-compare span:first-child{text-align:left}
+.ih-compare span:last-child{font-weight:680;color:var(--ip-green)}
+.ih-picker p[data-ih=review]{padding:9px 10px;border-radius:10px;background:var(--ip-mist);color:var(--ip-green);overflow-wrap:anywhere}
+.ih-picker p.ih-warning[data-ih=review]{background:#fff5e3;color:#764820}
+.ih-picker p[data-ih=privacy]{padding:12px var(--ih-space);font-size:12px;flex:none;overflow-wrap:anywhere}
+@media(max-width:620px){
+ .lq-desk dialog.ih-picker[open]{--ih-space:12px}
+ .ih-picker .ih-body{display:flex;flex-direction:column}
+ .ih-picker .ih-visual{flex:none;min-height:225px;order:2}
+ .lq-desk .ih-picker h2{font-size:18px}
+ .ih-picker footer button{font-size:12px;padding-inline:8px}
+}

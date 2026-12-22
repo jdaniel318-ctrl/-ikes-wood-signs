@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.271",
-  "release": "IrrigationCosts",
-  "seal": "irrigationcosts-8820271",
+  "build": "8.8.20.272",
+  "release": "InstalledCosts",
+  "seal": "installedcosts-8820272",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "IrrigationCosts",
-  "name": "IrrigationCosts",
-  "releaseName": "IrrigationCosts"
+  "release_name": "InstalledCosts",
+  "name": "InstalledCosts",
+  "releaseName": "InstalledCosts"
 }

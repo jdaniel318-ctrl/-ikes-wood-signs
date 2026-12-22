@@ -2,7 +2,7 @@ import {approvalsFor,approveFor,tightCandidate,approvalStamp,approvalPlan,curren
 import {lotStatus,setLotStatus as writeLotStatus} from './takeoff-availability.mjs?v=r72';
 import {sourceInfo,matchLabel} from './takeoff-mylot-source.mjs?v=r65';
 import {estimate as surfaceEstimate,clean as cleanAllowances} from './takeoff-mylot-math.mjs?v=r70';
-import {openLotQuantities} from './takeoff-mylot.mjs?v=r75';
+import {openLotQuantities} from './takeoff-mylot.mjs?v=r76';
 import {sheetText as __acf63_8} from "./takeoff-plan-reader.mjs?v=planview11";
 import {sheetText as __acf63_10} from "./takeoff-plan-reader.mjs?v=planview11";
 // Navigation intent is transient, specific to this project and the exact selected parcel.
@@ -6367,6 +6367,17 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
   }
   return out;
  }
+ // Rebuild private production candidates from this parcel's solved variants.
+ // No customer decision, public approval or builder recommendation is written.
+ function irrigationOptions(ri){
+  check();
+  if(!lotSource(ri))return [];
+  recheckOptions(ri);
+  return offers(ri).filter(a=>{
+   if(explicit&&!project.communityOfferedPlans?.includes(a.key))return false;
+   return a.candidate.approvalPlan===approvalPlan(project,a.key);
+  });
+ }
  const proposed=options.map(({s,lot})=>s.lotRecommendations?.[JSON.stringify(lot.points)]||null);
  function setRecommendation(ri,index){
   check();
@@ -6498,12 +6509,13 @@ async function quantityFits({host,options,models,placed,civilSheet},{signal,prog
     return accessFor(row.civil,row.lot,row.scale,{...model,doorWidth:Math.min(width,garage.w)},t.fit,t.pose);
    }
    return {...row,model,t,reverse:!!w.i,kept:!!locks[ri]&&!!w.kept,saved,originLabel,entryKey:w.e?.key||'',
+    foundation:w.e?typeFor(project,w.e):'',
     state:w.state||'review',reason,usable,resizeDrive,omitPorch:w.v?.omit,hasPorch:!!model?.parts.some(p=>p.kind==='porch')};
   });
  }
  const rosterNames=entries.map(e=>({id:e.key,name:e.model.name}));
  return {roster:rosterNames,rows,picks,count,source,hasMix,hasPorch,offers,approvals,setApproval,setOffer,setRecommendation,proposed:ri=>proposed[ri],held:ri=>locks[ri],explicit,
-  lotSource,statusFor,setLotStatus,batchEligibility,variantKey,approveMany};
+  lotSource,statusFor,setLotStatus,batchEligibility,variantKey,approveMany,irrigationOptions};
 }
 
 return {communityFit,quantityFits};

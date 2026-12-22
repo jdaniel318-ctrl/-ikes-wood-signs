@@ -336,3 +336,134 @@
  .ip-scroll .ip-narrow{display:inline}
  .ip-scroll[data-ip=rows] small{font-size:11px}
 }
+
+/* R76 · one installed estimate per lot and a shared purchasing view. */
+.ir-dialog .ir-home h3{letter-spacing:-.02em;font-size:18px}
+.lq-desk .ir-dialog .ip-segments button{padding-inline:13px}
+.ir-dialog .ir-tools select[data-ir=place]{max-width:162px;color:#354d91;background-color:#f6f9ff}
+.ir-dialog .ir-tools select[data-ir=zone]{width:0;flex:1.6}
+.ir-dialog .ir-tools .ir-placing{background:#f6f9ff}
+.ir-key .ir-wire{color:#853260}
+.ir-dialog [data-ir=split]{margin-top:8px}
+.it-split{display:flex;background:#edf8f4;border:1px solid #cfebe0;border-radius:13px;padding:9px 2px;gap:0}
+.it-split>div{flex:1;text-align:center;font-size:clamp(13px,1.23vw,17px);color:#125c52;font-variant-numeric:tabular-nums}
+.it-split>div+div{border-left:1px solid #c3dfd8}
+.it-split>div small{color:#315f5a;font-weight:570}
+.ir-dialog [data-ir=split]>small{margin:3px 2px 0;font-size:11px;line-height:1.2}
+.ir-dialog .ir-panel [data-ir=materials] :is(td,th):nth-child(2){white-space:nowrap;text-align:right}
+.ir-dialog .ir-panel [data-ir=materials] :is(td,th){padding:9px 11px}
+.ir-dialog [data-ir=materials] summary{cursor:pointer;font-weight:610}
+.ir-dialog .ir-tabs{margin-block:8px 7px}
+.ir-dialog .ir-panel .it-sub{padding:12px;font-size:13px;background:#f4f8fb;border-top:1px solid var(--rule)}
+.it-actions{display:flex;gap:8px;flex-wrap:wrap}
+.it-actions button:last-child{color:#106355;background:#ecf8f3;border-color:#b7ded0}
+.it-detail,.it-grid{display:grid;grid-template-columns:minmax(0,0.83fr) minmax(0,1.17fr);flex:1;gap:16px;min-height:0}
+.it-detail>section{background:linear-gradient(150deg,#fbfdfd,#eff6fa);border:1px solid var(--ip-rule);border-radius:16px;min-height:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:13px}
+.it-house{font-size:13px;font-weight:600}
+.it-install-map{position:relative;min-height:0;flex:1;width:100%;overflow:hidden}
+.it-install-map>svg{position:absolute;inset:0;width:100%;height:100%;display:block;stroke:none;overflow:hidden}
+.ir-dialog :is(.ir-checks,[data-ir=materials],.ip-suppliers) summary{list-style:none}
+.ir-dialog :is(.ir-checks,[data-ir=materials],.ip-suppliers) summary::-webkit-details-marker{display:none}
+.ir-dialog :is(.ir-checks,[data-ir=materials],.ip-suppliers) summary::before{content:"";display:inline-block;width:.43em;height:.43em;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:translateY(-.09em) rotate(45deg);margin-right:.65em}
+.ir-dialog :is(.ir-checks,[data-ir=materials],.ip-suppliers) details[open]>summary::before,.ir-dialog .ir-checks[open]>summary::before{transform:translateY(-.19em) rotate(135deg)}
+.it-take{display:flex;flex-direction:column;gap:8px;min-height:0}
+.it-take .ip-scroll table{min-width:0}
+.it-take .ip-scroll td{padding-block:5px}
+.it-take .it-split>div:last-child{color:var(--ink)}
+.it-take .it-split>div:last-child b{font-weight:800}
+.it-grid{grid-template-columns:1.18fr 1fr;overflow:auto;overscroll-behavior:contain;align-items:start}
+.it-grid>form,.it-grid>aside,.it-grid [data-it=sample]{display:grid;gap:11px}
+.it-grid section{padding:15px;border:1px solid var(--ip-rule);border-radius:15px}
+.it-grid form section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.it-grid form p{margin:4px 0 11px}
+.it-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}
+.it-grid label input{width:100%;font-size:16px;font-weight:530}
+.it-grid input:invalid{border-color:#c14f32;background:#fff8f3}
+.it-grid aside section{background:#f7f9fd}
+.it-grid aside section:last-child{background:#ebf7f2}
+.it-grid aside small{margin:2px 0 10px}
+.it-grid aside section>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0}
+.it-grid aside section>div:last-child{border-top:1px solid #bfdbd1;margin-top:5px;padding-top:9px;font-size:17px;font-weight:680;color:#10594f}
+.it-grid aside>p{font-size:12px;padding:0 5px}
+.ip-costs .ip-metrics{grid-template-columns:1.1fr 1fr 1.12fr 1fr}
+.ip-costs .ip-metrics span{line-height:1.3}
+.ir-dialog .ip-scroll.it-order tbody td{padding-block:7px}
+.ir-dialog .ip-scroll.it-order .ip-link{min-height:24px}
+.ir-dialog .ip-scroll.it-order td:first-child{width:39%}
+.ir-dialog [data-ip=install] .ip-save [role=status]{font-size:13px}
+@media(max-width:1100px){
+ .lq-desk .ir-dialog .ip-segments button{padding-inline:9px;font-size:13px}
+ .ir-dialog .ir-header{gap:9px}
+ .ir-dialog .ir-tools select[data-ir=place]{max-width:132px}
+ .ir-dialog .ir-home h3{font-size:16px}
+ .it-detail{gap:9px;grid-template-columns:1fr 1.26fr}
+ .it-take .it-split>div small{font-size:11px}
+ .ip-costs .ip-metrics strong{font-size:21px}
+ .ip-costs .ip-metrics>div{padding:11px 10px}
+ .ir-dialog .ir-panel [data-ir=materials] :is(td,th){padding:8px;font-size:12.5px}
+}
+@media(max-width:930px){
+ .ir-dialog .ip-nav [data-ip=caption]{display:none}
+ .ir-dialog .ip-nav .ip-segments{width:100%}
+ .ir-dialog .ip-nav .ip-segments button{flex:auto;white-space:nowrap}
+ .ir-dialog .ir-foot button{padding-inline:7px;font-size:12px}
+ .ir-dialog .ir-foot>div small{display:none}
+ .it-detail{grid-template-columns:.8fr 1.2fr}
+ .it-take .it-split{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .it-take .it-split>div:nth-child(3){border:0}
+ .ip-costs .ip-metrics strong{font-size:19px}
+ .ir-dialog .ir-tools select[data-ir=place]{max-width:120px;font-size:12px}
+}
+@media(max-height:750px){
+ .ir-dialog .ir-header{padding-block:5px}
+ .ir-dialog .ir-tools,.ir-dialog .ir-key,.ir-dialog .ir-foot{padding-block:5px}
+ .ir-dialog .ir-stats,.ir-dialog .it-split{padding-block:6px}
+ .ir-dialog .ir-tabs,.ir-dialog .ir-checks{margin-block:4px}
+ .ir-dialog [data-ir=split]{margin-top:5px}
+ .ir-dialog .ir-home small{font-size:11px}
+ .ir-dialog .ir-checks summary{padding-block:7px}
+}
+@media(max-width:760px){
+ .lq-desk dialog.ir-dialog[data-ip-section=install],.lq-desk dialog.ir-dialog[data-ip-section=bids]{overflow:hidden}
+ .ir-dialog .ip-nav .ip-segments{overflow-x:auto;display:flex;max-width:100%;gap:1px}
+ .lq-desk .ir-dialog .ip-segments button{font-size:12px;padding-inline:7px;flex-shrink:0}
+ .ir-dialog .ip-nav .ip-segments button{min-width:max-content}
+ .ir-dialog .ip-tools{flex-wrap:wrap}
+ .ir-dialog .ip-tools .ip-segments{flex-basis:270px}
+ .ir-dialog .it-actions{margin-left:auto;gap:4px}
+ .ir-dialog .it-actions button{min-height:34px;padding:6px 9px}
+ .ir-dialog .ip-costs .ip-metrics{grid-template-columns:1fr 1fr}
+ .it-grid,.it-detail{display:flex;flex-direction:column;overflow:auto;align-items:stretch}
+ .it-detail>section{flex:none;min-height:330px}
+ .it-take{flex:none;min-height:420px}
+ .it-take .ip-scroll{flex:none}
+ .it-take .ip-scroll :is(td,th){white-space:normal}
+ .it-take .ip-scroll table{min-width:0}
+ .it-grid>aside{order:-1}
+ .it-grid>aside>p{display:none}
+ .it-grid section{padding:10px}
+ .it-grid aside section>div{font-size:12px;padding:3px 0}
+ .it-grid form section>div{gap:8px}
+ .it-grid label{font-size:12px;justify-content:space-between}
+ .ir-dialog .ir-header select{max-width:45%}
+ .ir-dialog [data-ir=house]{order:2}
+ .ir-dialog .ir-home{flex:1 1 55%;order:1}
+ .ir-dialog .ir-foot>div{grid-column:1/-1}
+ .ir-dialog .ir-foot button:last-child{grid-column:1/-1}
+ .ir-dialog .ip-scroll.it-order table{min-width:0}
+ .ir-dialog .ip-scroll.it-order :is(td,th):nth-child(4){display:none}
+ .ir-dialog .ip-scroll.it-order :is(td,th){white-space:normal;overflow-wrap:normal}
+ .ir-dialog .ip-scroll.it-order td:last-child{white-space:nowrap}
+ .ir-dialog .ir-tools select[data-ir=place]{max-width:123px}
+}
+@media(max-height:565px){
+ .lq-desk dialog.ir-dialog[data-ip-section]{overflow:auto}
+ .ir-dialog .it-grid{overflow:visible}
+}
+
+
+.it-nozzles summary{font-weight:600;color:var(--ip-green);font-size:12px;cursor:pointer;padding:4px 0}
+.it-nozzles small{max-width:320px;white-space:normal}
+.ih-compare div:last-child{background:#eff9f6;color:var(--ink);font-weight:660}
+.ih-compare div{grid-template-columns:1.15fr .925fr .925fr}
+.ih-compare span{overflow-wrap:anywhere}
