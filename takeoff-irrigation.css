@@ -337,7 +337,7 @@
  .ip-scroll[data-ip=rows] small{font-size:11px}
 }
 
-/* R76 · one installed estimate per lot and a shared purchasing view. */
+/* R77 · one installed estimate per lot and a shared purchasing view. */
 .ir-dialog .ir-home h3{letter-spacing:-.02em;font-size:18px}
 .lq-desk .ir-dialog .ip-segments button{padding-inline:13px}
 .ir-dialog .ir-tools select[data-ir=place]{max-width:162px;color:#354d91;background-color:#f6f9ff}
@@ -467,3 +467,65 @@
 .ih-compare div:last-child{background:#eff9f6;color:var(--ink);font-weight:660}
 .ih-compare div{grid-template-columns:1.15fr .925fr .925fr}
 .ih-compare span{overflow-wrap:anywhere}
+
+/* R77 · Installer takeoff. Keep export controls separate from internal documents. */
+.ir-dialog[data-ip-section=installer] .ip-nav [data-ip=caption],.iq-work [hidden]{display:none!important}
+.ir-dialog .iq-work:not([hidden]){display:flex;flex:1;min-height:0;padding:15px var(--ir-pad) var(--ir-pad)}
+.iq-grid{display:grid;grid-template-columns:clamp(302px,30%,375px) minmax(0,1fr);gap:var(--ip-space);width:100%;min-height:0}
+.iq-preview,.iq-controls{border:1px solid var(--ip-rule);border-radius:16px;min-width:0;min-height:0;overflow:auto}
+.iq-controls{background:linear-gradient(130deg,#fbfdfd,#f3f7fb);padding:var(--ip-space);overscroll-behavior:contain}
+.iq-tag{color:var(--ip-green);font-size:12px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}
+.lq-desk .iq-work h2,.lq-desk .iq-work h3{font-size:21px;letter-spacing:-.035em;color:var(--ink);margin:4px 0}
+.lq-desk .iq-work p,.iq-work small{display:block;font-size:13px;line-height:1.45;color:var(--sub);margin:3px 0 0;font-weight:490;overflow-wrap:anywhere}
+.iq-modes{display:grid;gap:9px;margin:17px 0}
+.lq-desk .iq-modes button{display:block;position:relative;text-align:left;white-space:normal;line-height:1.3;padding:13px 33px 13px 12px;border:1px solid var(--ip-rule);color:var(--ink);background:white;box-shadow:0 2px 4px #21364c06}
+.lq-desk .iq-modes button[aria-pressed=true]{border-color:#429788;background:#eff9f6;color:#0b6455;box-shadow:0 0 0 1px #429788}
+.iq-modes button:after{content:"";position:absolute;top:16px;right:12px;width:14px;height:14px;border:1px solid #b3c3d4;border-radius:50%;box-sizing:border-box}
+.iq-modes button[aria-pressed=true]:after{background:var(--ip-green);border-color:var(--ip-green);box-shadow:inset 0 0 0 3px white}
+.iq-controls select{width:100%;margin:0 0 14px;text-overflow:ellipsis;font-size:15px}
+.iq-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lq-desk .iq-buttons button{min-height:44px;padding:8px;font-size:14px}
+.iq-buttons [data-iq=share]{grid-column:1/-1;color:var(--ip-green)}
+.lq-desk .iq-work p.iq-status{font-size:12px;margin-top:12px}
+.iq-preview{display:flex;flex-direction:column;background:white}
+.iq-preview .iq-heading{display:block;position:static;background:white;padding:var(--ip-space);overflow-wrap:anywhere;max-height:48%;overflow:auto;flex:none}
+.iq-numbers{display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;background:var(--ip-mist);margin-top:13px;padding:11px 0}
+.iq-numbers>div{text-align:center;font-size:12px;color:#375f58;font-weight:620}
+.iq-numbers>div+div{border-left:1px solid #c6e2dc}
+.iq-numbers b{display:block;font-size:22px;letter-spacing:-.035em;color:var(--ip-green)}
+.iq-work summary{cursor:pointer;color:var(--ip-green);font-size:13px;line-height:1.65;font-weight:680}
+.iq-scroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.iq-scroll table{width:100%;border-spacing:0;border-collapse:separate;margin:0;font:inherit}
+.iq-scroll :is(th,td){background:white;text-align:right;padding:12px var(--ip-space);border:0;border-bottom:1px solid #e5ebf4;font-size:14px}
+.iq-scroll :is(th,td):first-child,.iq-scroll :is(th,td):nth-child(2):not(:last-child){text-align:left;overflow-wrap:anywhere}
+.iq-scroll th{position:sticky;top:0;z-index:1;background:#f1f5fb;font-weight:680;font-size:12px;color:#445879}
+.iq-scroll td:last-child{color:var(--ip-green);font-weight:720;white-space:nowrap}
+@media(max-width:1200px){
+ .ir-dialog .ip-nav [data-ip=caption]{display:none}
+ .ir-dialog .ip-nav .ip-segments{width:100%;flex-wrap:wrap}
+ .ir-dialog .ip-nav .ip-segments button{flex:1;white-space:nowrap}
+}
+@media(max-width:940px){
+ .ir-dialog .ip-nav .lq-icon{display:none}
+ .iq-scroll :is(th,td){padding:10px 8px;font-size:13px}
+}
+@media(max-height:760px){
+ .lq-desk .iq-modes button{padding-block:9px}
+ .iq-modes{gap:7px;margin:11px 0}
+ .iq-controls{padding:12px}
+}
+@media(max-width:760px),(max-height:565px){
+ .ir-dialog .iq-work:not([hidden]){display:block;flex:none;padding-top:10px}
+ .iq-grid{grid-template-columns:minmax(0,1fr)}
+ .iq-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0}
+ .lq-desk .iq-modes button{padding:8px 5px;text-align:center;font-size:13px}
+ .iq-modes button:after,.iq-modes button small{display:none}
+ .iq-preview .iq-heading{max-height:none}
+ .iq-scroll{flex:auto;max-height:68dvh;overscroll-behavior:auto}
+ .iq-scroll :is(td,th){padding:10px 5px;font-size:12px}
+ .iq-work small{font-size:12px}
+}
+@media(max-width:620px){
+ .ir-dialog .ip-nav .ip-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+ .lq-desk .ir-dialog .ip-nav .ip-segments button{min-width:0;padding:5px 2px;white-space:normal;line-height:1.15}
+}

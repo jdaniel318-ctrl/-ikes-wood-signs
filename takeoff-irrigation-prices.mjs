@@ -111,7 +111,9 @@ const mapping=new Map(Object.entries({
  'Terminal riser elbow':'riser','Swing joint assembly':'swing','Pop-up spray body':'body',
  'Irrigation controller':'controller','Rain sensor':'sensor','Control cable':'cable','Waterproof wire connectors':'wire'
 }));
-function quantities(plan){
+// Only physical data is exposed to the installer request. Keep offer metadata private.
+export const quantityItems=Object.freeze(items.map(({id,group,name,unit})=>Object.freeze({id,group,name,unit})));
+export function quantities(plan){
  if(plan?.error)return {error:String(plan.error)};
  if(!Array.isArray(plan?.materials)||!plan.materials.length)return {error:'No irrigation materials to price.'};
  const qty=Object.create(null);

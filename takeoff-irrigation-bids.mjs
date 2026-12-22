@@ -1,6 +1,6 @@
 // Project-local supplier quotes. No quantities, computed totals, or customer
 // records are persisted here. Re-price the current takeoff on every call.
-import {costOrder,defaultBook} from './takeoff-irrigation-prices.mjs?v=r76';
+import {costOrder,defaultBook} from './takeoff-irrigation-prices.mjs?v=r77';
 
 const LIB='library',LIB_NAME='Price library',limit=12;
 const catalog=new Map(defaultBook().items.map(a=>[a.id,a]));
@@ -270,7 +270,7 @@ export function mountBids({el,project,plans,book,order,download,commit,setPriceD
   const fault=invalid||(!current?.valid?'Check the bids against the current quantities.':'');
   const warning=fault||(stale?'The selected bid no longer covers this order. Library rates apply. Update the bid or choose the library.':'');
   const blankPanel='<aside class="ib-tip"><h3>Compare your first quote</h3>'+
-   '<p>Share a blank price request with suppliers. It includes quantities and specifications. Your costs stay private.</p>'+
+   '<p>Use Request CSV for a material quote. For a complete installation, open Installer bid to share quantities without your prices.</p>'+
    '<p>Enter pack prices for a full bid, or combine a partial quote with library prices for the remaining items.</p>'+
    '<p>Choose a bid to update the estimate for every included lot. You can return to the price library at any time.</p></aside>';
   el.innerHTML='<div class="ib-tools"><div><h2>Supplier bids</h2><p>'+esc(scope)+'</p></div><div>'+

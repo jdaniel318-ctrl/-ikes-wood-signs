@@ -1,9 +1,9 @@
-import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r76';
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r76';
-import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r76';
+import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r77';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r77';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r77';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r76';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r77';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
@@ -203,7 +203,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   </div>
  </section>
  <footer class="ir-foot">
-  <div><b role="status" data-ir="status"></b><small>Production estimate · Verify inputs and rates.</small></div>
+  <div><b role="status" data-ir="status"></b><small>Internal estimate · Share from Installer bid.</small></div>
   <button type="button" data-ir="pack">All plans ZIP</button><button type="button" data-ir="all">All lots CSV</button><button type="button" data-ir="plan">Save plan SVG</button><button type="button" data-ir="csv">Lot CSV</button><button type="button" data-ir="print" class="lq-primary">Lot PDF</button>
  </footer>`);
  const get=k=>d.querySelector('[data-ir="'+k+'"]');

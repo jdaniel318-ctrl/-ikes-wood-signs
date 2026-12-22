@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.272';
-const RELEASE_SEAL='installedcosts-8820272';
+const RELEASE_BUILD='8.8.20.273';
+const RELEASE_SEAL='installerbids-8820273';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

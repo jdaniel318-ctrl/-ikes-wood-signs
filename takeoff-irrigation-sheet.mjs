@@ -1,6 +1,6 @@
-// Production sheets only. All figures come from the installed order snapshot.
+// Shared drawing primitives. Each export creates a fresh document with its own data.
 // Render paths as PDF vectors to keep the house, heads and routes crisp on zoom.
-import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r76';
+import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r77';
 
 const W=792,H=612,L=25,R=W-L;
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -11,7 +11,7 @@ const options=q=>mark(q.reverse?'Reverse':'Per plan',q.garage?'Garage '+q.garage
 const ink='21364C',soft='496077',green='106658',pale='EAF5F0',rule='D0DEE5',wash='F3F7FA',white='FFFFFF',rust='894919',amber='FFF3E1';
 const zone=id=>id?['296FC1','03817B','8A4BC1','C25923','BF3774','4C7621','5756C1','986113'][(id-1)%8]:'253B58';
 
-export async function productionPDF({results,plans,order,project,selection,fullPlan,alive=()=>true,progress=()=>{}}){
+async function makeSheet(){
  const {default:P}=await import('./takeoff-pdf-writer.mjs');
  const pdf=await P.PDFDocument.create();
  const [reg,bold]=await Promise.all([P.StandardFonts.Helvetica,P.StandardFonts.HelveticaBold].map(f=>pdf.embedFont(f)));
@@ -22,18 +22,6 @@ export async function productionPDF({results,plans,order,project,selection,fullP
   if(!colors.has(hex))colors.set(hex,P.rgb(...hex.match(/../g).map(b=>parseInt(b,16)/255)));
   return colors.get(hex);
  }
- const date=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
- const lot=Number.isInteger(selection),byLot=selection==='lots',packet=selection==='packet',n=results.length;
- if(!n||lot&&(selection<0||selection>=n)||(!lot&&!byLot&&!packet&&selection!=='order'))throw Error('Select an irrigation sheet.');
- const title=lot?results[selection].name+' · Irrigation install':byLot?'Installed costs by lot':'Community material list';
- pdf.setTitle(mark(project.name,packet?'Irrigation production packet':title));pdf.setAuthor('AcornDoor');pdf.setSubject('Production estimate · Irrigation');
- const indicesToPrint=packet?results.map((_,i)=>i).filter(i=>!order.lots[i].error):[];
- const lists=Math.ceil(n/16),rows=Math.ceil(n/lists);
- const pages=packet?1+lists+indicesToPrint.length:byLot?lists:1;
- const scope=order.priced+' of '+n+' lots priced';
- const basis=mark(order.bidId==='library'&&!project.irrigationPrices?'Starter material rates':order.bidName,project.irrigationInstall&&!rateError(project.irrigationInstall)?'Saved crew rates':'Example crew rates');
- const excluded=results.filter((_,i)=>order.lots[i].error).map(q=>q.name);
- const checks=results.filter((q,i)=>!order.lots[i].error&&q.status==='review').length;
  let page;
  function box(x,y,w,h,fill){
   page.drawRectangle({x,y:H-y-h,width:w,height:h,color:color(fill)});
@@ -54,42 +42,6 @@ export async function productionPDF({results,plans,order,project,selection,fullP
   }
   if(align==='right')x-=width();else if(align==='center')x-=width()/2;
   page.drawText(str,{x,y:H-y,size,font,color:color(shade)});
- }
- function moneyBox(x,width,label,amount,note,accent=false){
-  text(x+10,102,width-18,label,8.5,accent?'D3EDE5':soft,true);
-  text(x+10,121,width-18,usd(amount),16,accent?white:ink,true);
-  text(x+10,134,width-18,note,8.1,accent?'D3EDE5':soft);
- }
- function header(no,heading,sub,totals){
-  const lot=totals!==order;
-  page=pdf.addPage([W,H]);
-  box(0,0,W,4,green);
-  text(L,24,228,'AcornDoor   /   IRRIGATION   /   PRODUCTION',9,green,true);
-  text(258,24,338,project.name,10,ink,true);
-  text(R,24,165,date+'     /     '+no+' of '+pages,8.8,soft,true,'right');
-  text(L,55,540,heading,22,ink,true);
-  text(R,54,195,lot?'LOT ESTIMATE   /   USD':scope,10,excluded.length&&!lot?rust:green,true,'right');
-  text(L,73,R-L,sub,10,soft);
-  box(L,86,R-L,56,wash);
-  if(totals.error||!lot&&!order.priced){
-   text(L+10,109,R-L-20,'Excluded from pricing',13,rust,true);
-   text(L+10,128,R-L-20,totals.error||'No valid layouts to price.',10,ink);
-   return;
-  }
-  box(575,86,R-575,56,green);
-  box(268,95,.8,38,rule);box(418,95,.8,38,rule);
-  moneyBox(L,243,'Delivered materials',totals.delivered,mark(usd(totals.total)+' net',usd(totals.freight)+' freight',usd(totals.tax)+' tax'));
-  moneyBox(268,150,'Labor',totals.labor,num(totals.laborHours,2)+' person hours');
-  moneyBox(418,157,'Equipment',totals.equipment,num(totals.machineHours,2)+' machine hours');
-  moneyBox(575,R-575,lot?'Installed on this lot':'Installed community',totals.installed,
-   lot?num(totals.trench)+' ft of trench':usd(totals.installed/order.priced)+' per priced lot',true);
- }
- function footer(primary,secondary,flag=false){
-  box(L,539,R-L,22,flag?amber:pale);
-  text(L+8,553,R-L-16,primary,9,flag?rust:green,true);
-  text(L,575,R-L,secondary,8.7,soft);
-  box(L,583,R-L,.6,rule);
-  text(L,597,R-L,order.bidWarning||mark('Production estimate only',basis,'Excludes permits and testing. Confirm rates, supply and backflow before ordering.'),8.5,order.bidWarning?rust:soft,true);
  }
  function table(x,columns,list,values,{height=15,limit=24,warning=()=>false}={}){
   if(list.length>limit)throw Error('Too many rows for this sheet.');
@@ -177,7 +129,60 @@ export async function productionPDF({results,plans,order,project,selection,fullP
   if(z<=10){
    const step=(w-4)/z;
    p.zones.forEach((a,i)=>{const mid=x+2+step*(i+.5);box(x+4+step*i,510,step-4,3,zone(a.id));text(mid,524,step-3,'Z'+a.id+' · '+a.heads,8,ink,true,'center');});
-  }else text(x+w/2,522,w-6,z+' zones · See the lot CSV for the head schedule.',8.5,soft,true,'center');
+  }else text(x+w/2,522,w-6,z+' zones · Numbers identify individual heads.',8.5,soft,true,'center');
+ }
+ return {pdf,box,text,table,lotMap,add:()=>{page=pdf.addPage([W,H]);}};
+}
+
+export async function productionPDF({results,plans,order,project,selection,fullPlan,alive=()=>true,progress=()=>{}}){
+ const {pdf,box,text,table,lotMap,add}=await makeSheet();
+ const date=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ const lot=Number.isInteger(selection),byLot=selection==='lots',packet=selection==='packet',n=results.length;
+ if(!n||lot&&(selection<0||selection>=n)||(!lot&&!byLot&&!packet&&selection!=='order'))throw Error('Select an irrigation sheet.');
+ const title=lot?results[selection].name+' · Irrigation install':byLot?'Installed costs by lot':'Community material list';
+ pdf.setTitle(mark(project.name,packet?'Irrigation production packet':title));pdf.setAuthor('AcornDoor');pdf.setSubject('Production estimate · Irrigation');
+ const indicesToPrint=packet?results.map((_,i)=>i).filter(i=>!order.lots[i].error):[];
+ const lists=Math.ceil(n/16),rows=Math.ceil(n/lists);
+ const pages=packet?1+lists+indicesToPrint.length:byLot?lists:1;
+ const scope=order.priced+' of '+n+' lots priced';
+ const basis=mark(order.bidId==='library'&&!project.irrigationPrices?'Starter material rates':order.bidName,project.irrigationInstall&&!rateError(project.irrigationInstall)?'Saved crew rates':'Example crew rates');
+ const excluded=results.filter((_,i)=>order.lots[i].error).map(q=>q.name);
+ const checks=results.filter((q,i)=>!order.lots[i].error&&q.status==='review').length;
+ function moneyBox(x,width,label,amount,note,accent=false){
+  text(x+10,102,width-18,label,8.5,accent?'D3EDE5':soft,true);
+  text(x+10,121,width-18,usd(amount),16,accent?white:ink,true);
+  text(x+10,134,width-18,note,8.1,accent?'D3EDE5':soft);
+ }
+ function header(no,heading,sub,totals){
+  const lot=totals!==order;
+  add();
+  box(0,0,W,4,green);
+  text(L,24,228,'AcornDoor   /   IRRIGATION   /   INTERNAL COSTS',9,green,true);
+  text(258,24,338,project.name,10,ink,true);
+  text(R,24,165,date+'     /     '+no+' of '+pages,8.8,soft,true,'right');
+  text(L,55,540,heading,22,ink,true);
+  text(R,54,195,lot?'LOT ESTIMATE   /   USD':scope,10,excluded.length&&!lot?rust:green,true,'right');
+  text(L,73,R-L,sub,10,soft);
+  box(L,86,R-L,56,wash);
+  if(totals.error||!lot&&!order.priced){
+   text(L+10,109,R-L-20,'Excluded from pricing',13,rust,true);
+   text(L+10,128,R-L-20,totals.error||'No valid layouts to price.',10,ink);
+   return;
+  }
+  box(575,86,R-575,56,green);
+  box(268,95,.8,38,rule);box(418,95,.8,38,rule);
+  moneyBox(L,243,'Delivered materials',totals.delivered,mark(usd(totals.total)+' net',usd(totals.freight)+' freight',usd(totals.tax)+' tax'));
+  moneyBox(268,150,'Labor',totals.labor,num(totals.laborHours,2)+' person hours');
+  moneyBox(418,157,'Equipment',totals.equipment,num(totals.machineHours,2)+' machine hours');
+  moneyBox(575,R-575,lot?'Installed on this lot':'Installed community',totals.installed,
+   lot?num(totals.trench)+' ft of trench':usd(totals.installed/order.priced)+' per priced lot',true);
+ }
+ function footer(primary,secondary,flag=false){
+  box(L,539,R-L,22,flag?amber:pale);
+  text(L+8,553,R-L-16,primary,9,flag?rust:green,true);
+  text(L,575,R-L,secondary,8.7,soft);
+  box(L,583,R-L,.6,rule);
+  text(L,597,R-L,order.bidWarning||mark('Production estimate only',basis,'Excludes permits and testing. Confirm rates, supply and backflow before ordering.'),8.5,order.bidWarning?rust:soft,true);
  }
  function communitySheet(){
   header(1,title,mark('Consolidated purchase quantities',order.lines.length+' materials',num(order.trench)+' ft of trench',checks?checks+' layouts to review':''),order);
@@ -222,5 +227,78 @@ export async function productionPDF({results,plans,order,project,selection,fullP
   await new Promise(resolve=>setTimeout(resolve,0));
  }
  if(!alive())throw Error('Export closed.');
+ return new Blob([await pdf.save()],{type:'application/pdf'});
+}
+
+// A separate fresh document, never a redacted or hidden production sheet.
+// Only allowlisted takeoff data and the physical drawing enter this renderer.
+export async function installerPDF({scope:s,mode='summary',index,drawing,alive=()=>true,progress=()=>{}}){
+ const one=mode==='single',packet=mode==='packet';
+ const lots=one?s.lots.filter(r=>r.i===index):packet?s.lots:[];
+ if(!s.lots.length||one&&!lots.length||!['single','packet','summary'].includes(mode))throw Error('Select a valid bid scope.');
+ const {pdf,add,box,text,table,lotMap}=await makeSheet();
+ const date=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ const excluded=s.excluded.map(r=>r.name).join(', ');
+ const overflow=!one&&excluded.length>87,extra=overflow?Math.ceil(s.excluded.length/24):0;
+ const pages=(one?0:1)+extra+lots.length;
+ let pageNo=0;
+ pdf.setTitle(mark(s.community,'Irrigation quantities',one?lots[0].name:packet?'Lot plans':'Community'));
+ pdf.setSubject('Preliminary irrigation quantities for installation bids');pdf.setAuthor('AcornDoor');
+ function start(title,sub,r,flag){
+  add();progress('Preparing sheet '+(++pageNo)+' of '+pages);
+  box(0,0,W,4,green);
+  text(L,24,250,'AcornDoor   /   IRRIGATION   /   INSTALLER BID',9,green,true);
+  text(281,24,303,s.community,10,ink,true);
+  text(R,24,178,date+'     /     '+pageNo+' of '+pages,9,soft,true,'right');
+  text(L,53,525,title,21,ink,true);
+  text(R,52,205,flag,10,green,true,'right');
+  text(L,71,R-L,sub,10,soft);
+  box(L,83,R-L,59,pale);
+  const stats=[['Sprinkler heads',num(r.heads)],['Zones',num(r.zones)],['Trenching',num(r.trench,1)+' ft'],
+   [r===s?'Layouts to review':'Sod target',r===s?num(r.review):num(r.sod)+' sq ft']];
+  stats.forEach(([title,value],i)=>{
+   const x=L+(R-L)/4*i;
+   if(i)box(x,94,.7,37,'C3DDD4');
+   text(x+12,102,161,title,9,green,true);
+   text(x+12,126,161,value,17,ink,true);
+  });
+ }
+ function finish(r,warning){
+  box(L,539,R-L,20,warning?amber:pale);
+  text(L+8,552,R-L-16,warning||'Preliminary quantities. Confirm water supply, coverage, pipe sizing and backflow requirements.',9,warning?rust:green,true);
+  const arcs=r.nozzles.split(' · ');
+  const groups=['short','medium','long'].map((size,k)=>{
+   const entries=arcs.filter(a=>a.endsWith(' '+size)).map(a=>a.slice(0,-size.length-1));
+   return entries.length?['Up to 10 ft','Over 10 to 15 ft','Over 15 ft'][k]+' — '+entries.join(', '):'';
+  });
+  text(L,573,R-L,mark('Nozzle mix',...groups),8.6,soft);
+  box(L,581,R-L,.6,rule);
+  text(L,597,R-L,s.reply,9,ink,true);
+ }
+ if(!one){
+  start('Irrigation quantities',s.request,s,s.lots.length+' of '+s.total+' lots included');
+  const cols=[['Category',8,154],['Material',173,211],['Breakdown',396,241],['Quantity',732,83,true]];
+  table(L,cols,s.items,(m)=>[m.group,m.name,m.id==='manifold'?s.manifolds:'',num(m.qty)+' '+m.unit]);
+  const warn=mark(overflow?s.excluded.length+' excluded lots on the following sheets':excluded?'Excluded — '+excluded:'',
+   s.examples?s.examples+' lots with example inputs':'',s.drafts?'Includes unsaved draft':'');
+  finish(s,warn);
+  for(let j=0;j<extra;j++){
+   if(!alive())throw Error('Closed.');
+   start('Lots excluded from this request','Do not include these lots in the installation bid.',s,'Excluded lots');
+   table(L,[['Lot',8,440],['Sheet',732,260,true]],s.excluded.slice(24*j,24*(j+1)),a=>[a.name,a.code]);
+   finish(s,'These lots have no complete takeoff. They are excluded from all quantities.');
+  }
+ }
+ for(const r of lots){
+  if(!alive())throw Error('Closed.');
+  start(mark(r.name,r.home),mark(r.code,r.placement,Number.isFinite(r.footprint)?num(r.footprint)+' sq ft footprint':'',
+   Number.isFinite(r.beds)?num(r.beds)+' sq ft front beds excluded':'',Number.isFinite(r.reach)?num(r.reach,1)+'% sampled sod reach':''),r,'Preliminary installation plan');
+  lotMap(...drawing(r));
+  table(335,[['Installation materials',8,282],['Quantity',422,110,true]],r.items,
+   m=>[m.id==='manifold'?m.name+' · '+r.zones+' outlets':m.name,num(m.qty)+' '+m.unit]);
+  finish(r,mark(r.review?'Review layout':'',r.draft?'Unsaved draft':r.example?'Example inputs':'',s.request));
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(!alive())throw Error('Closed.');
  return new Blob([await pdf.save()],{type:'application/pdf'});
 }

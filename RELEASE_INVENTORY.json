@@ -1,9 +1,9 @@
 {
-  "release": "InstalledCosts",
-  "name": "InstalledCosts",
-  "build": "8.8.20.272",
-  "seal": "installedcosts-8820272",
-  "file_count": 1512,
+  "release": "InstallerBids",
+  "name": "InstallerBids",
+  "build": "8.8.20.273",
+  "seal": "installerbids-8820273",
+  "file_count": 1513,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1397,6 +1397,7 @@
     "takeoff-irrigation-houses.css",
     "takeoff-irrigation-houses.mjs",
     "takeoff-irrigation-install.mjs",
+    "takeoff-irrigation-installer.mjs",
     "takeoff-irrigation-library.mjs",
     "takeoff-irrigation-model.mjs",
     "takeoff-irrigation-prices.mjs",
