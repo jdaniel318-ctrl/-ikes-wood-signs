@@ -1,6 +1,6 @@
 // Private Production workspace. Installer exports never call this module.
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r78';
-import {cents,makeBaseline,compareAll,readBidCSV,validMoney} from './takeoff-irrigation-bid-data.mjs?v=r78';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r79';
+import {cents,makeBaseline,compareAll,readBidCSV,validMoney} from './takeoff-irrigation-bid-data.mjs?v=r79';
 
 const moneyInput=n=>n==null?'':(n/100).toFixed(2);
 const button=(label,action,cls='')=>'<button type="button" data-ic="'+action+'" class="'+cls+'">'+label+'</button>';
@@ -31,7 +31,7 @@ export function mountContractors({el,project,results,plans,order,active,commit,s
  const dirty=flag=>{changed=flag;setPriceDirty(flag);};
  const count=r=>r.matched+' / '+n;
  const name=r=>esc(r.name)+' · '+esc(r.code);
- const scopeText=join([n+' of '+scope.total+' lots included',scope.excluded.length?scope.excluded.length+' excluded':'',scope.review?scope.review+' layouts to review':'',scope.below?scope.below+' below 95%':'']);
+ const scopeText=join([scope.scopeLabel,scope.reachTarget+'% reach target',n+' of '+scope.total+' lots included',scope.excluded.length?scope.excluded.length+' excluded':'',scope.review?scope.review+' layouts to review':'',scope.below?scope.below+' below target':'']);
  const excluded=scope.excluded.length?'<details class="ic-excluded"><summary>Excluded lots</summary>'+scope.excluded.map(name).join(', ')+'</details>':'';
  const status=r=>r.changed?'Review changes':r.complete?'Complete':'Partial';
  const find=q=>el.querySelector(q);
@@ -91,7 +91,7 @@ export function mountContractors({el,project,results,plans,order,active,commit,s
     });
     body.innerHTML='<table class="ic-matrix"><thead><tr><th>Lot / house</th><th>Our installed</th>'+
      columns.map(r=>'<th>'+esc(r.bid.name)+'</th>').join('')+'</tr></thead><tbody>'+
-     chosen.map(r=>'<tr><td><button type="button" class="ic-link" data-open="'+r.i+'">'+name(r)+'</button>'+msg(esc(r.home)+' · '+r.zones+' zones'+(r.reach<95?' · Below 95%':''))+'</td>'+
+     chosen.map(r=>'<tr><td><button type="button" class="ic-link" data-open="'+r.i+'">'+name(r)+'</button>'+msg(esc(r.home)+' · '+r.zones+' zones'+(r.reach<r.reachTarget?' · Below '+r.reachTarget+'%':''))+'</td>'+
       '<td><b>'+price(r.base)+'</b></td>'+columns.map(c=>{
        const x=c.lines.get(r.key);
        if(!x||x.changed)return '<td>'+msg(x?'Reconfirm':'No bid',x?'ic-over':'')+'</td>';

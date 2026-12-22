@@ -69,9 +69,10 @@ export function compareAll(base,bids){
  return {rows,lowest,byLot};
 }
 // Only physical scope and an empty reply cell may be sent to a contractor.
-const header=['Community','Sheet','Lot','House and foundation','Placement','Heads','Zones','Trench ft','Sod sf','Scope ID','Installed bid USD (materials + labor + equipment)'];
+const original=['Community','Sheet','Lot','House and foundation','Placement','Heads','Zones','Trench ft','Sod sf','Scope ID','Installed bid USD (materials + labor + equipment)'];
+const header=[...original.slice(0,-2),'Irrigation area','Sod reach target (%)',...original.slice(-2)];
 const safe=w=>String(w).replace(/^\s*([=+@-])/,"'$1");
-const identify=(s,r)=>[s.community,r.code,r.name,r.home,r.placement,r.heads,r.zones,r.trench.toFixed(1),r.sod,r.revision].map(safe);
+const identify=(s,r,legacy=false)=>[s.community,r.code,r.name,r.home,r.placement,r.heads,r.zones,r.trench.toFixed(1),r.sod,...(legacy?[]:[r.scopeLabel,r.reachTarget]),r.revision].map(safe);
 export function blankBidCSV(s,only){
  const lines=[header];
  for(const r of s.lots)if(only==null||r.i===only)lines.push([...identify(s,r),'']);
@@ -105,16 +106,17 @@ function parseCSV(input){
 }
 export function readBidCSV(s,text){
  const [cols,...body]=parseCSV(text);
- if(JSON.stringify(cols)!==JSON.stringify(header))throw Error('Choose a completed AcornDoor blank bid CSV. Keep its original headers.');
+ const legacy=JSON.stringify(cols)===JSON.stringify(original);
+ if(!legacy&&JSON.stringify(cols)!==JSON.stringify(header))throw Error('Choose a completed AcornDoor blank bid CSV. Keep its original headers.');
  const available=new Map(s.lots.map(r=>[r.revision,r])),seen=new Set(),rows=[];
  for(const [i,cells] of body.entries()){
-  const r=available.get(cells[9]),at='Row '+(i+2)+'. ';
-  if(cells.length!==header.length||!r||!identify(s,r).every((v,j)=>v===cells[j]||(j===7&&cells[j]!==''&&Number(v)===Number(cells[j]))))
+  const r=available.get(cells[cols.length-2]),at='Row '+(i+2)+'. ';
+  if(cells.length!==cols.length||!r||!identify(s,r,legacy).every((v,j)=>v===cells[j]||(j===7&&cells[j]!==''&&Number(v)===Number(cells[j]))))
    throw Error(at+'Scope or lot details differ. Check the community and current plans.');
   if(seen.has(r.revision))throw Error(at+'Duplicate lot.');
   seen.add(r.revision);
   let amount;
-  try{amount=cents(cells[10]);}catch(e){throw Error(at+e.message);}
+  try{amount=cents(cells[cols.length-1]);}catch(e){throw Error(at+e.message);}
   rows.push({key:lotKey(r),version:r.revision,amount});
  }
  if(!rows.some(x=>x.amount!=null))throw Error('No installed bids found. Fill in the last column and try again.');

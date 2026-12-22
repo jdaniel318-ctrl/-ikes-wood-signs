@@ -1,8 +1,9 @@
-import {blankBidCSV,revision} from './takeoff-irrigation-bid-data.mjs?v=r78';
+import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r79';
+import {blankBidCSV,revision} from './takeoff-irrigation-bid-data.mjs?v=r79';
 // Installer requests are made from physical takeoffs. They never receive the
 // private order, a bid, install rates, a price library or a production export.
-import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r78';
-import {mix,nozzleMix,homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r78';
+import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r79';
+import {mix,nozzleMix,homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r79';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=v=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
@@ -26,7 +27,8 @@ export function installerScope({community,results,plans}){
   }
   const check=q.status==='review',example=p.basis==='Example',draft=p.basis==='Current draft';
   const lot={
-   i,name,code,home:label(homeLabel(q)),placement:note(q.reverse?'Reverse':'Per plan',
+   i,name,code,scope:p.scope||'full',scopeLabel:p.scopeLabel||yardName(p),rearFeet:p.rearFeet??30,target:p.target??5,
+   reachTarget:goal(p),cutY:p.cutY??null,yardArea:Math.round(p.yardArea??p.area),home:label(homeLabel(q)),placement:note(q.reverse?'Reverse':'Per plan',
     q.garage?'Garage '+label(q.garage).toLowerCase():'',q.porch?'Covered porch':'No porch'),
    review:check,example,draft,items:physical(qty),trench:trench(p),
    heads:qty.body||0,zones:qty.valve||0,manifolds:mix([p]),nozzles:nozzleMix([p]),
@@ -38,15 +40,21 @@ export function installerScope({community,results,plans}){
   lot.revision=revision([label(community),name,code,lot.home,lot.placement,lot.footprint,lot.sod,
    lot.trench,lot.nozzles,lot.items.map(m=>[m.id,m.unit,m.qty]),lot.drawingID,
    p.source,p.manifold,p.controller,q.boundary,q.parts?.map(a=>[a.kind,a.points]),q.drive,q.walks,q.sidewalks]);
+  // Preserve R78 identifiers for an unchanged full-yard 95% specification.
+  // Keep private rates out of the scope key. Changes to area or required
+  // reach must be reviewed even if a route happens to stay the same.
+  if(lot.scope!=='full'||lot.reachTarget!==95)lot.revision=revision([lot.revision,lot.scopeLabel,lot.reachTarget,lot.cutY]);
   for(const {id,qty:n} of lot.items)sum[id]=(sum[id]||0)+n;
   length+=lot.trench;review+=+check;examples+=+example;drafts+=+draft;
   lots.push(lot);included.push(p);
  });
- return {community:label(community)||'Community',request,reply,lots,excluded,total:results.length,
-  review,below:lots.filter(r=>r.reach<95).length,examples,drafts,items:physical(sum),trench:Math.round(length*1e6)/1e6,heads:sum.body||0,
+ const first=lots[0]||{};
+ return {scope:first.scope||'full',scopeLabel:first.scopeLabel||'Full yard',rearFeet:first.rearFeet??30,
+  reachTarget:goal(first),target:first.target??5,community:label(community)||'Community',request,reply,lots,excluded,total:results.length,
+  review,below:lots.filter(r=>r.reach<r.reachTarget).length,examples,drafts,items:physical(sum),trench:Math.round(length*1e6)/1e6,heads:sum.body||0,
   zones:sum.valve||0,manifolds:mix(included),nozzles:nozzleMix(included)};
 }
-const lotStatus=r=>note(r.reach<95?'Below 95% · '+r.reach+'% reach · '+r.unreached+' sf gap':'',r.wallRisk||r.pairRisk?'Check head spacing':'',r.review?'Review layout':'',r.example?'Preliminary inputs':'',r.draft?'Unsaved draft':'');
+const lotStatus=r=>note(r.reach<r.reachTarget?'Below '+r.reachTarget+'% · '+r.reach+'% reach · '+r.unreached+' sf gap':'',r.wallRisk||r.pairRisk?'Check head spacing':'',r.review?'Review layout':'',r.example?'Preliminary inputs':'',r.draft?'Unsaved draft':'');
 const line=values=>values.map(value=>{
  let cell=label(value);
  if(typeof value==='string'&&/^[=+@-]/.test(cell))cell="'"+cell;
@@ -54,7 +62,7 @@ const line=values=>values.map(value=>{
 }).join(',');
 const excludedNames=s=>s.excluded.map(r=>note(r.name,r.code)).join(', ');
 const scopeNote=s=>note(s.lots.length+' of '+s.total+' lots',s.excluded.length?'Excluded from bid — '+excludedNames(s):'',
- s.review?s.review+' layouts to review':'',s.below?s.below+' below 95% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
+ s.review?s.review+' layouts to review':'',s.below?s.below+' below '+s.reachTarget+'% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
 const checkSelection=(s,mode,i)=>{
  const chosen=mode==='single'?s.lots.filter(r=>r.i===i):s.lots;
  if(!['summary','single','packet'].includes(mode)||!chosen.length)throw Error('Select a valid layout.');
@@ -65,10 +73,10 @@ export function installerCSV(s,mode='summary',i){
  const rows=[],lots=checkSelection(s,mode,i),total=mode==='summary';
  const base=['Community',...(total?[]:['Lot','Sheet','Home and foundation','Placement','Layout notes'])];
  rows.push(line([...base,'Category','Item','Quantity','Unit','Details']));
- const terms=note('Preliminary quantities',s.request,s.reply,mode==='single'?'':scopeNote(s));
+ const terms=note(s.scopeLabel,'Target '+s.reachTarget+'% of selected sod',s.scope==='rear'?'Rear depth from rear wall':'','Preliminary quantities',s.request,s.reply,mode==='single'?'':scopeNote(s));
  // Deliberately keep totals and lot detail in separate CSVs to avoid double counting.
  for(const [index,r] of (total?[s]:lots).entries()){
-  const heading=[s.community,...(total?[]:[r.name,r.code,r.home,r.placement,lotStatus(r)])];
+  const heading=[s.community,...(total?[]:[r.name,r.code,r.home,r.placement,note(r.scopeLabel,'Target '+r.reachTarget+'%',r.zones+' zones',lotStatus(r))])];
   rows.push(line([...heading,'Site work','Trenching',r.trench,'ft',index?'':terms]));
   for(const m of r.items)rows.push(line([...heading,m.group,m.name,m.qty,m.unit,
    m.id==='manifold'?r.manifolds:m.id==='nozzle'?r.nozzles:'']));
@@ -80,7 +88,7 @@ export function installerCSV(s,mode='summary',i){
 // this boundary. Do not copy project data or serialize private notes to files.
 export function installerDrawing(r,q,p){
  const {qty,error}=quantities(p);
- if(error||r.drawingID!==summarizePlan(p).drawingID||r.heads!==p.heads.length||r.zones!==p.zones.length||r.trench!==trench(p)||
+ if(error||r.scope!==(p.scope||'full')||r.reachTarget!==goal(p)||r.scopeLabel!==(p.scopeLabel||yardName(p))||r.drawingID!==summarizePlan(p).drawingID||r.heads!==p.heads.length||r.zones!==p.zones.length||r.trench!==trench(p)||
    r.items.length!==physical(qty).length||r.items.some(m=>qty[m.id]!==m.qty)){
   throw Error('Layout changed. Reopen Installer bid.');
  }
@@ -131,8 +139,8 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   }
   const headline=one?note(r.name,r.home):s.community+' · '+s.lots.length+' of '+s.total+' lots';
   const details=one?note(r.code,r.placement,lotStatus(r)):note(s.excluded.length?s.excluded.length+' excluded':'All lots included',
-   s.review?s.review+' layouts to review':'',s.below?s.below+' below 95% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
-  find('.iq-heading').innerHTML='<h3>'+esc(headline)+'</h3><p>'+esc(details)+'</p>'+
+   s.review?s.review+' layouts to review':'',s.below?s.below+' below '+s.reachTarget+'% reach':'',s.examples?s.examples+' with preliminary inputs':'',s.drafts?'Includes unsaved draft':'');
+  find('.iq-heading').innerHTML='<h3>'+esc(headline)+'</h3><p>'+esc(note(s.scopeLabel,'Target '+s.reachTarget+'%',details))+'</p>'+
    (!one&&s.excluded.length?'<details><summary>Excluded lots</summary><p>'+esc(excludedNames(s))+'</p></details>':'')+
    '<div class="iq-numbers">'+[['Heads',r.heads],['Zones',r.zones],['Trench (ft)',r.trench]].map(([k,v])=>'<div><b>'+num(v)+'</b>'+k+'</div>').join('')+'</div>';
   const list=find('.iq-scroll');
@@ -150,7 +158,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   const id=++ticket,alive=()=>ticket===id&&active();
   pdf.disabled=true;pdf.textContent='Preparing…';status.textContent='Preparing a quantities-only PDF…';
   try{
-   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r78');
+   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r79');
    if(!alive())return;
    const ready=await installerPDF({scope:s,mode,index:selected?.i,alive,progress:n=>{if(alive())status.textContent=n;},
     drawing:r=>installerDrawing(r,results[r.i],fullPlan(r.i))});

@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.274';
-const RELEASE_SEAL='contractorbids-8820274';
+const RELEASE_BUILD='8.8.20.275';
+const RELEASE_SEAL='yardscope-8820275';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

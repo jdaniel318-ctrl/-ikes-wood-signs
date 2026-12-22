@@ -1,4 +1,5 @@
-import {revision} from './takeoff-irrigation-bid-data.mjs?v=r78';
+import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r79';
+import {revision} from './takeoff-irrigation-bid-data.mjs?v=r79';
 // One production takeoff per parcel. Unit rates are editable examples in USD.
 // Crew trenching is clock time. All other labor inputs are person time.
 export const installFields=[
@@ -28,6 +29,8 @@ export function summarizePlan(p){
  return {materials:p.materials,heads:count(p.heads),zones:count(p.zones),trenchLength:p.trenchLength,coverage:p.coverage,
   unreached:p.unreached,wallRisk:p.wallRisk||0,pairRisk:p.pairRisk||0,
   drawingID:Array.isArray(p.heads)?revision([p.heads.map(h=>[h.x,h.y,h.zone,h.arc,h.radius,h.angle]),p.pipes.map(x=>[x.zone,x.points]),p.beds,p.wire]):p.drawingID,
+  scope:p.scope??'full',scopeLabel:p.scopeLabel||yardName(p),rearFeet:p.rearFeet??30,reachTarget:goal(p),target:p.target??5,
+  cutY:p.cutY??null,yardArea:p.yardArea??p.area,minZones:p.minZones??count(p.zones),peak:Array.isArray(p.zones)?Math.max(...p.zones.map(z=>z.flow)):p.peak,
   area:p.area,bedSF:p.bedSF,wireLength:p.wireLength,mainLength:p.mainLength,lateralLength:p.lateralLength,
   warnings:p.warnings||[],source:p.source,controller:p.controller,manifold:p.manifold};
 }

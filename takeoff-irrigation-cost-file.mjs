@@ -1,22 +1,22 @@
 // Production only. Reuse the actual community order and its penny allocations.
 // Each comparison order uses the same takeoff and supplier selections.
-import {costOrder,validateBook} from './takeoff-irrigation-prices.mjs?v=r78';
+import {costOrder,validateBook} from './takeoff-irrigation-prices.mjs?v=r79';
 
-import {installFields,rateError,homeLabel,mix,nozzleMix} from './takeoff-irrigation-install.mjs?v=r78';
+import {installFields,rateError,homeLabel,mix,nozzleMix} from './takeoff-irrigation-install.mjs?v=r79';
 const count=value=>Array.isArray(value)?value.length:value??'';
 const usd=value=>Number.isFinite(value)?value.toFixed(2):'';
 const cents=value=>Math.round(value*100);
 const notes=(...parts)=>[...new Set(parts.filter(Boolean))].join(' ');
 
 export function installationRows(results,plans,order,line){
- return [line('Lot','Sheet','House and foundation','Footprint (sq ft)','Orientation','Garage','Optional porch','Source','Status','Sod (sq ft)','Front beds (sq ft)','Sod reach (%)','Heads','Zones','Trench (ft)','Control route (ft)','Materials USD','Freight USD','Tax USD','Delivered USD','Person hr','Labor USD','Machine hr','Equipment USD','Installed USD','Order basis','Review'),
+ return [line('Lot','Sheet','House and foundation','Footprint (sq ft)','Orientation','Garage','Optional porch','Source','Status','Sod (sq ft)','Front beds (sq ft)','Sod reach (%)','Heads','Zones','Trench (ft)','Control route (ft)','Materials USD','Freight USD','Tax USD','Delivered USD','Person hr','Labor USD','Machine hr','Equipment USD','Installed USD','Order basis','Review','Irrigation scope','Target reach (%)','Full yard sod (sq ft)','Zone target'),
  ...results.map((q,i)=>{
   const p=plans[i],l=order.lots[i],valid=l&&!l.error&&!p.error,has=!!q.plan;
   return line(q.name,q.code,homeLabel(q),q.houseSF,has?(q.reverse?'Reverse':'Per plan'):'',q.garage,has?(q.porch?'Yes':'No'):'',
    q.irrigationOverride?'Irrigation override':'Lot quantities',valid?q.status==='review'?'Review':'Included':p.error?'Skipped':'Unpriced',
    p.area,p.bedSF,p.coverage,count(p.heads),count(p.zones),p.trenchLength,p.wireLength,
    ...['total','freight','tax','delivered','laborHours','labor','machineHours','equipment','installed'].map(k=>valid?usd(l[k]):''),
-   order.bidName,notes(q.reason,p.error,l?.error,...(p.warnings||[])));
+   order.bidName,notes(q.reason,p.error,l?.error,...(p.warnings||[])),p.scopeLabel,p.reachTarget,p.yardArea,p.target);
  })];
 }
 export function shoppingRows(order,plans,line){
@@ -54,6 +54,7 @@ export function costRows(project,results,plans,book,order,line){
  }
  const summary=[
   line('AcornDoor · Irrigation installed costs',project.name),
+  line('Irrigation area',plans.find(p=>!p.error)?.scopeLabel,'Reach target (%)',plans.find(p=>!p.error)?.reachTarget),
   line('Order basis',order.bidName,order.bidWarning||''),
   line('Install rates',rateError(project.irrigationInstall)?'Examples':'Saved project rates'),
   ...installFields.map(([key,label])=>line(label,order.rates[key])),

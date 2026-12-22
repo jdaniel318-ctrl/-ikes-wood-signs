@@ -1,8 +1,8 @@
-import {costOrder,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r78';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r78';
-import {openIrrigation} from './takeoff-irrigation.mjs?v=r78';
-import {lotInputs,communityFile} from './takeoff-irrigation-export.mjs?v=r78';
-import {irrigationHouses} from './takeoff-irrigation-houses.mjs?v=r78';
+import {costOrder,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r79';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r79';
+import {openIrrigation} from './takeoff-irrigation.mjs?v=r79';
+import {lotInputs,communityFile} from './takeoff-irrigation-export.mjs?v=r79';
+import {irrigationHouses} from './takeoff-irrigation-houses.mjs?v=r79';
 import {openBatch} from './takeoff-batch.mjs?v=r73';
 import {statusLabels,statusOptions} from './takeoff-availability.mjs?v=r72';
 import {homeArt} from './takeoff-home-art.mjs?v=r71a';
@@ -507,7 +507,7 @@ export function openLotQuantities(root,host,load){
     if(p.error)return check();
     const length=p.pipes.reduce((n,r)=>n+r.length,0);
     const price=costOrder([p],normalizeBook(project.irrigationPrices)).lots[0];
-    hint.textContent=(p.coverage<95?'Below 95% reach · ':'')+(q.irrigationOverride?q.plan+' · ':'')+p.zones.length+(p.zones.length===1?' zone':' zones')+' · '+fmt(length)+' ft pipe'+(price.error?' · Check rates':' · '+price.total.toLocaleString('en-US',{style:'currency',currency:'USD'})+' materials alone · Library');
+    hint.textContent=(p.scope!=='full'?p.scopeLabel+' · ':'')+(p.coverage<p.reachTarget?'Below '+p.reachTarget+'% reach · ':'')+(q.irrigationOverride?q.plan+' · ':'')+p.zones.length+(p.zones.length===1?' zone':' zones')+' · '+fmt(length)+' ft pipe'+(price.error?' · Check rates':' · '+price.total.toLocaleString('en-US',{style:'currency',currency:'USD'})+' materials alone · Library');
     count.innerHTML=p.heads.length+'<small>heads</small>';
    }catch{check();}
   },100);

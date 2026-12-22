@@ -1,14 +1,16 @@
-import {mountIndex} from './takeoff-irrigation-index.mjs?v=r78';
-import {mountContractors} from './takeoff-irrigation-contractors.mjs?v=r78';
-import {mountInstaller} from './takeoff-irrigation-installer.mjs?v=r78';
-import {bidOrder,mountBids} from './takeoff-irrigation-bids.mjs?v=r78';
-import {installed,ratesFor,editInstall,summarizePlan as compact,mix,nozzleMix,homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r78';
+import {mountCommunity} from './takeoff-irrigation-community.mjs?v=r79';
+import {yardFor,below,resetLotTargets} from './takeoff-irrigation-policy.mjs?v=r79';
+import {mountIndex} from './takeoff-irrigation-index.mjs?v=r79';
+import {mountContractors} from './takeoff-irrigation-contractors.mjs?v=r79';
+import {mountInstaller} from './takeoff-irrigation-installer.mjs?v=r79';
+import {bidOrder,mountBids} from './takeoff-irrigation-bids.mjs?v=r79';
+import {installed,ratesFor,editInstall,summarizePlan as compact,mix,nozzleMix,homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r79';
 // The cost view uses the same one-placement-per-lot inputs as the production
 // exports. Price changes never alter geometry, customer choices or approvals.
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r78';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r78';
-import {costRows} from './takeoff-irrigation-cost-file.mjs?v=r78';
-import {editLibrary} from './takeoff-irrigation-library.mjs?v=r78';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r79';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r79';
+import {costRows} from './takeoff-irrigation-cost-file.mjs?v=r79';
+import {editLibrary} from './takeoff-irrigation-library.mjs?v=r79';
 
 const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const usd=v=>Number.isFinite(v)?fmt.format(v):'—';
@@ -21,6 +23,7 @@ const line=(...cells)=>cells.map(v=>{
  return '"'+s.replace(/"/g,'""')+'"';
 }).join(',');
 const paths={
+ yard:'M3 17V7m6 10V3m6 14v-7m6 7V5M1 20h22M1 10h4M7 6h4m2 7h4m2-4h4',
  index:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  contractors:'M5 4h14v17H5zM9 2h6v4H9zM8 16l3-4 3 2 3-5', 
  installer:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12l2 2 5-5M8 17h8',
@@ -33,7 +36,7 @@ const paths={
  more:'M9 6l6 6-6 6'
 };
 const icon=k=>'<svg viewBox="0 0 24 24" class="lq-icon" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
-const entries=[['plan','Lot plan'],['index','Lot index'],['costs','Costs'],['installer','Installer bid'],['contractors','Contractor bids'],['bids','Supplier bids'],['install','Install rates'],['library','Price library']];
+const entries=[['plan','Lot plan'],['index','Lot index'],['yard','Yard settings'],['costs','Costs'],['installer','Installer bid'],['contractors','Contractor bids'],['bids','Supplier bids'],['install','Install rates'],['library','Price library']];
 const tabs=[['order','Total materials'],['lots','By lot'],['suppliers','By supplier']];
 const table=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';
 const partLink=r=>'<button type="button" class="ip-link" data-ip-rate="'+esc(r.id)+'">'+esc(r.name)+'</button>';
@@ -41,14 +44,14 @@ const details=msg=>'<small>'+esc(msg)+'</small>';
 const marker=(text,warn=false)=>'<span class="ip-marker'+(warn?' ip-warn':'')+'">'+esc(text)+'</span>';
 const tier=r=>r.discount?marker(r.discount+'% off'):'—';
 const pack=(r)=>qty(r.packs)+(r.pack>1?' × '+qty(r.pack)+' '+esc(r.unit):' '+esc(r.unit));
-export function mountCosts({dialog:d,project,results,load,active,download,savePrices,saveCosts,current,setPriceDirty,switchLot,drawing}){
+export function mountCosts({dialog:d,project,results,load,active,download,savePrices,saveCosts,current,setPriceDirty,switchLot,drawing,reloadLot}){
  const planView=['.ir-header','.ir-grid','.ir-foot'].map(k=>d.querySelector(k));
  const amount=d.querySelector('[data-ir=amount]');
  const nav=document.createElement('div');
  nav.className='ip-nav';
  nav.innerHTML='<div class="ip-segments" role="group" aria-label="Production workspace">'+entries.map(([k,l])=>'<button type="button" data-ip-view="'+k+'" aria-pressed="'+(k==='plan')+'">'+icon(k)+l+'</button>').join('')+'</div><span data-ip="caption"></span>';
  planView[0].before(nav);
- d.insertAdjacentHTML('beforeend','<section class="ic-work" data-ip="contractors" hidden></section><section class="ic-work" data-ip="index" hidden></section><section class="ip-costs" data-ip="costs" hidden></section><section class="ip-library" data-ip="install" hidden></section><section class="iq-work" data-ip="installer" hidden></section><section data-ip="bids" hidden></section><section class="ip-library" data-ip="library" hidden></section>');
+ d.insertAdjacentHTML('beforeend','<section class="iy-work" data-ip="yard" hidden></section><section class="ic-work" data-ip="contractors" hidden></section><section class="ic-work" data-ip="index" hidden></section><section class="ip-costs" data-ip="costs" hidden></section><section class="ip-library" data-ip="install" hidden></section><section class="iq-work" data-ip="installer" hidden></section><section data-ip="bids" hidden></section><section class="ip-library" data-ip="library" hidden></section>');
  const get=k=>d.querySelector('[data-ip="'+k+'"]');
  const board=get('costs'),editor=get('library');
  let book=normalizeBook(project.irrigationPrices),section='plan',pane='order',focus=0,search='',filter='all',sort='original';
@@ -67,7 +70,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
     marker(hasRates()?'Project rates':'Starter prices')+'<span>'+(rateError(project.irrigationInstall)?'Example install rates':'Saved install rates')+'</span>';
  }
  caption();
- const basisLabel=(i,q=results[i])=>[plans?.[i]?.coverage<95?'Below 95%':'',q.irrigationOverride?'House override':q.irrigationNotice?'House changed':'',q.status==='review'?'Review':'',i===current().i&&current().dirty?'Draft':load(i)?.gpm?'Saved':'Example'].filter(Boolean).join(' · ');
+ const basisLabel=(i,q=results[i])=>[below(plans?.[i])?'Below '+plans[i].reachTarget+'%':'',q.irrigationOverride?'House override':q.irrigationNotice?'House changed':'',q.status==='review'?'Review':'',i===current().i&&current().dirty?'Draft':load(i)?.gpm?'Saved':'Example'].filter(Boolean).join(' · ');
  function lotCard(){
   const i=current().i,l=order.lots[i];
   lotCSV.disabled=print.disabled=!!l.error;
@@ -106,7 +109,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
   if(library?.dirty?.()&&!confirm('Discard unsaved changes to this community?'))return;
   cancel();
   library?.destroy?.();library=null;setPriceDirty(false);
-  for(const s of [editor,get('index'),get('contractors'),get('bids'),get('installer'),get('install'),board]){s.replaceChildren();s.hidden=true;}
+  for(const s of [editor,get('yard'),get('index'),get('contractors'),get('bids'),get('installer'),get('install'),board]){s.replaceChildren();s.hidden=true;}
   section=key;
   d.dataset.ipSection=key;
   for(const el of planView)el.hidden=key!=='plan';
@@ -178,10 +181,29 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
      return;
     }
     if(section==='index'){
-     library=mountIndex({el:display,community:project.name,results,plans,index:current().i,openLot,esc,state:indexState});
+     library=mountIndex({el:display,community:project.name,results,plans,index:current().i,openLot,esc,state:indexState,preferred:yardFor(project).target});
      return;
     }
     applyOrder();
+    if(section==='yard'){
+     library=mountCommunity({el:display,project,results,plans,order,book,load,esc,usd,nav:go,lotDirty:current().dirty,
+      active:()=>alive()&&section==='yard',apply:b=>{
+       if(!alive()||current().dirty||section!=='yard')return false;
+       const old=project.irrigationYard,prior=project.lotIrrigation;
+       try{
+        if(!b.keep)project.lotIrrigation=resetLotTargets(prior);
+        project.irrigationYard=b.policy;
+        if(!saveCosts?.())throw Error('Save unavailable');
+       }catch{
+        project.irrigationYard=old;project.lotIrrigation=prior;return false;
+       }
+       cache.clear();
+       b.plans.forEach((plan,i)=>cache.set(i,{key:JSON.stringify(load(i)),plan}));
+       indexState.text='';indexState.scroll=0;indexState.filter='all';
+       reloadLot();go('plan');return true;
+      }});
+     return;
+    }
     if(section==='contractors'){
      const basis=[order.bidName,order.bidId==='library'||order.bidName?.endsWith(' + library')?(hasRates()?'Project prices':'Starter prices'):'',rateError(project.irrigationInstall)?'Example install rates':'Saved install rates'].filter(Boolean).join(' · ');
      library=mountContractors({el:display,project,results,plans,order,openLot,request:()=>go('installer'),basis,
@@ -260,7 +282,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
    },8);
   }
   try{
-   worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r78',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r79',import.meta.url),{type:'module'});
    worker.onmessage=e=>accept(e.data.i,e.data.plan);
    worker.onerror=e=>{e.preventDefault();fallback();};
   }catch{worker=null;}
@@ -301,7 +323,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
  }
  function list(el){
   el.innerHTML='<div class="ip-filter"><input type="search" placeholder="Find a lot or home" aria-label="Find a lot or home" data-ip="find">'+
-   '<select aria-label="Show lots" data-ip="filter"><option value="all">All lots</option><option value="yes">Priced</option><option value="no">Excluded</option><option value="review">Review layout</option><option value="below">Below 95%</option></select>'+
+   '<select aria-label="Show lots" data-ip="filter"><option value="all">All lots</option><option value="yes">Priced</option><option value="no">Excluded</option><option value="review">Review layout</option><option value="below">Below '+yardFor(project).reachTarget+'%</option></select>'+
    '<select aria-label="Sort lot costs" data-ip="sort"><option value="original">Plan order</option><option value="high">Highest cost</option><option value="low">Lowest cost</option></select>'+
    '<small data-ip="found"></small></div><div class="ip-scroll" data-ip="rows" tabindex="0"></div>'+
    '<p class="ip-help">Tap a lot for its installation plan and materials. Filters leave totals and exports unchanged.</p>';
@@ -309,7 +331,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
   const refresh=()=>{
    const indices=results.map((_,i)=>i).filter(i=>{
     const q=results[i];
-    return (filter==='all'||(filter==='below'?plans[i]?.coverage<95:filter==='review'?q.status==='review':(filter==='yes')===!!solo[i]))&&[q.name,homeLabel(q),q.code].join(' ').toLowerCase().includes(search.toLowerCase().trim());
+    return (filter==='all'||(filter==='below'?below(plans[i]):filter==='review'?q.status==='review':(filter==='yes')===!!solo[i]))&&[q.name,homeLabel(q),q.code].join(' ').toLowerCase().includes(search.toLowerCase().trim());
    });
    if(sort!=='original')indices.sort((a,b)=>!solo[a]||!solo[b]?Number(!solo[b])-Number(!solo[a]):(order.lots[a].installed-order.lots[b].installed)*(sort==='high'?-1:1));
    get('found').textContent=indices.length+' shown';
@@ -386,7 +408,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
   button.disabled=true;button.textContent='Preparing…';
   let fail=false;
   try{
-   const {productionPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r78');
+   const {productionPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r79');
    const blob=await productionPDF({results,plans,order,project,selection,fullPlan,drawing,alive,progress:msg=>button.textContent=msg});
    if(alive()){
     const name=typeof selection==='number'?results[selection].name+'-'+homeLabel(results[selection])+'-Install':selection==='packet'?'Irrigation-Production':selection==='lots'?'Irrigation-by-lot':'Irrigation-materials';

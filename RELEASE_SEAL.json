@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.274",
-  "release": "ContractorBids",
-  "seal": "contractorbids-8820274",
+  "build": "8.8.20.275",
+  "release": "YardScope",
+  "seal": "yardscope-8820275",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "ContractorBids",
-  "name": "ContractorBids",
-  "releaseName": "ContractorBids"
+  "release_name": "YardScope",
+  "name": "YardScope",
+  "releaseName": "YardScope"
 }

@@ -1,6 +1,6 @@
 // Shared drawing primitives. Each export creates a fresh document with its own data.
 // Render paths as PDF vectors to keep the house, heads and routes crisp on zoom.
-import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r78';
+import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r79';
 
 const W=792,H=612,L=25,R=W-L;
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -67,8 +67,10 @@ async function makeSheet(){
    if(link)jump(x,y,end-x,step,link(v));
   });
  }
- function lotMap(q,p,w=299){
-  const x=25,y=152,h=337;
+ function lotMap(q,p,w=299,scope=p){
+  const cut=scope.cutY??p.cutY;
+  const partial=Number.isFinite(cut)&&q.boundary.some(a=>a[1]<cut);
+  const x=25,y=152,h=partial?323:337;
   const bounds=[...q.boundary,...q.drive];
   const xs=bounds.map(a=>a[0]),ys=bounds.map(a=>a[1]);
   const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top;
@@ -98,6 +100,17 @@ async function makeSheet(){
   const lotPath=q.boundary.map(point);
   page.pushOperators(P.pushGraphicsState(),P.moveTo(lotPath[0].x,lotPath[0].y),...lotPath.slice(1).map(a=>P.lineTo(a.x,a.y)),P.closePath(),P.clip(),P.endPath());
   for(const b of p.beds||[])path(b,'E9CC9F');
+  // Plan coordinates increase toward the street. Mask non-target lawn
+  // inside the lot outline, then draw all real site features and routes.
+  if(partial){
+   const edge=oy+k*cut;
+   const depth=Math.min(h,Math.max(0,edge-y));
+   page.pushOperators(P.pushGraphicsState(),P.rectangle(x,H-y-depth,w,depth),P.clip(),P.endPath());
+   box(x,y,w,depth,'F1F3F6');
+   for(let a=x-depth;a<x+w;a+=8)segment([a,y+depth],[a+depth,y],'D0D8DF',.6);
+   page.pushOperators(P.popGraphicsState());
+   if(edge>=y&&edge<y+h)page.drawLine({start:{x,y:H-edge},end:{x:x+w,y:H-edge},thickness:1.25,color:color('356476'),dashArray:[4,2]});
+  }
   page.pushOperators(P.popGraphicsState());
   for(const a of q.sidewalks||[])path(a,'DFE6EA','BAC9CD');
   for(const a of [q.drive,...q.walks])path(a,'F8F7EF','A1ABA8');
@@ -155,6 +168,7 @@ async function makeSheet(){
   positioned.forEach(({label,r,shade},i)=>dot(label,r,shade,String(i+1)));
   text(x+w/2,y+h-5,w-15,'STREET',7,soft,true,'center');
   page.pushOperators(P.popGraphicsState());
+  if(partial)text(x+w/2,487,w-8,'Green = included lawn    /    Hatching = outside scope',8.3,green,true,'center');
   text(x+w/2,501,w-8,'S  Supply    V  Valves    C  Controller    – –  Control cable',8.4,soft,true,'center');
   const z=p.zones.length;
   if(z<=10){
@@ -194,13 +208,13 @@ async function makeSheet(){
    box(x,y,w,39,!r.page?'E9EDF1':low?'FCEBE8':r.review?amber:pale);
    box(x,y,2,39,fg);
    text(x+6,y+11,w-9,r.name,9,ink,true);
-   text(x+6,y+23,w-9,r.page?mark(reachPct(r.reach),'p. '+r.page):r.code,8,soft);
-   const status=r.review&&low?'Layout + low':low?'Below 95%':r.review?'Review layout':num(r.zones)+' zones';
+   text(x+6,y+23,w-9,r.page?mark(reachPct(r.reach,r),'p. '+r.page):r.code,8,soft);
+   const status=r.review&&low?'Layout + low':low?'Below '+goalPct(r):r.review?'Review layout':num(r.zones)+' zones';
    text(x+6,y+33.5,w-9,r.page?status:'Excluded',8,fg,true);
    jump(x,y,w,39,r.page);
   });
   box(L,539,R-L,20,wash);
-  text(L+8,553,R-L-16,'Review layout = check placement. Low = sampled sod reach below 95%. Excluded lots have no plan in this packet.',9,ink,true);
+  text(L+8,553,R-L-16,'Review layout = check placement. Low = sampled sod reach below the selected target. Excluded lots have no plan in this packet.',9,ink,true);
   button(L,573,118,'Community totals',1);
   text((L+R)/2,586,270,mark('Lot index '+(no-first+1)+' of '+count,'Rows '+(start+1)+'–'+Math.min(rows.length,start+slots)+' of '+rows.length),9,soft,true,'center');
   if(no>first)button(R-196,573,96,'Previous index',no-1);
@@ -226,10 +240,10 @@ async function makeSheet(){
    line([num(offset+j+1),num(h.zone),num(h.arc)+'°',h.arc===360?'—':num(h.angle,1)+'°',num(h.radius,2)],y+step/2+Math.min(3,step*.28),h);
   });
  }
- function lotDetail(q,p,offset,privateSheet){
+ function lotDetail(q,p,offset,privateSheet,scope=p){
   // Keep the plotted head numbers stable on continuation pages. Material
   // quantities appear once, regardless of the number of schedule pages.
-  lotMap(q,p,privateSheet&&!offset?244:299);
+  lotMap(q,p,privateSheet&&!offset?244:299,scope);
   if(!offset)schedule(p.heads);
   else{
    schedule(p.heads,offset,335,546);
@@ -241,11 +255,34 @@ async function makeSheet(){
 
 const slots=90;
 const sheetCount=n=>1+Math.ceil(Math.max(0,n-36)/72);
-const below=r=>Number.isFinite(r.reach)&&r.reach<95;
-const reachPct=n=>Number.isFinite(n)?(n<95&&n>=94.95?'<95':num(n,1))+'%':'—';
+const goal=r=>Number.isFinite(r.reachTarget)?r.reachTarget:95;
+const goalPct=r=>num(goal(r),1)+'%';
+const below=r=>Number.isFinite(r.reach??r.coverage)&&(r.reach??r.coverage)<goal(r);
+const reachPct=(n,r)=>Number.isFinite(n)?(n<goal(r)&&n>=goal(r)-.05?'<'+num(goal(r),1):num(n,1))+'%':'—';
+const zoneGoal=r=>Number.isInteger(r.target)?r.target:5;
+function yardLabel(r){
+ if(r.scope==='front')return 'Front only to front wall';
+ if(r.scope==='sides')return 'Front + sides to rear wall';
+ if(r.scope==='rear')return 'Front + sides + up to '+num(r.rearFeet??30,2)+' ft behind rear wall';
+ return 'Full yard';
+}
+const common=(lots,value,other)=>{
+ const set=new Set(lots.map(value));
+ return set.size===1?[...set][0]:other;
+};
+const threshold=lots=>common(lots,goalPct,'target');
+function intent(lots){
+ if(!lots.length)return 'No included layouts';
+ const targets=lots.map(zoneGoal),low=Math.min(...targets),high=Math.max(...targets);
+ const average=lots.reduce((sum,r)=>sum+(Array.isArray(r.zones)?r.zones.length:r.zones||0),0)/lots.length;
+ const pct=threshold(lots);
+ return mark(common(lots,yardLabel,'Scope varies by lot'),pct==='target'?'Reach target varies by lot':pct+' sampled reach target on included sod',
+  (low===high?low:low+'–'+high)+(high===1?' zone':' zones')+' preferred',
+  lots.length>1?num(average,2)+' zones per included lot':'');
+}
 const aimNote='Head IDs match the plan. Start is clockwise from the right (90° toward the street). Sweep clockwise through the arc. Throw is the modeled radius.';
 function fieldNote(r){
- return mark(r.review?'Review layout':'',below(r)?'Below 95% sod reach':'',
+ return mark(r.review?'Review layout':'',below(r)?'Below '+goalPct(r)+' sod reach':'',
   Number.isFinite(r.unreached)?num(r.unreached)+' sq ft outside modeled reach':'',
   r.wallRisk?num(r.wallRisk)+(r.wallRisk===1?' head near a wall':' heads near walls'):'',
   r.pairRisk?num(r.pairRisk)+(r.pairRisk===1?' close head pair':' close head pairs'):'');
@@ -261,7 +298,7 @@ function indexFor(included,excluded,first,following=0){
 function indexCaption(nav){
  const active=nav.rows.filter(r=>r.page);
  return mark('Tap a lot to open its plan',active.filter(r=>r.review).length+' layouts to review',
-  active.filter(below).length+' below 95% sod reach',(nav.rows.length-active.length)+' excluded');
+  active.filter(below).length+' below '+threshold(active)+' sod reach',(nav.rows.length-active.length)+' excluded');
 }
 
 export async function productionPDF({results,plans,order,project,selection,fullPlan,alive=()=>true,progress=()=>{}}){
@@ -274,21 +311,22 @@ export async function productionPDF({results,plans,order,project,selection,fullP
  const indicesToPrint=packet?results.map((_,i)=>i).filter(i=>!order.lots[i].error):[];
  const lists=Math.ceil(n/16),rows=Math.ceil(n/lists);
  const record=i=>({i,name:results[i].name,code:results[i].code,review:results[i].status==='review',
-  reach:plans[i].coverage,zones:plans[i].zones,heads:plans[i].heads});
+  reach:plans[i].coverage,reachTarget:plans[i].reachTarget,zones:plans[i].zones,heads:plans[i].heads});
  const nav=packet?indexFor(indicesToPrint.map(record),results.flatMap((q,i)=>order.lots[i].error?[{i,name:q.name,code:q.code}]:[]),2,lists):null;
  const pages=packet?nav.pages:byLot?lists:lot?sheetCount(plans[selection].heads):1;
  const scope=order.priced+' of '+n+' lots priced';
  const basis=mark(order.bidId==='library'&&!project.irrigationPrices?'Starter material rates':order.bidName,project.irrigationInstall&&!rateError(project.irrigationInstall)?'Saved crew rates':'Preliminary crew rates');
  const excluded=results.filter((_,i)=>order.lots[i].error).map(q=>q.name);
  const checks=results.filter((q,i)=>!order.lots[i].error&&q.status==='review').length;
- const low=plans.filter((p,i)=>!order.lots[i].error&&p.coverage<95).length;
- const reviewNote=mark(checks?checks+' layouts to review':'',low?low+' below 95% sod reach':'');
+ const included=plans.filter((p,i)=>!order.lots[i].error),communityIntent=intent(included);
+ const low=included.filter(below).length;
+ const reviewNote=mark(checks?checks+' layouts to review':'',low?low+' below '+threshold(included)+' sod reach':'');
  function moneyBox(x,width,label,amount,note,accent=false){
   text(x+10,102,width-18,label,8.5,accent?'D3EDE5':soft,true);
   text(x+10,121,width-18,usd(amount),16,accent?white:ink,true);
   text(x+10,134,width-18,note,8.1,accent?'D3EDE5':soft);
  }
- function header(no,heading,sub,totals,back=nav?.first){
+ function header(no,heading,sub,totals,back=nav?.first,description=communityIntent){
   const lot=totals!==order;
   add();
   box(0,0,W,4,green);
@@ -296,9 +334,10 @@ export async function productionPDF({results,plans,order,project,selection,fullP
   text(258,24,back?208:338,project.name,10,ink,true);
   if(back)button(476,11,104,'Lot index',back);
   text(R,24,165,date+'     /     '+no+' of '+pages,8.8,soft,true,'right');
-  text(L,55,540,heading,22,ink,true);
-  text(R,54,195,lot?'LOT ESTIMATE   /   USD':scope,10,excluded.length&&!lot?rust:green,true,'right');
-  text(L,73,R-L,sub,10,soft);
+  text(L,50,540,heading,21,ink,true);
+  text(R,49,195,lot?'LOT ESTIMATE   /   USD':scope,10,excluded.length&&!lot?rust:green,true,'right');
+  text(L,65,R-L,sub,9.6,soft);
+  text(L,78,R-L,description,9.4,green,true);
   box(L,86,R-L,56,wash);
   if(totals.error||!lot&&!order.priced){
    text(L+10,109,R-L-20,'Excluded from pricing',13,rust,true);
@@ -336,25 +375,25 @@ export async function productionPDF({results,plans,order,project,selection,fullP
    const q=results[i],p=plans[i],a=order.lots[i];
    const id=[q.name,packet&&!a.error?'p. '+nav.byId.get(i).page:q.code||''];
    if(a.error)return [id,[homeLabel(q)||'No home',q.reason||a.error],null,null,null,null,null,null,null,'Excluded'];
-   return [id,[homeLabel(q),mark(q.status==='review'?'Review':'',p.coverage<95?'Below 95%':'',options(q))],num(q.houseSF),num(p.heads),num(p.zones),num(a.trench),usd(a.delivered),usd(a.labor),usd(a.equipment),usd(a.installed)];
-  },{height:24,limit:16,warning:i=>!!order.lots[i].error||results[i].status==='review'||plans[i].coverage<95,link:i=>nav?.byId.get(i)?.page});
+   return [id,[homeLabel(q),mark(q.status==='review'?'Review':'',below(p)?'Below '+goalPct(p):'',options(q))],num(q.houseSF),num(p.heads),num(p.zones),num(a.trench),usd(a.delivered),usd(a.labor),usd(a.equipment),usd(a.installed)];
+  },{height:24,limit:16,warning:i=>!!order.lots[i].error||results[i].status==='review'||below(plans[i]),link:i=>nav?.byId.get(i)?.page});
   footer(mark('Delivered includes materials, freight and tax',usd(order.total)+' net',usd(order.freight)+' freight',usd(order.tax)+' tax'),
    mark('Area includes house, garage and selected porch',excluded.length?excluded.length+' excluded lots are omitted from totals':'All lots included','Shared purchases reflect each lot’s takeoff.'));
  }
  function installation(i,no,p,offset){
   const q=results[i],a=order.lots[i];
   if(p.error||a.error||p.heads.length!==plans[i].heads)throw Error('Check lot layout before generating its installation sheet.');
-  header(no,mark(q.name,homeLabel(q),offset?'Head schedule continued':''),mark(q.code,options(q),q.irrigationOverride?'House override':q.irrigationNotice?'House changed':'',num(q.houseSF)+' sq ft footprint',num(p.heads.length)+' heads',num(p.zones.length)+' zones',reachPct(p.coverage)+' sod reach'),a,nav?.byId.get(i)?.back);
+  header(no,mark(q.name,homeLabel(q),offset?'Head schedule continued':''),mark(q.code,options(q),q.irrigationOverride?'House override':q.irrigationNotice?'House changed':'',num(q.houseSF)+' sq ft footprint',num(p.heads.length)+' heads',num(p.zones.length)+' zones',reachPct(p.coverage,p)+' sod reach'),a,nav?.byId.get(i)?.back,intent([p]));
   lotDetail(q,p,offset,true);
   if(!offset){
    const cols=[['Material',5,112],['Supplier',120,68],['Needed',233,42,true],['Lot share',292,56,true]];
    table(277,cols,a.lines,r=>[r.id==='manifold'?r.name+' · '+p.zones.length+' outlets':r.name,r.supplier,num(r.qty)+' '+r.unit,usd(r.total)],{end:574,size:8});
   }
   const flags=p.warnings||[],extra=mark(p.omitted?num(p.omitted)+' sq ft isolated':'',p.crossings?p.crossings+(p.crossings===1?' crossing':' crossings'):'',p.bedSF?num(p.bedSF)+' sq ft front beds excluded':'');
-  const review=q.status==='review',r={review,reach:p.coverage,unreached:p.unreached,wallRisk:plans[i].wallRisk,pairRisk:plans[i].pairRisk};
+  const review=q.status==='review',r={review,reach:p.coverage,reachTarget:p.reachTarget,unreached:p.unreached,wallRisk:plans[i].wallRisk,pairRisk:plans[i].pairRisk};
   const basis=plans[i].basis==='Example'?'Preliminary assumptions':plans[i].basis+' inputs';
   footer(mark(fieldNote(r),basis,flags.length?flags.length+' field checks':''),
-   mark(num(p.area)+' sq ft sod',num(p.wireLength,1)+' ft cable route',extra,scope,'Verify service locations.'),
+   mark(num(p.area)+' sq ft included sod',num(p.wireLength,1)+' ft cable route',extra,scope,'Verify service locations.'),
    review||below(r)||p.omitted>0||r.pairRisk||r.wallRisk,true);
  }
  let no=0;
@@ -396,7 +435,8 @@ export async function installerPDF({scope:s,mode='summary',index,drawing,alive=(
  const date=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
  const excluded=s.excluded.map(r=>r.name).join(', ');
  const overflow=!one&&excluded.length>65,extra=overflow?Math.ceil(s.excluded.length/24):0;
- const nav=packet?indexFor(lots.map(({i,name,code,review,reach,zones,heads})=>({i,name,code,review,reach,zones,heads})),s.excluded.map(({i,name,code})=>({i,name,code})),2+extra):null;
+ const communityIntent=intent(s.lots);
+ const nav=packet?indexFor(lots.map(({i,name,code,review,reach,reachTarget,zones,heads})=>({i,name,code,review,reach,reachTarget,zones,heads})),s.excluded.map(({i,name,code})=>({i,name,code})),2+extra):null;
  const pages=packet?nav.pages:one?sheetCount(lots[0].heads):1+extra;
  let pageNo=0;
  pdf.setTitle(mark(s.community,'Irrigation quantities',one?lots[0].name:packet?'Lot plans':'Community'));
@@ -408,12 +448,13 @@ export async function installerPDF({scope:s,mode='summary',index,drawing,alive=(
   text(281,24,back?183:303,s.community,10,ink,true);
   if(back)button(476,11,104,'Lot index',back);
   text(R,24,178,date+'     /     '+pageNo+' of '+pages,9,soft,true,'right');
-  text(L,53,525,title,21,ink,true);
-  text(R,52,205,flag,10,green,true,'right');
-  text(L,71,R-L,sub,10,soft);
+  text(L,49,525,title,21,ink,true);
+  text(R,48,205,flag,10,green,true,'right');
+  text(L,63,R-L,sub,9.6,soft);
+  text(L,76,R-L,r===s?communityIntent:intent([r]),9.4,green,true);
   box(L,83,R-L,59,pale);
   const stats=[['Sprinkler heads',num(r.heads)],['Zones',num(r.zones)],['Trenching',num(r.trench,1)+' ft'],
-   [r===s?'Review layout   /   Below 95%':'Sod target',r===s?num(r.review)+'   /   '+num(r.below||0):num(r.sod)+' sq ft']];
+   [r===s?'Review layout   /   Below '+threshold(s.lots):'Included sod',r===s?num(r.review)+'   /   '+num(s.lots.filter(below).length):num(r.sod)+' sq ft']];
   stats.forEach(([title,value],i)=>{
    const x=L+(R-L)/4*i;
    if(i)box(x,94,.7,37,'C3DDD4');
@@ -466,8 +507,8 @@ export async function installerPDF({scope:s,mode='summary',index,drawing,alive=(
   for(let offset=0;offset<Math.max(1,r.heads);offset+=offset?72:36){
    if(!alive())throw Error('Closed.');
    start(mark(r.name,r.home,offset?'Head schedule continued':''),mark(r.code,r.placement,Number.isFinite(r.footprint)?num(r.footprint)+' sq ft footprint':'',
-    Number.isFinite(r.beds)?num(r.beds)+' sq ft front beds excluded':'',Number.isFinite(r.reach)?reachPct(r.reach)+' sampled sod reach':''),r,'Preliminary installation plan',nav?.byId.get(r.i)?.back);
-   lotDetail(q,p,offset,false);
+    Number.isFinite(r.beds)?num(r.beds)+' sq ft front beds excluded':'',Number.isFinite(r.reach)?reachPct(r.reach,r)+' sampled sod reach':''),r,'Preliminary installation plan',nav?.byId.get(r.i)?.back);
+   lotDetail(q,p,offset,false,r);
    if(!offset)table(335,[['Installation materials',7,163],['Quantity',232,60,true]],r.items,
     m=>[m.id==='manifold'?m.name+' · '+r.zones+' outlets':m.name,num(m.qty)+' '+m.unit],{end:574});
    finish(r,mark(fieldNote(r),r.draft?'Unsaved draft':r.example?'Preliminary assumptions':'','Verify supply, pressure and head spacing.'));

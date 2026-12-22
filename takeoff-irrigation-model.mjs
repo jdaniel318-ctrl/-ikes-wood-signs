@@ -2,7 +2,7 @@ import {partition} from './takeoff-mylot-areas.mjs?v=r65';
 // Preliminary takeoff in the same street-facing feet as the active estimate.
 // The raster bounds the work on tablets. It represents mapped lawn, not soil,
 // uniform precipitation, pressure loss, property rights or installation depth.
-export const defaults={radius:21,gpm:10,flow:3,waste:10,bed:3,target:5};
+export const defaults={radius:21,gpm:10,flow:3,waste:10,bed:3,target:5,scope:'full',reachTarget:95,rearFeet:30};
 export const bounds={radius:[4,30],gpm:[1,100],flow:[.1,20],waste:[0,50],bed:[0,12],target:[1,20]};
 const finite=Number.isFinite, round=x=>Math.round(x*1e6)/1e6;
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(finite);
@@ -82,7 +82,22 @@ function frontStrips(parts,width){
  }
  return front.map(({x,y,u,v})=>[[x,y],[u,v],[u,v+width],[x,y+width]]);
 }
-function gridFor(q,s){
+// The house's local axes turn with the selected placement. Street is +Y.
+// The bed, garage and porch never move the main body's reference walls.
+function cutLine(body,s){
+ const {front,back}=extent(body);
+ return s.scope==='full'?null:s.scope==='front'?front:s.scope==='sides'?back:back-s.rearFeet;
+}
+function frontOf(poly,cut){
+ const clipped=[];
+ for(const [a,b] of edges(poly)){
+  if(a[1]>=cut)clipped.push(a);
+  if((a[1]>cut&&b[1]<cut)||(a[1]<cut&&b[1]>cut))
+   clipped.push([a[0]+(b[0]-a[0])*(cut-a[1])/(b[1]-a[1]),cut]);
+ }
+ return clipped;
+}
+function gridFor(q,s,cutY){
  const lot=q.boundary,house=q.parts.map(p=>p.points),solid=[...house,...(q.inlets||[]).map(p=>p?.poly)];
  const paved=[q.drive,...q.walks,...(q.sidewalks||[])],polys=[lot,...solid,...paved];
  if(!polys.every(polygon)||polys.reduce((s,p)=>s+p.length,0)>2000)return null;
@@ -93,7 +108,10 @@ function gridFor(q,s){
  const xs=lot.map(p=>p[0]),ys=lot.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
  const w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
  if(!(w>1&&h>1&&w<=800&&h<=800&&w*h<=150000))return null;
- const step=Math.max(.75,Math.sqrt(w*h/44000)),cols=Math.ceil(w/step)+2,rows=Math.ceil(h/step)+2,N=rows*cols;
+ // An edge setback consumes a disproportionate share of a smaller lawn.
+ // For partial scopes use a finer grid within the original tablet budget.
+ const clipped=cutY!=null&&cutY>y0;
+ const step=Math.max(clipped ? .5 : .75,Math.sqrt(w*h/44000)),cols=Math.ceil(w/step)+2,rows=Math.ceil(h/step)+2,N=rows*cols;
  const points=Array.from({length:N},(_,i)=>[x0+(i%cols-.5)*step,y0+(Math.floor(i/cols)-.5)*step]);
  const xy=i=>points[i];
  const index=(x,y)=>x<x0||x>=x0+w||y<y0||y>=y0+h?-1:(1+Math.floor((y-y0)/step))*cols+1+Math.floor((x-x0)/step);
@@ -118,7 +136,21 @@ function gridFor(q,s){
   }
   return best;
  };
- return {w,h,x0,y0,polys:polys.concat(beds),step,cols,N,xy,index,cell,grass,near,classify,walls,all,beds,barriers,solid,paved,house,foundation:house.flatMap(edges)};
+ // Retain the full physical routing grid and all service connection sites.
+ // The cut only limits head selection and spray. It never creates a pipe
+ // obstacle, paved crossing or new planting bed.
+ let turf=cell,selected=grass;
+ if(clipped){
+  turf=cell.slice();selected=[];
+  for(const i of grass){
+   if(points[i][1]<cutY)turf[i]=0;
+   else selected.push(i);
+  }
+  const cut=[[x0,cutY],[x0+w,cutY]];
+  barriers.push(cut);polys.push(cut);
+ }
+ return {w,h,x0,y0,polys:polys.concat(beds),step,cols,N,xy,index,cell,turf,grass:selected,lawn:grass,
+  near,classify,walls,all,beds,barriers,solid,paved,house,foundation:house.flatMap(edges),clipped,cutY};
 }
 
 // Build one least-cost tree. Hardscape carries an entry penalty, so a small
@@ -265,7 +297,7 @@ function connections(q,s,g,body){
  if(manifold==null){
   const target=[right?west-3:east+3,home.front-6];
   let best=Infinity;
-  for(const index of g.grass){
+  for(const index of g.lawn){
    const p=g.xy(index);
    if(right?p[0]>=home.left:p[0]<=home.right)continue;
    const d=dist(p,target);
@@ -338,7 +370,7 @@ function tooClose(a,b,ratio=0){
  return (a.x-b.x)**2+(a.y-b.y)**2<limit*limit-1e-8;
 }
 function layHeads(g,s,network,manifold,source,refine=false){
- const {xy,index,cell,grass,polys,step,cols,N}=g;
+ const {xy,index,turf:cell,grass,polys,step,cols,N}=g;
  const tries=new Map(),heads=[],picks=[],wet=new Uint16Array(N);
  const minThrow=Math.max(2,Math.min(s.radius*.45,4));
  function seed(i,a=0,edge=false){
@@ -474,7 +506,7 @@ function layHeads(g,s,network,manifold,source,refine=false){
 // Audit reach on a finer grid offset from the candidate locations. Testing
 // only the head placement grid counts entire cells along radial edges as
 // wet. Scan the actual lawn polygons instead, once per centered sample row.
-function sampleReach(g,surfaces,heads){
+function sampleReach(g,surfaces,heads,track=false){
  const dx=g.step/2,W=Math.ceil(g.w/dx),H=Math.ceil(g.h/dx);
  const rows=Array.from({length:H},()=>[]),hits=new Uint16Array(W*H);
  const gaps=[];
@@ -494,14 +526,22 @@ function sampleReach(g,surfaces,heads){
    if(hi>lo)rows[j].push([col(lo),Math.min(W,col(hi))]);
   }
  }
+ const samples=track?[]:null,mask=track?new Uint8Array(W*H):null;
+ if(track)for(let j=0;j<H;j++)for(const [a,b] of rows[j])mask.fill(1,j*W+a,j*W+b);
  for(const {x,y,radius:r,angle,arc} of heads){
+  const touched=track?[]:null;
+  if(track)samples.push(touched);
   const i0=col(x-r),i1=Math.min(W,col(x+r)+1),j1=Math.min(H,row(y+r)+1);
   const ux=Math.cos(angle*rad),uy=Math.sin(angle*rad),vx=Math.cos((angle+arc)*rad),vy=Math.sin((angle+arc)*rad);
   for(let j=row(y-r);j<j1;j++)for(let i=i0;i<i1;i++){
    const a=g.x0+(i+.5)*dx-x,b=g.y0+(j+.5)*dx-y;
    if(a*a+b*b>r*r)continue;
    const start=ux*b-uy*a>=-1e-9,end=vx*b-vy*a<=1e-9;
-   if(arc===360||(arc<=180?start&&end:start||end))hits[j*W+i]++;
+   if(arc===360||(arc<=180?start&&end:start||end)){
+    const n=j*W+i;
+    hits[n]++;
+    if(track&&mask[n])touched.push(n);
+   }
   }
  }
  // Merge equal consecutive rows to keep vector exports compact.
@@ -527,9 +567,40 @@ function sampleReach(g,surfaces,heads){
   }
   finish();above=line;
  }
- return {total,dry,multi,gaps};
+ return track?{total,dry,multi,gaps,hits,samples}:{total,dry,multi,gaps};
 }
 
+// Only a deliberate lower reach target permits dropping redundant heads.
+// Evaluate on the independent reach audit grid. Bound both the local loss
+// and the count of deletions, and rerun the complete audit before accepting.
+function trimHeads(g,s,surfaces,heads,plan){
+ if(s.reachTarget>=95||!reached(s,plan)||heads.length<4||heads.length>60||plan.total>120000)return plan;
+ const {hits,samples}=sampleReach(g,surfaces,heads,true);
+ let budget=allowedDry(s,plan)-plan.dry;
+ const saved=heads.slice(),cap=Math.ceil(heads.length/8),local=Math.floor(plan.total*.018);
+ for(let pass=0;pass<cap;pass++){
+  let best=Infinity,index=-1,cost=0;
+  for(let i=0;i<heads.length;i++){
+   let loss=0,double=0;
+   for(const j of samples[i]){
+    if(hits[j]===1)loss++;
+    else if(hits[j]===2)double++;
+   }
+   if(loss>budget||loss>local)continue;
+   const score=(loss+.25*double)/heads[i].flow;
+   if(score<best){best=score;index=i;cost=loss;}
+  }
+  if(index<0)break;
+  budget-=cost;
+  for(const j of samples[index])hits[j]--;
+  heads.splice(index,1);samples.splice(index,1);
+ }
+ if(saved.length===heads.length)return plan;
+ const audit=sampleReach(g,surfaces,heads);
+ if(reached(s,audit))return audit;
+ heads.splice(0,heads.length,...saved);
+ return plan;
+}
 function circuitOrder(heads,body){
  const ordered=heads.slice();
  // Order zones clockwise starting at the street.
@@ -556,20 +627,22 @@ function circuitOrder(heads,body){
  }
  return {ordered,needed,center,xs,ys,mid};
 }
-// Try a few additional heads only where they close the 95% shortfall
-// without exceeding the five-zone flow budget or creating extra circuits
-// on lots that already require more. Roll back unproductive additions.
+// Count samples, avoiding a rounded percentage pass at the threshold.
+const allowedDry=(s,p)=>Math.floor(p.total*(1000-Math.round(s.reachTarget*10))/1000);
+const reached=(s,p)=>p.dry<=allowedDry(s,p);
+// Try a few additional heads only to close a reach shortfall within the
+// requested circuit budget. Roll back unproductive additions.
 function closeGaps(g,s,body,surfaces,result,plan){
  const {heads,spares}=result;
- if(plan.dry*20<=plan.total||plan.dry*spares.length>12000000)return plan;
- const limit=Math.max(defaults.target,circuitOrder(heads,body).needed(s.gpm));
+ if(reached(s,plan)||plan.dry*spares.length>12000000)return plan;
+ const limit=Math.max(s.target,circuitOrder(heads,body).needed(s.gpm));
  const count=heads.length,dx=g.step/2,cellArea=dx*dx;
  let audit=plan;
  for(let i=0;i<3&&heads.length<340;i++){
   let best=0,choice;
-  const target=audit.dry-Math.floor(audit.total/20);
+  const target=audit.dry-allowedDry(s,audit);
   for(const h of spares){
-   if(heads.some(p=>tooClose(p,h,.67)))continue;
+   if(heads.some(p=>tooClose(p,h,g.clipped ? .5 : .67)))continue;
    const {x,y,radius:r,angle,arc}=h;
    const ux=Math.cos(angle*rad),uy=Math.sin(angle*rad);
    const vx=Math.cos((angle+arc)*rad),vy=Math.sin((angle+arc)*rad);
@@ -583,7 +656,7 @@ function closeGaps(g,s,body,surfaces,result,plan){
     }
    }
    const spray=Math.PI*r*r*arc/360;
-   if(dry*cellArea<Math.max(10,spray*.12))continue;
+   if(dry*cellArea<(g.clipped?Math.max(6,spray*.06):Math.max(10,spray*.12)))continue;
    // Prefer a small, low-flow arc once the remaining gap can be closed.
    const score=dry>=target?1+dry*cellArea/spray/(1+h.flow):dry/target;
    if(score<=best)continue;
@@ -593,7 +666,7 @@ function closeGaps(g,s,body,surfaces,result,plan){
   if(!choice)break;
   heads.push(choice);
   audit=sampleReach(g,surfaces,heads);
-  if(audit.dry*20<=audit.total)return audit;
+  if(reached(s,audit))return audit;
  }
  heads.length=count;
  return plan;
@@ -607,13 +680,77 @@ function routingTrees(network,heads){
  network.consolidate(heads);
  return {prev,direct};
 }
+// The fixed street break can cause a spare valve when a nearby clockwise
+// start would fit. Keep the same angular order and demand. Only shift that
+// break when necessary to meet a lower circuit target.
+function zoneOrder(heads,body,s){
+ const order=circuitOrder(heads,body);
+ const {ordered,needed}=order;
+ if((s.target>=5&&!(s.layoutTarget>s.target))||ordered.length>80)return order;
+ const initial=needed(s.gpm);
+ const lower=Math.ceil(round(ordered.reduce((n,h)=>n+h.flow,0))/s.gpm);
+ if(initial<=s.target||initial<=lower)return order;
+ let best=initial,winning=ordered.slice();
+ for(let j=1;j<ordered.length;j++){
+  ordered.push(ordered.shift());
+  const count=needed(s.gpm);
+  if(count<best){best=count;winning=ordered.slice();}
+  if(best<=s.target||best<=lower)break;
+ }
+
+ // A strictly clockwise split can strand spare flow on several circuits.
+ // Try grouping from the farthest head inward on tight-flow lots, keeping
+ // neighboring heads together and respecting the same valve demand.
+ if(best>s.target&&best>lower&&ordered.length<=40){
+  const pts=new Map(ordered.map(h=>[h,order.center(h)]));
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const base=[order.mid,(Math.max(...order.ys)+Math.min(...order.ys))/2];
+  const cap=s.gpm,ceiling=best;
+  let bestScore=Infinity;
+  const seeds=ordered.slice();
+  for(const start of seeds){
+   const pending=new Set(seeds),trial=[];
+   let score=0,first=start,count=0;
+   while(pending.size){
+    count++;
+    
+    if(!first){
+     let far=-1;
+     for(const h of pending){
+      const d=distance(pts.get(h),base);
+      if(d>far){first=h;far=d;}
+     }
+    }
+    const center=pts.get(first);
+    let total=0,next=first;
+    while(next){
+     trial.push(next);pending.delete(next);
+     total=round(total+next.flow);next=null;
+     let min=Infinity;
+     for(const h of pending){
+      if(round(total+h.flow)>cap)continue;
+      const d=distance(pts.get(h),center);
+      if(d<min){next=h;min=d;}
+     }
+     if(next)score+=min;
+    }
+    first=null;
+   }
+   if(count<best||count===best&&score<bestScore&&count<ceiling){
+    best=count;winning=trial;bestScore=score;
+   }
+  }
+ }
+ ordered.splice(0,ordered.length,...winning);
+ return order;
+}
 function zoneRoute(g,links,service,heads,s,body){
  const {man,manifold}=service,trenches=new Set(service.trenches);
  const {xy,cell,step}=g,{prev,direct}=links;
  const zones=[],pipes=[];
  const main=service.main.length,stub=dist(manifold,xy(man));
  if(main>0)pipes.push({points:service.main.points,zone:0,length:main});
- const {ordered,needed,center,xs,ys,mid}=circuitOrder(heads,body);
+ const {ordered,needed,center,xs,ys,mid}=zoneOrder(heads,body,s);
  // Keep the crew's target when practical. Split only for flow beyond
  // that, and avoid forcing tiny lawns to buy nearly empty circuits.
  const count=ordered.length,totalFlow=ordered.reduce((n,h)=>n+h.flow,0);
@@ -761,46 +898,71 @@ export function planIrrigation(q,settings={},compare=false){
     !Array.isArray(q.walks)||!Array.isArray(q.sidewalks??[])||!Array.isArray(q.inlets??[])||q.status==='hold')
   return {error:'Check lot boundaries, house fit and driveway before planning irrigation.'};
  if(!Number.isInteger(s.target))return {error:'Choose a whole number of zones.'};
- const g=gridFor(q,s);
- if(!g?.grass.length)return {error:'No measurable lawn found, or the lot exceeds the draft layout limit.'};
- const {grass}=g;
+ if(s.layoutTarget!=null&&(!Number.isInteger(s.layoutTarget)||s.layoutTarget<s.target||s.layoutTarget>20))
+  return {error:'Check the circuit allowance for the selected layout.'};
+ const layout=s.layoutTarget==null?s:{...s,target:s.layoutTarget};
+ if(!['full','front','sides','rear'].includes(s.scope))return {error:'Select an irrigation area.'};
+ if(!finite(s.rearFeet)||s.rearFeet<0||s.rearFeet>1000)return {error:'Use a rear depth between 0 and 1,000 ft.'};
+ if(!finite(s.reachTarget)||s.reachTarget<80||s.reachTarget>100||Math.round(s.reachTarget*10)/10!==s.reachTarget)
+  return {error:'Enter a reach target from 80 to 100%, with up to one decimal.'};
  const body=(q.parts.find(p=>p.kind==='body')||q.parts[0]).points;
+ const scopeLabel={full:'Full yard',front:'Front only',sides:'Front + sides',rear:'Front + sides + '+s.rearFeet+' ft rear'}[s.scope];
+ const cutY=cutLine(body,s),g=gridFor(q,s,cutY);
+ if(!g?.grass.length)return {error:g?.clipped?'No measurable lawn in the selected yard area. Check the depth and house placement.':'No measurable lawn found, or the lot exceeds the draft layout limit.'};
+ const {grass}=g;
  const service=connections(q,s,g,body);
  if(service.error)return service;
  const {source,manifold,network,controller}=service;
- const result=layHeads(g,s,network,manifold,source);
+ const result=layHeads(g,layout,network,manifold,source);
  if(!result)return {error:'Too many heads for a single draft. Check the lot scale, nozzle radius and supply.'};
  let {heads}=result;
  if(!heads.length)return {error:'No suitable spray locations found. Check the source, flow and nozzle settings.'};
- let surfaces;
- try{surfaces=partition(q.boundary,{solid:g.solid,paved:g.paved,beds:g.beds});}
+ let surfaces,yardArea,beds=g.beds;
+ try{
+  surfaces=partition(q.boundary,{solid:g.solid,paved:g.paved,beds});
+  yardArea=round(surfaces.remaining);
+  if(g.clipped){
+   // Cutting as a separate region handles corner lots and disjoint lawns.
+   // Existing mapped hardscape and buildings retain priority in both areas.
+   const {x0,y0,w}=g;
+   const excluded=[[[x0,y0],[x0+w,y0],[x0+w,cutY],[x0,cutY]]];
+   surfaces=partition(q.boundary,{solid:g.solid,paved:g.paved,excluded,beds});
+   beds=beds.map(p=>frontOf(p,cutY)).filter(p=>p.length>=3);
+  }
+ }
  catch{return {error:'Check the lot outline and mapped surface boundaries.'};}
  const area=round(surfaces.remaining),bedSF=round(surfaces.inside.beds);
- const audit=draft=>closeGaps(g,s,body,surfaces,draft,sampleReach(g,surfaces,draft.heads));
+ const audit=draft=>closeGaps(g,layout,body,surfaces,draft,sampleReach(g,surfaces,draft.heads));
  let plan=audit(result);
  // On a small lot near the target, test a denser seed pattern once.
  // Keep the exact same lawn, sample grid, flow and clearance constraints.
  // Limit additions and keep the same circuit budget as the first attempt.
- if(plan.dry*20>plan.total&&plan.dry*10<=plan.total&&heads.length<=60&&grass.length<=24000){
-  const next=layHeads(g,s,network,manifold,source,true);
+ if(!reached(s,plan)&&plan.dry*1000<=plan.total*(1050-Math.round(s.reachTarget*10))&&heads.length<=60&&grass.length<=24000){
+  const next=layHeads(g,layout,network,manifold,source,true);
   if(next?.heads.length){
    const alternative=audit(next);
    if(alternative.dry<plan.dry&&next.heads.length<=heads.length+3&&
-      (alternative.dry*20<=alternative.total||next.heads.length<=heads.length)&&
-      circuitOrder(next.heads,body).needed(s.gpm)<=Math.max(s.target,circuitOrder(heads,body).needed(s.gpm))){
+      (reached(s,alternative)||next.heads.length<=heads.length)&&
+      circuitOrder(next.heads,body).needed(s.gpm)<=Math.max(layout.target,circuitOrder(heads,body).needed(s.gpm))){
     plan=alternative;heads=next.heads;
    }
   }
  }
  if(!plan.total||area<=0)return {error:'No measurable sod remains after deductions. Check the bed width.'};
+ plan=trimHeads(g,layout,surfaces,heads,plan);
  const links=routingTrees(network,heads);
  const net=zoneRoute(g,links,service,heads,s,body);
  // Keep sprays and geometry fixed while comparing valve counts. Never
  // mutate the chosen circuit assignments or include alternatives in totals.
- const options=compare?[5,6].map(target=>{
+ const options=compare?[4,5,6].map(target=>{
   const n=target===s.target?net:zoneRoute(g,links,service,heads.map(h=>({...h})),{...s,target},body);
   return {target,count:n.zones.length,peak:Math.max(...n.zones.map(z=>z.flow)),pipe:round(n.main+n.lateral)};
  }):[];
+ // Do not let a half-cell at the top of the first sample row extend
+ // the visible red gap beyond the selected area.
+ if(g.clipped)for(const box of plan.gaps)if(box[1]<cutY){
+  box[3]-=cutY-box[1];box[1]=cutY;
+ }
  const unreached=round(area*plan.dry/plan.total),overlap=Math.floor(1000*plan.multi/plan.total)/10;
  const coverage=Math.floor((plan.total-plan.dry)*1000/plan.total)/10;
  const omitted=round(area*grass.filter(i=>!finite(network.cost[i])).length/grass.length);
@@ -813,7 +975,7 @@ export function planIrrigation(q,settings={},compare=false){
  if(s.manifold==null||s.controller==null)warnings.push('Check the assumed '+[s.manifold==null&&'valves opposite the garage',s.controller==null&&'controller in the garage'].filter(Boolean).join(' and ')+'.');
  if(service.cable.crossings)warnings.push('Control cable crosses paving. Confirm conduit and any additional sleeve requirements.');
  if(omitted)warnings.push('Isolated lawn sections need a separate route.');
- if(coverage<100)warnings.push((coverage<95?'Below 95% sod reach. ':'')+'About '+Math.max(1,Math.round(unreached))+' sq ft beyond sampled reach. Check narrow sod strips, corners and head-to-head spacing.');
+ if(coverage<100)warnings.push((coverage<s.reachTarget?'Below '+s.reachTarget+'% sod reach. ':'')+'About '+Math.max(1,Math.round(unreached))+' sq ft beyond sampled reach. Check narrow sod strips, corners and head-to-head spacing.');
  if(net.zones.length>s.target)warnings.push('Above the '+s.target+'-zone target to keep each circuit within the flow allowance.');
  if(net.zones.length<s.target)warnings.push('Fewer zones than requested for this head count and flow. Review the proposed groupings.');
  if(s.bed)warnings.push('Verify the '+s.bed+' ft front planting strip against actual bed edges.');
@@ -827,5 +989,6 @@ export function planIrrigation(q,settings={},compare=false){
  return {source,controller,wire:net.wire,wireLength:net.wireLength,trenchLength:net.trenchLength,
   mainLength:net.main,lateralLength:net.lateral,mainTurns:net.mainTurns,lateralTurns:net.elbows,crossings:net.crossings,
   heads:heads.map(({i,...h})=>h),pipes:net.pipes,manifold:net.manifold,zones:net.zones,
-  materials:takeoff(heads,net,s),warnings,area,coverage,wallRisk,pairRisk,omitted,beds:g.beds,bedSF,overlap,unreached,gaps:plan.gaps,options};
+  materials:takeoff(heads,net,s),warnings,area,coverage,wallRisk,pairRisk,omitted,beds,bedSF,overlap,unreached,gaps:plan.gaps,options,
+  minZones:zoneOrder(heads,body,{...s,target:1}).needed(s.gpm),yardArea,cutY,scopeLabel,scope:s.scope,reachTarget:s.reachTarget,rearFeet:s.rearFeet,target:s.target};
 }
