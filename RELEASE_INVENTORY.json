@@ -1,9 +1,9 @@
 {
-  "release": "PlanCompare",
-  "name": "PlanCompare",
-  "build": "8.8.20.277",
-  "seal": "plancompare-8820277",
-  "file_count": 1523,
+  "release": "FlowReserve",
+  "name": "FlowReserve",
+  "build": "8.8.20.278",
+  "seal": "flowreserve-8820278",
+  "file_count": 1525,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1410,6 +1410,8 @@
     "takeoff-irrigation-optview.mjs",
     "takeoff-irrigation-policy.mjs",
     "takeoff-irrigation-prices.mjs",
+    "takeoff-irrigation-reserve-ui.mjs",
+    "takeoff-irrigation-reserve.mjs",
     "takeoff-irrigation-scenarios.mjs",
     "takeoff-irrigation-sheet.mjs",
     "takeoff-irrigation-worker.mjs",

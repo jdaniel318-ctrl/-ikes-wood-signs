@@ -1,10 +1,12 @@
 // Private Production screen. Preview, compare and confirm are separate actions.
 // A contractor request continues to consume only the approved physical takeoff.
-import {reachFloor,flowLimit,sessionKey,optimizeLots,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r80a';
-import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r80a';
-import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r80a';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r80a';
+import {reserveEditor} from './takeoff-irrigation-reserve-ui.mjs?v=r81';
+import {reserveFor,reserveName,zoneLimit,flowText,sameReserve,reserveError} from './takeoff-irrigation-reserve.mjs?v=r81';
+import {reachFloor,flowLimit,sessionKey,optimizeLots,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r81';
+import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r81';
+import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r81';
+import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r81';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r81';
 const number=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—';
 const feet=n=>number(Math.round(n))+' ft';
 const pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
@@ -24,16 +26,51 @@ export function mountOptimizer(ctx){
  const key=sessionKey(project,results,load),inputs=results.map((_,i)=>load(i));
  const name=esc(project.name||'Community'),scope=esc(yardName(policy));
  const shared={project,results,plans,order,book,inputs};
+ const reserve=reserveFor(project),limit=i=>zoneLimit(inputs[i],reserve),supply=i=>flowLimit(inputs[i]);
+ const reserveButton=()=>action('reserve','Flow reserve · '+reserveName(reserve),'io-reserve-btn');
+ const wasOver=t=>t.before&&t.before.peak>limit(t.i);
+ const previous=state.previous?.key===key?state.previous:null;
+ function priorCost(total,i){
+  if(!previous||report.approved||report.unresolved.length)return '';
+  const amount=i==null?previous.total:previous.lots[i];
+  if(!Number.isFinite(amount))return '';
+  const change=diff(total,amount);
+  return (change?usd(Math.abs(change))+(change>0?' more':' less'):'Same cost')+' vs. the '+reserveName(previous.reserve)+' reserve preview.';
+ }
  let closed=false,task=null,report=null,history=null,filter='all',sort='plan',search='',scroll=0;
  const alive=()=>!closed&&active();
  const abort=()=>{const job=task;task=null;job?.runner.stop();};
  const detailLabel=q=>[homeLabel(q),q.irrigationOverride?'Irrigation override':'',q.status==='review'?'Review placement':''].filter(Boolean).join(' · ');
  const gain=v=>v<0?'+'+usd(-v):v>0?usd(v):'—';
  const signed=v=>'<b class="'+(v<0?'io-up':v>0?'io-down':'')+'">'+gain(v)+'</b>';
+ function editReserve(){
+  if(!alive()||ctx.lotDirty)return;
+  if(get('grid'))scroll=get('grid').scrollTop;
+  abort();
+  reserveEditor({el,project,plans,inputs,goal,esc,
+   back:()=>{
+    if(ctx.startMode==='reserve'||reserveError(reserve))nav('yard');
+    else if(report)show();
+    else message('Comparison paused','Your current layouts are unchanged.');
+   },
+   save:next=>{
+    if(!alive()||sessionKey(project,results,load)!==key)return false;
+    if(!sameReserve(reserve,next)){
+     if(!ctx.saveReserve(next))return false;
+     state.previous=report&&!report.approved&&!report.unresolved.length?
+      {key:sessionKey(project,results,load),reserve:{...reserve},total:report.after.installed,lots:report.rows.map(t=>t.after?.installed)}:null;
+    }
+    state.preview=null;
+    nav('optimize','compare');
+    return true;
+   }
+  });
+ }
  function message(heading,body,retry=true){
   el.innerHTML='<div class="io-center">'+title(heading,body)+'<div class="io-buttons">'+
-   (retry?action('run','Compare layouts','lq-primary'):'')+action('back','Lot plan')+
+   (retry?reserveButton()+action('run','Compare layouts','lq-primary'):'')+action('back','Lot plan')+
    (policy.optimization&&!ctx.lotDirty?action('restore','Restore yard settings'):'')+'</div></div>';
+  if(get('reserve'))get('reserve').onclick=editReserve;
   if(get('run'))get('run').onclick=()=>run(false);
   get('back').onclick=()=>nav('plan');
   if(get('restore'))get('restore').onclick=restore;
@@ -51,8 +88,9 @@ export function mountOptimizer(ctx){
   const running=()=>task===job&&alive();
   el.innerHTML='<div class="io-center"><span class="io-label">'+name+' · '+scope+'</span><h2 data-opt="step">Checking layouts</h2>'+
    '<p data-opt="info" role="status"></p><progress data-opt="meter"></progress>'+
-   '<small>'+goal+'% minimum sod reach on every included lot · Preserve spray overlap · Stay within each flow limit</small>'+
-   action('cancel',verify?'Cancel approval':'Cancel comparison')+'</div>';
+   '<small>'+goal+'% minimum sod reach on every included lot · Preserve spray overlap · '+reserveName(reserve)+' reserve</small>'+
+   '<div class="io-buttons">'+(verify?'':reserveButton())+action('cancel',verify?'Cancel approval':'Cancel comparison')+'</div></div>';
+  if(!verify)get('reserve').onclick=editReserve;
   get('cancel').onclick=()=>{abort();if(report)show();else message('Comparison cancelled','Your current layouts are unchanged.');};
   const progress=(label,i,n,info)=>{
    if(!running())return;
@@ -85,13 +123,14 @@ export function mountOptimizer(ctx){
    if(filter==='review')return !!(r.after&&r.issue);
    if(filter==='increases')return delta(r)<0;
    if(filter==='savings')return delta(r)>0;
+   if(filter==='over')return wasOver(r);
    if(filter==='overrides')return !!q.irrigationOverride;
    if(filter==='changed')return r.before&&r.before.drawingID!==r.after.drawingID;
    return true;
   });
   if(sort!=='plan')rows.sort((a,b)=>Number(!a.after)-Number(!b.after)||
    (sort==='savings'?delta(b)-delta(a):sort==='reach'?(a.after?.coverage-b.after?.coverage):
-   sort==='flow'?(b.after?.peak/flowLimit(inputs[b.i])-a.after?.peak/flowLimit(inputs[a.i])):delta(a)-delta(b))||a.i-b.i);
+   sort==='flow'?((limit(a.i)-a.after?.peak)-(limit(b.i)-b.after?.peak)):delta(a)-delta(b))||a.i-b.i);
   return rows;
  }
  function table(){
@@ -108,7 +147,7 @@ export function mountOptimizer(ctx){
    if(!b)return row+'<td colspan="7">Excluded · '+esc(r.issue||'Check house placement')+'</td>'+end;
    return row+cell(change(a.zones,b.zones),one(b.heads,'head'))+
     cell(pct(b.coverage),r.issue?'Review':'')+cell(pct(b.overlap))+
-    cell(number(b.peak),'of '+number(flowLimit(inputs[r.i])))+
+    cell(flowText(b.peak),'of '+flowText(limit(r.i)))+
     cell(usd(a.installed))+cell('<b>'+usd(b.installed)+'</b>',r.issue?'Held':'')+cell(signed(delta(r)),delta(r)<0?'Cost up':'')+end;
   }).join('')+'</tbody></table>':'<p class="ip-empty">No matching lots. Try a different filter.</p>';
   get('grid').scrollTop=scroll;
@@ -124,14 +163,14 @@ export function mountOptimizer(ctx){
    metric('Passing all checks',(r.n-held)+' / '+r.n,one(r.excluded.length,'lot')+' excluded');
   const filterOption=(id,label,n)=>'<option value="'+id+'">'+label+(n==null?'':' ('+n+')')+'</option>';
   el.innerHTML='<div class="io-top">'+title('Optimize installed cost',name+' · '+scope+' · '+r.n+' of '+results.length+' lots · '+status)+
-    '<div class="io-buttons">'+(approved?action('run','Run again'):'')+action('export','Private CSV')+'</div></div>'+
+    '<div class="io-buttons">'+reserveButton()+(approved?action('run','Run again'):'')+action('export','Private CSV')+'</div></div>'+
     '<div class="ip-metrics">'+kpi+'</div>'+
-    '<div class="io-rules"><b>'+r.goal+'% minimum reach</b><span>Preserve each lot’s spray overlap</span><span>Stay within each zone’s flow limit</span>'+
+    '<div class="io-rules"><b>'+r.goal+'% minimum reach</b><span>Preserve spray overlap</span><span>Hold back '+reserveName(reserve)+' per lot</span>'+
     action('summary','Review totals')+'</div>'+
     '<div class="io-tools"><input type="search" data-opt="search" aria-label="Find a lot or house" placeholder="Lot, sheet or house">'+
     '<select data-opt="filter" aria-label="Filter lots">'+filterOption('all','All lots',results.length)+filterOption('savings','Savings',r.rows.filter(z=>delta(z)>0).length)+
     filterOption('increases','Cost up',r.increases)+filterOption('changed','Layout changed',r.changed)+filterOption('review','Needs review',held)+
-    filterOption('overrides','House override',overrides)+filterOption('excluded','Excluded',r.excluded.length)+'</select>'+
+    filterOption('over','Over limit before',r.rows.filter(wasOver).length)+filterOption('overrides','House override',overrides)+filterOption('excluded','Excluded',r.excluded.length)+'</select>'+
     '<select data-opt="sort" aria-label="Sort comparison"><option value="plan">Plan order</option><option value="savings">Most savings</option><option value="increase">Highest increase</option><option value="reach">Lowest reach</option><option value="flow">Closest to flow limit</option></select>'+
     '<small data-opt="shown"></small></div>'+
     '<div data-opt="grid" class="io-grid" tabindex="0"></div>'+
@@ -149,7 +188,7 @@ export function mountOptimizer(ctx){
   listen('held',()=>{get('filter').value='review';get('search').value='';select();});
   listen('run',()=>run(false));listen('costs',()=>nav('costs'));listen('restore',restore);
   listen('approved',()=>{report=history;state.preview=null;show();});
-  listen('export',exportCSV);
+  listen('reserve',editReserve);listen('export',exportCSV);
  }
  const area=v=>number(Math.round(v))+' sf';
  const head=label=>'<table><thead><tr><th>'+label+'</th><th>Before</th><th>'+(report.approved?'Approved':'Proposed')+'</th></tr></thead><tbody>';
@@ -173,28 +212,29 @@ export function mountOptimizer(ctx){
    if(p.error||summarizePlan(p).drawingID!==s.drawingID)
     return '<figure><figcaption>'+label+'</figcaption><p>Layout changed. Reopen Irrigation to refresh this view.</p></figure>';
    const {view,artwork}=drawing(q,p,0,true);
-   const margin=flowLimit(inputs[i])-s.peak;
-   const room=Math.abs(margin)<.0005?'At limit':number(Math.abs(margin))+' GPM '+(margin>0?'below':'above')+' limit';
+   const margin=limit(i)-s.peak;
+   const room=Math.abs(margin)<1e-8?'At limit':flowText(Math.abs(margin))+' GPM '+(margin>0?'below':'above')+' limit';
    return '<figure><figcaption>'+label+' · '+usd(s.installed)+'<small>'+one(s.zones,'zone')+' · '+one(s.heads,'head')+'</small></figcaption>'+
     '<svg role="img" aria-label="'+label+' spray layout" preserveAspectRatio="xMidYMid meet" viewBox="'+view.join(' ')+'">'+artwork.replaceAll('ir-lot-edge','io-clip-'+side)+'</svg>'+
-    '<div class="io-flow"><b>Peak '+number(s.peak)+' GPM</b><span>'+room+'</span></div></figure>';
+    '<div class="io-flow"><b>Peak '+flowText(s.peak)+' GPM</b><span'+(margin<0?' class="io-up"':'')+'>'+room+'</span></div></figure>';
   }
   let body='';
   if(b){
    body='<div class="io-rules"><b>'+report.goal+'% minimum reach</b><span>'+pct(a.overlap)+' overlap to preserve</span><span>'+
-     number(flowLimit(inputs[i]))+' GPM limit</span><span>'+one(r.count,'eligible layout')+'</span>'+action('enlarge','Enlarge plans')+'</div>'+
+     flowText(supply(i))+' GPM supply · '+reserveName(reserve)+' reserve · '+flowText(limit(i))+' GPM limit</span><span>'+one(r.count,'eligible layout')+'</span>'+action('enlarge','Enlarge plans')+'</div>'+
     '<div class="io-plans">'+plot(r.original,a,'Before','old')+plot(r.next,b,tag,'new')+'</div>'+
     head('Lot comparison')+costs(a,b)+
     compare('Zones',number(a.zones),number(b.zones))+compare('Heads',number(a.heads),number(b.heads))+
     compare('Sod reach',pct(a.coverage),pct(b.coverage))+compare('Spray overlap',pct(a.overlap),pct(b.overlap))+
-    compare('Peak zone flow',number(a.peak)+' GPM',number(b.peak)+' GPM')+
+    compare('Peak zone flow',flowText(a.peak)+' GPM',flowText(b.peak)+' GPM')+
+    compare('Unused supply at peak',flowText(supply(i)-a.peak)+' GPM',flowText(supply(i)-b.peak)+' GPM')+
     compare('Pipe',feet(a.pipe),feet(b.pipe))+compare('Trench',feet(a.trench),feet(b.trench))+
     compare('Outside spray reach',area(a.unreached),area(b.unreached))+'</tbody></table>'+
     '<p>Red shows gaps in modeled spray reach. '+checks+'</p>';
   }
   el.innerHTML=toolbar+'<div class="io-scroll">'+(r.issue?'<p class="io-caution">'+esc(r.issue)+'</p>':'')+body+'</div>'+
    '<div class="io-bottom"><div><b>'+(r.issue?'Review required':a.drawingID===b.drawingID?'Same layout':'Layout changed')+'</b>'+
-   '<small>Delivered material shares can change with the community order.</small></div>'+
+   '<small>'+((b&&priorCost(b.installed,i))||'Delivered material shares can change with the community order.')+'</small></div>'+
    (b?action('lot',report.approved?'Open approved lot':'Open current lot'):'')+'</div>';
   back();
   const enlarge=get('enlarge');
@@ -218,6 +258,7 @@ export function mountOptimizer(ctx){
   const placements=r.rows.filter(t=>t.before&&results[t.i].status==='review');
   const pinned=r.rows.filter(t=>t.before&&Number.isInteger(t.original.customTarget)&&t.after.zones!==t.original.customTarget);
   const reach=t=>pct((1-t.gaps/t.area)*100);
+  const unused=k=>flowText(Math.min(...r.rows.filter(t=>t[k]).map(t=>supply(t.i)-t[k].peak)))+' GPM';
   const mix=t=>{
    const counts={};
    for(const row of r.rows)if(row[t])counts[row[t].zones]=(counts[row[t].zones]||0)+1;
@@ -229,8 +270,11 @@ export function mountOptimizer(ctx){
    compare('Average per lot',usd(a.installed/r.n),usd(b.installed/r.n))+
    compare('Zones',number(a.zones),number(b.zones))+compare('Zones per lot',(a.zones/r.n).toFixed(2),(b.zones/r.n).toFixed(2))+
    compare('Sprinkler heads',number(a.heads),number(b.heads))+compare('Selected sod',area(a.area),area(b.area))+
+   compare('Lots above flow limit',r.rows.filter(wasOver).length,r.rows.filter(t=>t.after&&t.after.peak>limit(t.i)).length)+
+   compare('Least unused supply at peak',unused('before'),unused('after'))+
    compare('Overall reach',reach(a),reach(b))+compare('Outside reach',area(a.gaps),area(b.gaps))+'</tbody></table>'+
    more('<b>Lots × zones</b><br>'+mix('after'))+'</div><div class="io-notes"><h3>'+savings(r.savings)+'</h3>'+
+   more('<b>Community flow reserve · '+reserveName(reserve)+'</b>'+(priorCost(b.installed)?'<br>'+priorCost(b.installed):''))+
    more(one(r.changed,'layout')+' changed across '+one(r.n,'lot')+'. '+number(r.count)+' feasible layouts compared. Each lot must reach at least '+r.goal+'% of the selected sod, preserve its prior overlap and meet its own flow limit.')+
    (r.unresolved.length?more('On hold · '+names(r.unresolved)+'. The preview keeps their current layouts. Resolve every hold before approval.',true):'')+
    (increases.length?more('<b>Cost up on '+one(increases.length,'lot')+'</b> · '+increases.map(t=>esc(results[t.i].name)+' +'+usd(-delta(t))).join(', '),true):more('No individual lot increases.'))+
@@ -253,17 +297,19 @@ export function mountOptimizer(ctx){
  function exportCSV(){
   const x=report,tag=x.approved?'Approved':'Proposed';
   const rows=[line('PRIVATE · Internal irrigation comparison',project.name,yardName(policy),x.approved||'Preview'),
-   line('Minimum reach (%)',x.goal,'Preserve previous multi-arc overlap','Respect per-lot peak GPM limit'),
+   line('Minimum reach (%)',x.goal,'Preserve previous multi-arc overlap','Community flow reserve',reserveName(reserve)),
    line('Included lots',x.n,'Excluded',x.excluded.length,'On hold',x.unresolved.length),
    line('Before installed',x.before.installed,tag+' installed',x.after.installed,'Savings',x.savings),
    line('Lot','Sheet','Home','Status','Feasible layouts','Before installed',tag+' installed','Savings','Before zones',tag+' zones','Before heads',tag+' heads',
     'Before reach (%)',tag+' reach (%)','Before overlap (%)',tag+' overlap (%)','Before peak GPM',tag+' peak GPM','Limit GPM',
-    'Before delivered',tag+' delivered','Before labor',tag+' labor','Before equipment',tag+' equipment','Before pipe ft',tag+' pipe ft','Before trench ft',tag+' trench ft')];
+    'Before delivered',tag+' delivered','Before labor',tag+' labor','Before equipment',tag+' equipment','Before pipe ft',tag+' pipe ft','Before trench ft',tag+' trench ft',
+    'Supply GPM','Reserve requested','Unit','Before unused GPM',tag+' unused GPM')];
   for(const r of x.rows){
    const q=results[r.i],a=r.before,b=r.after;
    const label=[q.name,q.code,detailLabel(q)];
    rows.push(b?line(...label,r.issue?'On hold · '+r.issue:tag,r.count,a.installed,b.installed,delta(r),a.zones,b.zones,a.heads,b.heads,
-    a.coverage,b.coverage,a.overlap,b.overlap,a.peak,b.peak,flowLimit(inputs[r.i]),a.delivered,b.delivered,a.labor,b.labor,a.equipment,b.equipment,a.pipe,b.pipe,a.trench,b.trench):
+    a.coverage,b.coverage,a.overlap,b.overlap,a.peak,b.peak,limit(r.i),a.delivered,b.delivered,a.labor,b.labor,a.equipment,b.equipment,a.pipe,b.pipe,a.trench,b.trench,
+    supply(r.i),reserve.value,reserve.unit==='percent'?'%':'GPM',flowText(supply(r.i)-a.peak),flowText(supply(r.i)-b.peak)):
     line(...label,'Excluded · '+r.issue));
   }
   download(fileBase(project.name)+'-Internal-Irrigation-Savings.csv',new Blob(['\uFEFF'+rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
@@ -272,7 +318,9 @@ export function mountOptimizer(ctx){
  else{
   history=savedComparison(shared);
   report=state.preview?.key===key?state.preview.report:history;
-  if(report)show();else run(false);
+  if(ctx.startMode==='reserve'||reserveError(reserve))editReserve();
+  else if(ctx.startMode==='compare')run(false);
+  else if(report)show();else run(false);
  }
  return {destroy(){closed=true;abort();}};
 }

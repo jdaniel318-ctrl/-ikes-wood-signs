@@ -1,7 +1,8 @@
 // Production-only, reversible what-if estimates. No write until Apply.
-import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r80a';
-import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r80a';
+import {reserveFor,reserveName,reserveError,zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r81';
+import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r81';
+import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r81';
+import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r81';
 
 const button=(id,text,cls='')=>'<button type="button" data-y="'+id+'" class="'+cls+'">'+text+'</button>';
 const whole=n=>Math.round(n).toLocaleString('en-US');
@@ -18,6 +19,10 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
   el.querySelector('button').onclick=()=>nav('plan');return;
  }
  const inputs=results.map((q,i)=>load(i)||{}),custom=inputs.filter(v=>v.customTarget).length;
+ const reserve=reserveFor(project);
+ const protects=reserve.value>0&&!reserveError(reserve);
+ const above=(p,i)=>protects&&!p.error&&p.peak>zoneLimit(inputs[i],reserve);
+ const over=t=>t.s.lots.filter(({i})=>above(t.plans[i],i));
  const current=yardStats(plans,order,results,project,yardFor(project));
  const trials=new Map(),get=k=>el.querySelector('[data-y="'+k+'"]');
  let selection=null,busy=null,tab='overview',closed=false;
@@ -25,14 +30,14 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
  const opening=current.policy;
  const title=esc(project.name||'Community');
  el.innerHTML='<div class="iy-heading"><div><h2>Community irrigation</h2><p>'+title+' · '+current.n+' of '+results.length+' lots included · '+esc(yardName(opening))+' · '+opening.reachTarget+'% target</p></div>'+
-  '<div class="iy-shortcuts"><span>Try full yard</span>'+button('four95','4 zones · 95%')+button('four945','4 zones · 94.5%')+'</div></div>'+
+  '<div class="iy-shortcuts">'+button('reserve','Flow reserve · '+reserveName(reserveFor(project)))+'<span>Try full yard</span>'+button('four95','4 zones · 95%')+button('four945','4 zones · 94.5%')+'</div></div>'+
   '<div class="iy-grid"><div class="iy-settings">'+
   '<h3>Yard area</h3><div class="iy-modes" role="group" aria-label="Irrigated area">'+Object.entries(yardNames).map(([k,label])=>'<button type="button" data-area="'+k+'">'+label+'</button>').join('')+'</div>'+
   '<label data-y="depth" hidden>Feet behind the rear wall<input type="number" min="0" max="1000" step="any" inputmode="decimal" data-y="rear"></label>'+
   '<p data-y="hint"></p><div class="iy-values"><label>Zone target<input data-y="zones" type="number" min="1" max="20" inputmode="numeric" step="1"></label>'+
   '<label>Sod reach (%)<input data-y="reach" type="number" min="80" max="100" step="0.1" inputmode="decimal"></label></div>'+
   '<label class="iy-option"><input type="checkbox" data-y="balance">Balance the community average</label>'+
-  '<p>Use fewer zones on suitable lots to offset larger ones. Keep the same heads and respect each lot’s flow limit.</p>'+
+  '<p>Use fewer zones on suitable lots to offset larger ones. Use each lot’s supply. The flow reserve applies in Optimize.</p>'+
   '<label class="iy-option"'+(custom?'':' hidden')+'><input type="checkbox" data-y="keep" checked>Keep '+custom+' saved lot zone target'+(custom===1?'':'s')+'</label>'+
   '<div class="iy-actions">'+button('defaults','Defaults')+button('preview','Preview changes','lq-primary')+'</div>'+
   '<p data-y="alert" role="status"></p></div>'+
@@ -78,8 +83,9 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
     row('Zones per lot',t=>t.n?t.avg.toFixed(2)+' avg · '+t.policy.target+' target':'—','iy-em')+
     row('Total zones',t=>whole(t.zones)+' / '+whole(t.n*t.policy.target)+' goal')+
     row('Lots over zone target',t=>t.over.length)+
+    (protects?row('Lots above optimizer flow limit',t=>over(t).length):'')+
     row('Reach on selected sod',t=>t.n?number(t.reach)+'% · '+t.policy.reachTarget+'% target':'—')+
-    row('Below reach target',t=>t.low.length?' <span class="iy-orange">'+t.low.length+' lots</span>':'0')+
+    row('Below reach target',t=>t.low.length?' <span class="iy-orange">'+t.low.length+(t.low.length===1?' lot':' lots')+'</span>':'0')+
     row('Sod in scope',t=>whole(t.area)+' sf')+
     row('Outside spray reach',t=>whole(t.dry)+' sf')+
     row('Sprinkler heads',t=>whole(t.s.heads))+
@@ -92,7 +98,7 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
    const filter=get('search').value.toLowerCase().trim();
    const cells=(t,i)=>{
     const p=t.plans[i],l=t.order.lots[i];
-    return p.error||l.error?'<td><small>Excluded</small></td>':'<td>'+p.zones+' zones · '+p.heads+' heads<small'+(p.coverage<t.policy.reachTarget?' class="iy-orange"':'')+'>'+p.coverage+'% · '+whole(p.area)+' sf</small><b>'+usd(l.installed)+'</b></td>';
+    return p.error||l.error?'<td><small>Excluded</small></td>':'<td>'+p.zones+' zones · '+p.heads+' heads<small'+(p.coverage<t.policy.reachTarget?' class="iy-orange"':'')+'>'+p.coverage+'% · '+whole(p.area)+' sf</small>'+(above(p,i)?'<small class="iy-orange">Above flow limit</small>':'')+'<b>'+usd(l.installed)+'</b></td>';
    };
    scroll.innerHTML='<table><thead><tr><th>Lot / home</th><th>Current</th>'+(b?'<th>Preview</th><th>Change</th>':'')+'</tr></thead><tbody>'+
    results.map((q,i)=>{
@@ -102,7 +108,9 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
    }).join('')+'</tbody></table>';
   }
   scroll.scrollTop=0;
+  const high=over(x);
   get('notice').innerHTML='<b>'+esc(x.mix||'No included lots')+'</b>'+
+   (high.length?'<p class="iy-orange">Above the optimizer flow limit · '+nameList(high)+'. Use Optimize to allow for the reserve.</p>':'')+
    (x.low.length?'<p class="iy-orange">Below '+x.policy.reachTarget+'% · '+nameList(x.low)+'</p>':'')+
    (x.remaining>0?'<p>'+x.remaining+' zones above the community goal. Review flow limits and saved lot targets.</p>':'')+
    (b?.lost.length?'<p class="iy-orange">New exclusions · '+nameList(b.lost)+'</p>':'')+
@@ -172,11 +180,18 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
  for(const n of [94.5,95])get('four'+String(n).replace('.','')).onclick=()=>{
   loadForm({...yardDefaults,target:4,reachTarget:n,balance:true},get('keep').checked);changed();preview();
  };
+ get('reserve').onclick=()=>{
+  if(!fine())return;
+  if(comparison(read(),get('keep').checked)!==comparison(opening,true)&&
+    !confirm('Leave this yard preview? Optimize uses the saved yard settings.'))return;
+  nav('optimize','reserve');
+ };
  get('preview').onclick=preview;
  get('apply').onclick=()=>{
   const b=selection;
   if(busy||!fine()||!b?.valid||comparison(read(),get('keep').checked)!==comparison(b.policy,b.keep))return;
-  const warning=[opening.optimization?'This replaces the approved irrigation layouts with the yard preview.':'',b.lost.length?b.lost.length+' previously included lots will be excluded.':'',b.low.length?b.low.length+' lots fall below the reach target.':'',b.reviews?b.reviews+' contractor bids will need review.':'',!b.keep&&custom?'Clear '+custom+' saved lot zone targets?':''].filter(Boolean).join('\n');
+  const excess=over(b).length;
+  const warning=[excess?excess+(excess===1?' lot exceeds':' lots exceed')+' the flow limit with the '+reserveName(reserve)+' reserve. Run Optimize after applying these yard settings.':'',opening.optimization?'This replaces the approved irrigation layouts with the yard preview.':'',b.lost.length?b.lost.length+' previously included lots will be excluded.':'',b.low.length?b.low.length+' lots fall below the reach target.':'',b.reviews?b.reviews+' contractor bids will need review.':'',!b.keep&&custom?'Clear '+custom+' saved lot zone targets?':''].filter(Boolean).join('\n');
   if(!confirm('Apply '+yardName(b.policy)+' to '+(project.name||'this community')+'?\n'+b.policy.target+' zones · '+b.policy.reachTarget+'% reach target · '+b.n+' included lots\n'+warning))return;
   if(!apply(b))get('alert').textContent='Could not save settings. Try again.';
  };

@@ -906,7 +906,8 @@ function validRecipe(r){
 function prepareLot(q,settings){
  const s={...defaults,...settings};
  const r=s.recipe;
- if(r!=null&&!validRecipe(r))return {error:'Check the saved route. Run the optimizer again.'};
+ if(r!=null&&(!validRecipe(r)||(r.cap!==undefined&&(!finite(r.cap)||r.cap<=0||r.cap>s.gpm))))
+  return {error:'Check the saved route. Run the optimizer again.'};
  for(const [key,[lo,hi]] of Object.entries(bounds)){
   if(!finite(s[key])||s[key]<lo||s[key]>hi)return {error:'Check irrigation settings. Values must be within the stated limits.'};
  }
@@ -1003,21 +1004,33 @@ function arrangement(c,edit){
    if(!reached(guard,plan))plan=repair();
   }
  }
- const lower=zoneOrder(heads,body,{...s,target:1}).needed(s.gpm);
- const flow=heads.reduce((sum,h)=>sum+h.flow,0);
- const upper=Math.max(lower,Math.min(Math.floor(heads.length/3),Math.ceil(flow/(s.gpm*.55))));
  const wallRisk=heads.filter(h=>nearWall(g,h.x,h.y)).length;
  let pairRisk=0;
  for(let i=0;i<heads.length;i++)for(let j=0;j<i;j++)if(tooClose(heads[i],heads[j]))pairRisk++;
- return {heads,plan,lower,upper,wallRisk,pairRisk};
+ return {heads,plan,wallRisk,pairRisk,...zoneRange(heads,body,s)};
+}
+function zoneRange(heads,body,s){
+ const lower=zoneOrder(heads,body,{...s,target:1}).needed(s.gpm);
+ const flow=heads.reduce((sum,h)=>sum+h.flow,0);
+ const upper=Math.max(lower,Math.min(Math.floor(heads.length/3),Math.ceil(flow/(s.gpm*.55))));
+ return {lower,upper};
+}
+// Keep the original lawn, nozzles and sample grid. The reserve changes
+// how they are split into circuits, never the measured supply or nozzle flow.
+function atCap(c,a,cap){
+ if(cap===undefined)return a;
+ const {heads}=a;
+ if(heads.some(h=>h.flow>cap)||round(heads.reduce((n,h)=>n+h.flow,0))>round(cap*20))return null;
+ const range=zoneRange(heads,c.body,{...c.s,gpm:cap});
+ return range.lower>20?null:{...a,...range,cap};
 }
 function describeRoute(c,a,recipe,compare){
  const {q,g,body,links,service,area,yardArea,scopeLabel,bedSF,beds,cutY,omitted}=c;
  const {source,manifold,controller}=service;
  const {plan,wallRisk,pairRisk}=a,heads=a.heads.map(h=>({...h})),warnings=[];
- const routing=recipe?{...c.s,target:recipe.intent,layoutTarget:recipe.seed}:c.s;
+ const routing=recipe?{...c.s,gpm:recipe.cap??c.s.gpm,target:recipe.intent,layoutTarget:recipe.seed}:c.s;
  const net=zoneRoute(g,links,service,heads,routing,body,recipe?.variant);
- const s=recipe?{...c.s,target:net.zones.length,layoutTarget:recipe.seed,reachTarget:Math.max(95,c.s.reachTarget)}:c.s;
+ const s=recipe?{...routing,target:net.zones.length,reachTarget:Math.max(95,c.s.reachTarget)}:c.s;
  // Keep sprays and geometry fixed while comparing valve counts. Never
  // mutate the chosen circuit assignments or include alternatives in totals.
  const options=compare?[4,5,6].map(target=>{
@@ -1063,13 +1076,15 @@ function passes(c,a,p){
  const threshold=Math.max(95,c.s.reachTarget);
  return reached({reachTarget:threshold},a.plan)&&a.plan.multi>=c.plan.multi&&a.plan.total===c.plan.total&&
   !p.wallRisk&&!p.pairRisk&&!p.omitted&&p.zones.length>0&&p.zones.length<=20&&
-  p.zones.every(z=>z.flow>0&&z.flow<=c.s.gpm&&z.heads>0)&&
+  p.zones.every(z=>z.flow>0&&z.flow<=(a.cap??c.s.gpm)&&z.heads>0)&&
   p.heads.every(h=>p.zones[h.zone-1]?.id===h.zone);
 }
 export function planIrrigation(q,settings={},compare=false){
  const c=prepareLot(q,settings);
  if(c.error)return c;
- const r=c.s.recipe,a=arrangement(c,r?.edit||0),plan=describeRoute(c,a,r,compare);
+ const r=c.s.recipe,a=atCap(c,arrangement(c,r?.edit||0),r?.cap);
+ if(!a)return {error:'The saved flow reserve no longer fits these heads. Run the optimizer again.'};
+ const plan=describeRoute(c,a,r,compare);
  if(r&&(!passes(c,a,plan)||plan.target!==r.target))
   return {error:'This route no longer meets the saved constraints. Run the optimizer again.'};
  return plan;
@@ -1078,16 +1093,20 @@ export function planIrrigation(q,settings={},compare=false){
 // Each result is a physical design only. Selection requires the actual
 // community order, current pack terms, tax, labor and machine rates.
 export function candidatePlans(q,settings={}){
+ const limit=settings.zoneCap===undefined?(settings.gpm??defaults.gpm):settings.zoneCap;
+ if(!finite(limit)||limit<=0||limit>(settings.gpm??defaults.gpm))return [];
  const c=prepareLot(q,settings);
  if(c.error||c.omitted)return [];
  const {s,layout}=c;
  const out=[],seen=new Set();
  const threshold=Math.max(95,s.reachTarget);
+ let budget=20;
  function propose(a,edit,intent,variant){
-  if(out.length>=20||intent<1||intent>20)return;
+  if(!a||out.length>=budget||intent<1||intent>20)return;
   const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant};
+  if(a.cap!==undefined)recipe.cap=a.cap;
   const plan=describeRoute(c,a,recipe,false);
-  if(!passes(c,a,plan))return;
+  if(!passes(c,a,plan)||plan.zones.some(z=>z.flow>limit))return;
   recipe.target=plan.target;
   const id=JSON.stringify([edit,plan.heads.map(h=>h.zone),plan.pipes.map(p=>p.points)]);
   if(seen.has(id))return;
@@ -1100,7 +1119,7 @@ export function candidatePlans(q,settings={}){
  const eligible=reached({reachTarget:threshold},a.plan);
  const shapes=[];
  if(eligible){
-  propose(a,first,s.recipe?.intent??s.target,s.recipe?.variant||0);
+  propose(atCap(c,a,s.recipe?.cap),first,s.recipe?.intent??s.target,s.recipe?.variant||0);
   shapes.push([a,first]);
   if(!first){
    const reduced=arrangement(c,1);
@@ -1110,13 +1129,22 @@ export function candidatePlans(q,settings={}){
   const fixed=arrangement(c,2);
   if(reached({reachTarget:threshold},fixed.plan))shapes.push([fixed,2]);
  }
- for(const variant of [0,3,2,1])for(const [shape,edit] of shapes){
-  const n=shape.lower;
-  // In standard five-plus-zone plans the legacy clockwise break can
-  // require an extra valve. Try the flow-limited ordering as well.
-  if(n>=5)propose(shape,edit,1,variant);
-  for(const goal of new Set([n,n+1,n+2,4,5,6,s.target]))
-   if(goal>=n&&goal<=shape.upper)propose(shape,edit,goal,variant);
+ function search(list){
+  for(const variant of [0,3,2,1])for(const [shape,edit] of list){
+   const n=shape.lower;
+   // In standard five-plus-zone plans the legacy clockwise break can
+   // require an extra valve. Try the flow-limited ordering as well.
+   if(n>=5)propose(shape,edit,1,variant);
+   for(const goal of new Set([n,n+1,n+2,4,5,6,s.target]))
+    if(goal>=n&&goal<=shape.upper)propose(shape,edit,goal,variant);
+  }
+ }
+ // A different cap can also change a compact route's cost. Keep all
+ // passing original options, then add distinct splits at the lower cap.
+ search(shapes);
+ if(limit<s.gpm){
+  budget=out.length+20;
+  search(shapes.map(([shape,edit])=>[atCap(c,shape,limit),edit]).filter(([a])=>a));
  }
  return out;
 }

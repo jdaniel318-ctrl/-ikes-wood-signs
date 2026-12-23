@@ -1,28 +1,28 @@
 // Keep the private cost comparison outside the drawing model and installer files.
 // Only the approved, reproducible per-lot routing decisions enter the plan inputs.
-import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {defaults} from './takeoff-irrigation-model.mjs?v=r80a';
-import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r80a';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80a';
-import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r80a';
-import {validateBook} from './takeoff-irrigation-prices.mjs?v=r80a';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80a';
-import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r80a';
+import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r81';
+import {reserveFor,reserveError,reserveName,sameReserve,zoneLimit,flowText,noReserve} from './takeoff-irrigation-reserve.mjs?v=r81';
+import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r81';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r81';
+import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r81';
+import {validateBook} from './takeoff-irrigation-prices.mjs?v=r81';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r81';
+import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r81';
 
 const cents=x=>Math.round(x*100);
 export const reachFloor=project=>Math.max(95,yardFor(project).reachTarget);
-export const flowLimit=v=>v.gpm??defaults.gpm;
+export {flowLimit} from './takeoff-irrigation-reserve.mjs?v=r81';
 // JSON object key order may change on a cloud round trip.
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?
  Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>[k,canonical(x[k])]):x;
 const costStamp=project=>revision(canonical([project.irrigationPrices,project.irrigationBids,ratesFor(project)]));
 export function sessionKey(project,results,load){
- return revision([project.name,costStamp(project),yardFor(project),project.irrigationContractors,
+ return revision([project.name,costStamp(project),yardFor(project),reserveFor(project),project.irrigationContractors,
   results.map((q,i)=>{const v=load(i);return [layoutStamp(q,v),v.target,v.layoutTarget,v.recipe];})]);
 }
-function eligible(base,p,input,goal){
+function eligible(base,p,input,goal,reserve){
  return p?.recipe&&p.recipe.target===p.zones&&p.reachTarget===goal&&p.coverageExact>=goal&&
-  p.overlapExact>=base.overlapExact&&p.peak>0&&p.peak<=flowLimit(input)&&p.heads>0&&
+  p.overlapExact>=base.overlapExact&&p.peak>0&&p.peak<=zoneLimit(input,reserve)&&p.heads>0&&
   !p.omitted&&!p.wallRisk&&!p.pairRisk&&p.area===base.area&&p.scope===base.scope&&p.cutY===base.cutY;
 }
 function snapshot(p,lot){
@@ -48,13 +48,17 @@ function report(rows,oldTotal,newTotal){
   changed:lots.filter(r=>r.before.drawingID!==r.after.drawingID).length,
   count:lots.reduce((n,r)=>n+r.count,0),savings:(cents(oldTotal)-cents(newTotal))/100};
 }
-function issueFor(p,goal){
+function issueFor(p,goal,input,reserve){
+ const cap=zoneLimit(input,reserve);
+ if(!cap)return 'The '+reserveName(reserve)+' reserve uses all available flow. Review the community reserve or verify this lot’s supply.';
  if(p.omitted)return 'Part of the selected sod is isolated. Review water supply and routing.';
  if(p.pairRisk||p.wallRisk)return 'Check head spacing near other heads or the house.';
+ if(reserve.value)return 'No layout found with at least '+goal+'% reach, the previous overlap and a '+flowText(cap)+' GPM zone limit. Check the reserve and lot inputs.';
  return p.coverageExact<goal?'No layout reached '+goal+'% with the existing overlap and flow limit.':'No layout passed reach, overlap and flow together. Review the lot inputs.';
 }
 export function savedComparison({project,results,plans,order,inputs}){
- const saved=yardFor(project).optimization;
+ const saved=yardFor(project).optimization,reserve=reserveFor(project);
+ if(reserveError(reserve)||!sameReserve(saved?.reserve??noReserve,reserve))return null;
  if(saved?.version!==1||saved.costKey!==costStamp(project)||saved.total!==plans.length||
     !saved.records||saved.included!==order.priced||order.bidWarning||order.error)return null;
  const rows=[];
@@ -63,11 +67,11 @@ export function savedComparison({project,results,plans,order,inputs}){
   if(!r||r.stamp!==layoutStamp(results[i],inputs[i]))return null;
   if(p.error){if(!r.excluded)return null;rows.push({i,issue:p.error});continue;}
   if(!inputs[i].recipe||!r.before||!r.recipe||r.approvedID!==p.drawingID||r.released||
-     p.coverageExact<reachFloor(project)||p.overlapExact<r.previousOverlap||p.peak>flowLimit(inputs[i]))return null;
+     !(p.coverageExact>=reachFloor(project)&&p.overlapExact>=r.previousOverlap&&p.peak>0&&p.peak<=zoneLimit(inputs[i],reserve)))return null;
   rows.push({i,before:r.before,after:snapshot(p,order.lots[i]),count:r.count,
    original:{...inputs[i],recipe:undefined,layoutTarget:undefined,...r.previous},next:inputs[i]});
  }
- return {...report(rows,saved.before,saved.after),approved:saved.at,stable:saved.stable,
+ return {...report(rows,saved.before,saved.after),approved:saved.at,stable:saved.stable,reserve,
   omittedQuotes:saved.omittedQuotes,goal:reachFloor(project),reviews:0};
 }
 export async function optimizeLots({project,book,results,plans,inputs,order,runner,active=()=>true,progress=()=>{}}){
@@ -77,6 +81,8 @@ export async function optimizeLots({project,book,results,plans,inputs,order,runn
  if(project.irrigationInstall&&rateError(project.irrigationInstall))throw Error('Review the install rates first.');
  const check=()=>{if(!active())throw Error('Cancelled');};
  const goal=reachFloor(project),policy=yardFor(project);
+ const reserve={...reserveFor(project)};
+ if(reserveError(reserve))throw Error(reserveError(reserve));
  const options=plans.map(()=>[]),ids=new Set();
  for(const [i,q] of results.entries()){
   check();
@@ -92,10 +98,12 @@ export async function optimizeLots({project,book,results,plans,inputs,order,runn
    continue;
   }
   progress('Comparing layouts',i,plans.length,q.name);
-  const list=await runner.run(i,inputs[i]);
+  const cap=zoneLimit(inputs[i],reserve);
+  if(!(cap>0))continue;
+  const list=await runner.run(i,reserve.value?{...inputs[i],zoneCap:cap}:inputs[i]);
   check();
   if(!Array.isArray(list))throw Error('Could not compare '+q.name+'. Reopen Irrigation and try again.');
-  options[i]=list.filter(a=>eligible(p,a,inputs[i],goal)).map(a=>({...a,basis:p.basis}));
+  options[i]=list.filter(a=>eligible(p,a,inputs[i],goal,reserve)).map(a=>({...a,basis:p.basis}));
  }
  check();
  const choice=await choosePlans({options,plans,order,book,project,active,
@@ -109,8 +117,8 @@ export async function optimizeLots({project,book,results,plans,inputs,order,runn
    rows.push({i,issue:q.reason||p.error});records[id]={stamp,excluded:true};continue;
   }
   const target=choice.plans[i],count=options[i].length;
-  const issue=count?'':issueFor(p,goal);
-  if(!issue&&!eligible(p,target,v,goal))throw Error('The recommended layout changed for '+q.name+'. Run the check again.');
+  const issue=count?'':issueFor(p,goal,v,reserve);
+  if(!issue&&!eligible(p,target,v,goal,reserve))throw Error('The recommended layout changed for '+q.name+'. Run the check again.');
   const before=snapshot(p,order.lots[i]),after=snapshot(target,choice.order.lots[i]);
   const next=issue?v:{...v,recipe:target.recipe,target:target.zones,reachTarget:goal,layoutTarget:undefined};
   rows.push({i,before,after,original:v,next,count,issue});
@@ -126,10 +134,11 @@ export async function optimizeLots({project,book,results,plans,inputs,order,runn
   try{reviews=compareAll(makeBaseline(scope,choice.order),quotes).rows.filter(r=>r.changed).length;}
   catch{reviews=quotes.length;}
  }
- const meta={version:1,records,before:order.installed,after:choice.order.installed,
+ const meta={version:1,reserve:{...reserve},records,before:order.installed,after:choice.order.installed,
   total:plans.length,included:aggregate.n,base:policy.optimization?.base||policyOnly(policy),
   costKey:costStamp(project),stable:choice.stable,omittedQuotes:choice.omittedQuotes};
- return {...aggregate,stable:choice.stable,omittedQuotes:choice.omittedQuotes,goal,reviews,
+ if(!sameReserve(reserve,reserveFor(project)))throw Error('The flow reserve changed. Run the comparison again.');
+ return {...aggregate,reserve,stable:choice.stable,omittedQuotes:choice.omittedQuotes,goal,reviews,
   policy:{...proposed,optimization:meta},plans:choice.plans};
 }
 
@@ -138,14 +147,20 @@ export async function optimizeLots({project,book,results,plans,inputs,order,runn
 export async function verifyApproval({report:r,results,inputs,plans,project,order,book,runner,active=()=>true,progress=()=>{}}){
  if(!r?.n||r.approved||r.unresolved.length||!r.policy?.optimization)throw Error('Review all included lots before approval.');
  const policy=JSON.parse(JSON.stringify(r.policy)),verified=plans.slice();
- const check=()=>{if(!active())throw Error('Cancelled');};
+ const check=()=>{
+  if(!active())throw Error('Cancelled');
+  if(reserveError(r.reserve)||!sameReserve(policy.optimization.reserve,r.reserve)||
+     !sameReserve(reserveFor(project),r.reserve)||r.goal!==reachFloor(project))
+   throw Error('The reserve or reach target changed. Run the comparison again.');
+ };
+ check();
  for(const row of r.rows){
   check();if(!row.before)continue;
   const {i}=row,q=results[i],v=withYard(q,inputs[i],policy);
   progress('Verifying selected layouts',i,plans.length,q.name);
   const p=await runner.run(i,v);
   check();
-  if(!v.recipe||p.error||p.drawingID!==row.after.drawingID||!eligible(plans[i],{...p,recipe:v.recipe},inputs[i],r.goal))
+  if(row.issue||!v.recipe||p.error||p.drawingID!==row.after.drawingID||p.peak!==row.after.peak||!eligible(plans[i],{...p,recipe:v.recipe},inputs[i],r.goal,r.reserve))
    throw Error('Check '+q.name+'. The saved route did not reproduce the preview.');
   verified[i]={...p,basis:plans[i].basis};
  }

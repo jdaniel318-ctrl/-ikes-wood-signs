@@ -1,6 +1,6 @@
 // Private Production workspace. Installer exports never call this module.
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80a';
-import {cents,makeBaseline,compareAll,readBidCSV,validMoney} from './takeoff-irrigation-bid-data.mjs?v=r80a';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r81';
+import {cents,makeBaseline,compareAll,readBidCSV,validMoney} from './takeoff-irrigation-bid-data.mjs?v=r81';
 
 const moneyInput=n=>n==null?'':(n/100).toFixed(2);
 const button=(label,action,cls='')=>'<button type="button" data-ic="'+action+'" class="'+cls+'">'+label+'</button>';

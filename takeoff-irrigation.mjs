@@ -1,10 +1,11 @@
-import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r80a';
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r80a';
-import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r80a';
+import {reserveFor,reserveName,reserveError,zoneLimit,flowText,sameReserve,noReserve} from './takeoff-irrigation-reserve.mjs?v=r81';
+import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r81';
+import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r81';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r81';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r81';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r80a';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r81';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
@@ -245,7 +246,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   dirty=JSON.stringify(values())!==baseline;
   setDirty(dirty||libraryDirty);
   const invalid=keys.find(k=>!field(k).validity.valid);
-  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':(s?.recipe?'Approved layout · ':'')+(load(ri)?.gpm?'Lot inputs on file':'Using example inputs');
+  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':(s?.recipe?(sameReserve(yardFor(project).optimization?.reserve??noReserve,reserveFor(project))?'Approved layout · ':'Previous approval · '):'')+(load(ri)?.gpm?'Lot inputs on file':'Using example inputs');
   get('all').disabled=get('pack').disabled=!!invalid;
   get('error').hidden=!invalid;
   if(invalid){
@@ -364,7 +365,9 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   get('summary').innerHTML=[[p.heads.length,'Heads'],[p.zones.length,'Zones · target '+s.target],[fmt(pipeLength(p),0)+' ft','Routed pipe'],[reach(p),below(p)?'Below '+p.reachTarget+'% · '+fmt(p.unreached,0)+' sf gap':'Sod reach']].map(([n,l])=>'<div><b>'+esc(n)+'</b><small>'+l+'</small></div>').join('');
   for(const z of p.zones)get('zone').add(new Option('Zone '+z.id+zoneName(z)+' · '+fmt(z.flow,2)+' GPM',String(z.id)));
   get('materials').innerHTML='<table><thead><tr><th>Material</th><th>Quantity</th></tr></thead><tbody>'+p.materials.map(m=>'<tr><td><b>'+esc(m.name)+'</b><small>'+esc(m.note)+'</small></td><td>'+fmt(m.qty,2)+' '+esc(m.unit)+'</td></tr>').join('')+'</tbody></table>';
-  get('zones').innerHTML=zoneChoices(p,s.target)+'<p>Tap a zone to see its heads and pipes. Multiple arcs reach '+fmt(p.overlap)+'% of sampled sod. '+watering+'</p>'+
+  const reserve=reserveFor(project),cap=zoneLimit(s,reserve),peak=Math.max(...p.zones.map(z=>z.flow));
+  const note=reserve.value&&!reserveError(reserve)?'<p><b>Optimize · '+reserveName(reserve)+' reserve · '+flowText(cap)+' GPM zone limit</b><br>Current peak '+flowText(peak)+' GPM'+(peak>cap?' · Above limit. Review in Optimize.':' · Within limit.')+'</p>':'';
+  get('zones').innerHTML=note+zoneChoices(p,s.target)+'<p>Tap a zone to see its heads and pipes. Multiple arcs reach '+fmt(p.overlap)+'% of sampled sod. '+watering+'</p>'+
    p.zones.map(z=>'<button type="button" data-ir-zone="'+z.id+'"><i style="background:'+zoneColor(z.id)+'"></i><strong>Zone '+z.id+esc(zoneName(z))+'</strong><span>'+z.heads+(z.heads===1?' head':' heads')+' · '+fmt(z.length)+' ft</span><b>'+fmt(z.flow,2)+' GPM</b></button>').join('');
   draw();
  }

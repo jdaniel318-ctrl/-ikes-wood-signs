@@ -1,17 +1,17 @@
-import {mountOptimizer} from './takeoff-irrigation-optview.mjs?v=r80a';
-import {mountCommunity} from './takeoff-irrigation-community.mjs?v=r80a';
-import {yardFor,below,resetLotTargets} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {mountIndex} from './takeoff-irrigation-index.mjs?v=r80a';
-import {mountContractors} from './takeoff-irrigation-contractors.mjs?v=r80a';
-import {mountInstaller} from './takeoff-irrigation-installer.mjs?v=r80a';
-import {bidOrder,mountBids} from './takeoff-irrigation-bids.mjs?v=r80a';
-import {installed,ratesFor,editInstall,summarizePlan as compact,mix,nozzleMix,homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r80a';
+import {mountOptimizer} from './takeoff-irrigation-optview.mjs?v=r81';
+import {mountCommunity} from './takeoff-irrigation-community.mjs?v=r81';
+import {yardFor,below,resetLotTargets} from './takeoff-irrigation-policy.mjs?v=r81';
+import {mountIndex} from './takeoff-irrigation-index.mjs?v=r81';
+import {mountContractors} from './takeoff-irrigation-contractors.mjs?v=r81';
+import {mountInstaller} from './takeoff-irrigation-installer.mjs?v=r81';
+import {bidOrder,mountBids} from './takeoff-irrigation-bids.mjs?v=r81';
+import {installed,ratesFor,editInstall,summarizePlan as compact,mix,nozzleMix,homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r81';
 // The cost view uses the same one-placement-per-lot inputs as the production
 // exports. Price changes never alter geometry, customer choices or approvals.
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r80a';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r80a';
-import {costRows} from './takeoff-irrigation-cost-file.mjs?v=r80a';
-import {editLibrary} from './takeoff-irrigation-library.mjs?v=r80a';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r81';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r81';
+import {costRows} from './takeoff-irrigation-cost-file.mjs?v=r81';
+import {editLibrary} from './takeoff-irrigation-library.mjs?v=r81';
 
 const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const usd=v=>Number.isFinite(v)?fmt.format(v):'—';
@@ -189,7 +189,12 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
     applyOrder();
     if(section==='optimize'){
      library=mountOptimizer({el:display,project,book,results,plans,order,load,esc,usd,download,fileBase,line,drawing,
-      state:optState,nav:go,openLot,lotDirty:current().dirty,active:()=>alive()&&section==='optimize',commit:change=>{
+      state:optState,nav:go,openLot,startMode:itemId,
+      saveReserve:r=>{
+       if(!alive()||section!=='optimize'||current().dirty)return false;
+       if(!keep('irrigationReserve',{unit:r.unit,value:r.value}))return false;
+       reloadLot();return true;
+      },lotDirty:current().dirty,active:()=>alive()&&section==='optimize',commit:change=>{
        if(!alive()||section!=='optimize'||current().dirty)return false;
        const old=project.irrigationYard;
        project.irrigationYard=change.policy;
@@ -198,7 +203,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
        cache.clear();
        change.plans?.forEach((plan,i)=>cache.set(i,{key:JSON.stringify(load(i)),plan}));
        indexState.text='';indexState.filter='all';indexState.scroll=0;
-       optState.preview=null;
+       optState.preview=null;optState.previous=null;
        reloadLot();go(change.plans?'optimize':'plan');return true;
       }});
      return;
@@ -300,7 +305,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
    },8);
   }
   try{
-   worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r80a',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r81',import.meta.url),{type:'module'});
    worker.onmessage=e=>accept(e.data.i,e.data.plan);
    worker.onerror=e=>{e.preventDefault();fallback();};
   }catch{worker=null;}
@@ -426,7 +431,7 @@ export function mountCosts({dialog:d,project,results,load,active,download,savePr
   button.disabled=true;button.textContent='Preparing…';
   let fail=false;
   try{
-   const {productionPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r80a');
+   const {productionPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r81');
    const blob=await productionPDF({results,plans,order,project,selection,fullPlan,drawing,alive,progress:msg=>button.textContent=msg});
    if(alive()){
     const name=typeof selection==='number'?results[selection].name+'-'+homeLabel(results[selection])+'-Install':selection==='packet'?'Irrigation-Production':selection==='lots'?'Irrigation-by-lot':'Irrigation-materials';

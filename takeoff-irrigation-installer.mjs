@@ -1,9 +1,9 @@
-import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r80a';
-import {blankBidCSV,revision} from './takeoff-irrigation-bid-data.mjs?v=r80a';
+import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r81';
+import {blankBidCSV,revision} from './takeoff-irrigation-bid-data.mjs?v=r81';
 // Installer requests are made from physical takeoffs. They never receive the
 // private order, a bid, install rates, a price library or a production export.
-import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r80a';
-import {mix,nozzleMix,homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r80a';
+import {quantities,quantityItems} from './takeoff-irrigation-prices.mjs?v=r81';
+import {mix,nozzleMix,homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r81';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=v=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
@@ -158,7 +158,7 @@ export function mountInstaller({el,community,results,plans,fullPlan,index,downlo
   const id=++ticket,alive=()=>ticket===id&&active();
   pdf.disabled=true;pdf.textContent='Preparing…';status.textContent='Preparing a quantities-only PDF…';
   try{
-   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r80a');
+   const {installerPDF}=await import('./takeoff-irrigation-sheet.mjs?v=r81');
    if(!alive())return;
    const ready=await installerPDF({scope:s,mode,index:selected?.i,alive,progress:n=>{if(alive())status.textContent=n;},
     drawing:r=>installerDrawing(r,results[r.i],fullPlan(r.i))});

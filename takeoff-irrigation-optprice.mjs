@@ -1,9 +1,9 @@
 // Private Production comparison. Rank a lot by its installed share of the
 // entire proposed purchase. A single-lot order would lose pooled discounts,
 // change pack rounding and charge the whole delivery to that one lot.
-import {quantities} from './takeoff-irrigation-prices.mjs?v=r80a';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80a';
-import {installed,ratesFor,workCost} from './takeoff-irrigation-install.mjs?v=r80a';
+import {quantities} from './takeoff-irrigation-prices.mjs?v=r81';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r81';
+import {installed,ratesFor,workCost} from './takeoff-irrigation-install.mjs?v=r81';
 
 const cents=n=>Math.round(n*100);
 const reach=p=>p.coverageExact??p.coverage??0;

@@ -79,7 +79,7 @@
 .ir-foot>div{flex:1;line-height:1.35}
 .ir-foot button{flex:none}
 .ir-foot b{font-size:14px}
-@media(max-width:990px){
+@media (max-width:990px){
  .ir-grid{gap:10px;grid-template-columns:minmax(0,1fr) minmax(337px,1fr)}
  .ir-tools{gap:8px;padding:7px}
  .ir-tools button,.ir-tools select,.ir-foot button{padding-inline:8px;font-size:12px}
@@ -89,17 +89,17 @@
  .ir-panel :is(td,th){padding:9px 10px}
  .ir-areas,.ir-key{font-size:11px;gap:4px 9px}
 }
-@media(max-width:1110px){
+@media (max-width:1110px){
  .ir-panel [data-ir-zone]{grid-template-columns:12px minmax(0,1fr) auto;padding-block:9px}
  .ir-panel [data-ir-zone] span{grid-column:2}
  .ir-panel [data-ir-zone] b{grid-column:3;grid-row:1/3}
 }
-@media(max-height:700px){
+@media (max-height:700px){
  .ir-dialog .lq-modalhead,.ir-header,.ir-foot{padding-block:6px}
  .ir-stats{padding:6px 0}
  .ir-tabs{margin-block:6px}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .lq-desk dialog.ir-dialog{overflow:auto;width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0}
  .ir-dialog .lq-modalhead{position:sticky;top:0;z-index:2}
  .ir-dialog .lq-modalhead h2{font-size:18px}
@@ -114,7 +114,7 @@
  .ir-foot{display:grid;grid-template-columns:1fr 1fr}
  .ir-foot>div{grid-column:1/-1}
 }
-@media(max-width:380px){
+@media (max-width:380px){
  .ir-tools{flex-wrap:wrap}
  .ir-tools label,.ir-tools button,.ir-tabs button{font-size:12px}
  .ir-foot button{font-size:11px}
@@ -228,7 +228,7 @@
 .ip-save>div{flex:1;overflow-wrap:anywhere}
 .ip-save b{font-size:15px;color:var(--ink);white-space:pre-wrap}
 .ip-save small.ip-danger{color:#9d422c}
-@media(max-width:1050px),(max-height:735px){
+@media (max-width:1050px),(max-height:735px){
  .ip-nav{padding-top:6px}
  .ir-dialog .ir-header{padding-block:6px}
  .lq-desk .ip-segments button{min-height:36px;font-size:13px;padding:6px 12px}
@@ -245,7 +245,7 @@
  .ip-article h2,.ip-library-head h2{font-size:18px}
  .ip-quote-fields{grid-template-columns:1.4fr 1fr 1fr}
 }
-@media(max-width:930px){
+@media (max-width:930px){
  .ip-library-body{grid-template-columns:minmax(220px,32%) minmax(0,1fr)}
  .ip-catalog button small{font-size:11px}
  .ip-scroll table{min-width:680px}
@@ -256,7 +256,7 @@
  .ip-library-head button{padding:8px;font-size:12px}
  .ip-nav [data-ip=caption]>span+span{display:none}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .lq-desk dialog.ir-dialog:is([data-ip-section=costs],[data-ip-section=library]){overflow:hidden}
  .ip-nav .lq-icon,.ip-nav [data-ip=caption]{display:none}
  .ip-nav .ip-segments,.ip-nav .ip-segments button{flex:1}
@@ -309,18 +309,18 @@
  .lq-desk button.ip-amount{min-width:0;gap:2px;margin-left:auto;padding-inline:8px}
  .ip-amount b{font-size:17px}
 }
-@media(max-width:365px){
+@media (max-width:365px){
  .lq-desk .ip-tools .ip-segments button{font-size:10.5px;padding-inline:3px}
  .ir-header button.ip-amount .lq-icon{display:none}
 }
-@media(max-height:560px){
+@media (max-height:560px){
  .lq-desk dialog.ir-dialog:is([data-ip-section=costs],[data-ip-section=library]){overflow:auto}
  .ip-library-body,.ip-content{min-height:345px;flex:none}
  .ip-library,.ip-costs{flex:none}
 }
 .ip-scroll[data-ip=rows] th:nth-child(2){text-align:left}
 .ip-scroll .ip-narrow{display:none}
-@media(max-width:760px){
+@media (max-width:760px){
  .ip-scroll[data-ip=rows] :is(table,thead,tbody){min-width:0;display:block}
  .ip-scroll[data-ip=rows] thead{position:sticky;top:0;z-index:3}
  .ip-scroll[data-ip=rows] tr{display:grid;grid-template-columns:19% 31% 25% 25%}
@@ -329,7 +329,7 @@
  .ip-scroll[data-ip=rows] tr>:is(:last-child,:nth-child(3),:nth-child(4)):not(.ip-reason){display:none}
  .ip-scroll[data-ip=rows] td.ip-reason{grid-column:span 2}
 }
-@media(max-width:535px){
+@media (max-width:535px){
  .ip-scroll[data-ip=rows] tr{grid-template-columns:35% 31% 34%}
  .ip-scroll[data-ip=rows] tr>:nth-child(2){display:none}
  .ip-scroll[data-ip=rows] tr>:is(th,td){padding-inline:6px}
@@ -337,7 +337,7 @@
  .ip-scroll[data-ip=rows] small{font-size:11px}
 }
 
-/* R80A · one installed estimate per lot and a shared purchasing view. */
+/* R81 · one installed estimate per lot and a shared purchasing view. */
 .ir-dialog .ir-home h3{letter-spacing:-.02em;font-size:18px}
 .lq-desk .ir-dialog .ip-segments button{padding-inline:13px}
 .ir-dialog .ir-tools select[data-ir=place]{max-width:162px;color:#354d91;background-color:#f6f9ff}
@@ -391,7 +391,7 @@
 .ir-dialog .ip-scroll.it-order .ip-link{min-height:24px}
 .ir-dialog .ip-scroll.it-order td:first-child{width:39%}
 .ir-dialog [data-ip=install] .ip-save [role=status]{font-size:13px}
-@media(max-width:1100px){
+@media (max-width:1100px){
  .lq-desk .ir-dialog .ip-segments button{padding-inline:9px;font-size:13px}
  .ir-dialog .ir-header{gap:9px}
  .ir-dialog .ir-tools select[data-ir=place]{max-width:132px}
@@ -402,7 +402,7 @@
  .ip-costs .ip-metrics>div{padding:11px 10px}
  .ir-dialog .ir-panel [data-ir=materials] :is(td,th){padding:8px;font-size:12.5px}
 }
-@media(max-width:930px){
+@media (max-width:930px){
  .ir-dialog .ip-nav [data-ip=caption]{display:none}
  .ir-dialog .ip-nav .ip-segments{width:100%}
  .ir-dialog .ip-nav .ip-segments button{flex:auto;white-space:nowrap}
@@ -414,7 +414,7 @@
  .ip-costs .ip-metrics strong{font-size:19px}
  .ir-dialog .ir-tools select[data-ir=place]{max-width:120px;font-size:12px}
 }
-@media(max-height:750px){
+@media (max-height:750px){
  .ir-dialog .ir-header{padding-block:5px}
  .ir-dialog .ir-tools,.ir-dialog .ir-key,.ir-dialog .ir-foot{padding-block:5px}
  .ir-dialog .ir-stats,.ir-dialog .it-split{padding-block:6px}
@@ -423,7 +423,7 @@
  .ir-dialog .ir-home small{font-size:11px}
  .ir-dialog .ir-checks summary{padding-block:7px}
 }
-@media(max-width:760px){
+@media (max-width:760px){
  .lq-desk dialog.ir-dialog[data-ip-section=install],.lq-desk dialog.ir-dialog[data-ip-section=bids]{overflow:hidden}
  .ir-dialog .ip-nav .ip-segments{overflow-x:auto;display:flex;max-width:100%;gap:1px}
  .lq-desk .ir-dialog .ip-segments button{font-size:12px;padding-inline:7px;flex-shrink:0}
@@ -456,7 +456,7 @@
  .ir-dialog .ip-scroll.it-order td:last-child{white-space:nowrap}
  .ir-dialog .ir-tools select[data-ir=place]{max-width:123px}
 }
-@media(max-height:565px){
+@media (max-height:565px){
  .lq-desk dialog.ir-dialog[data-ip-section]{overflow:auto}
  .ir-dialog .it-grid{overflow:visible}
 }
@@ -468,7 +468,7 @@
 .ih-compare div{grid-template-columns:1.15fr .925fr .925fr}
 .ih-compare span{overflow-wrap:anywhere}
 
-/* R80A · Installer takeoff. Keep export controls separate from internal documents. */
+/* R81 · Installer takeoff. Keep export controls separate from internal documents. */
 .ir-dialog[data-ip-section=installer] .ip-nav [data-ip=caption],.iq-work [hidden]{display:none!important}
 .ir-dialog .iq-work:not([hidden]){display:flex;flex:1;min-height:0;padding:15px var(--ir-pad) var(--ir-pad)}
 .iq-grid{display:grid;grid-template-columns:clamp(302px,30%,375px) minmax(0,1fr);gap:var(--ip-space);width:100%;min-height:0}
@@ -500,21 +500,21 @@
 .iq-scroll :is(th,td):first-child,.iq-scroll :is(th,td):nth-child(2):not(:last-child){text-align:left;overflow-wrap:anywhere}
 .iq-scroll th{position:sticky;top:0;z-index:1;background:#f1f5fb;font-weight:680;font-size:12px;color:#445879}
 .iq-scroll td:last-child{color:var(--ip-green);font-weight:720;white-space:nowrap}
-@media(max-width:1200px){
+@media (max-width:1200px){
  .ir-dialog .ip-nav [data-ip=caption]{display:none}
  .ir-dialog .ip-nav .ip-segments{width:100%;flex-wrap:wrap}
  .ir-dialog .ip-nav .ip-segments button{flex:1;white-space:nowrap}
 }
-@media(max-width:940px){
+@media (max-width:940px){
  .ir-dialog .ip-nav .lq-icon{display:none}
  .iq-scroll :is(th,td){padding:10px 8px;font-size:13px}
 }
-@media(max-height:760px){
+@media (max-height:760px){
  .lq-desk .iq-modes button{padding-block:9px}
  .iq-modes{gap:7px;margin:11px 0}
  .iq-controls{padding:12px}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .ir-dialog .iq-work:not([hidden]){display:block;flex:none;padding-top:10px}
  .iq-grid{grid-template-columns:minmax(0,1fr)}
  .iq-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0}
@@ -525,12 +525,12 @@
  .iq-scroll :is(td,th){padding:10px 5px;font-size:12px}
  .iq-work small{font-size:12px}
 }
-@media(max-width:620px){
+@media (max-width:620px){
  .ir-dialog .ip-nav .ip-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{min-width:0;padding:5px 2px;white-space:normal;line-height:1.15}
 }
 
-/* R80A • Production bid comparison and lot review */
+/* R81 • Production bid comparison and lot review */
 .lq-desk .ir-dialog .ip-nav .ip-segments{display:flex;width:100%;flex-flow:row nowrap;gap:2px;min-width:0}
 .lq-desk .ir-dialog .ip-nav .ip-segments button{flex:1 1 auto;min-width:0;font-size:13px;padding:6px 8px;gap:7px;white-space:nowrap}
 .ir-dialog .ip-nav [data-ip=caption]{display:none}
@@ -615,11 +615,11 @@
 .ix-under strong,.ix-under em{color:#a73519}
 .lq-desk .ix-grid .ix-out{background:#f3f6fa;color:#69738a}
 .lq-desk .ix-grid button[aria-current=true]{outline:2px solid #6279cb;outline-offset:0}
-@media(min-width:1150px){
+@media (min-width:1150px){
  .ir-dialog:not([data-ip-section=installer]):not([data-ip-section=index]):not([data-ip-section=contractors]) .ip-nav{flex-direction:column;align-items:stretch;gap:4px}
  .ir-dialog:not([data-ip-section=installer]):not([data-ip-section=index]):not([data-ip-section=contractors]) .ip-nav [data-ip=caption]{display:flex;justify-content:flex-end;min-height:18px}
 }
-@media(max-width:1150px){
+@media (max-width:1150px){
  .ir-dialog .ip-nav .lq-icon{display:none}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{padding-inline:4px;font-size:12.5px}
  .lq-desk .ic-work :is(th,td){padding-inline:10px;font-size:13px}
@@ -627,7 +627,7 @@
  .ix-filters{gap:5px}
  .lq-desk .ix-filters button{padding-inline:9px}
 }
-@media(max-width:940px){
+@media (max-width:940px){
  .lq-desk .ir-dialog .ip-nav .ip-segments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{font-size:13px;min-height:35px;white-space:normal;padding:4px 2px}
  .ic-top,.ic-actions,.ic-toolbar,.ic-review{gap:6px}
@@ -638,14 +638,14 @@
  .lq-desk .ic-work :is(input:not([type=checkbox]),select){font-size:16px}
  .lq-desk .ic-work button{font-size:13px}
 }
-@media(max-height:720px){
+@media (max-height:720px){
  .ir-dialog .ic-work:not([hidden]){gap:7px;padding-top:8px;padding-bottom:8px}
  .ic-totals>div{padding:8px 12px}
  .ic-totals b{font-size:19px}
  .ic-totals small{display:none!important}
  .ic-caption p{font-size:11px}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .ir-dialog .ic-work:not([hidden]){display:flex;flex:none;padding-top:10px;gap:10px}
  .ic-body,.ic-editbody,.ix-grid{flex:auto;max-height:66dvh;overscroll-behavior:auto}
  .ic-totals span{font-size:11px}
@@ -658,7 +658,7 @@
  .ix-filters{flex-wrap:nowrap;overflow:auto}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{font-size:12px;min-height:41px}
 }
-@media(max-width:510px){
+@media (max-width:510px){
  .lq-desk .ir-dialog .ip-nav .ip-segments button{font-size:11px}
  .lq-desk .ir-dialog .ir-tabs button{font-size:11px;padding-inline:3px}
  .ic-form{grid-template-columns:1fr}
@@ -728,14 +728,14 @@
 .iy-lock,.iy-progress{margin:auto;text-align:center;max-width:440px;padding:22px 8px}
 .iy-lock button,.iy-progress progress{margin-top:15px}
 .iy-progress progress{display:block;accent-color:var(--ip-green);width:100%}
-@media(max-width:1220px){
+@media (max-width:1220px){
  .lq-desk .ir-dialog .ip-nav .lq-icon{display:none}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{font-size:12.5px;padding-inline:4px}
  .iy-grid{gap:10px}
  .iy-results [data-y=hero]>div{padding:11px 9px}
  .lq-desk .iy-work :is(th,td){padding:8px 10px;font-size:13px}
 }
-@media(max-width:990px){
+@media (max-width:990px){
  .lq-desk .ir-dialog .ip-nav .ip-segments{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{min-height:34px;font-size:13px;white-space:normal}
  .iy-grid{grid-template-columns:minmax(267px,.78fr) minmax(0,1.35fr)}
@@ -747,7 +747,7 @@
  .lq-desk .iy-work button{font-size:13px}
  .iy-shortcuts span{display:none}
 }
-@media(max-height:735px){
+@media (max-height:735px){
  .ir-dialog .iy-work:not([hidden]){gap:8px;padding-top:7px}
  .iy-settings{padding:10px}
  .iy-results [data-y=hero]>div{padding:7px 10px}
@@ -758,7 +758,7 @@
  .iy-bar,.iy-bottom{padding-block:6px}
  .iy-results [data-y=notice]{max-height:65px;padding-block:7px}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .ir-dialog .iy-work:not([hidden]){flex:none;display:block;padding-top:9px}
  .iy-grid{grid-template-columns:1fr;margin-block:10px}
  .iy-settings,.iy-results{overflow:visible}
@@ -769,7 +769,7 @@
  .iy-bottom button[data-y=apply]{flex:1}
  .lq-desk .iy-bar [data-y=search]{max-width:none;min-width:109px}
 }
-@media(max-width:610px){
+@media (max-width:610px){
  .lq-desk .ir-dialog .ip-nav .ip-segments{grid-template-columns:repeat(3,minmax(0,1fr))}
  .lq-desk .ir-dialog .ip-nav .ip-segments button{font-size:12px;min-height:35px}
  .iy-results [data-y=hero]{grid-template-columns:1fr}
@@ -844,16 +844,16 @@
 .io-notes{border:1px solid var(--ip-rule);border-radius:14px;background:linear-gradient(125deg,#f5fbfa,#f7f9ff);padding:16px}
 .io-notes p{margin:12px 0 0;font-size:14px;color:#344860}
 .lq-desk .io-work .io-caution{border:1px solid #f2d6b9;border-radius:11px;background:#fff8ef;color:#894117;padding:10px}
-@media(min-width:991px) and (max-width:1410px){
+@media (min-width:991px) and (max-width:1410px){
  .lq-desk .ir-dialog .ip-nav .ip-segments button{padding-inline:4px;font-size:12.5px;gap:5px}
 }
-@media(max-width:1240px){
+@media (max-width:1240px){
  .lq-desk .ir-dialog .ip-nav .lq-icon{display:none}
  .lq-desk .io-grid :is(td,th){padding:8px 6px;font-size:12.5px}
  .io-rules{font-size:12px;gap:6px 12px}
  .io-rules span{padding-left:12px}
 }
-@media(max-width:990px),(max-height:735px){
+@media (max-width:990px),(max-height:735px){
  .ir-dialog .io-work:not([hidden]){gap:7px;padding-top:7px}
  .io-work .ip-metrics>div{padding:8px}
  .io-work .ip-metrics small,.io-work .ip-metrics span{font-size:11.5px}
@@ -865,7 +865,7 @@
  .io-rules{gap:4px 8px;padding:4px 7px}
  .io-rules span{padding-left:8px}
 }
-@media(max-width:760px),(max-height:565px){
+@media (max-width:760px),(max-height:565px){
  .ir-dialog .io-work:not([hidden]){flex:none}
  .io-work .io-grid,.io-work .io-scroll{flex:none;overflow:auto}
  .io-work .io-grid{max-height:65dvh}
@@ -886,6 +886,23 @@
  .io-plans figure>svg{padding:4px;height:260px}
  .io-plans .io-flow{font-size:12px;padding:7px}
 }
-@media(max-width:620px){
+@media (max-width:620px){
  .io-plans{grid-template-columns:minmax(0,1fr);gap:0}
+}
+
+/* Community flow reserve */
+.io-reserve{display:grid;grid-template-columns:minmax(315px,.9fr) minmax(0,1.25fr);gap:clamp(15px,3vw,40px);align-items:start;max-width:1130px;margin:12px auto}
+.io-reserve .io-notes{padding:clamp(14px,1.7vw,23px)}
+.io-reserve .irv-units,.io-reserve .irv-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:18px 0}
+.io-reserve .irv-choices{grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0}
+.lq-desk .io-reserve label{display:block;font-size:14px;font-weight:670;color:var(--ink)}
+.lq-desk .io-reserve label input{display:block;margin-top:6px;width:100%;font-size:20px;min-height:49px;font-weight:680}
+.lq-desk .io-reserve button{padding:9px 3px;min-height:44px}
+.lq-desk .io-reserve button[aria-pressed="true"],.lq-desk .io-buttons .io-reserve-btn{color:var(--ip-green);background:#e7f6f2;border-color:#408979;box-shadow:inset 0 0 0 .5px #408979}
+.io-reserve .irv-count{font-size:15px;color:var(--ink);margin:16px 0 5px}
+.io-reserve .irv-count b{color:var(--ip-green)}
+.io-reserve .io-caution[hidden]{display:none}
+@media (max-width:850px){
+ .io-reserve{grid-template-columns:minmax(0,1fr);max-width:570px;margin:0 auto 7px}
+ .lq-desk .io-reserve :is(td,th){padding-inline:5px}
 }

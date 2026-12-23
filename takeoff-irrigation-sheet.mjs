@@ -1,6 +1,6 @@
 // Shared drawing primitives. Each export creates a fresh document with its own data.
 // Render paths as PDF vectors to keep the house, heads and routes crisp on zoom.
-import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r80a';
+import {homeLabel,mix,rateError} from './takeoff-irrigation-install.mjs?v=r81';
 
 const W=792,H=612,L=25,R=W-L;
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
