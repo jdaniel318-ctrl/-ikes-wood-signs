@@ -1,4 +1,4 @@
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80a';
 
 export function mountIndex({el,community,results,plans,index,openLot,esc,state,preferred=5}){
  const s=installerScope({community,results,plans});

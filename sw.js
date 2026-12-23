@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.276';
-const RELEASE_SEAL='optiplan-8820276';
+const RELEASE_BUILD='8.8.20.277';
+const RELEASE_SEAL='plancompare-8820277';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

@@ -1,6 +1,6 @@
 // One policy per community. Saved site inputs and positions remain lot-specific.
-import {revision} from './takeoff-irrigation-bid-data.mjs?v=r80';
-import {defaults} from './takeoff-irrigation-model.mjs?v=r80';
+import {revision} from './takeoff-irrigation-bid-data.mjs?v=r80a';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r80a';
 
 export const yardDefaults=Object.freeze({scope:'full',rearFeet:30,target:5,reachTarget:95,balance:false});
 export const yardNames={full:'Full yard',front:'Front only',sides:'Front + sides',rear:'Front + sides + rear depth'};

@@ -1,10 +1,10 @@
 // Run a second physical takeoff without touching saved lot inputs, prices or
 // contractor quotes. Pass only geometry and flow settings to the worker.
-import {withYard,routeKey,below,yardError} from './takeoff-irrigation-policy.mjs?v=r80';
-import {planIrrigation,defaults,candidatePlans} from './takeoff-irrigation-model.mjs?v=r80';
-import {summarizePlan,installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r80';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80';
+import {withYard,routeKey,below,yardError} from './takeoff-irrigation-policy.mjs?v=r80a';
+import {planIrrigation,defaults,candidatePlans} from './takeoff-irrigation-model.mjs?v=r80a';
+import {summarizePlan,installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r80a';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80a';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80a';
 
 export function planRunner(results,variants=false){
  let worker,timeout,pending,closed=false;
@@ -27,7 +27,7 @@ export function planRunner(results,variants=false){
   },5);
  }
  try{
-  worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r80',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r80a',import.meta.url),{type:'module'});
   worker.onmessage=e=>accept(e.data.i,e.data.plan);
   worker.onerror=e=>{e.preventDefault();local();};
  }catch{worker=null;}

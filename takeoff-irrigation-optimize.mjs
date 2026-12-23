@@ -1,13 +1,13 @@
 // Keep the private cost comparison outside the drawing model and installer files.
 // Only the approved, reproducible per-lot routing decisions enter the plan inputs.
-import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r80';
-import {defaults} from './takeoff-irrigation-model.mjs?v=r80';
-import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r80';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80';
-import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r80';
-import {validateBook} from './takeoff-irrigation-prices.mjs?v=r80';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80';
-import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r80';
+import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r80a';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r80a';
+import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r80a';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80a';
+import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r80a';
+import {validateBook} from './takeoff-irrigation-prices.mjs?v=r80a';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80a';
+import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r80a';
 
 const cents=x=>Math.round(x*100);
 export const reachFloor=project=>Math.max(95,yardFor(project).reachTarget);

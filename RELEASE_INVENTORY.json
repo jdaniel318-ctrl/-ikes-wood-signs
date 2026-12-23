@@ -1,8 +1,8 @@
 {
-  "release": "OptiPlan",
-  "name": "OptiPlan",
-  "build": "8.8.20.276",
-  "seal": "optiplan-8820276",
+  "release": "PlanCompare",
+  "name": "PlanCompare",
+  "build": "8.8.20.277",
+  "seal": "plancompare-8820277",
   "file_count": 1523,
   "files": [
     ".github/workflows/drydock-batch1.yml",

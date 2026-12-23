@@ -1,7 +1,7 @@
-import {summarizePlan} from "./takeoff-irrigation-install.mjs?v=r80";
+import {summarizePlan} from "./takeoff-irrigation-install.mjs?v=r80a";
 // Run the same solver as the production plan off the UI thread. Only geometry
 // and lot settings are sent here. The application retains the supplier prices.
-import {planIrrigation,candidatePlans} from './takeoff-irrigation-model.mjs?v=r80';
+import {planIrrigation,candidatePlans} from './takeoff-irrigation-model.mjs?v=r80a';
 self.onmessage=({data:{i,q,input,variants}})=>{
  try{
   if(variants){

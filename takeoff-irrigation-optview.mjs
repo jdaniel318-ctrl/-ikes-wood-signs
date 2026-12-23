@@ -1,10 +1,10 @@
 // Private Production screen. Preview, compare and confirm are separate actions.
 // A contractor request continues to consume only the approved physical takeoff.
-import {reachFloor,flowLimit,sessionKey,optimizeLots,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r80';
-import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r80';
-import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r80';
-import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r80';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r80';
+import {reachFloor,flowLimit,sessionKey,optimizeLots,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r80a';
+import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r80a';
+import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r80a';
+import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r80a';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r80a';
 const number=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—';
 const feet=n=>number(Math.round(n))+' ft';
 const pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
@@ -173,13 +173,16 @@ export function mountOptimizer(ctx){
    if(p.error||summarizePlan(p).drawingID!==s.drawingID)
     return '<figure><figcaption>'+label+'</figcaption><p>Layout changed. Reopen Irrigation to refresh this view.</p></figure>';
    const {view,artwork}=drawing(q,p,0,true);
+   const margin=flowLimit(inputs[i])-s.peak;
+   const room=Math.abs(margin)<.0005?'At limit':number(Math.abs(margin))+' GPM '+(margin>0?'below':'above')+' limit';
    return '<figure><figcaption>'+label+' · '+usd(s.installed)+'<small>'+one(s.zones,'zone')+' · '+one(s.heads,'head')+'</small></figcaption>'+
-    '<svg role="img" aria-label="'+label+' spray layout" viewBox="'+view.join(' ')+'">'+artwork.replaceAll('ir-lot-edge','io-clip-'+side)+'</svg></figure>';
+    '<svg role="img" aria-label="'+label+' spray layout" preserveAspectRatio="xMidYMid meet" viewBox="'+view.join(' ')+'">'+artwork.replaceAll('ir-lot-edge','io-clip-'+side)+'</svg>'+
+    '<div class="io-flow"><b>Peak '+number(s.peak)+' GPM</b><span>'+room+'</span></div></figure>';
   }
   let body='';
   if(b){
    body='<div class="io-rules"><b>'+report.goal+'% minimum reach</b><span>'+pct(a.overlap)+' overlap to preserve</span><span>'+
-     number(flowLimit(inputs[i]))+' GPM limit</span><span>'+one(r.count,'eligible layout')+'</span></div>'+
+     number(flowLimit(inputs[i]))+' GPM limit</span><span>'+one(r.count,'eligible layout')+'</span>'+action('enlarge','Enlarge plans')+'</div>'+
     '<div class="io-plans">'+plot(r.original,a,'Before','old')+plot(r.next,b,tag,'new')+'</div>'+
     head('Lot comparison')+costs(a,b)+
     compare('Zones',number(a.zones),number(b.zones))+compare('Heads',number(a.heads),number(b.heads))+
@@ -194,6 +197,15 @@ export function mountOptimizer(ctx){
    '<small>Delivered material shares can change with the community order.</small></div>'+
    (b?action('lot',report.approved?'Open approved lot':'Open current lot'):'')+'</div>';
   back();
+  const enlarge=get('enlarge');
+  if(enlarge){
+   const pair=el.querySelector('.io-plans');
+   enlarge.hidden=!pair.querySelector('svg');
+   enlarge.onclick=()=>{
+    const large=pair.classList.toggle('io-large');
+    enlarge.textContent=large?'Standard size':'Enlarge plans';
+   };
+  }
   if(get('prev'))get('prev').onclick=()=>detail(shown[idx-1].i);
   if(get('next'))get('next').onclick=()=>detail(shown[idx+1].i);
   if(get('lot'))get('lot').onclick=()=>openLot(i);

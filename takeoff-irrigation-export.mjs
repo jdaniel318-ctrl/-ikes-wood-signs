@@ -1,14 +1,14 @@
 // The job total is based on one current quantity estimate per parcel. Sales variants
 // are intentionally excluded from the loop so a second offer cannot double a lot.
 import {productionZip} from './takeoff-pdf-zip.mjs?v=r73';
-import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r80';
-import {planIrrigation,defaults} from './takeoff-irrigation-model.mjs?v=r80';
-import {normalizeBook} from './takeoff-irrigation-prices.mjs?v=r80';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80';
-import {summarizePlan,installed,ratesFor,homeLabel} from './takeoff-irrigation-install.mjs?v=r80';
-import {costRows,installationRows,shoppingRows} from './takeoff-irrigation-cost-file.mjs?v=r80';
+import {file,planFile,lotFile} from './takeoff-irrigation.mjs?v=r80a';
+import {planIrrigation,defaults} from './takeoff-irrigation-model.mjs?v=r80a';
+import {normalizeBook} from './takeoff-irrigation-prices.mjs?v=r80a';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80a';
+import {summarizePlan,installed,ratesFor,homeLabel} from './takeoff-irrigation-install.mjs?v=r80a';
+import {costRows,installationRows,shoppingRows} from './takeoff-irrigation-cost-file.mjs?v=r80a';
 
-export {lotInputs} from './takeoff-irrigation-inputs.mjs?v=r80';
+export {lotInputs} from './takeoff-irrigation-inputs.mjs?v=r80a';
 export async function communityFile({button,project,results,current,values,pack,load,valid,line,download}){
  const d=button.closest('dialog');
  if(!d?.open||!valid()||button.disabled||button.dataset.busy)return;
