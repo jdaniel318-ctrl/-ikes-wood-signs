@@ -1,8 +1,8 @@
 // Production-only, reversible what-if estimates. No write until Apply.
-import {reserveFor,reserveName,reserveError,zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r81';
-import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r81';
-import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r81';
-import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r81';
+import {reserveFor,reserveName,reserveError,zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r82';
+import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r82';
+import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r82';
+import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r82';
 
 const button=(id,text,cls='')=>'<button type="button" data-y="'+id+'" class="'+cls+'">'+text+'</button>';
 const whole=n=>Math.round(n).toLocaleString('en-US');
@@ -30,14 +30,14 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
  const opening=current.policy;
  const title=esc(project.name||'Community');
  el.innerHTML='<div class="iy-heading"><div><h2>Community irrigation</h2><p>'+title+' · '+current.n+' of '+results.length+' lots included · '+esc(yardName(opening))+' · '+opening.reachTarget+'% target</p></div>'+
-  '<div class="iy-shortcuts">'+button('reserve','Flow reserve · '+reserveName(reserveFor(project)))+'<span>Try full yard</span>'+button('four95','4 zones · 95%')+button('four945','4 zones · 94.5%')+'</div></div>'+
+  '<div class="iy-shortcuts">'+button('reserve','Min. reserve · '+reserveName(reserveFor(project)))+'<span>Try full yard</span>'+button('four95','4 zones · 95%')+button('four945','4 zones · 94.5%')+'</div></div>'+
   '<div class="iy-grid"><div class="iy-settings">'+
   '<h3>Yard area</h3><div class="iy-modes" role="group" aria-label="Irrigated area">'+Object.entries(yardNames).map(([k,label])=>'<button type="button" data-area="'+k+'">'+label+'</button>').join('')+'</div>'+
   '<label data-y="depth" hidden>Feet behind the rear wall<input type="number" min="0" max="1000" step="any" inputmode="decimal" data-y="rear"></label>'+
   '<p data-y="hint"></p><div class="iy-values"><label>Zone target<input data-y="zones" type="number" min="1" max="20" inputmode="numeric" step="1"></label>'+
   '<label>Sod reach (%)<input data-y="reach" type="number" min="80" max="100" step="0.1" inputmode="decimal"></label></div>'+
   '<label class="iy-option"><input type="checkbox" data-y="balance">Balance the community average</label>'+
-  '<p>Use fewer zones on suitable lots to offset larger ones. Use each lot’s supply. The flow reserve applies in Optimize.</p>'+
+  '<p>Use fewer zones on suitable lots to offset larger ones. Optimize applies the flow minimum and checks for extra reserve.</p>'+
   '<label class="iy-option"'+(custom?'':' hidden')+'><input type="checkbox" data-y="keep" checked>Keep '+custom+' saved lot zone target'+(custom===1?'':'s')+'</label>'+
   '<div class="iy-actions">'+button('defaults','Defaults')+button('preview','Preview changes','lq-primary')+'</div>'+
   '<p data-y="alert" role="status"></p></div>'+

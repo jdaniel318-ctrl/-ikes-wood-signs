@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.278",
-  "release": "FlowReserve",
-  "seal": "flowreserve-8820278",
+  "build": "8.8.20.279",
+  "release": "SmartReserve",
+  "seal": "smartreserve-8820279",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "FlowReserve",
-  "name": "FlowReserve",
-  "releaseName": "FlowReserve"
+  "release_name": "SmartReserve",
+  "name": "SmartReserve",
+  "releaseName": "SmartReserve"
 }

@@ -1093,22 +1093,30 @@ export function planIrrigation(q,settings={},compare=false){
 // Each result is a physical design only. Selection requires the actual
 // community order, current pack terms, tax, labor and machine rates.
 export function candidatePlans(q,settings={}){
- const limit=settings.zoneCap===undefined?(settings.gpm??defaults.gpm):settings.zoneCap;
- if(!finite(limit)||limit<=0||limit>(settings.gpm??defaults.gpm))return [];
+ const supply=settings.gpm??defaults.gpm;
+ const caps=settings.zoneCaps===undefined?[settings.zoneCap===undefined?supply:settings.zoneCap]:settings.zoneCaps;
+ if(!Array.isArray(caps)||!caps.length||caps.some(cap=>!finite(cap)||cap<=0||cap>supply))return [];
+ // The site, spray geometry and base routes are common to every reserve.
+ // Track each search's allowance separately so a crowded, higher-flow
+ // scenario cannot use up another scenario's lower-flow alternatives.
+ const runs=[...new Set(caps)].sort((a,b)=>b-a).map(limit=>({limit,seen:new Set(),budget:20}));
  const c=prepareLot(q,settings);
  if(c.error||c.omitted)return [];
  const {s,layout}=c;
  const out=[],seen=new Set();
  const threshold=Math.max(95,s.reachTarget);
- let budget=20;
- function propose(a,edit,intent,variant){
-  if(!a||out.length>=budget||intent<1||intent>20)return;
+ function propose(a,edit,intent,variant,group=runs){
+  if(!a||intent<1||intent>20||group.every(r=>r.seen.size>=r.budget))return;
   const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant};
   if(a.cap!==undefined)recipe.cap=a.cap;
   const plan=describeRoute(c,a,recipe,false);
-  if(!passes(c,a,plan)||plan.zones.some(z=>z.flow>limit))return;
+  if(!passes(c,a,plan))return;
+  const peak=Math.max(...plan.zones.map(z=>z.flow));
+  const fits=group.filter(r=>r.seen.size<r.budget&&peak<=r.limit);
+  if(!fits.length)return;
   recipe.target=plan.target;
   const id=JSON.stringify([edit,plan.heads.map(h=>h.zone),plan.pipes.map(p=>p.points)]);
+  for(const r of fits)r.seen.add(id);
   if(seen.has(id))return;
   seen.add(id);
   out.push({plan,recipe});
@@ -1129,22 +1137,22 @@ export function candidatePlans(q,settings={}){
   const fixed=arrangement(c,2);
   if(reached({reachTarget:threshold},fixed.plan))shapes.push([fixed,2]);
  }
- function search(list){
+ function search(list,group){
   for(const variant of [0,3,2,1])for(const [shape,edit] of list){
    const n=shape.lower;
    // In standard five-plus-zone plans the legacy clockwise break can
    // require an extra valve. Try the flow-limited ordering as well.
-   if(n>=5)propose(shape,edit,1,variant);
+   if(n>=5)propose(shape,edit,1,variant,group);
    for(const goal of new Set([n,n+1,n+2,4,5,6,s.target]))
-    if(goal>=n&&goal<=shape.upper)propose(shape,edit,goal,variant);
+    if(goal>=n&&goal<=shape.upper)propose(shape,edit,goal,variant,group);
   }
  }
  // A different cap can also change a compact route's cost. Keep all
  // passing original options, then add distinct splits at the lower cap.
- search(shapes);
- if(limit<s.gpm){
-  budget=out.length+20;
-  search(shapes.map(([shape,edit])=>[atCap(c,shape,limit),edit]).filter(([a])=>a));
+ search(shapes,runs);
+ for(const r of runs)if(r.limit<s.gpm){
+  r.budget=r.seen.size+20;
+  search(shapes.map(([shape,edit])=>[atCap(c,shape,r.limit),edit]).filter(([a])=>a),[r]);
  }
  return out;
 }

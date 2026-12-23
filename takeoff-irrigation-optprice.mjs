@@ -1,9 +1,12 @@
 // Private Production comparison. Rank a lot by its installed share of the
 // entire proposed purchase. A single-lot order would lose pooled discounts,
 // change pack rounding and charge the whole delivery to that one lot.
-import {quantities} from './takeoff-irrigation-prices.mjs?v=r81';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r81';
-import {installed,ratesFor,workCost} from './takeoff-irrigation-install.mjs?v=r81';
+import {quantities} from './takeoff-irrigation-prices.mjs?v=r82';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r82';
+import {installed,ratesFor,workCost} from './takeoff-irrigation-install.mjs?v=r82';
+
+import {fastPricer} from './takeoff-irrigation-fastprice.mjs?v=r82';
+export {fastPricer};
 
 const cents=n=>Math.round(n*100);
 const reach=p=>p.coverageExact??p.coverage??0;
@@ -44,7 +47,8 @@ export async function choosePlans({options,plans,order,book,project,progress=()=
   throw Error('Check that every included lot has a complete installed estimate.');
  const variants=options.map((list,i)=>choices(list,plans[i],rates));
  const chosen=plans.slice(),omitted=new Set(),seen=new Set();
- let priced=order,cheapest,changedAt=-1,lastYield=Date.now();
+ const search=fastPricer({plans,book,project});
+ let priced=search.price(),cheapest,changedAt=-1,lastYield=Date.now();
  const passes=5,total=passes*variants.length;
  progress(0,total);
  function finish(result,stable){
@@ -72,24 +76,16 @@ export async function choosePlans({options,plans,order,book,project,progress=()=
      await new Promise(resolve=>setTimeout(resolve,0));
      check();lastYield=Date.now();
     }
-    let next=priced;
-    if(p!==previous){
-     chosen[i]=p;
-     const bill=bidOrder(chosen,book,bids);
-     if(bill.error)throw Error(bill.error);
-     // An incomplete quote may fall back to the library. Never compare
-     // that substitution as if it came from the selected supplier.
-     if(bill.bidId!==source||bill.bidWarning){omitted.add(p);continue;}
-     next=installed(bill,chosen,rates);
-    }
+    const next=search.price(i,p);
+    if(!next){omitted.add(p);continue;}
     const lot=next.lots[i];
     if(lot.error||next.priced!==order.priced||!Number.isFinite(lot.installed))
      throw Error('Unable to price a layout for the same included lots.');
-    const score={p,cost:cents(lot.installed),total:cents(next.installed),order:next};
+    const score={p,cost:cents(lot.installed),total:cents(next.installed)};
     if(better(score,best,plans[i]))best=score;
    }
    if(!best)throw Error('The selected supplier bid cannot price every required lot. Check missing materials in Supplier bids.');
-   chosen[i]=best.p;priced=best.order;
+   chosen[i]=best.p;priced=search.commit(i,best.p);
    if(best.p!==previous)changedAt=pass*chosen.length+i;
   }
   if(changedAt===start)return finish(chosen,true);

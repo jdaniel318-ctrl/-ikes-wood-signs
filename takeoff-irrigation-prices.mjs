@@ -200,3 +200,6 @@ export function costOrder(plans,book=defaultBook()){
  }
  return {total:total/100,base:base/100,savings:(base-total)/100,lines,lots};
 }
+
+// Keep the optimizer's trial orders on the same cent and quantity rules.
+export {netCents,shares};

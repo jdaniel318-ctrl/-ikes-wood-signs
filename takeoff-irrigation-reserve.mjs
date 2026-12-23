@@ -1,6 +1,6 @@
 // A reserve is a community optimization preference. It never changes the
 // usable flow recorded on a lot, nor the heads in the comparison baseline.
-import {defaults} from './takeoff-irrigation-model.mjs?v=r81';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r82';
 export const noReserve=Object.freeze({unit:'gpm',value:0});
 export const flowLimit=v=>v.gpm??defaults.gpm;
 export const reserveFor=project=>project.irrigationReserve??noReserve;
@@ -21,4 +21,17 @@ export function zoneLimit(v,r=noReserve){
  if(!r.value)return available;
  const cap=r.unit==='percent'?available*(10000-Math.round(r.value*100))/10000:available-r.value;
  return Math.max(0,Math.floor(cap*1e6+1e-7)/1e6);
+}
+
+// Dollars are kept separate from the physical reserve and never sent to workers.
+export const allowanceFor=p=>p.irrigationAllowance??0;
+export const allowanceError=n=>Number.isFinite(n)&&n>=0&&Number.isSafeInteger(Math.round(n*100))&&
+ Math.round(n*100)/100===n?'':'Enter a nonnegative amount in dollars with up to two decimal places.';
+export function reserveSteps(min){
+ const percent=min.unit==='percent',tick=percent?5:.5;
+ const steps=[0,1,2,3,4].map(x=>x*tick);
+ // Include the exact custom minimum and two progressively tighter choices,
+ // including when the minimum already exceeds the standard presets.
+ for(const n of [0,1,2])steps.push(Math.round((min.value+n*tick)*100)/100);
+ return [...new Set(steps)].sort((a,b)=>a-b).map(value=>({unit:min.unit,value})).filter(r=>!reserveError(r));
 }

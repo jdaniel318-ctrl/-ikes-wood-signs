@@ -337,7 +337,7 @@
  .ip-scroll[data-ip=rows] small{font-size:11px}
 }
 
-/* R81 · one installed estimate per lot and a shared purchasing view. */
+/* R82 · one installed estimate per lot and a shared purchasing view. */
 .ir-dialog .ir-home h3{letter-spacing:-.02em;font-size:18px}
 .lq-desk .ir-dialog .ip-segments button{padding-inline:13px}
 .ir-dialog .ir-tools select[data-ir=place]{max-width:162px;color:#354d91;background-color:#f6f9ff}
@@ -468,7 +468,7 @@
 .ih-compare div{grid-template-columns:1.15fr .925fr .925fr}
 .ih-compare span{overflow-wrap:anywhere}
 
-/* R81 · Installer takeoff. Keep export controls separate from internal documents. */
+/* R82 · Installer takeoff. Keep export controls separate from internal documents. */
 .ir-dialog[data-ip-section=installer] .ip-nav [data-ip=caption],.iq-work [hidden]{display:none!important}
 .ir-dialog .iq-work:not([hidden]){display:flex;flex:1;min-height:0;padding:15px var(--ir-pad) var(--ir-pad)}
 .iq-grid{display:grid;grid-template-columns:clamp(302px,30%,375px) minmax(0,1fr);gap:var(--ip-space);width:100%;min-height:0}
@@ -530,7 +530,7 @@
  .lq-desk .ir-dialog .ip-nav .ip-segments button{min-width:0;padding:5px 2px;white-space:normal;line-height:1.15}
 }
 
-/* R81 • Production bid comparison and lot review */
+/* R82 • Production bid comparison and lot review */
 .lq-desk .ir-dialog .ip-nav .ip-segments{display:flex;width:100%;flex-flow:row nowrap;gap:2px;min-width:0}
 .lq-desk .ir-dialog .ip-nav .ip-segments button{flex:1 1 auto;min-width:0;font-size:13px;padding:6px 8px;gap:7px;white-space:nowrap}
 .ir-dialog .ip-nav [data-ip=caption]{display:none}
@@ -905,4 +905,86 @@
 @media (max-width:850px){
  .io-reserve{grid-template-columns:minmax(0,1fr);max-width:570px;margin:0 auto 7px}
  .lq-desk .io-reserve :is(td,th){padding-inline:5px}
+}
+
+/* Production reserve comparison */
+.irv-budget{margin-top:16px;padding-top:16px;border-top:1px solid var(--ip-rule)}
+.io-work :is(.io-grid,.io-tools,.is-compare)[hidden]{display:none!important}
+.lq-desk .io-work .ip-segments button{margin:0;min-height:36px;font-size:13.5px;padding:6px 14px;border-color:transparent;color:#375078}
+.lq-desk .io-work .ip-segments button[aria-pressed=true]{background:white;border-color:#cbd6e8;color:#304997;box-shadow:0 2px 4px #24376414}
+.io-work .io-rules:has(.ip-segments){padding:4px 9px 4px 5px}
+.io-work .io-rules .ip-segments{background:#e7f0f1;border-color:#dceae9;padding:3px}
+.io-work .is-compare{min-height:0;min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.is-pick,.is-rec{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}
+.is-pick span{font-weight:610;color:#3e526e}
+.lq-desk .is-pick>button,.lq-desk .is-rec button{margin-left:auto;min-height:40px;box-shadow:none;font-size:13.5px}
+.is-rec{padding:9px 12px 9px 15px;border:1px solid #c9e6dd;border-radius:13px;background:linear-gradient(110deg,#ebf8f4,#f5fbfa);color:#28554e;line-height:1.4}
+.is-rec strong{font-size:15px;color:var(--ip-green)}
+.is-rec>div{flex:1 1 320px}
+.lq-desk .is-rec button{color:var(--ip-green);border-color:#afcfc7;background:white}
+.io-work .is-prices{flex:1;min-height:0;overflow:auto;border:1px solid var(--ip-rule);border-radius:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-top:48px}
+.lq-desk .io-work .is-prices table{min-width:758px}
+.lq-desk .io-work .is-prices :is(th,td){padding:5px 10px}
+.lq-desk .io-work .is-prices :is(td,th):first-child{padding-left:14px}
+.lq-desk .io-work .is-prices td:first-child{white-space:nowrap}
+.lq-desk .io-work .is-prices td small{display:inline-block;margin-left:8px;font-size:12px}
+.lq-desk .io-work .is-prices tr:last-child td{border-bottom:0}
+.lq-desk .io-work .is-prices .is-selected td{background:#eaf6f3;color:#115949}
+.lq-desk .io-work .is-prices .is-selected td:first-child{box-shadow:inset 4px 0 #2b8875}
+.lq-desk .io-work .is-prices .is-selected b{font-size:15px}
+.lq-desk .io-work .is-prices .is-lower td{background:#fafbfd;color:#5b687d}
+.lq-desk .io-work .is-prices .is-lower small,.lq-desk .io-work .is-prices td[colspan]{color:#944615}
+.lq-desk .io-work .is-prices button[data-step]{min-height:38px;min-width:72px;text-align:left;padding:0 6px 0 0;box-shadow:none;color:var(--accent);border:0;background:none}
+.lq-desk .io-work .is-prices :is(td,th):last-child{padding-right:15px}
+.lq-desk .io-work .is-prices td{height:44px;padding-block:2px}
+.lq-desk .io-work .is-prices tr:focus-within td{background:#eff4ff}
+.lq-desk .io-work .io-grid table:has(th:nth-child(11)){min-width:927px}
+.lq-desk .io-work .is-delta,.lq-desk .io-work .is-detail table{margin-top:10px}
+.is-detail{padding:12px 14px;margin-bottom:14px;border:1px solid #cbe7dc;background:var(--ip-mist);border-radius:14px;font-size:15px;color:var(--ip-green)}
+.is-detail small{margin-top:4px}
+.lq-desk .io-work :is(.is-delta,.is-detail) tbody tr:last-child td{background:#f0f8f6;font-weight:700}
+@media (max-width:1090px){
+ .lq-desk .io-work .is-prices :is(th,td){padding-inline:6px;font-size:12px}
+ .lq-desk .io-work .is-prices td small{font-size:11px;margin-left:4px}
+ .io-work .is-rec,.io-work .is-pick{font-size:12.5px;gap:6px 9px}
+ .lq-desk .io-work .ip-segments button{font-size:12.5px;padding:6px 10px}
+ .io-work .io-rules:has(.ip-segments){gap:5px 9px}
+ .io-work .io-rules:has(.ip-segments) span{padding-left:8px}
+}
+@media (max-width:920px),(max-height:770px){
+ .io-work .is-compare{gap:6px;overflow:auto;overscroll-behavior:contain}
+ .io-work .is-prices{min-height:191px}
+ .io-work .is-rec{padding:7px 10px}
+ .io-work .is-compare>small{font-size:12px}
+}
+@media (max-width:760px),(max-height:565px){
+ .io-work .is-compare{flex:none;overflow:visible}
+ .io-work .is-prices{flex:none;max-height:62dvh}
+ .io-work .io-rules:has(.ip-segments){flex-direction:row;align-items:center;gap:8px;padding:7px}
+ .io-work .io-rules:has(.ip-segments) span{padding:0}
+ .io-work .io-rules .ip-segments{flex:1 0 100%}
+ .io-work .io-rules .ip-segments button{flex:1}
+ .io-work .is-pick span{order:1;flex-basis:100%}
+ .lq-desk .is-pick>button,.lq-desk .is-rec button{padding-inline:9px;font-size:12px}
+ .lq-desk .io-work .is-detail{padding:9px}
+ .lq-desk .io-work .is-detail :is(td,th){font-size:11.5px;padding-inline:4px}
+ .lq-desk .io-work :is(.io-grid,.is-prices) :is(td,th):first-child:not([colspan]){position:sticky;left:0;z-index:1;box-shadow:1px 0 #d4dfeb}
+ .lq-desk .io-work :is(.io-grid,.is-prices) th:first-child{z-index:2}
+}
+.io-work .is-rec>button+button{margin-left:0}
+@media (min-width:1160px) and (min-height:835px){
+ .io-work .is-compare{display:grid;grid-template-columns:264px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}
+ .io-work .is-prices{grid-column:2;grid-row:1 / 3}
+ .io-work .is-prices table{height:100%}
+ .io-work .is-compare>small{grid-column:2;grid-row:3}
+ .io-work .is-compare :is(.is-rec,.is-pick){grid-column:1;align-content:start;gap:8px;padding:11px;font-size:13px}
+ .io-work .is-compare .is-pick{grid-row:1;background:#f6f8fc;border-radius:13px;border:1px solid var(--ip-rule)}
+ .io-work .is-compare .is-pick .ip-segments{width:100%}
+ .lq-desk .io-work .is-compare .ip-segments button{flex:auto;padding-inline:8px}
+ .io-work .is-compare .is-rec{grid-row:2 / 4;overflow:auto}
+ .lq-desk .io-work .is-compare :is(.is-rec,.is-pick)>button{width:100%;margin:0;padding-block:6px}
+ .lq-desk .io-work .is-compare [data-opt=gains]{background:#196453;color:white;border-color:#196453}
+ .lq-desk .io-work .is-prices :is(td,th){padding-inline:7px}
+ .lq-desk .io-work .is-prices td:first-child{padding-left:12px}
+ .lq-desk .io-work .is-prices td small{margin-left:4px}
 }
