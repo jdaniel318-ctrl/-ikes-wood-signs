@@ -1,17 +1,17 @@
-import {flagReport,valuePanel,valueSummary,valueCSV,priceLabel,kinds,goalMessage,lotChoices} from './takeoff-irrigation-value-ui.mjs?v=r83';
-import {valuePrice,floorOK} from './takeoff-irrigation-value.mjs?v=r83';
-import {valueFor,valueError,sameValue} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {flagReport,valuePanel,valueSummary,valueCSV,priceLabel,kinds,goalMessage,lotChoices,reviewLabels,designNote,redesign,flowGap} from './takeoff-irrigation-value-ui.mjs?v=r84';
+import {valuePrice,floorOK} from './takeoff-irrigation-value.mjs?v=r84';
+import {valueFor,valueError,sameValue} from './takeoff-irrigation-reserve.mjs?v=r84';
 // Private Production screen. Preview, compare and confirm are separate actions.
 // A contractor request continues to consume only the approved physical takeoff.
-import {optionsPanel,lotStudy,studySummary,studyCSV,planName,changeText,recommend} from './takeoff-irrigation-options.mjs?v=r83';
-import {spare,extra,increment,premium} from './takeoff-irrigation-hybrid.mjs?v=r83';
-import {reserveEditor} from './takeoff-irrigation-reserve-ui.mjs?v=r83';
-import {allowanceFor,allowanceError,reserveFor,reserveName,zoneLimit,flowText,sameReserve,reserveError} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {reachFloor,flowLimit,sessionKey,compareReserves,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r83';
-import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r83';
-import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r83';
-import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r83';
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r83';
+import {optionsPanel,lotStudy,studySummary,studyCSV,planName,changeText,recommend} from './takeoff-irrigation-options.mjs?v=r84';
+import {spare,extra,increment,premium} from './takeoff-irrigation-hybrid.mjs?v=r84';
+import {reserveEditor} from './takeoff-irrigation-reserve-ui.mjs?v=r84';
+import {allowanceFor,allowanceError,reserveFor,reserveName,zoneLimit,flowText,sameReserve,reserveError} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {reachFloor,flowLimit,sessionKey,compareReserves,savedComparison,verifyApproval} from './takeoff-irrigation-optimize.mjs?v=r84';
+import {yardFor,yardName} from './takeoff-irrigation-policy.mjs?v=r84';
+import {planRunner} from './takeoff-irrigation-scenarios.mjs?v=r84';
+import {homeLabel,summarizePlan} from './takeoff-irrigation-install.mjs?v=r84';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r84';
 const number=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—';
 const feet=n=>number(Math.round(n))+' ft';
 const pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
@@ -138,7 +138,8 @@ export function mountOptimizer(ctx){
   const rows=report.rows.filter(r=>{
    const q=results[r.i];
    if(term&&![q.name,q.code,q.plan,q.foundation].join(' ').toLowerCase().includes(term))return false;
-   if(filter==='priority')return r.review.rank>0;
+   if(['priority','watch','clear'].includes(filter))return r.review.tier===filter;
+   if(['refit','grouped','shifted'].includes(filter))return !!redesign(r)[filter];
    if(filter==='atlimit')return atLimit(r);
    if(filter==='tight')return atLimit(r)&&r.after.coverage===report.goal;
    if(filter==='abovegoal')return aboveGoal(r);
@@ -172,7 +173,9 @@ export function mountOptimizer(ctx){
   get('grid').innerHTML=rows.length?'<table><thead><tr>'+h.map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead><tbody>'+
   rows.map(r=>{
    const q=results[r.i],a=r.before,b=r.after;
-   const lot=cell('<button type="button" data-opt-lot="'+r.i+'">'+esc(q.name)+'</button>',esc(detailLabel(q)||q.code)+(r.review.rank?'<small class="iv-flag">'+esc(r.review.reasons[0])+'</small>':''));
+   const reason=r.review.reasons[0];
+   const mark=r.review.rank?'<span class="iv-flag iv-'+r.review.tier+'">'+reviewLabels[r.review.tier]+' · '+esc(reason==='Review placement'?'Check house fit':reason)+'</span>':'';
+   const lot=cell('<button type="button" data-opt-lot="'+r.i+'">'+esc(q.name)+'</button>',esc(detailLabel(q)||q.code)+mark);
    const end='<td aria-hidden="true">›</td></tr>';
    const row='<tr data-opt-row="'+r.i+'"'+(r.issue?' class="io-issue"':'')+'>'+lot;
    if(!b)return row+'<td colspan="'+(h.length-2)+'">Excluded · '+esc(r.issue||'Check house placement')+'</td>'+end;
@@ -193,13 +196,18 @@ export function mountOptimizer(ctx){
   const kpi=metric(r.savings<0?'Estimated increase':'Estimated savings',usd(Math.abs(r.savings)),usd(Math.abs(r.savings)/r.n)+' per included lot')+
    metric('Before',usd(a.installed),number(a.zones)+' zones · '+number(a.heads)+' heads')+
    metric(approved?'Approved installed':held?'Projected with holds':'Proposed installed',usd(b.installed),number(b.zones)+' zones · '+(b.zones/r.n).toFixed(2)+' avg')+
-   metric('Passing all checks',(r.n-held)+' / '+r.n,one(r.excluded.length,'lot')+' excluded');
+   metric('Reach, overlap &amp; flow',(r.n-held)+' / '+r.n,one(r.excluded.length,'lot')+' excluded');
   const st=r.study?.stats,modern=!!r.study?.prefs,flagged=flagReport(r,inputs,results);
   if(!modern&&panel!=='lots')panel='options';
   const blocked=!floorOK(r);
   const extraTabs=modern?action('plans','Plans')+action('caps','Spending caps'):'';
   const filterOption=(id,label,n)=>'<option value="'+id+'">'+label+(n==null?'':' ('+n+')')+'</option>';
   const flags=filterOption('priority','Priority review',flagged)+
+   ['watch','clear'].map(k=>filterOption(k,reviewLabels[k],r.rows.filter(t=>t.review.tier===k).length)).join('')+
+   [['refit','Revised head layout'],['grouped','Regrouped by flow'],['shifted','Shifted overlap']].map(([k,label])=>{
+    const n=r.rows.filter(t=>redesign(t)[k]).length;
+    return n?filterOption(k,label,n):'';
+   }).join('')+
    filterOption('tight','At both displayed limits',r.rows.filter(t=>atLimit(t)&&t.after.coverage===r.goal).length)+
    filterOption('atlimit','At flow limit',r.rows.filter(atLimit).length)+
    (modern?filterOption('abovegoal','Over '+prefs.target+' zones',r.rows.filter(aboveGoal).length)+
@@ -217,7 +225,7 @@ export function mountOptimizer(ctx){
     (st?optionsPanel({r,usd}):'')+
     '<div class="io-tools"><input type="search" data-opt="search" aria-label="Find a lot or house" placeholder="Lot, sheet or house">'+
     '<select data-opt="filter" aria-label="Filter lots">'+filterOption('all','All lots',results.length)+flags+boostFilters+filterOption('savings','Savings',r.rows.filter(z=>delta(z)>0).length)+
-    filterOption('increases','Cost up',r.increases)+filterOption('changed','Layout changed',r.changed)+filterOption('review','Needs review',held)+
+    filterOption('increases','Cost up',r.increases)+filterOption('changed','Layout changed',r.changed)+filterOption('review','On hold',held)+
     filterOption('over','Over limit before',r.rows.filter(wasOver).length)+filterOption('overrides','House override',overrides)+filterOption('excluded','Excluded',r.excluded.length)+'</select>'+
     '<select data-opt="sort" aria-label="Sort comparison"><option value="plan">Plan order</option>'+(st?'<option value="priority">Priority first</option><option value="value">Lowest $ per GPM</option><option value="boost">Most reserve gained</option>':'')+'<option value="savings">Most savings</option><option value="increase">Highest increase</option><option value="reach">Lowest reach</option><option value="flow">Closest to flow limit</option></select>'+
     '<small data-opt="shown"></small></div>'+
@@ -247,12 +255,12 @@ export function mountOptimizer(ctx){
    if(lots)get('grid').scrollTop=scroll;
   }
   function list(f){
-   get('filter').value=f;get('search').value='';get('sort').value=f==='extra'||f==='boosted'?'boost':f==='priority'?'priority':'plan';
+   get('filter').value=f;get('search').value='';get('sort').value=f==='extra'||f==='boosted'?'boost':f==='priority'||f==='watch'?'priority':'plan';
    select();setPanel('lots');
   }
   setPanel(panel);
   for(const k of ['plans','caps'])listen(k,()=>{scroll=get('grid').scrollTop;setPanel(k);});
-  listen('priority',()=>list('priority'));listen('iv-held',()=>list('review'));listen('iv-list',()=>list('all'));
+  listen('priority',()=>list('priority'));listen('watch',()=>list('watch'));listen('iv-held',()=>list('review'));listen('iv-list',()=>list('all'));
   for(const k of ['iv-edit','iv-budget','adjust'])listen(k,()=>editReserve());
   for(const b of el.querySelectorAll('[data-cap]'))b.onclick=()=>editReserve(null,'',+b.dataset.cap);
   for(const b of el.querySelectorAll('[data-kind]'))b.onclick=()=>pick(b.dataset.kind);
@@ -307,12 +315,14 @@ export function mountOptimizer(ctx){
    body='<div class="io-rules"><b>'+report.goal+'% minimum reach</b><span>'+pct(a.overlap)+' overlap to preserve</span><span>'+
      flowText(supply(i))+' GPM supply · '+reserveName(reserve)+' reserve · '+flowText(limit(i))+' GPM limit</span><span>'+one(r.count,'eligible layout')+'</span>'+action('enlarge','Enlarge plans')+'</div>'+
     '<div class="io-plans">'+plot(r.original,a,'Before','old')+plot(r.next,b,tag,'new')+'</div>'+
-    (r.review.rank?'<p class="io-caution">'+esc(r.review.reasons.join(' · '))+'</p>':'')+
+    (r.review.rank?'<p class="'+(r.review.tier==='watch'?'iv-design':'io-caution')+'"><b>'+reviewLabels[r.review.tier]+'</b> · '+esc(r.review.reasons.join(' · '))+'</p>':'')+
+    designNote(r,inputs[i],reserve)+
     (r.minimum&&!r.issue?'<p><b>'+esc(priceLabel(r,usd)||'No reserve upgrade')+'</b> · '+flowText(spare(inputs[i],a))+' GPM originally · '+flowText(spare(inputs[i],r.minimum))+' GPM in minimum plan · '+flowText(spare(inputs[i],b))+' GPM selected.</p>':'')+
     lotChoices(r,report,inputs[i],usd)+lotStudy(r,inputs[i],report,usd)+head('Lot comparison')+costs(a,b)+
     compare('Zones',number(a.zones),number(b.zones))+compare('Heads',number(a.heads),number(b.heads))+
     compare('Sod reach',pct(a.coverage),pct(b.coverage))+compare('Spray overlap',pct(a.overlap),pct(b.overlap))+
     compare('Peak zone flow',flowText(a.peak)+' GPM',flowText(b.peak)+' GPM')+
+    (Number.isFinite(b.totalFlow)?compare('Combined head demand',Number.isFinite(a.totalFlow)?flowText(a.totalFlow)+' GPM':'—',flowText(b.totalFlow)+' GPM'):'')+
     compare('Unused supply at peak',flowText(supply(i)-a.peak)+' GPM',flowText(supply(i)-b.peak)+' GPM')+
     compare('Pipe',feet(a.pipe),feet(b.pipe))+compare('Trench',feet(a.trench),feet(b.trench))+
     compare('Outside spray reach',area(a.unreached),area(b.unreached))+'</tbody></table>'+
@@ -391,13 +401,18 @@ export function mountOptimizer(ctx){
    line('Lot','Sheet','Home','Status','Feasible layouts','Before installed',tag+' installed','Savings','Before zones',tag+' zones','Before heads',tag+' heads',
     'Before reach (%)',tag+' reach (%)','Before overlap (%)',tag+' overlap (%)','Before peak GPM',tag+' peak GPM','Limit GPM',
     'Before delivered',tag+' delivered','Before labor',tag+' labor','Before equipment',tag+' equipment','Before pipe ft',tag+' pipe ft','Before trench ft',tag+' trench ft',
-    'Supply GPM','Reserve requested','Unit','Before unused GPM',tag+' unused GPM')];
+    'Supply GPM','Reserve requested','Unit','Before unused GPM',tag+' unused GPM',
+    'Review level','Review reasons','Before total head GPM',tag+' total head GPM','Heads moved','Nozzles changed','Heads removed',
+    'Regrouped by flow','Shifted overlap','Minimum GPM reduction for one fewer zone','Heads added')];
   for(const r of x.rows){
    const q=results[r.i],a=r.before,b=r.after;
+   const {refit,grouped,shifted}=redesign(r);
    const label=[q.name,q.code,detailLabel(q)];
    rows.push(b?line(...label,r.issue?'On hold · '+r.issue:tag,r.count,a.installed,b.installed,delta(r),a.zones,b.zones,a.heads,b.heads,
     a.coverage,b.coverage,a.overlap,b.overlap,a.peak,b.peak,limit(r.i),a.delivered,b.delivered,a.labor,b.labor,a.equipment,b.equipment,a.pipe,b.pipe,a.trench,b.trench,
-    supply(r.i),reserve.value,reserve.unit==='percent'?'%':'GPM',flowText(supply(r.i)-a.peak),flowText(supply(r.i)-b.peak)):
+    supply(r.i),reserve.value,reserve.unit==='percent'?'%':'GPM',flowText(supply(r.i)-a.peak),flowText(supply(r.i)-b.peak),
+    reviewLabels[r.review.tier],r.review.reasons.join(' · '),a.totalFlow??'',b.totalFlow??'',refit?.moved??'',refit?.nozzles??'',refit?.removed??'',
+    grouped?'Yes':'',shifted?'Yes':'',flowGap(r,limit(r.i))??'',refit?.added??''):
     line(...label,'Excluded · '+r.issue));
   }
   for(const note of [...studyCSV(x,inputs,results,line),...valueCSV(x,results,inputs,line)])rows.push(note);

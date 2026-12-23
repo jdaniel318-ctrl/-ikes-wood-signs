@@ -1,5 +1,5 @@
-import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r83';
-import {revision} from './takeoff-irrigation-bid-data.mjs?v=r83';
+import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r84';
+import {revision} from './takeoff-irrigation-bid-data.mjs?v=r84';
 // One production takeoff per parcel. Unit rates are editable examples in USD.
 // Crew trenching is clock time. All other labor inputs are person time.
 export const installFields=[
@@ -26,7 +26,7 @@ export const money=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const count=v=>Array.isArray(v)?v.length:v;
 export function summarizePlan(p){
  if(p.error)return {error:p.error};
- return {materials:p.materials,heads:count(p.heads),zones:count(p.zones),trenchLength:p.trenchLength,coverage:p.coverage,
+ return {materials:p.materials,totalFlow:Array.isArray(p.heads)?+p.heads.reduce((n,h)=>n+h.flow,0).toFixed(6):p.totalFlow,heads:count(p.heads),zones:count(p.zones),trenchLength:p.trenchLength,coverage:p.coverage,
   overlap:p.overlap,overlapExact:p.overlapExact,coverageExact:p.coverageExact,omitted:p.omitted||0,
   unreached:p.unreached,wallRisk:p.wallRisk||0,pairRisk:p.pairRisk||0,
   drawingID:Array.isArray(p.heads)?revision([p.heads.map(h=>[h.x,h.y,h.zone,h.arc,h.radius,h.angle]),p.pipes.map(x=>[x.zone,x.points]),p.beds,p.wire]):p.drawingID,

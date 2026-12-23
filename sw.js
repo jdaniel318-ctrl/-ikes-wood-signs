@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.281';
-const RELEASE_SEAL='valueplan-8820281';
+const RELEASE_BUILD='8.8.20.282';
+const RELEASE_SEAL='zonecraft-8820282';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

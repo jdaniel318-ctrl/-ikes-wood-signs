@@ -1,8 +1,8 @@
 // Production-only, reversible what-if estimates. No write until Apply.
-import {reserveFor,reserveName,reserveError,zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r83';
-import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r83';
-import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r83';
+import {reserveFor,reserveName,reserveError,zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r84';
+import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r84';
+import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r84';
 
 const button=(id,text,cls='')=>'<button type="button" data-y="'+id+'" class="'+cls+'">'+text+'</button>';
 const whole=n=>Math.round(n).toLocaleString('en-US');

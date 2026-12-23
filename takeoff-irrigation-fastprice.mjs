@@ -2,9 +2,9 @@
 // quantities. Reuse the other pooled lines and recalculate every changed
 // line across ALL lots, retaining the usual pack and penny allocations.
 // The accepted order is always rebuilt by bidOrder before use.
-import {quantities,netCents,shares,defaultBook} from './takeoff-irrigation-prices.mjs?v=r83';
-import {bidOrder,coverage,delivered} from './takeoff-irrigation-bids.mjs?v=r83';
-import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r83';
+import {quantities,netCents,shares,defaultBook} from './takeoff-irrigation-prices.mjs?v=r84';
+import {bidOrder,coverage,delivered} from './takeoff-irrigation-bids.mjs?v=r84';
+import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r84';
 
 const cents=v=>Math.round(v*100);
 const maximum=Number.MAX_SAFE_INTEGER/2;

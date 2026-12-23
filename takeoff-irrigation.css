@@ -337,7 +337,7 @@
  .ip-scroll[data-ip=rows] small{font-size:11px}
 }
 
-/* R83 · one installed estimate per lot and a shared purchasing view. */
+/* R84 · one installed estimate per lot and a shared purchasing view. */
 .ir-dialog .ir-home h3{letter-spacing:-.02em;font-size:18px}
 .lq-desk .ir-dialog .ip-segments button{padding-inline:13px}
 .ir-dialog .ir-tools select[data-ir=place]{max-width:162px;color:#354d91;background-color:#f6f9ff}
@@ -468,7 +468,7 @@
 .ih-compare div{grid-template-columns:1.15fr .925fr .925fr}
 .ih-compare span{overflow-wrap:anywhere}
 
-/* R83 · Installer takeoff. Keep export controls separate from internal documents. */
+/* R84 · Installer takeoff. Keep export controls separate from internal documents. */
 .ir-dialog[data-ip-section=installer] .ip-nav [data-ip=caption],.iq-work [hidden]{display:none!important}
 .ir-dialog .iq-work:not([hidden]){display:flex;flex:1;min-height:0;padding:15px var(--ir-pad) var(--ir-pad)}
 .iq-grid{display:grid;grid-template-columns:clamp(302px,30%,375px) minmax(0,1fr);gap:var(--ip-space);width:100%;min-height:0}
@@ -530,7 +530,7 @@
  .lq-desk .ir-dialog .ip-nav .ip-segments button{min-width:0;padding:5px 2px;white-space:normal;line-height:1.15}
 }
 
-/* R83 • Production bid comparison and lot review */
+/* R84 • Production bid comparison and lot review */
 .lq-desk .ir-dialog .ip-nav .ip-segments{display:flex;width:100%;flex-flow:row nowrap;gap:2px;min-width:0}
 .lq-desk .ir-dialog .ip-nav .ip-segments button{flex:1 1 auto;min-width:0;font-size:13px;padding:6px 8px;gap:7px;white-space:nowrap}
 .ir-dialog .ip-nav [data-ip=caption]{display:none}
@@ -988,7 +988,7 @@
  .lq-desk .io-work .is-prices td:first-child{padding-left:12px}
  .lq-desk .io-work .is-prices td small{margin-left:4px}
 }
-/* R83 · Private plan and allowance comparisons. */
+/* R84 · Private plan and allowance comparisons. */
 .io-work .iv-panel[hidden]{display:none!important}
 .io-work .iv-panel{display:grid;grid-template-columns:minmax(234px,26%) minmax(0,1fr);align-items:stretch;gap:14px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .iv-side{display:flex;flex-direction:column;gap:10px;align-items:stretch;background:linear-gradient(140deg,#eef9f6,#f6f9fc);padding:16px;border-radius:15px;border:1px solid #c7e0db;font-size:13.5px;line-height:1.42;color:#33546a}
@@ -1051,3 +1051,16 @@
 .lq-desk .iv-detail table{min-width:660px}
 .lq-desk .iv-detail tr:last-child td{border-bottom:0}
 .iv-detail>small{display:block;color:var(--sub);line-height:1.45}
+/* R84 · Joint goals, review queues and touch feedback */
+.iv-side>b.iv-miss{color:#85421d}
+.iv-queues{display:flex;gap:8px}
+.lq-desk .iv-queues button{flex:1 0 auto;width:auto;min-height:44px}
+.lq-desk .io-work .iv-flag{display:block;white-space:normal}
+.lq-desk .io-work .iv-flag.iv-watch{color:#37577c}
+.io-work .iv-design{padding:10px 12px;color:#2f526d;background:#f0f6fc;border:1px solid #d1e2f3;border-radius:11px;line-height:1.45}
+.lq-desk .io-work [data-reserve=save]{touch-action:manipulation;min-width:150px;min-height:44px}
+.lq-desk .io-work [data-reserve=save][aria-busy=true]{opacity:1;background:#354a88;cursor:progress}
+.io-work [data-reserve=save][aria-busy=true]::before{content:"";display:inline-block;border:2px solid #ffffff80;border-top-color:#fff;border-radius:50%;width:13px;height:13px;margin-right:7px;vertical-align:-3px;animation:iv-spin .85s linear infinite}
+@keyframes iv-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.io-work [data-reserve=save][aria-busy=true]::before{animation:none}}
+@media(min-width:521px) and (max-width:900px){.lq-desk .iv-side .iv-queues{grid-column:2}}

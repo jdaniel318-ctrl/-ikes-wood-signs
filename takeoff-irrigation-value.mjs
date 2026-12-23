@@ -1,11 +1,11 @@
 // Production only. Each option has already passed the physical model.
 // DP uses estimated lot shares. Only a fully repriced, cap-checked order
 // can become a preview. Pooled packs and supplier tiers are not additive.
-import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r83';
-import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r83';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r83';
-import {increment,premium,checkBudget} from './takeoff-irrigation-hybrid.mjs?v=r83';
-import {zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r84';
+import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r84';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r84';
+import {increment,premium,checkBudget} from './takeoff-irrigation-hybrid.mjs?v=r84';
+import {zoneLimit} from './takeoff-irrigation-reserve.mjs?v=r84';
 const cents=n=>Math.round(n*100);
 const round=n=>Math.round(n*1e6)/1e6;
 export const floorOK=(r)=>r.study?.prefs?.floor==null||cents(r.savings)>=cents(r.study.prefs.floor);
@@ -25,22 +25,27 @@ export function limitsOK(rows,s){
  return total<=changes*cents(s.budget);
 }
 export function priority(row,input,reserve,goal,q){
- if(!row.after)return {rank:0,reasons:[]};
- if(row.issue)return {rank:1000,reasons:['On hold']};
+ if(!row.after)return {tier:'excluded',rank:0,reasons:[]};
+ if(row.issue)return {tier:'priority',rank:2000,reasons:['On hold']};
  const {before:a,after:b}=row;
  const reach=b.coverage<=goal+.1,flow=zoneLimit(input,reserve)-b.peak<=.000001;
+ const changed=b.drawingID!==a.drawingID,recipe=row.next?.recipe;
+ const shifted=changed&&recipe?.shiftedOverlap,refit=changed&&recipe?.refit;
+ const loss=round(b.peak-a.peak),up=cents(b.installed)>cents(a.installed);
  const reasons=[];
  let rank=0;
  // Hitting the chosen reserve is common. Give priority to combinations of
  // tight margins, changed spray patterns and actual cost/placement issues.
  if(reach&&flow){rank+=250;reasons.push('Near reach and flow limits');}
  else if(reach){rank+=70;reasons.push('Near reach target');}
- if(row.next?.recipe?.shiftedOverlap&&b.drawingID!==a.drawingID){rank+=90;reasons.push('Check shifted spray overlap');}
- if(b.installed>a.installed){rank+=40;reasons.push('Cost up');}
+ if(shifted){rank+=90;reasons.push('Check shifted spray overlap');}
+ if(refit){rank+=65;reasons.push('Verify revised head layout');}
+ if(up){rank+=40;reasons.push('Cost up');}
  if(q.status==='review'){rank+=30;reasons.push('Review placement');}
- if(b.peak-a.peak>=1.5&&(flow||reach)){rank+=40;reasons.push('Reserve down '+round(b.peak-a.peak)+' GPM vs. original');}
+ if(loss>=1.5&&(flow||reach||shifted||refit)){rank+=40;reasons.push('Reserve down '+loss+' GPM vs. original');}
  if(rank&&flow&&!reach){rank+=20;reasons.push('At flow limit');}
- return {rank,reasons};
+ const urgent=(reach&&flow)||q.status==='review'||up||((shifted||refit)&&(reach||loss>=1.5));
+ return {tier:urgent?'priority':rank?'watch':'clear',rank:rank+(urgent?500:0),reasons};
 }
 const sumZones=ps=>ps.reduce((n,p)=>n+(p.error?0:p.zones),0);
 const best=(a,b)=>b.score-a.score||a.cost-b.cost||a.z-b.z;

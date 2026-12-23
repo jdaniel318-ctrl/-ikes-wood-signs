@@ -1,6 +1,6 @@
 // Project-local supplier quotes. No quantities, computed totals, or customer
 // records are persisted here. Re-price the current takeoff on every call.
-import {costOrder,defaultBook} from './takeoff-irrigation-prices.mjs?v=r83';
+import {costOrder,defaultBook} from './takeoff-irrigation-prices.mjs?v=r84';
 
 const LIB='library',LIB_NAME='Price library',limit=12;
 const catalog=new Map(defaultBook().items.map(a=>[a.id,a]));

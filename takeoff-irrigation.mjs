@@ -1,11 +1,11 @@
-import {sameValue,valueFor,defaultValue,allowanceFor,reserveFor,reserveName,reserveError,zoneLimit,flowText,sameReserve,noReserve} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r83';
-import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r83';
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r83';
-import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r83';
+import {sameValue,valueFor,defaultValue,allowanceFor,reserveFor,reserveName,reserveError,zoneLimit,flowText,sameReserve,noReserve} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r84';
+import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r84';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r84';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r84';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r83';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r84';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];

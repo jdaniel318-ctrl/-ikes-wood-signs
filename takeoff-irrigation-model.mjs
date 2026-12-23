@@ -1,3 +1,6 @@
+import {tune} from './takeoff-irrigation-tune.mjs?v=r84';
+import {packedOrder} from './takeoff-irrigation-group.mjs?v=r84';
+import {refits,replay,bySeed,changesFrom} from './takeoff-irrigation-refit.mjs?v=r84';
 import {partition} from './takeoff-mylot-areas.mjs?v=r65';
 // Preliminary takeoff in the same street-facing feet as the active estimate.
 // The raster bounds the work on tablets. It represents mapped lawn, not soil,
@@ -830,13 +833,14 @@ function zoneOrder(heads,body,s){
  ordered.splice(0,ordered.length,...winning);
  return order;
 }
-function zoneRoute(g,links,service,heads,s,body,variant=0){
+function zoneRoute(g,links,service,heads,s,body,variant=0,packed){
  const {man,manifold}=service,trenches=new Set(service.trenches);
  const {xy,cell,step}=g,{prev,direct}=links;
  const zones=[],pipes=[];
  const main=service.main.length,stub=dist(manifold,xy(man));
  if(main>0)pipes.push({points:service.main.points,zone:0,length:main});
- const {ordered,needed,center,xs,ys,mid}=zoneOrder(heads,body,s);
+ const {ordered,needed,center,xs,ys,mid}=packed?circuitOrder(heads,body):zoneOrder(heads,body,s);
+ if(packed)ordered.splice(0,ordered.length,...packed.map(i=>heads[i]));
  // Keep the crew's target when practical. Split only for flow beyond
  // that, and avoid forcing tiny lawns to buy nearly empty circuits.
  const count=ordered.length,totalFlow=ordered.reduce((n,h)=>n+h.flow,0);
@@ -984,7 +988,8 @@ function takeoff(heads,net,s){
 function validRecipe(r){
  const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  return r?.v===1&&integer(r.seed,1,20)&&integer(r.intent,1,20)&&integer(r.target,1,20)&&
-  integer(r.variant,0,3)&&integer(r.edit,0,4)&&finite(r.seedReach)&&r.seedReach>=80&&r.seedReach<=100&&
+  integer(r.variant,0,3)&&integer(r.edit,0,5)&&(r.packing===undefined||integer(r.packing,0,1))&&
+  (r.edit!==5||(Array.isArray(r.moves)&&r.moves.length>0&&r.moves.length<=20))&&finite(r.seedReach)&&r.seedReach>=80&&r.seedReach<=100&&
   Math.round(r.seedReach*10)/10===r.seedReach;
 }
 function prepareLot(q,settings){
@@ -1071,7 +1076,12 @@ function arcShapes(c){
  }
  return c.arcShapes;
 }
-function arrangement(c,edit){
+function arrangement(c,edit,r){
+ if(edit===5){
+  const seed=redesignBase(c);
+  const heads=replay(c,seed,r?.moves,{tooClose,nearWall,clearances});
+  return heads?auditRefit(c,heads):null;
+ }
  if(edit===3||edit===4)return arcShapes(c)[edit-2];
  const {s,g,body,surfaces,spares}=c;
  const heads=c.heads.slice(),guard={...s,reachTarget:Math.max(95,s.reachTarget)};
@@ -1102,6 +1112,16 @@ function arrangement(c,edit){
  for(let i=0;i<heads.length;i++)for(let j=0;j<i;j++)if(tooClose(heads[i],heads[j]))pairRisk++;
  return {heads,plan,wallRisk,pairRisk,...zoneRange(heads,body,s)};
 }
+function redesignBase(c){
+ const guard={reachTarget:Math.max(95,c.s.reachTarget)};
+ return c.refitSeed??=arrangement(c,reached(guard,c.plan)?0:2);
+}
+function auditRefit(c,heads){
+ const plan=sampleReach(c.g,c.surfaces,heads);
+ const wallRisk=heads.filter(h=>nearWall(c.g,h.x,h.y)).length;
+ const pairRisk=heads.some((h,i)=>heads.some((p,j)=>j<i&&tooClose(h,p)))?1:0;
+ return {heads,plan,wallRisk,pairRisk,...zoneRange(heads,c.body,c.s)};
+}
 function zoneRange(heads,body,s){
  const lower=zoneOrder(heads,body,{...s,target:1}).needed(s.gpm);
  const flow=heads.reduce((sum,h)=>sum+h.flow,0);
@@ -1111,7 +1131,7 @@ function zoneRange(heads,body,s){
 // Keep the original lawn, nozzles and sample grid. The reserve changes
 // how they are split into circuits, never the measured supply or nozzle flow.
 function atCap(c,a,cap){
- if(cap===undefined)return a;
+ if(!a||cap===undefined)return a;
  const {heads}=a;
  if(heads.some(h=>h.flow>cap)||round(heads.reduce((n,h)=>n+h.flow,0))>round(cap*20))return null;
  const range=zoneRange(heads,c.body,{...c.s,gpm:cap});
@@ -1122,7 +1142,13 @@ function describeRoute(c,a,recipe,compare){
  const {source,manifold,controller}=service;
  const {plan,wallRisk,pairRisk}=a,heads=a.heads.map(h=>({...h})),warnings=[];
  const routing=recipe?{...c.s,gpm:recipe.cap??c.s.gpm,target:recipe.intent,layoutTarget:recipe.seed}:c.s;
- const net=zoneRoute(g,links,service,heads,routing,body,recipe?.variant);
+ let packed;
+ if(recipe?.packing!=null){
+  a.orders??=[];
+  packed=a.orders[recipe.packing]??=packedOrder(a.heads,body,routing.gpm,recipe.packing,
+   {prev:links.prev,direct:links.direct,man:service.man,step:g.step,cell:g.cell}).map(h=>a.heads.indexOf(h));
+ }
+ const net=zoneRoute(g,links,service,heads,routing,body,recipe?.variant,packed);
  const s=recipe?{...routing,target:net.zones.length,reachTarget:Math.max(95,c.s.reachTarget)}:c.s;
  // Keep sprays and geometry fixed while comparing valve counts. Never
  // mutate the chosen circuit assignments or include alternatives in totals.
@@ -1138,7 +1164,7 @@ function describeRoute(c,a,recipe,compare){
  const unreached=round(area*plan.dry/plan.total),overlap=Math.floor(1000*plan.multi/plan.total)/10;
  const coverage=Math.floor((plan.total-plan.dry)*1000/plan.total)/10;
  const coverageExact=100*(plan.total-plan.dry)/plan.total,overlapExact=100*plan.multi/plan.total;
- if(recipe?.edit===4)warnings.push('Spray overlap can move when nozzles change. Review spray patterns and coverage near edges.');
+ if(recipe?.edit===4||recipe?.edit===5)warnings.push('Spray overlap can move when nozzles change. Review spray patterns and coverage near edges.');
  if(wallRisk)warnings.push('Check heads less than '+(wallClearance*12)+' in from the house ('+wallRisk+').');
  if(pairRisk)warnings.push('Check head pairs less than '+pairClearance+' ft apart ('+pairRisk+').');
  if(s.source==null)warnings.push('Assumed supply point. Verify the water connection.');
@@ -1160,7 +1186,7 @@ function describeRoute(c,a,recipe,compare){
   mainLength:net.main,lateralLength:net.lateral,mainTurns:net.mainTurns,lateralTurns:net.elbows,crossings:net.crossings,
   heads:heads.map(({i,...h})=>h),pipes:net.pipes,manifold:net.manifold,zones:net.zones,
   materials:takeoff(heads,net,s),warnings,area,coverage,wallRisk,pairRisk,omitted,beds,bedSF,overlap,unreached,gaps:plan.gaps,options,
-  minZones:a.lower,coverageExact,overlapExact,yardArea,cutY,scopeLabel,scope:s.scope,reachTarget:s.reachTarget,rearFeet:s.rearFeet,target:s.target};
+  minZones:Math.min(a.lower,net.zones.length),coverageExact,overlapExact,yardArea,cutY,scopeLabel,scope:s.scope,reachTarget:s.reachTarget,rearFeet:s.rearFeet,target:s.target};
 }
 
 
@@ -1176,7 +1202,7 @@ function passes(c,a,p){
 export function planIrrigation(q,settings={},compare=false){
  const c=prepareLot(q,settings);
  if(c.error)return c;
- const r=c.s.recipe,a=atCap(c,arrangement(c,r?.edit||0),r?.cap);
+ const r=c.s.recipe,a=atCap(c,arrangement(c,r?.edit||0,r),r?.cap);
  if(!a)return {error:'The saved flow reserve no longer fits these heads. Run the optimizer again.'};
  const plan=describeRoute(c,a,r,compare);
  if(r&&(!passes(c,a,plan)||plan.target!==r.target))
@@ -1199,10 +1225,14 @@ export function candidatePlans(q,settings={}){
  const {s,layout}=c;
  const out=[],seen=new Set();
  const threshold=Math.max(95,s.reachTarget);
- function propose(a,edit,intent,variant,group=runs){
+ function propose(a,edit,intent,variant,group=runs,extra={}){
   if(!a||intent<1||intent>20||group.every(r=>r.seen.size>=r.budget))return;
-  const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant};
-  if(edit===4)recipe.shiftedOverlap=true;
+  const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant,...(edit===5?saved:{}),...extra};
+  const changes=changesFrom(original,bySeed(c,a.heads,recipe));
+  if(changes){
+   recipe.refit=changes;
+   if(edit===4||s.recipe?.shiftedOverlap)recipe.shiftedOverlap=true;
+  }else delete recipe.shiftedOverlap;
   if(a.cap!==undefined)recipe.cap=a.cap;
   const plan=describeRoute(c,a,recipe,false);
   if(!passes(c,a,plan))return;
@@ -1210,19 +1240,21 @@ export function candidatePlans(q,settings={}){
   const fits=group.filter(r=>r.seen.size<r.budget&&peak<=r.limit);
   if(!fits.length)return;
   recipe.target=plan.target;
-  const id=JSON.stringify([edit,plan.heads.map(h=>h.zone),plan.pipes.map(p=>p.points)]);
+  const id=JSON.stringify([edit,recipe.moves,plan.heads.map(h=>h.zone),plan.pipes.map(p=>p.points)]);
   for(const r of fits)r.seen.add(id);
   if(seen.has(id))return;
   seen.add(id);
   out.push({plan,recipe});
  }
  const first=s.recipe?.edit||0;
- const a=arrangement(c,first);
- if(a.wallRisk||a.pairRisk)return [];
+ const a=arrangement(c,first,s.recipe);
+ const saved=first===5?{moves:s.recipe.moves}:{};
+ if(!a||a.wallRisk||a.pairRisk)return [];
+ const original=bySeed(c,a.heads,s.recipe);
  const eligible=reached({reachTarget:threshold},a.plan);
  const shapes=[];
  if(eligible){
-  propose(atCap(c,a,s.recipe?.cap),first,s.recipe?.intent??s.target,s.recipe?.variant||0);
+  propose(atCap(c,a,s.recipe?.cap),first,s.recipe?.intent??s.target,s.recipe?.variant||0,runs,s.recipe?.packing==null?{}:{packing:s.recipe.packing});
   shapes.push([a,first]);
   if(!first){
    const reduced=arrangement(c,1);
@@ -1265,6 +1297,45 @@ export function candidatePlans(q,settings={}){
     for(const variant of [0,3,1]){
      propose(target,edit,n>=5?1:n,variant,[group]);
      if(n<target.upper)propose(target,edit,n+1,variant,[group]);
+    }
+   }
+  }
+ }
+ // Add physically independent designs for the active community minimum.
+ // The full fine-grid check and per-valve audit also run on saved recipes.
+ if(settings.valueSearch===true&&shapes.length){
+  const cap=settings.valueCap??runs.at(-1).limit,group=runs.find(r=>r.limit===cap);
+  if(group){
+   group.budget=group.seen.size+32;
+   function routed(shape,edit,extra={}){
+    const target=atCap(c,shape,cap);
+    if(!target)return;
+    for(const [packing,variant] of [[0,3],[1,1],[0,0]])
+     propose(target,edit,1,variant,[group],{...extra,packing});
+    if(edit===5)for(const variant of [3,1,0])propose(target,edit,1,variant,[group],extra);
+   }
+   for(const [shape,edit] of shapes)routed(shape,edit);
+   if(first<3){
+    const other=arcShapes(c);
+    for(const edit of [3,4])if(other[edit-2]!==other[edit-3])routed(other[edit-2],edit);
+   }
+   const base=redesignBase(c),guard={reachTarget:threshold};
+   if(base.heads.length<=50&&base.plan.total<=100000&&c.spares.length<=4500&&
+      reached(guard,base.plan)&&!base.wallRisk&&!base.pairRisk){
+    const metrics=sampleReach(c.g,c.surfaces,base.heads,true);
+    for(const {heads,...extra} of refits(c,base,metrics,allowedDry(guard,metrics),tooClose,cap,settings.goalZones??4)){
+     const shape=auditRefit(c,heads);
+     if(shape.plan.multi>=base.plan.multi&&shape.plan.multi>=a.plan.multi)routed(shape,5,extra);
+    }
+    const best=Math.min(...out.filter(t=>t.plan.zones.every(z=>z.flow<=cap)).map(t=>t.plan.zones.length));
+    const demand=base.heads.reduce((n,h)=>n+h.flow,0),target=(best-1)*cap;
+    if(best>=Math.max(2,settings.goalZones??4)&&best<=20&&demand-target<=2*s.flow+1e-6){
+     const trial=tune(c,base,sampleReach(c.g,c.surfaces,base.heads,true),allowedDry(guard,metrics),
+      target,{tooClose,nearWall,clearances});
+     if(trial){
+      const {heads,...extra}=trial,shape=auditRefit(c,heads);
+      if(shape.plan.multi>=base.plan.multi&&shape.plan.multi>=a.plan.multi)routed(shape,5,extra);
+     }
     }
    }
   }

@@ -1,6 +1,6 @@
 // A reserve is a community optimization preference. It never changes the
 // usable flow recorded on a lot, nor the heads in the comparison baseline.
-import {defaults} from './takeoff-irrigation-model.mjs?v=r83';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r84';
 export const noReserve=Object.freeze({unit:'gpm',value:0});
 export const flowLimit=v=>v.gpm??defaults.gpm;
 export const reserveFor=project=>project.irrigationReserve??noReserve;

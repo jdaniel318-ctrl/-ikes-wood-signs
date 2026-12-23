@@ -1,7 +1,7 @@
 // Production-only reserve comparisons. All differences use cents from matched
 // pooled orders. No installer view or public export imports these helpers.
-import {reserveName,sameReserve,flowText} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {increment,premium,spare,extra} from './takeoff-irrigation-hybrid.mjs?v=r83';
+import {reserveName,sameReserve,flowText} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {increment,premium,spare,extra} from './takeoff-irrigation-hybrid.mjs?v=r84';
 
 const count=(n,label='lot')=>n+' '+label+(n===1?'':'s');
 const delta=(a,b)=>(Math.round(a*100)-Math.round(b*100))/100;

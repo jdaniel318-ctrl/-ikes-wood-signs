@@ -1,20 +1,20 @@
 // Keep the private cost comparison outside the drawing model and installer files.
 // Only the approved, reproducible per-lot routing decisions enter the plan inputs.
-import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r83';
-import {valueOrders,limitsOK,floorOK} from './takeoff-irrigation-value.mjs?v=r83';
-import {valueFor,sameValue,valueError} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {hybridOrder,studyStats,spare} from './takeoff-irrigation-hybrid.mjs?v=r83';
-import {allowanceFor,allowanceError,reserveSteps,reserveFor,reserveError,reserveName,sameReserve,zoneLimit,flowText,noReserve} from './takeoff-irrigation-reserve.mjs?v=r83';
-import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r83';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r83';
-import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r83';
-import {validateBook} from './takeoff-irrigation-prices.mjs?v=r83';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r83';
-import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r83';
+import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r84';
+import {valueOrders,limitsOK,floorOK} from './takeoff-irrigation-value.mjs?v=r84';
+import {valueFor,sameValue,valueError} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {hybridOrder,studyStats,spare} from './takeoff-irrigation-hybrid.mjs?v=r84';
+import {allowanceFor,allowanceError,reserveSteps,reserveFor,reserveError,reserveName,sameReserve,zoneLimit,flowText,noReserve} from './takeoff-irrigation-reserve.mjs?v=r84';
+import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r84';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r84';
+import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r84';
+import {validateBook} from './takeoff-irrigation-prices.mjs?v=r84';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r84';
+import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r84';
 
 const cents=x=>Math.round(x*100);
 export const reachFloor=project=>Math.max(95,yardFor(project).reachTarget);
-export {flowLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
+export {flowLimit} from './takeoff-irrigation-reserve.mjs?v=r84';
 // JSON object key order may change on a cloud round trip.
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?
  Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>[k,canonical(x[k])]):x;
@@ -33,7 +33,7 @@ function eligible(base,p,input,goal,reserve){
 }
 function snapshot(p,lot){
  return {drawingID:p.drawingID,zones:p.zones,heads:p.heads,area:p.area,coverage:p.coverage,overlap:p.overlap,
-  peak:p.peak,trench:p.trenchLength,pipe:p.lateralLength+p.mainLength,unreached:p.unreached,
+  totalFlow:p.totalFlow,peak:p.peak,trench:p.trenchLength,pipe:p.lateralLength+p.mainLength,unreached:p.unreached,
   delivered:lot.delivered,labor:lot.labor,equipment:lot.equipment,installed:lot.installed};
 }
 function rollup(rows,field){
@@ -118,7 +118,7 @@ async function prepare({project,book,results,plans,inputs,order,runner,active=()
  const reserve={...reserveFor(project)};
  if(reserveError(reserve))throw Error(reserveError(reserve));
  const steps=multi?reserveSteps(reserve):[reserve];
- const key=multi&&cache?revision([physicalKey(project,results,i=>inputs[i]),steps,reserve]):null;
+ const key=multi&&cache?revision([physicalKey(project,results,i=>inputs[i]),steps,reserve,valueFor(project).target]):null;
  const reuse=key&&key===cache.key;
  const options=plans.map(()=>[]),ids=new Set();
  for(const [i,q] of results.entries()){
@@ -134,10 +134,10 @@ async function prepare({project,book,results,plans,inputs,order,runner,active=()
     throw Error(q.name+' needs review. '+p.error);
    continue;
   }
-  progress('Comparing layouts',i,plans.length,q.name);
+  progress(multi&&!reuse?'Testing nozzles, head positions and zones':'Comparing layouts',i,plans.length,q.name);
   const caps=[...new Set(steps.map(t=>zoneLimit(inputs[i],t)).filter(v=>v>0))];
   if(!caps.length)continue;
-  const list=reuse?cache.options[i]:await runner.run(i,multi?{...inputs[i],zoneCaps:caps,valueSearch:true,valueCap:zoneLimit(inputs[i],reserve)}:
+  const list=reuse?cache.options[i]:await runner.run(i,multi?{...inputs[i],zoneCaps:caps,valueSearch:true,goalZones:valueFor(project).target,valueCap:zoneLimit(inputs[i],reserve)}:
    reserve.value?{...inputs[i],zoneCap:caps[0]}:inputs[i]);
   check();
   if(!Array.isArray(list))throw Error('Could not compare '+q.name+'. Reopen Irrigation and try again.');

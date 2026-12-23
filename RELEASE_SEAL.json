@@ -1,11 +1,11 @@
 {
   "schema": "dark-sky-release-seal-v2",
-  "build": "8.8.20.281",
-  "release": "ValuePlan",
-  "seal": "valueplan-8820281",
+  "build": "8.8.20.282",
+  "release": "ZoneCraft",
+  "seal": "zonecraft-8820282",
   "execution_model": "verified-loader-atomic-latch",
   "service_worker": "identity-only",
-  "release_name": "ValuePlan",
-  "name": "ValuePlan",
-  "releaseName": "ValuePlan"
+  "release_name": "ZoneCraft",
+  "name": "ZoneCraft",
+  "releaseName": "ZoneCraft"
 }

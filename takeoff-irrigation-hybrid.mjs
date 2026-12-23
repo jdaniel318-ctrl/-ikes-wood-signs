@@ -1,10 +1,10 @@
 // The private estimate compares full orders, including indivisible packs and
 // allocated freight/tax. An improvement is measured against actual peak demand
 // in the minimum-cost layout, not just against the requested reserve.
-import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r83';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r83';
-import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r83';
-import {zoneLimit,flowLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r84';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r84';
+import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r84';
+import {zoneLimit,flowLimit} from './takeoff-irrigation-reserve.mjs?v=r84';
 const cents=n=>Math.round(n*100);
 const f=n=>Math.round(n*1e6)/1e6;
 export const spare=(input,plan)=>f(flowLimit(input)-plan.peak);
