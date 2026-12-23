@@ -570,11 +570,11 @@ function sampleReach(g,surfaces,heads,track=false){
  return track?{total,dry,multi,gaps,hits,samples}:{total,dry,multi,gaps};
 }
 
-// Only a deliberate lower reach target permits dropping redundant heads.
-// Evaluate on the independent reach audit grid. Bound both the local loss
-// and the count of deletions, and rerun the complete audit before accepting.
-function trimHeads(g,s,surfaces,heads,plan){
- if(s.reachTarget>=95||!reached(s,plan)||heads.length<4||heads.length>60||plan.total>120000)return plan;
+// The standard layout only trims for a deliberately lower reach target.
+// In protected comparisons, retain every double-covered point. Bound the
+// local loss and number of deletions, then repeat the fine-grid audit.
+function trimHeads(g,s,surfaces,heads,plan,protect=false){
+ if((!protect&&s.reachTarget>=95)||!reached(s,plan)||heads.length<4||heads.length>60||plan.total>120000)return plan;
  const {hits,samples}=sampleReach(g,surfaces,heads,true);
  let budget=allowedDry(s,plan)-plan.dry;
  const saved=heads.slice(),cap=Math.ceil(heads.length/8),local=Math.floor(plan.total*.018);
@@ -586,7 +586,9 @@ function trimHeads(g,s,surfaces,heads,plan){
     if(hits[j]===1)loss++;
     else if(hits[j]===2)double++;
    }
-   if(loss>budget||loss>local)continue;
+   // A protected optimization must keep every location with double
+   // coverage at least double-covered. A third spray is expendable.
+   if(loss>budget||loss>local||(protect&&double))continue;
    const score=(loss+.25*double)/heads[i].flow;
    if(score<best){best=score;index=i;cost=loss;}
   }
@@ -632,17 +634,17 @@ const allowedDry=(s,p)=>Math.floor(p.total*(1000-Math.round(s.reachTarget*10))/1
 const reached=(s,p)=>p.dry<=allowedDry(s,p);
 // Try a few additional heads only to close a reach shortfall within the
 // requested circuit budget. Roll back unproductive additions.
-function closeGaps(g,s,body,surfaces,result,plan){
+function closeGaps(g,s,body,surfaces,result,plan,repair=false){
  const {heads,spares}=result;
  if(reached(s,plan)||plan.dry*spares.length>12000000)return plan;
  const limit=Math.max(s.target,circuitOrder(heads,body).needed(s.gpm));
  const count=heads.length,dx=g.step/2,cellArea=dx*dx;
  let audit=plan;
- for(let i=0;i<3&&heads.length<340;i++){
+ for(let i=0;i<(repair?6:3)&&heads.length<340;i++){
   let best=0,choice;
   const target=audit.dry-allowedDry(s,audit);
   for(const h of spares){
-   if(heads.some(p=>tooClose(p,h,g.clipped ? .5 : .67)))continue;
+   if(heads.some(p=>tooClose(p,h,repair ? .45 : g.clipped ? .5 : .67)))continue;
    const {x,y,radius:r,angle,arc}=h;
    const ux=Math.cos(angle*rad),uy=Math.sin(angle*rad);
    const vx=Math.cos((angle+arc)*rad),vy=Math.sin((angle+arc)*rad);
@@ -656,7 +658,7 @@ function closeGaps(g,s,body,surfaces,result,plan){
     }
    }
    const spray=Math.PI*r*r*arc/360;
-   if(dry*cellArea<(g.clipped?Math.max(6,spray*.06):Math.max(10,spray*.12)))continue;
+   if(dry*cellArea<(repair ? Math.max(2,spray*.025) : g.clipped?Math.max(6,spray*.06):Math.max(10,spray*.12)))continue;
    // Prefer a small, low-flow arc once the remaining gap can be closed.
    const score=dry>=target?1+dry*cellArea/spray/(1+h.flow):dry/target;
    if(score<=best)continue;
@@ -744,7 +746,7 @@ function zoneOrder(heads,body,s){
  ordered.splice(0,ordered.length,...winning);
  return order;
 }
-function zoneRoute(g,links,service,heads,s,body){
+function zoneRoute(g,links,service,heads,s,body,variant=0){
  const {man,manifold}=service,trenches=new Set(service.trenches);
  const {xy,cell,step}=g,{prev,direct}=links;
  const zones=[],pipes=[];
@@ -758,8 +760,13 @@ function zoneRoute(g,links,service,heads,s,body){
  // For this branch order, filling to the limit gives the minimum zone
  // count. Then find the smallest peak demand with that many circuits.
  const target=Math.max(goal,needed(s.gpm));
+ // Search compact routes up to the physical flow cap in addition to
+ // R79's lowest-peak split. A shared trench variant can substantially
+ // reduce crew and machine time even if a few more feet of pipe are used.
+ const shared=variant===2||variant===3;
+ const compact=variant===1||variant===3;
  let low=0,high=s.gpm;
- for(let j=0;j<28;j++){
+ if(!compact)for(let j=0;j<28;j++){
   const cap=(low+high)/2;
   if(needed(cap)>target)low=cap;
   else high=cap;
@@ -768,7 +775,7 @@ function zoneRoute(g,links,service,heads,s,body){
  // contiguous sections and avoid duplicate sleeves where possible.
  const plans=Array.from({length:count+1},()=>new Map());
  plans[0].set(0,{zones:0,cost:0});
- for(let from=0;from<count;from++)for(const feed of [direct,prev]){
+ for(let from=0;from<count;from++)for(const feed of (shared?[prev]:[direct,prev])){
   const used=new Set();
   let flow=0,cost=0,minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(let j=from;j<count;j++){
@@ -780,7 +787,7 @@ function zoneRoute(g,links,service,heads,s,body){
     const paved=cell[i]===2,next=cell[feed[i]]===2;
     cost+=step*(paved||next?2:1)+(paved&&!next?24:0);
    }
-   const penalty=(maxX-minX+maxY-minY)*.65+Math.pow(flow/s.gpm,2)*85+(j===from?30:0);
+   const penalty=(maxX-minX+maxY-minY)*(compact ? .28 : .65)+Math.pow(flow/s.gpm,2)*(compact?15:85)+(j===from?30:0);
    for(const prior of plans[from].values()){
     const z=prior.zones+1;
     if(z>target||count-j-1<target-z)continue;
@@ -887,8 +894,19 @@ function takeoff(heads,net,s){
  add('Waterproof wire connectors',z*2,'ea','Two per valve allowance.');
  return items;
 }
-export function planIrrigation(q,settings={},compare=false){
- const s={...defaults,...settings},warnings=[];
+// A recipe fixes how a layout was generated as well as which route won.
+// A 4-zone route may use a layout seeded for 5. Replaying a winner must
+// never regenerate its heads from the newly selected valve count.
+function validRecipe(r){
+ const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ return r?.v===1&&integer(r.seed,1,20)&&integer(r.intent,1,20)&&integer(r.target,1,20)&&
+  integer(r.variant,0,3)&&integer(r.edit,0,2)&&finite(r.seedReach)&&r.seedReach>=80&&r.seedReach<=100&&
+  Math.round(r.seedReach*10)/10===r.seedReach;
+}
+function prepareLot(q,settings){
+ const s={...defaults,...settings};
+ const r=s.recipe;
+ if(r!=null&&!validRecipe(r))return {error:'Check the saved route. Run the optimizer again.'};
  for(const [key,[lo,hi]] of Object.entries(bounds)){
   if(!finite(s[key])||s[key]<lo||s[key]>hi)return {error:'Check irrigation settings. Values must be within the stated limits.'};
  }
@@ -898,9 +916,9 @@ export function planIrrigation(q,settings={},compare=false){
     !Array.isArray(q.walks)||!Array.isArray(q.sidewalks??[])||!Array.isArray(q.inlets??[])||q.status==='hold')
   return {error:'Check lot boundaries, house fit and driveway before planning irrigation.'};
  if(!Number.isInteger(s.target))return {error:'Choose a whole number of zones.'};
- if(s.layoutTarget!=null&&(!Number.isInteger(s.layoutTarget)||s.layoutTarget<s.target||s.layoutTarget>20))
+ if(!r&&s.layoutTarget!=null&&(!Number.isInteger(s.layoutTarget)||s.layoutTarget<s.target||s.layoutTarget>20))
   return {error:'Check the circuit allowance for the selected layout.'};
- const layout=s.layoutTarget==null?s:{...s,target:s.layoutTarget};
+ const layout={...s,target:r?.seed??s.layoutTarget??s.target,reachTarget:r?.seedReach??s.reachTarget};
  if(!['full','front','sides','rear'].includes(s.scope))return {error:'Select an irrigation area.'};
  if(!finite(s.rearFeet)||s.rearFeet<0||s.rearFeet>1000)return {error:'Use a rear depth between 0 and 1,000 ft.'};
  if(!finite(s.reachTarget)||s.reachTarget<80||s.reachTarget>100||Math.round(s.reachTarget*10)/10!==s.reachTarget)
@@ -912,10 +930,10 @@ export function planIrrigation(q,settings={},compare=false){
  const {grass}=g;
  const service=connections(q,s,g,body);
  if(service.error)return service;
- const {source,manifold,network,controller}=service;
+ const {source,manifold,network}=service;
  const result=layHeads(g,layout,network,manifold,source);
  if(!result)return {error:'Too many heads for a single draft. Check the lot scale, nozzle radius and supply.'};
- let {heads}=result;
+ let {heads,spares}=result;
  if(!heads.length)return {error:'No suitable spray locations found. Check the source, flow and nozzle settings.'};
  let surfaces,yardArea,beds=g.beds;
  try{
@@ -937,21 +955,69 @@ export function planIrrigation(q,settings={},compare=false){
  // On a small lot near the target, test a denser seed pattern once.
  // Keep the exact same lawn, sample grid, flow and clearance constraints.
  // Limit additions and keep the same circuit budget as the first attempt.
- if(!reached(s,plan)&&plan.dry*1000<=plan.total*(1050-Math.round(s.reachTarget*10))&&heads.length<=60&&grass.length<=24000){
+ if(!reached(layout,plan)&&plan.dry*1000<=plan.total*(1050-Math.round(layout.reachTarget*10))&&heads.length<=60&&grass.length<=24000){
   const next=layHeads(g,layout,network,manifold,source,true);
   if(next?.heads.length){
    const alternative=audit(next);
    if(alternative.dry<plan.dry&&next.heads.length<=heads.length+3&&
-      (reached(s,alternative)||next.heads.length<=heads.length)&&
+      (reached(layout,alternative)||next.heads.length<=heads.length)&&
       circuitOrder(next.heads,body).needed(s.gpm)<=Math.max(layout.target,circuitOrder(heads,body).needed(s.gpm))){
-    plan=alternative;heads=next.heads;
+    plan=alternative;heads=next.heads;spares=next.spares;
    }
   }
  }
  if(!plan.total||area<=0)return {error:'No measurable sod remains after deductions. Check the bed width.'};
+ const prior=layout.reachTarget<95?heads.slice():[];
  plan=trimHeads(g,layout,surfaces,heads,plan);
+ const trimmed=prior.filter(h=>!heads.includes(h));
  const links=routingTrees(network,heads);
- const net=zoneRoute(g,links,service,heads,s,body);
+ const omitted=round(area*grass.filter(i=>!finite(network.cost[i])).length/grass.length);
+ return {q,s,layout,g,body,service,links,heads,spares,trimmed,plan,surfaces,area,yardArea,bedSF,beds,scopeLabel,cutY,omitted};
+}
+
+// Reuse the physical raster, sampled lawn and supply tree across all
+// proposals. The base network retains a predecessor for every reachable
+// site, including a spare spray used to repair an uncovered corner.
+function arrangement(c,edit){
+ const {s,g,body,surfaces,spares}=c;
+ const heads=c.heads.slice(),guard={...s,reachTarget:Math.max(95,s.reachTarget)};
+ let plan=c.plan;
+ if(edit===1)plan=trimHeads(g,guard,surfaces,heads,plan,true);
+ if(edit===2){
+  const repair=()=>closeGaps(g,{...guard,target:20},body,surfaces,{heads,spares},plan,true);
+  plan=repair();
+  if(!reached(guard,plan)&&c.trimmed.length){
+   // A saved lower target may have trimmed the very heads needed to meet
+   // the new floor. Restore original heads by greatest reach gain. Every
+   // restored spray already passed the same placement and flow checks.
+   const pending=c.trimmed.slice();
+   while(pending.length&&!reached(guard,plan)){
+    let best=0,next;
+    for(const [i,h] of pending.entries()){
+     const trial=sampleReach(g,surfaces,[...heads,h]);
+     if(!next||trial.dry<next.dry){best=i;next=trial;}
+    }
+    if(next.dry>=plan.dry)break;
+    heads.push(pending.splice(best,1)[0]);plan=next;
+   }
+   if(!reached(guard,plan))plan=repair();
+  }
+ }
+ const lower=zoneOrder(heads,body,{...s,target:1}).needed(s.gpm);
+ const flow=heads.reduce((sum,h)=>sum+h.flow,0);
+ const upper=Math.max(lower,Math.min(Math.floor(heads.length/3),Math.ceil(flow/(s.gpm*.55))));
+ const wallRisk=heads.filter(h=>nearWall(g,h.x,h.y)).length;
+ let pairRisk=0;
+ for(let i=0;i<heads.length;i++)for(let j=0;j<i;j++)if(tooClose(heads[i],heads[j]))pairRisk++;
+ return {heads,plan,lower,upper,wallRisk,pairRisk};
+}
+function describeRoute(c,a,recipe,compare){
+ const {q,g,body,links,service,area,yardArea,scopeLabel,bedSF,beds,cutY,omitted}=c;
+ const {source,manifold,controller}=service;
+ const {plan,wallRisk,pairRisk}=a,heads=a.heads.map(h=>({...h})),warnings=[];
+ const routing=recipe?{...c.s,target:recipe.intent,layoutTarget:recipe.seed}:c.s;
+ const net=zoneRoute(g,links,service,heads,routing,body,recipe?.variant);
+ const s=recipe?{...c.s,target:net.zones.length,layoutTarget:recipe.seed,reachTarget:Math.max(95,c.s.reachTarget)}:c.s;
  // Keep sprays and geometry fixed while comparing valve counts. Never
  // mutate the chosen circuit assignments or include alternatives in totals.
  const options=compare?[4,5,6].map(target=>{
@@ -965,10 +1031,7 @@ export function planIrrigation(q,settings={},compare=false){
  }
  const unreached=round(area*plan.dry/plan.total),overlap=Math.floor(1000*plan.multi/plan.total)/10;
  const coverage=Math.floor((plan.total-plan.dry)*1000/plan.total)/10;
- const omitted=round(area*grass.filter(i=>!finite(network.cost[i])).length/grass.length);
- const wallRisk=heads.filter(h=>nearWall(g,h.x,h.y)).length;
- let pairRisk=0;
- for(let i=0;i<heads.length;i++)for(let j=0;j<i;j++)if(tooClose(heads[i],heads[j]))pairRisk++;
+ const coverageExact=100*(plan.total-plan.dry)/plan.total,overlapExact=100*plan.multi/plan.total;
  if(wallRisk)warnings.push('Check heads less than '+(wallClearance*12)+' in from the house ('+wallRisk+').');
  if(pairRisk)warnings.push('Check head pairs less than '+pairClearance+' ft apart ('+pairRisk+').');
  if(s.source==null)warnings.push('Assumed supply point. Verify the water connection.');
@@ -990,5 +1053,70 @@ export function planIrrigation(q,settings={},compare=false){
   mainLength:net.main,lateralLength:net.lateral,mainTurns:net.mainTurns,lateralTurns:net.elbows,crossings:net.crossings,
   heads:heads.map(({i,...h})=>h),pipes:net.pipes,manifold:net.manifold,zones:net.zones,
   materials:takeoff(heads,net,s),warnings,area,coverage,wallRisk,pairRisk,omitted,beds,bedSF,overlap,unreached,gaps:plan.gaps,options,
-  minZones:zoneOrder(heads,body,{...s,target:1}).needed(s.gpm),yardArea,cutY,scopeLabel,scope:s.scope,reachTarget:s.reachTarget,rearFeet:s.rearFeet,target:s.target};
+  minZones:a.lower,coverageExact,overlapExact,yardArea,cutY,scopeLabel,scope:s.scope,reachTarget:s.reachTarget,rearFeet:s.rearFeet,target:s.target};
+}
+
+
+// Preserve the exact sampled threshold (not a rounded label), overlap,
+// physical service, clearances and each individual zone's flow limit.
+function passes(c,a,p){
+ const threshold=Math.max(95,c.s.reachTarget);
+ return reached({reachTarget:threshold},a.plan)&&a.plan.multi>=c.plan.multi&&a.plan.total===c.plan.total&&
+  !p.wallRisk&&!p.pairRisk&&!p.omitted&&p.zones.length>0&&p.zones.length<=20&&
+  p.zones.every(z=>z.flow>0&&z.flow<=c.s.gpm&&z.heads>0)&&
+  p.heads.every(h=>p.zones[h.zone-1]?.id===h.zone);
+}
+export function planIrrigation(q,settings={},compare=false){
+ const c=prepareLot(q,settings);
+ if(c.error)return c;
+ const r=c.s.recipe,a=arrangement(c,r?.edit||0),plan=describeRoute(c,a,r,compare);
+ if(r&&(!passes(c,a,plan)||plan.target!==r.target))
+  return {error:'This route no longer meets the saved constraints. Run the optimizer again.'};
+ return plan;
+}
+
+// Each result is a physical design only. Selection requires the actual
+// community order, current pack terms, tax, labor and machine rates.
+export function candidatePlans(q,settings={}){
+ const c=prepareLot(q,settings);
+ if(c.error||c.omitted)return [];
+ const {s,layout}=c;
+ const out=[],seen=new Set();
+ const threshold=Math.max(95,s.reachTarget);
+ function propose(a,edit,intent,variant){
+  if(out.length>=20||intent<1||intent>20)return;
+  const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant};
+  const plan=describeRoute(c,a,recipe,false);
+  if(!passes(c,a,plan))return;
+  recipe.target=plan.target;
+  const id=JSON.stringify([edit,plan.heads.map(h=>h.zone),plan.pipes.map(p=>p.points)]);
+  if(seen.has(id))return;
+  seen.add(id);
+  out.push({plan,recipe});
+ }
+ const first=s.recipe?.edit||0;
+ const a=arrangement(c,first);
+ if(a.wallRisk||a.pairRisk)return [];
+ const eligible=reached({reachTarget:threshold},a.plan);
+ const shapes=[];
+ if(eligible){
+  propose(a,first,s.recipe?.intent??s.target,s.recipe?.variant||0);
+  shapes.push([a,first]);
+  if(!first){
+   const reduced=arrangement(c,1);
+   if(reduced.heads.length<a.heads.length)shapes.push([reduced,1]);
+  }
+ }else if(!first){
+  const fixed=arrangement(c,2);
+  if(reached({reachTarget:threshold},fixed.plan))shapes.push([fixed,2]);
+ }
+ for(const variant of [0,3,2,1])for(const [shape,edit] of shapes){
+  const n=shape.lower;
+  // In standard five-plus-zone plans the legacy clockwise break can
+  // require an extra valve. Try the flow-limited ordering as well.
+  if(n>=5)propose(shape,edit,1,variant);
+  for(const goal of new Set([n,n+1,n+2,4,5,6,s.target]))
+   if(goal>=n&&goal<=shape.upper)propose(shape,edit,goal,variant);
+ }
+ return out;
 }

@@ -1,5 +1,5 @@
-import {bounds} from './takeoff-irrigation-model.mjs?v=r79';
-import {withYard,yardFor} from './takeoff-irrigation-policy.mjs?v=r79';
+import {bounds} from './takeoff-irrigation-model.mjs?v=r80';
+import {withYard,yardFor,parcelID} from './takeoff-irrigation-policy.mjs?v=r80';
 
 // A picked supply is expressed in the lot estimate's local drawing frame.
 // Invalidate it if the orientation or mapped surfaces change.
@@ -42,7 +42,13 @@ export function lotInputs(project,rows,results,changed){
   if(!key||!values||results[i].status==='hold')return false;
   const prior=load(i),policy=yardFor(project);
   const stored=Object.fromEntries([...Object.keys(bounds),...locations].filter(k=>values[k]!=null).map(k=>[k,values[k]]));
-  if(stored.target===policy.target||(!prior.customTarget&&stored.target===prior.target))delete stored.target;
+  if(prior.recipe&&stored.target===prior.target){
+   if(prior.customTarget)stored.target=prior.customTarget;else delete stored.target;
+  }else if(stored.target===policy.target||(!prior.customTarget&&stored.target===prior.target))delete stored.target;
+  if(prior.recipe&&!values.recipe){
+   const opt=policy.optimization,id=parcelID(results[i]);
+   project.irrigationYard={...policy,optimization:{...opt,records:{...opt.records,[id]:{...opt.records[id],released:true}}}};
+  }
   saved.set(key,{key,values:stored,...(locations.some(k=>values[k])?{frame:frame(results[i])}:{})});
   project.lotIrrigation={version:1,lots:[...saved.values()]};
   changed();return true;

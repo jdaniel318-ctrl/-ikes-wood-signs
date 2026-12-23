@@ -1,8 +1,8 @@
 // Production only. Reuse the actual community order and its penny allocations.
 // Each comparison order uses the same takeoff and supplier selections.
-import {costOrder,validateBook} from './takeoff-irrigation-prices.mjs?v=r79';
+import {costOrder,validateBook} from './takeoff-irrigation-prices.mjs?v=r80';
 
-import {installFields,rateError,homeLabel,mix,nozzleMix} from './takeoff-irrigation-install.mjs?v=r79';
+import {installFields,rateError,homeLabel,mix,nozzleMix} from './takeoff-irrigation-install.mjs?v=r80';
 const count=value=>Array.isArray(value)?value.length:value??'';
 const usd=value=>Number.isFinite(value)?value.toFixed(2):'';
 const cents=value=>Math.round(value*100);

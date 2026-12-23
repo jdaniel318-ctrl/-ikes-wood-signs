@@ -1,12 +1,12 @@
 // Run a second physical takeoff without touching saved lot inputs, prices or
 // contractor quotes. Pass only geometry and flow settings to the worker.
-import {withYard,routeKey,below,yardError} from './takeoff-irrigation-policy.mjs?v=r79';
-import {planIrrigation,defaults} from './takeoff-irrigation-model.mjs?v=r79';
-import {summarizePlan,installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r79';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r79';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r79';
+import {withYard,routeKey,below,yardError} from './takeoff-irrigation-policy.mjs?v=r80';
+import {planIrrigation,defaults,candidatePlans} from './takeoff-irrigation-model.mjs?v=r80';
+import {summarizePlan,installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r80';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r80';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r80';
 
-export function planRunner(results){
+export function planRunner(results,variants=false){
  let worker,timeout,pending,closed=false;
  function stop(){
   clearTimeout(timeout);worker?.terminate();worker=null;
@@ -22,12 +22,12 @@ export function planRunner(results){
   const {i,input}=pending;
   timeout=setTimeout(()=>{
    if(closed)return;
-   try{accept(i,summarizePlan(planIrrigation(results[i],input)));}
+   try{accept(i,variants?candidatePlans(results[i],input).map(({plan,recipe})=>({...summarizePlan(plan),recipe})):summarizePlan(planIrrigation(results[i],input)));}
    catch{accept(i,{error:'Unable to calculate. Check lot geometry.'});}
   },5);
  }
  try{
-  worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r79',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./takeoff-irrigation-worker.mjs?v=r80',import.meta.url),{type:'module'});
   worker.onmessage=e=>accept(e.data.i,e.data.plan);
   worker.onerror=e=>{e.preventDefault();local();};
  }catch{worker=null;}
@@ -41,7 +41,7 @@ export function planRunner(results){
     for(const k of ['name','code','houseSF','lotSF','plan','porch','reverse','reason','boundary','parts','garage','drive','walks','sidewalks','inlets','sodSF','status','settings','siteIssues'])q[k]=results[i][k];
     try{
      timeout=setTimeout(local,15000);
-     worker.postMessage({i,q,input});
+     worker.postMessage({i,q,input,variants});
     }catch{local();}
    });
   },
@@ -71,7 +71,7 @@ export async function trial({current,settings,keep=true,inputs,results,book,proj
   progress('Calculating '+(q.name||'lot '+(i+1)),i,results.length);
   const v=work[i],old=current.plans[i];
   const unchanged=old&&!old.error&&old.scope===v.scope&&old.rearFeet===v.rearFeet&&
-   old.target===v.target&&old.reachTarget===v.reachTarget&&!inputs[i].layoutTarget;
+   old.target===v.target&&old.reachTarget===v.reachTarget&&!inputs[i].layoutTarget&&!inputs[i].recipe;
   const p=unchanged?old:q.status==='hold'?{error:'Check house placement.'}:await runner.run(i,v);
   plans.push({...p,basis:v.gpm?'Saved':'Example'});
  }

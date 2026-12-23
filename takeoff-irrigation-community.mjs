@@ -1,7 +1,7 @@
 // Production-only, reversible what-if estimates. No write until Apply.
-import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r79';
-import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r79';
-import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r79';
+import {yardFor,yardName,yardNames,yardDefaults,yardError} from './takeoff-irrigation-policy.mjs?v=r80';
+import {planRunner,yardStats,trial} from './takeoff-irrigation-scenarios.mjs?v=r80';
+import {compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r80';
 
 const button=(id,text,cls='')=>'<button type="button" data-y="'+id+'" class="'+cls+'">'+text+'</button>';
 const whole=n=>Math.round(n).toLocaleString('en-US');
@@ -119,7 +119,7 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
    (b?metric('Installed change',delta(b.delta),b.delta==null?'Different scope':b.delta===0?'No cost change':number(Math.abs(b.delta)*100/Math.max(0.01,current.order.installed))+'% '+(b.delta<0?'less':'more')):
     metric('Meeting reach target',(x.n-x.low.length)+' / '+x.n,x.policy.reachTarget+'% of selected sod'));
   showTable();
-  const status=b?esc(yardName(b.policy))+' · '+b.policy.target+' zones · '+b.policy.reachTarget+'% reach'+(b.adjusted?' · '+b.adjusted+' balanced lots':''):'Preview before applying changes';
+  const status=b?esc(yardName(b.policy))+' · '+b.policy.target+' zones · '+b.policy.reachTarget+'% reach'+(b.adjusted?' · '+b.adjusted+' balanced lots':''):opening.optimization?'Optimized layouts on file · See Optimize for status':'Preview before applying changes';
   get('action').innerHTML=status;
   get('note').textContent=b&&b.reviews?b.reviews+' saved bid(s) will need review. Original bids stay on file.':
    (project.irrigationPrices?'Project pricing':'Starter prices')+' · '+(project.irrigationInstall?'Project install rates':'Example install rates')+' · Verify flow, pressure and nozzle performance.';
@@ -176,7 +176,7 @@ export function mountCommunity({el,project,results,plans,order,book,load,active,
  get('apply').onclick=()=>{
   const b=selection;
   if(busy||!fine()||!b?.valid||comparison(read(),get('keep').checked)!==comparison(b.policy,b.keep))return;
-  const warning=[b.lost.length?b.lost.length+' previously included lots will be excluded.':'',b.low.length?b.low.length+' lots fall below the reach target.':'',b.reviews?b.reviews+' contractor bids will need review.':'',!b.keep&&custom?'Clear '+custom+' saved lot zone targets?':''].filter(Boolean).join('\n');
+  const warning=[opening.optimization?'This replaces the approved irrigation layouts with the yard preview.':'',b.lost.length?b.lost.length+' previously included lots will be excluded.':'',b.low.length?b.low.length+' lots fall below the reach target.':'',b.reviews?b.reviews+' contractor bids will need review.':'',!b.keep&&custom?'Clear '+custom+' saved lot zone targets?':''].filter(Boolean).join('\n');
   if(!confirm('Apply '+yardName(b.policy)+' to '+(project.name||'this community')+'?\n'+b.policy.target+' zones · '+b.policy.reachTarget+'% reach target · '+b.n+' included lots\n'+warning))return;
   if(!apply(b))get('alert').textContent='Could not save settings. Try again.';
  };

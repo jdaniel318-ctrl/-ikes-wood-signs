@@ -1,6 +1,6 @@
 // One policy per community. Saved site inputs and positions remain lot-specific.
-import {revision} from './takeoff-irrigation-bid-data.mjs?v=r79';
-import {defaults} from './takeoff-irrigation-model.mjs?v=r79';
+import {revision} from './takeoff-irrigation-bid-data.mjs?v=r80';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r80';
 
 export const yardDefaults=Object.freeze({scope:'full',rearFeet:30,target:5,reachTarget:95,balance:false});
 export const yardNames={full:'Full yard',front:'Front only',sides:'Front + sides',rear:'Front + sides + rear depth'};
@@ -25,15 +25,29 @@ export function routeKey(q,v){
   q.drive,q.walks,q.sidewalks,q.boundary,v.scope,v.rearFeet,v.reachTarget,v.target,
   v.gpm??defaults.gpm,v.radius??defaults.radius,v.flow??defaults.flow,v.bed??defaults.bed,v.source,v.manifold,v.controller]);
 }
+// Reuse an approved layout only on the exact parcel, house and site inputs.
+// Keep monetary snapshots in Production. Workers receive just the physical recipe.
+export const parcelID=q=>revision([q.code,q.name]);
+export function layoutStamp(q,v){
+ return revision([routeKey(q,{...v,target:v.customTarget??null,reachTarget:0}),q.houseSF,q.sodSF,
+  q.inlets?.map(x=>x.poly),q.status,q.settings?.exclude,q.settings?.coverage,v.waste??defaults.waste]);
+}
 export function withYard(q,values,policy,keep=true){
  const {scope,rearFeet,reachTarget,target}=policy;
  const pinned=keep&&Number.isInteger(values.customTarget)?values.customTarget:null;
  const v={...values,scope,rearFeet,reachTarget,target:pinned??target};
- delete v.layoutTarget;
+ delete v.layoutTarget;delete v.recipe;
  if(!pinned)delete v.customTarget;
  if(!pinned&&policy.balance&&policy.shifts){
   const n=policy.shifts[routeKey(q,v)];
   if(Number.isInteger(n)&&n>0&&n<target){v.layoutTarget=target;v.target=n;}
+ }
+ const archived=policy.optimization;
+ if(archived?.version===1){
+  const row=archived.records?.[parcelID(q)];
+  if(row?.recipe&&!row.released&&row.stamp===layoutStamp(q,v)&&Number.isInteger(row.recipe.target)&&row.recipe.target>=1&&row.recipe.target<=20){
+   v.recipe=row.recipe;v.target=row.recipe.target;delete v.layoutTarget;
+  }
  }
  return v;
 }

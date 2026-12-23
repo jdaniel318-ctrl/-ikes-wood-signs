@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.275';
-const RELEASE_SEAL='yardscope-8820275';
+const RELEASE_BUILD='8.8.20.276';
+const RELEASE_SEAL='optiplan-8820276';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

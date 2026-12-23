@@ -1,10 +1,10 @@
-import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r79';
-import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r79';
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r79';
-import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r79';
+import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r80';
+import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r80';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r80';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r80';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r79';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r80';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
@@ -237,13 +237,15 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   if(source)current.source=source.slice();
   if(manifold)current.manifold=manifold.slice();
   if(controller)current.controller=controller.slice();
+  if(input.recipe&&keys.every(k=>current[k]===(input[k]??defaults[k]))&&
+     ['source','controller','manifold'].every(k=>JSON.stringify(input[k])===JSON.stringify(current[k])))current.recipe=input.recipe;
   return current;
  }
  function editState(){
   dirty=JSON.stringify(values())!==baseline;
   setDirty(dirty||libraryDirty);
   const invalid=keys.find(k=>!field(k).validity.valid);
-  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':load(ri)?.gpm?'Lot inputs on file':'Using example inputs';
+  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':(s?.recipe?'Approved layout · ':'')+(load(ri)?.gpm?'Lot inputs on file':'Using example inputs');
   get('all').disabled=get('pack').disabled=!!invalid;
   get('error').hidden=!invalid;
   if(invalid){
@@ -338,10 +340,10 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   for(const key of ['plan','csv','zone','spray','place','save'])get(key).disabled=!!p.error;
   get('zoom').hidden=!!p.error;
   get('key').hidden=!!p.error;
-  get('basis').textContent=p.error?origin(q):p.scopeLabel+' · '+s.reachTarget+'% target · '+strip(s)+(s.layoutTarget?' · Balanced':q.irrigationOverride?' · House override':'');
+  get('basis').textContent=p.error?origin(q):p.scopeLabel+' · '+s.reachTarget+'% target · '+strip(s)+(s.recipe?' · Optimized':s.layoutTarget?' · Balanced':'')+(q.irrigationOverride?' · House override':'');
   costs.updateLot();
   get('auto').disabled=!(source||manifold||controller);
-  get('settingsHint').textContent=[source?'Supply placed':'Supply assumed',manifold?'Valves placed':'Valves opposite garage when possible',controller?'Controller placed':'Controller in garage'].join(' · ')+'. Use Set location to move each point.'+(p.error?'':' Cable route '+fmt(p.wireLength)+' ft · Mainline '+fmt(p.mainLength)+' ft · Shared trenches '+fmt(p.trenchLength)+' ft.');
+  get('settingsHint').textContent=(load(ri)?.recipe?'Changing site inputs or the zone count will release this lot from its approved layout. ':'')+[source?'Supply placed':'Supply assumed',manifold?'Valves placed':'Valves opposite garage when possible',controller?'Controller placed':'Controller in garage'].join(' · ')+'. Use Set location to move each point.'+(p.error?'':' Cable route '+fmt(p.wireLength)+' ft · Mainline '+fmt(p.mainLength)+' ft · Shared trenches '+fmt(p.trenchLength)+' ft.');
   const notes=p.error?[p.error]:warnings(q,p);
   get('checkTitle').textContent='Field checks'+(notes.length?' · '+notes.length+' flagged':'');
   get('notes').innerHTML='<p>'+sampling+' '+watering+' '+caution+'</p>'+(notes.length?'<ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>':'');
@@ -412,7 +414,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
    else get('head').innerHTML='<i></i>Tap a head';
    return;
   }
-  const attempt=planIrrigation(q,{...s,[placing]:point});
+  const attempt=planIrrigation(q,{...s,recipe:undefined,[placing]:point});
   if(attempt.error)return place(placing,attempt.error);
   if(placing==='source')source=point;else if(placing==='manifold')manifold=point;else controller=point;
   render();view('settings');
