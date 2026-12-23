@@ -1,24 +1,26 @@
 // Keep the private cost comparison outside the drawing model and installer files.
 // Only the approved, reproducible per-lot routing decisions enter the plan inputs.
-import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r82';
-import {hybridOrder,checkBudget,studyStats,spare} from './takeoff-irrigation-hybrid.mjs?v=r82';
-import {allowanceFor,allowanceError,reserveSteps,reserveFor,reserveError,reserveName,sameReserve,zoneLimit,flowText,noReserve} from './takeoff-irrigation-reserve.mjs?v=r82';
-import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r82';
-import {installerScope} from './takeoff-irrigation-installer.mjs?v=r82';
-import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r82';
-import {validateBook} from './takeoff-irrigation-prices.mjs?v=r82';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r82';
-import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r82';
+import {parcelID,layoutStamp,yardFor,withYard} from './takeoff-irrigation-policy.mjs?v=r83';
+import {valueOrders,limitsOK,floorOK} from './takeoff-irrigation-value.mjs?v=r83';
+import {valueFor,sameValue,valueError} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {hybridOrder,studyStats,spare} from './takeoff-irrigation-hybrid.mjs?v=r83';
+import {allowanceFor,allowanceError,reserveSteps,reserveFor,reserveError,reserveName,sameReserve,zoneLimit,flowText,noReserve} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {revision,compareAll,makeBaseline} from './takeoff-irrigation-bid-data.mjs?v=r83';
+import {installerScope} from './takeoff-irrigation-installer.mjs?v=r83';
+import {ratesFor,rateError,installed} from './takeoff-irrigation-install.mjs?v=r83';
+import {validateBook} from './takeoff-irrigation-prices.mjs?v=r83';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r83';
+import {choosePlans} from './takeoff-irrigation-optprice.mjs?v=r83';
 
 const cents=x=>Math.round(x*100);
 export const reachFloor=project=>Math.max(95,yardFor(project).reachTarget);
-export {flowLimit} from './takeoff-irrigation-reserve.mjs?v=r82';
+export {flowLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
 // JSON object key order may change on a cloud round trip.
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?
  Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>[k,canonical(x[k])]):x;
 const costStamp=project=>revision(canonical([project.irrigationPrices,project.irrigationBids,ratesFor(project)]));
 export function sessionKey(project,results,load){
- return revision([physicalKey(project,results,load),reserveFor(project),allowanceFor(project)]);
+ return revision([physicalKey(project,results,load),reserveFor(project),allowanceFor(project),canonical(valueFor(project))]);
 }
 function physicalKey(project,results,load){
  return revision([project.name,costStamp(project),yardFor(project),project.irrigationContractors,
@@ -72,12 +74,12 @@ export function savedComparison({project,results,plans,order,inputs}){
   if(p.error){if(!r.excluded)return null;rows.push({i,issue:p.error});continue;}
   if(!inputs[i].recipe||!r.before||!r.recipe||r.approvedID!==p.drawingID||r.released||
      !(p.coverageExact>=reachFloor(project)&&p.overlapExact>=r.previousOverlap&&p.peak>0&&p.peak<=zoneLimit(inputs[i],reserve)))return null;
-  rows.push({i,before:r.before,after:snapshot(p,order.lots[i]),count:r.count,minimum:r.minimum,
+  rows.push({i,before:r.before,after:snapshot(p,order.lots[i]),count:r.count,minimum:r.minimum,comparison:r.comparison,
    original:{...inputs[i],recipe:undefined,layoutTarget:undefined,...r.previous},next:inputs[i]});
  }
  const study=saved.study;
- if(!study&&allowanceFor(project)!==0)return null;
- if(study&&(!studyValid(study,reserve,project)||!checkBudget(rows,study.budget,study.kind==='hybrid')||
+ if(!study&&(allowanceFor(project)!==0||project.irrigationValue))return null;
+ if(study&&(!studyValid(study,reserve,project)||!limitsOK(rows,study)||!floorOK({study,savings:(cents(saved.before)-cents(saved.after))/100})||
     !validTotal(rows,study)))return null;
  return {...report(rows,saved.before,saved.after),approved:saved.at,stable:saved.stable,reserve,study,
   omittedQuotes:saved.omittedQuotes,goal:reachFloor(project),reviews:0};
@@ -87,7 +89,13 @@ function studyValid(study,reserve,project){
   s.paid+s.free===s.upgraded&&s.above<=s.included&&Number.isFinite(s.unmodifiedCost);
  const priced=t=>t&&['installed','materials','labor','equipment','zones','average'].every(k=>Number.isFinite(t[k]))&&
   cents(t.installed)===cents(t.materials)+cents(t.labor)+cents(t.equipment);
- return stats(study.stats)&&stats(study.benefit)&&priced(study.hybrid)&&study.version===1&&['minimum','hybrid'].includes(study.kind)&&study.budget===allowanceFor(project)&&
+ if(study.prefs){
+  if(valueError(study.prefs)||!sameValue(study.prefs,valueFor(project))||
+   !['minimum','hybrid','value','zones'].includes(study.kind)||
+   !['value','zones'].every(k=>priced(study[k]))||!Array.isArray(study.caps)||
+   !study.caps.every(t=>priced(t)&&!allowanceError(t.cap)&&Number.isFinite(t.gain)))return false;
+ }else if(project.irrigationValue||!['minimum','hybrid'].includes(study.kind))return false;
+ return stats(study.stats)&&stats(study.benefit)&&priced(study.hybrid)&&study.version===1&&study.budget===allowanceFor(project)&&
   !allowanceError(study.budget)&&sameReserve(study.reserve,reserve)&&Array.isArray(study.scenarios)&&
   study.scenarios.every(t=>t&&!reserveError(t.reserve)&&t.reserve.unit===reserve.unit&&(t.held||t.unpriced||priced(t)));
 }
@@ -98,7 +106,7 @@ function validTotal(rows,study){
   const sums=rollup(included,field);
   return t&&!t.held&&['installed','materials','labor','equipment','zones'].every(k=>cents(sums[k])===cents(t[k]));
  };
- return study.stats.included===included.length&&matches('minimum',base)&&matches('after',study.kind==='hybrid'?study.hybrid:base);
+ return study.stats.included===included.length&&matches('minimum',base)&&matches('after',study.kind==='minimum'?base:study[study.kind]);
 }
 async function prepare({project,book,results,plans,inputs,order,runner,active=()=>true,progress=()=>{},cache},multi){
  if(order.error||!order.priced)throw Error('No priced lots. Review lot placements and material prices first.');
@@ -110,7 +118,7 @@ async function prepare({project,book,results,plans,inputs,order,runner,active=()
  const reserve={...reserveFor(project)};
  if(reserveError(reserve))throw Error(reserveError(reserve));
  const steps=multi?reserveSteps(reserve):[reserve];
- const key=multi&&cache?revision([physicalKey(project,results,i=>inputs[i]),steps]):null;
+ const key=multi&&cache?revision([physicalKey(project,results,i=>inputs[i]),steps,reserve]):null;
  const reuse=key&&key===cache.key;
  const options=plans.map(()=>[]),ids=new Set();
  for(const [i,q] of results.entries()){
@@ -129,7 +137,7 @@ async function prepare({project,book,results,plans,inputs,order,runner,active=()
   progress('Comparing layouts',i,plans.length,q.name);
   const caps=[...new Set(steps.map(t=>zoneLimit(inputs[i],t)).filter(v=>v>0))];
   if(!caps.length)continue;
-  const list=reuse?cache.options[i]:await runner.run(i,multi?{...inputs[i],zoneCaps:caps}:
+  const list=reuse?cache.options[i]:await runner.run(i,multi?{...inputs[i],zoneCaps:caps,valueSearch:true,valueCap:zoneLimit(inputs[i],reserve)}:
    reserve.value?{...inputs[i],zoneCap:caps[0]}:inputs[i]);
   check();
   if(!Array.isArray(list))throw Error('Could not compare '+q.name+'. Reopen Irrigation and try again.');
@@ -189,7 +197,8 @@ function scenario(ctx,reserve,choice,held){
 // One common pool for all policies. A layout found with a tighter circuit
 // split is also eligible at a lower reserve when its actual peak qualifies.
 export async function compareReserves(args){
- const budget=allowanceFor(args.project);
+ const budget=allowanceFor(args.project),prefs={...valueFor(args.project)};
+ if(valueError(prefs))throw Error(valueError(prefs));
  if(allowanceError(budget))throw Error(allowanceError(budget));
  const ctx=await prepare(args,true);
  const {project,steps,plans,inputs,reserve,active,progress,check}=ctx;
@@ -216,26 +225,71 @@ export async function compareReserves(args){
  check();
  const narrowed={...ctx,options:minimumOptions};
  const minimum=makeReport(narrowed,minimumChoice);
- const picked=minimum.unresolved.length?minimumChoice:await hybridOrder({...narrowed,choice:minimumChoice,budget});
+ const held=minimum.unresolved.length;
+ const caps=[],cost=c=>cents(c.order.installed);
+ const rankCap=x=>Math.round((prefs.rate*x.gain-x.extra)*1e6)/1e6;
+ let picked=minimumChoice;
+ const samples=[];
+ if(!held){
+  const levels=[...new Set([0,5,10,15,20,25,budget])].sort((a,b)=>a-b);
+  for(const [j,cap] of levels.entries()){
+   const update=()=>progress('Comparing spending limits',j,levels.length,'$'+cap+' extra per lot · Entire order');
+   check();update();
+   const c=await hybridOrder({...narrowed,choice:minimumChoice,budget:cap,progress:update});
+   if(cap===budget)picked=c;
+   if(cap<=budget)samples.push(c);
+   const gain=c.plans.reduce((n,p,i)=>n+(p.error?0:minimumChoice.plans[i].peak-p.peak),0);
+   const above=c.plans.filter((p,i)=>!p.error&&p.peak<zoneLimit(inputs[i],reserve)).length;
+   const count=c.plans.filter((p,i)=>!p.error&&p.peak<minimumChoice.plans[i].peak).length;
+   const extra=(cost(c)-cost(minimumChoice))/100;
+   const savings=(cents(ctx.order.installed)-cost(c))/100;
+   caps.push({...scenario(ctx,reserve,c,0),cap,above,count,extra,savings,gain:+gain.toFixed(6)});
+  }
+ }
+ const solved=held?{value:minimumChoice,zones:minimumChoice,physical:null}:await valueOrders(narrowed,minimumChoice,prefs,budget,samples);
  check();
- if(budget!==allowanceFor(project))throw Error('The extra cost limit changed. Run the comparison again.');
- const hybrid=makeReport(narrowed,picked);
- for(const r of [minimum,hybrid]){
-  const kind=r===minimum?'minimum':'hybrid';
+ if(budget!==allowanceFor(project)||!sameValue(prefs,valueFor(project)))throw Error('The community limits changed. Run the comparison again.');
+ const choices={minimum:minimumChoice,hybrid:picked,value:solved.value,zones:solved.zones};
+ const bundle={minimum};
+ const totals={};
+ for(const k of ['hybrid','value','zones']){
+  bundle[k]=makeReport(narrowed,choices[k]);
+  totals[k]=scenario(ctx,reserve,choices[k],held);
+ }
+ const suggested=caps.filter(x=>x.cap<=budget&&(prefs.floor==null||cents(x.savings)>=cents(prefs.floor)))
+   .sort((a,b)=>rankCap(b)-rankCap(a)||a.cap-b.cap)[0];
+ // Retain only the figures needed for a private side-by-side lot review.
+ // A row belongs to a complete community order, never an independent quote.
+ const comparisons=minimum.rows.map(({i,after,issue})=>{
+  if(!after||issue)return;
+  const c={fewest:Math.min(...minimumOptions[i].map(p=>p.zones))};
+  for(const kind of ['value','zones','hybrid','minimum']){
+   const {peak,installed,zones,coverage,overlap}=bundle[kind].rows[i].after;
+   c[kind]={peak,installed,zones,coverage,overlap};
+  }
+  return c;
+ });
+ for(const [kind,r] of Object.entries(bundle)){
   for(const row of r.rows)if(row.after){
    const i=row.i;
    row.minimum=minimum.rows[i].after;
    const rec=r.policy.optimization.records[parcelID(ctx.results[i])];
+   rec.comparison=row.comparison=comparisons[i];
    rec.minimum=row.minimum;
    if(row.after.drawingID!==row.minimum.drawingID)rec.minimumRecipe=minimumChoice.plans[i].recipe;
   }
-  if(!checkBudget(r.rows,budget,kind==='hybrid'))throw Error('The final order exceeds the allowance. Review the shared material prices.');
   r.study={version:1,kind,budget,reserve,scenarios,stats:studyStats(r.rows,inputs,reserve),
-   hybrid:scenario(ctx,reserve,picked,hybrid.unresolved.length)};
+   ...totals,caps,prefs,physical:solved.physical,trial:solved.trial,suggested:suggested?.cap??null};
+  if(!limitsOK(r.rows,r.study))throw Error('The final order exceeds the allowance. Review the shared material prices.');
   r.policy.optimization.study=r.study;
  }
- minimum.study.benefit=hybrid.study.benefit=hybrid.study.stats;
- return {minimum,hybrid};
+ const proposed=!held&&floorOK(bundle.zones)&&totals.zones.zones<=prefs.target*minimum.n?'zones':
+  ['value','zones','minimum','hybrid'].find(k=>floorOK(bundle[k]))||'minimum';
+ for(const r of Object.values(bundle)){
+  r.study.benefit=bundle.hybrid.study.stats;
+  r.study.recommended=proposed;
+ }
+ return bundle;
 }
 
 // Replay from precisely the compact record that will be saved. A changed drawing,
@@ -245,11 +299,11 @@ export async function verifyApproval({report:r,results,inputs,plans,project,orde
  const policy=JSON.parse(JSON.stringify(r.policy)),verified=plans.slice(),baseline=plans.slice();
  const study=policy.optimization.study;
  if(!!study!==!!r.study||study&&(!studyValid(study,r.reserve,project)||r.study.kind!==study.kind||
-    !checkBudget(r.rows,study.budget,study.kind==='hybrid')||!validTotal(r.rows,study)))
+    !limitsOK(r.rows,study)||!floorOK({...r,study})||!validTotal(r.rows,study)))
   throw Error('The reserve comparison changed. Preview the choices again.');
  const check=()=>{
   if(!active())throw Error('Cancelled');
-  if(study&&study.budget!==allowanceFor(project)||reserveError(r.reserve)||!sameReserve(policy.optimization.reserve,r.reserve)||
+  if(study&&(study.budget!==allowanceFor(project)||study.prefs&&!sameValue(study.prefs,valueFor(project)))||reserveError(r.reserve)||!sameReserve(policy.optimization.reserve,r.reserve)||
      !sameReserve(reserveFor(project),r.reserve)||r.goal!==reachFloor(project))
    throw Error('The reserve or reach target changed. Run the comparison again.');
  };
@@ -271,7 +325,7 @@ export async function verifyApproval({report:r,results,inputs,plans,project,orde
    const recipe=rec.minimumRecipe??v.recipe;
    const original=rec.minimumRecipe?await runner.run(i,{...v,target:recipe.target,recipe}):p;
    check();
-   if(original.error||original.drawingID!==base.drawingID||original.peak!==base.peak||p.peak>original.peak||
+   if(original.error||original.drawingID!==base.drawingID||original.peak!==base.peak||study.kind!=='zones'&&p.peak>original.peak||
       !eligible(plans[i],{...original,recipe},inputs[i],r.goal,r.reserve))
     throw Error('Check the minimum layout for '+q.name+'. Run the comparison again.');
    baseline[i]=original;
@@ -288,6 +342,9 @@ export async function verifyApproval({report:r,results,inputs,plans,project,orde
      r.rows.some(t=>t.after&&(mismatch(t.minimum,base.lots[t.i])||mismatch(t.after,exact.lots[t.i]))))
    throw Error('The installed cost comparison changed. Check the current prices.');
  }
+ check();
+ if(study?.prefs?.floor!=null&&cents(order.installed)-cents(exact.installed)<cents(study.prefs.floor))
+  throw Error('This plan falls short of the community savings target.');
  policy.optimization.at=new Date().toISOString();
  return {policy,plans:verified};
 }

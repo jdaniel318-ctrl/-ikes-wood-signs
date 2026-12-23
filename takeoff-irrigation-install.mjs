@@ -1,5 +1,5 @@
-import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r82';
-import {revision} from './takeoff-irrigation-bid-data.mjs?v=r82';
+import {yardName,goal} from './takeoff-irrigation-policy.mjs?v=r83';
+import {revision} from './takeoff-irrigation-bid-data.mjs?v=r83';
 // One production takeoff per parcel. Unit rates are editable examples in USD.
 // Crew trenching is clock time. All other labor inputs are person time.
 export const installFields=[

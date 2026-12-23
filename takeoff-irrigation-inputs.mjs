@@ -1,5 +1,5 @@
-import {bounds} from './takeoff-irrigation-model.mjs?v=r82';
-import {withYard,yardFor,parcelID} from './takeoff-irrigation-policy.mjs?v=r82';
+import {bounds} from './takeoff-irrigation-model.mjs?v=r83';
+import {withYard,yardFor,parcelID} from './takeoff-irrigation-policy.mjs?v=r83';
 
 // A picked supply is expressed in the lot estimate's local drawing frame.
 // Invalidate it if the orientation or mapped surfaces change.

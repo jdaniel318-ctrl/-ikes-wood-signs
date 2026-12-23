@@ -1,18 +1,20 @@
 // Production-only reserve comparisons. All differences use cents from matched
 // pooled orders. No installer view or public export imports these helpers.
-import {reserveName,sameReserve,flowText} from './takeoff-irrigation-reserve.mjs?v=r82';
-import {increment,premium,spare,extra} from './takeoff-irrigation-hybrid.mjs?v=r82';
+import {reserveName,sameReserve,flowText} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {increment,premium,spare,extra} from './takeoff-irrigation-hybrid.mjs?v=r83';
 
 const count=(n,label='lot')=>n+' '+label+(n===1?'':'s');
 const delta=(a,b)=>(Math.round(a*100)-Math.round(b*100))/100;
 export const changeText=(n,usd)=>n===0?'$0.00':(n<0?'−':'+')+usd(Math.abs(n));
 export const floorOf=s=>s.scenarios.find(t=>sameReserve(t.reserve,s.reserve));
-export const planName=r=>!r.study?'Installed plan':r.study.kind==='hybrid'?'Hybrid':'Minimum only';
+export const planName=r=>!r.study?'Installed plan':({hybrid:'Hybrid',value:'Best value',zones:'Zone goal',minimum:'Minimum only'})[r.study.kind];
 export const recommend=r=>r.unresolved.length?'review':r.study.benefit.upgraded?'hybrid':'minimum';
 export const lotsWithExtra=(r,inputs)=>r.rows.filter(t=>t.after&&!t.issue&&extra(inputs[t.i],t.after,r.reserve)>0);
 export function reason(row,input,min){
  if(!row.after)return 'Excluded';
  if(row.issue)return 'On hold';
+ if(increment(row)<0)return 'Less spare flow than minimum plan';
+ if(row.minimum&&row.after.zones!==row.minimum.zones&&!increment(row))return 'Zone change';
  if(increment(row)>0)return premium(row)>0?'Added within limit':'Added at no cost';
  return extra(input,row.after,min)>0?'Already above minimum':'At minimum';
 }
@@ -20,10 +22,10 @@ const small=n=>Number(n.toFixed(2)).toLocaleString('en-US');
 export function optionsPanel({r,usd}){
  const s=r.study,min=floorOf(s),hybrid=s.hybrid,stats=s.benefit;
  const held=r.unresolved.length,added=delta(hybrid.installed,min.installed);
- const active=s.kind==='hybrid'?hybrid:min;
+ const active=s.kind==='minimum'?min:s[s.kind];
  const gain=stats.upgraded;
  const overlap=stats.builtin+gain-stats.above;
- const rec=held?'Review required':r.approved?'Reserve comparison':gain?'Recommended · Hybrid':'Recommended · Minimum only';
+ const rec=held?'Review required':r.approved?'Reserve comparison':gain?'Hybrid comparison':'Minimum only';
  const amount=added>0?usd(added)+' extra':added<0?usd(-added)+' saved':'no added cost';
  const why=held?count(held)+' on hold. Review supply and layout before approval.':
   gain?count(stats.builtin)+' start above minimum. Hybrid adds reserve on '+count(gain)+
@@ -35,7 +37,7 @@ export function optionsPanel({r,usd}){
  const picker=r.approved?'<b>Approved · '+planName(r)+'</b>':held?'<b>Preview with holds</b>':
   '<div class="ip-segments" role="group" aria-label="Select a plan to review">'+chip('minimum','Minimum only')+chip('hybrid','Hybrid')+'</div>';
  const action=held?button('problems','Review holds'):s.stats.above?
-  (s.stats.upgraded?button('gains',count(s.stats.upgraded)+' gained reserve ›'):'')+
+  (s.stats.upgraded?button('gains',count(s.stats.upgraded)+' gained vs. min ›'):'')+
    button('extra',s.stats.above+' above minimum ›'):button('details','Review lots ›');
  const lines=[hybrid,...s.scenarios].map((t,j)=>{
   const type=!j?'Hybrid':reserveName(t.reserve);
@@ -48,21 +50,22 @@ export function optionsPanel({r,usd}){
   return start+'<td>'+small(t.average)+'</td><td>'+t.zones+'</td>'+cost('materials')+cost('labor')+cost('equipment')+
    '<td><b>'+usd(t.installed)+'</b></td><td>'+(held?'—':changeText(delta(t.installed,min.installed),usd))+'</td></tr>';
  }).join('');
- return '<div class="is-compare" data-opt="matrix"><div class="is-pick">'+picker+
-  '<span>'+reserveName(s.reserve)+' minimum · '+usd(s.budget)+' cap per lot</span>'+button('settings','Edit limits')+'</div>'+
+ return '<div class="is-compare" data-opt="matrix"><div class="is-pick">'+(!r.approved&&['value','zones'].includes(s.kind)?'<b>Viewing '+planName(r)+'</b>':'')+picker+
+  '<span>'+reserveName(s.reserve)+' minimum · '+usd(s.budget)+' cap per lot</span>'+button('settings','Edit limits')+
+  (!r.approved&&!held&&s.budget===0?button('ten','Save &amp; compare $10 cap'):'')+'</div>'+
   '<div class="is-rec"><div><strong>'+rec+'</strong><div>'+why+'</div></div>'+action+'</div>'+
   '<div class="is-prices" tabindex="0"><table><thead><tr><th>Reserve</th><th>Avg. left<br>GPM</th><th>Zones</th><th>Materials</th><th>Labor</th><th>Equipment</th><th>Installed</th><th>vs. minimum</th></tr></thead><tbody>'+lines+'</tbody></table></div>'+
   '<small>Avg. left is unused supply at peak flow. Tap a reserve to preview a new minimum.</small></div>';
 }
 export function studySummary(r,usd){
- const s=r.study,stats=s.stats,m=floorOf(s),chosen=s.kind==='hybrid'?s.hybrid:m;
+ const s=r.study,stats=s.stats,m=floorOf(s),chosen=s.kind==='minimum'?m:s[s.kind];
  if(r.unresolved.length)return '<p>Resolve holds to compare complete orders.</p>';
  const differences=[['materials','Materials'],['labor','Labor'],['equipment','Equipment'],['installed','Installed']]
   .map(([k,label])=>'<tr><td>'+label+'</td><td>'+usd(m[k])+'</td><td>'+changeText(delta(chosen[k],m[k]),usd)+'</td></tr>').join('');
  return '<p><b>'+planName(r)+' · '+reserveName(r.reserve)+' minimum · '+usd(s.budget)+' extra allowed per lot</b><br>'+
   count(stats.above)+' above minimum. '+count(stats.builtin)+' started above it. '+count(stats.upgraded)+' gained reserve, including '+stats.free+' at no increase.</p>'+
   '<table class="is-delta"><thead><tr><th>Community</th><th>Minimum only</th><th>Change</th></tr></thead><tbody>'+differences+'</tbody></table>'+
-  (stats.unmodifiedCost?'<p>Shared purchases changed the combined cost on lots with no extra gain by '+changeText(stats.unmodifiedCost,usd)+'. This is included above.</p>':'');
+  (stats.unmodifiedCost?'<p>Shared purchases changed the combined cost on lots with unchanged reserve by '+changeText(stats.unmodifiedCost,usd)+'. This is included above.</p>':'');
 }
 export function lotStudy(row,input,r,usd){
  if(!row.minimum||row.issue||!r.study)return '';

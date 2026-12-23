@@ -1,6 +1,6 @@
 // A reserve is a community optimization preference. It never changes the
 // usable flow recorded on a lot, nor the heads in the comparison baseline.
-import {defaults} from './takeoff-irrigation-model.mjs?v=r82';
+import {defaults} from './takeoff-irrigation-model.mjs?v=r83';
 export const noReserve=Object.freeze({unit:'gpm',value:0});
 export const flowLimit=v=>v.gpm??defaults.gpm;
 export const reserveFor=project=>project.irrigationReserve??noReserve;
@@ -34,4 +34,15 @@ export function reserveSteps(min){
  // including when the minimum already exceeds the standard presets.
  for(const n of [0,1,2])steps.push(Math.round((min.value+n*tick)*100)/100);
  return [...new Set(steps)].sort((a,b)=>a-b).map(value=>({unit:min.unit,value})).filter(r=>!reserveError(r));
+}
+
+// Private community preferences. A blank floor leaves the savings test off.
+export const defaultValue=Object.freeze({target:4,rate:20,floor:null});
+export const valueFor=p=>p.irrigationValue??defaultValue;
+export const sameValue=(a,b)=>!!a&&!!b&&a.target===b.target&&a.rate===b.rate&&a.floor===b.floor;
+export function valueError(v){
+ if(!Number.isInteger(v?.target)||v.target<1||v.target>20)return 'Set a whole average zone goal from 1 to 20.';
+ if(allowanceError(v.rate)||v.rate>1000000)return 'Enter a value from $0 to $1,000,000 per added GPM, with up to two decimals.';
+ if(v.floor!==null&&allowanceError(v.floor))return 'Enter a nonnegative community savings amount with up to two decimals, or leave it blank.';
+ return '';
 }

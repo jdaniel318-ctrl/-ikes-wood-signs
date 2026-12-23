@@ -1,10 +1,10 @@
 // The private estimate compares full orders, including indivisible packs and
 // allocated freight/tax. An improvement is measured against actual peak demand
 // in the minimum-cost layout, not just against the requested reserve.
-import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r82';
-import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r82';
-import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r82';
-import {zoneLimit,flowLimit} from './takeoff-irrigation-reserve.mjs?v=r82';
+import {installed,ratesFor} from './takeoff-irrigation-install.mjs?v=r83';
+import {bidOrder} from './takeoff-irrigation-bids.mjs?v=r83';
+import {fastPricer} from './takeoff-irrigation-optprice.mjs?v=r83';
+import {zoneLimit,flowLimit} from './takeoff-irrigation-reserve.mjs?v=r83';
 const cents=n=>Math.round(n*100);
 const f=n=>Math.round(n*1e6)/1e6;
 export const spare=(input,plan)=>f(flowLimit(input)-plan.peak);
@@ -33,7 +33,7 @@ export function studyStats(rows,inputs,min){
   builtin:count(r=>extra(inputs[r.i],r.minimum,min)>0),
   upgraded:gains.length,free:gains.filter(r=>premium(r)<=0).length,
   paid:gains.filter(r=>premium(r)>0).length,
-  unmodifiedCost:lots.filter(r=>!increment(r)).reduce((s,r)=>s+cents(premium(r)),0)/100};
+  unmodifiedCost:lots.filter(r=>!increment(r)&&r.after.drawingID===r.minimum.drawingID).reduce((s,r)=>s+cents(premium(r)),0)/100};
 }
 // Enforce BOTH the individual cap (including every other lot's revised
 // allocation) and an overall cap based only on the number actually improved.

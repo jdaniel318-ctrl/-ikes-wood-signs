@@ -1,6 +1,6 @@
 // Private irrigation picks are references into the latest fit run. Never save a
 // takeoff, coordinates, or a customer decision as part of the production pick.
-import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r82';
+import {planIrrigation} from './takeoff-irrigation-model.mjs?v=r83';
 import {estimate} from './takeoff-mylot-math.mjs?v=r70';
 
 const number=n=>Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):'—';

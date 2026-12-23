@@ -1,5 +1,5 @@
-const RELEASE_BUILD='8.8.20.279';
-const RELEASE_SEAL='smartreserve-8820279';
+const RELEASE_BUILD='8.8.20.281';
+const RELEASE_SEAL='valueplan-8820281';
 
 self.addEventListener('install', event => {
   // Atomic Seal: service worker is an identity/control-plane sentinel only.

@@ -1,11 +1,11 @@
-import {allowanceFor,reserveFor,reserveName,reserveError,zoneLimit,flowText,sameReserve,noReserve} from './takeoff-irrigation-reserve.mjs?v=r82';
-import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r82';
-import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r82';
-import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r82';
-import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r82';
+import {sameValue,valueFor,defaultValue,allowanceFor,reserveFor,reserveName,reserveError,zoneLimit,flowText,sameReserve,noReserve} from './takeoff-irrigation-reserve.mjs?v=r83';
+import {yardFor,below} from './takeoff-irrigation-policy.mjs?v=r83';
+import {homeLabel,rateError} from './takeoff-irrigation-install.mjs?v=r83';
+import {costOrder,normalizeBook,validateBook} from './takeoff-irrigation-prices.mjs?v=r83';
+import {mountCosts} from './takeoff-irrigation-costs.mjs?v=r83';
 // Production draft in the street-facing, foot-based frame used for lot quantities.
 import {trackPlan,viewMatrix,sourcePoint,anchored,clamp} from './takeoff-turn.mjs?v=r42';
-import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r82';
+import {planIrrigation,defaults,bounds} from './takeoff-irrigation-model.mjs?v=r83';
 const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const zoneColor=i=>i===0?'#253b58':['#296fc1','#03817b','#8a4bc1','#c25923','#bf3774','#4c7621','#5756c1','#986113'][(i-1)%8];
@@ -246,7 +246,7 @@ export function openIrrigation({project,results,pos,showModal,valid,load,save,sa
   dirty=JSON.stringify(values())!==baseline;
   setDirty(dirty||libraryDirty);
   const invalid=keys.find(k=>!field(k).validity.valid);
-  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':(s?.recipe?(sameReserve(yardFor(project).optimization?.reserve??noReserve,reserveFor(project))&&(yardFor(project).optimization?.study?.budget??0)===allowanceFor(project)?'Approved layout · ':'Previous approval · '):'')+(load(ri)?.gpm?'Lot inputs on file':'Using example inputs');
+  get('status').textContent=dirty?'Unsaved inputs · Save in Assumptions':(s?.recipe?(sameReserve(yardFor(project).optimization?.reserve??noReserve,reserveFor(project))&&(yardFor(project).optimization?.study?.budget??0)===allowanceFor(project)&&sameValue(yardFor(project).optimization?.study?.prefs??defaultValue,valueFor(project))?'Approved layout · ':'Previous approval · '):'')+(load(ri)?.gpm?'Lot inputs on file':'Using example inputs');
   get('all').disabled=get('pack').disabled=!!invalid;
   get('error').hidden=!invalid;
   if(invalid){

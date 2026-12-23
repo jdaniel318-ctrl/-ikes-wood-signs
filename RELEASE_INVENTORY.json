@@ -1,9 +1,9 @@
 {
-  "release": "SmartReserve",
-  "name": "SmartReserve",
-  "build": "8.8.20.279",
-  "seal": "smartreserve-8820279",
-  "file_count": 1528,
+  "release": "ValuePlan",
+  "name": "ValuePlan",
+  "build": "8.8.20.281",
+  "seal": "valueplan-8820281",
+  "file_count": 1530,
   "files": [
     ".github/workflows/drydock-batch1.yml",
     "01-Review.pdf",
@@ -1417,6 +1417,8 @@
     "takeoff-irrigation-reserve.mjs",
     "takeoff-irrigation-scenarios.mjs",
     "takeoff-irrigation-sheet.mjs",
+    "takeoff-irrigation-value-ui.mjs",
+    "takeoff-irrigation-value.mjs",
     "takeoff-irrigation-worker.mjs",
     "takeoff-irrigation.css",
     "takeoff-irrigation.mjs",

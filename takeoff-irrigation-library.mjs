@@ -1,6 +1,6 @@
 // Editing takes place in a draft. Apply a whole validated book to this project
 // in one write. Moving prices to another project requires an explicit import.
-import {costOrder,defaultBook,validateBook,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r82';
+import {costOrder,defaultBook,validateBook,normalizeBook} from './takeoff-irrigation-prices.mjs?v=r83';
 
 export function editLibrary({el,book,itemId,project,active,current,results,plans,setPriceDirty,download,usd,qty,esc,icon,fileBase,commit}){
  const defaults=defaultBook();

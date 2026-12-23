@@ -528,21 +528,25 @@ function sampleReach(g,surfaces,heads,track=false){
  }
  const samples=track?[]:null,mask=track?new Uint8Array(W*H):null;
  if(track)for(let j=0;j<H;j++)for(const [a,b] of rows[j])mask.fill(1,j*W+a,j*W+b);
- for(const {x,y,radius:r,angle,arc} of heads){
+ function footprint({x,y,radius:r,angle,arc},record=false,stride=1){
   const touched=track?[]:null;
-  if(track)samples.push(touched);
   const i0=col(x-r),i1=Math.min(W,col(x+r)+1),j1=Math.min(H,row(y+r)+1);
   const ux=Math.cos(angle*rad),uy=Math.sin(angle*rad),vx=Math.cos((angle+arc)*rad),vy=Math.sin((angle+arc)*rad);
-  for(let j=row(y-r);j<j1;j++)for(let i=i0;i<i1;i++){
+  for(let j=row(y-r);j<j1;j+=stride)for(let i=i0;i<i1;i+=stride){
    const a=g.x0+(i+.5)*dx-x,b=g.y0+(j+.5)*dx-y;
    if(a*a+b*b>r*r)continue;
    const start=ux*b-uy*a>=-1e-9,end=vx*b-vy*a<=1e-9;
    if(arc===360||(arc<=180?start&&end:start||end)){
     const n=j*W+i;
-    hits[n]++;
+    if(record)hits[n]++;
     if(track&&mask[n])touched.push(n);
    }
   }
+  return touched;
+ }
+ for(const h of heads){
+  const points=footprint(h,true);
+  if(track)samples.push(points);
  }
  // Merge equal consecutive rows to keep vector exports compact.
  let above=new Map();
@@ -567,7 +571,7 @@ function sampleReach(g,surfaces,heads,track=false){
   }
   finish();above=line;
  }
- return track?{total,dry,multi,gaps,hits,samples}:{total,dry,multi,gaps};
+ return track?{total,dry,multi,gaps,hits,samples,footprint}:{total,dry,multi,gaps};
 }
 
 // The standard layout only trims for a deliberately lower reach target.
@@ -603,6 +607,86 @@ function trimHeads(g,s,surfaces,heads,plan,protect=false){
  heads.splice(0,heads.length,...saved);
  return plan;
 }
+// Test smaller arcs at verified, reachable nozzle sites on exactly the same
+// sample mesh. Pass one protects every double-hit location. In pass two a
+// small portion of the overlap may move, while its total can only increase.
+// Only smaller arcs can replace an existing head. No change to supply,
+// assumed nozzle flow, installed head count or the irrigated area is allowed.
+function lowerDemand(c,before){
+ const {g,s,surfaces,spares}=c,heads=before.heads.slice();
+ const guard={reachTarget:Math.max(95,s.reachTarget)};
+ if(!reached(guard,before.plan)||before.wallRisk||before.pairRisk||heads.length>50||
+    before.plan.total>100000||spares.length>4500)return [before,before];
+ const metrics=sampleReach(g,surfaces,heads,true);
+ const {hits,samples,total,footprint}=metrics,critical=new Uint8Array(hits.length);
+ const seen=new Map(),out=[];
+ let dry=metrics.dry,remaining=Math.floor(.025*total),work=0;
+ const maxLoss=Math.floor(.006*total),cap=allowedDry(guard,metrics);
+ // Bound scratch memory on a tablet, skipping later trials deterministically.
+ let cached=0;
+ for(const shift of [false,true]){
+  let moves=0;
+  for(let k=heads.length-1;k>=0&&moves<6;k--){
+   const h=heads[k];
+   if(h.arc===90)continue;
+   const points=samples[k];
+   let one=0,two=0;
+   for(const j of points){
+    if(--hits[j]===0)one++;
+    else if(hits[j]===1){two++;critical[j]=1;}
+   }
+   let best;
+   for(const test of spares){
+    if(test.flow>=h.flow||(test.x-h.x)**2+(test.y-h.y)**2>Math.min(15,h.radius*.9)**2)continue;
+    const minReach=one-Math.min(cap-dry,maxLoss);
+    const span=test.radius*2/g.step;
+    if(Math.PI*span*span*test.arc/360+4*span+3<two+minReach)continue;
+    if(heads.some(p=>p!==h&&tooClose(test,p,.58)))continue;
+    // A sparse screen discards unlikely sites only. A passed site must
+    // still meet each limit again on the complete offset sample grid.
+    const coarse=footprint(test,false,5);
+    let open=0,twice=0;
+    for(let j=0;j<coarse.length;j++){
+     if(!hits[coarse[j]])open++;
+     else if(hits[coarse[j]]===1)twice++;
+    }
+    if(open*25+75<minReach*.7||twice*25+75<two*.7)continue;
+    let spray=seen.get(test);
+    if(!spray){
+     if(cached>1200000)continue;
+     spray=footprint(test);
+     seen.set(test,spray);cached+=spray.length;
+    }
+    if(spray.length<two+minReach)continue;
+    if((work+=spray.length)>5000000)break;
+    let wet=0,multi=0,kept=0;
+    for(let i=0;i<spray.length;i++){
+     const j=spray[i];
+     if(!hits[j])wet++;
+     else if(hits[j]===1){multi++;kept+=critical[j];}
+    }
+    const loss=one-wet,moved=two-kept;
+    if(wet<minReach||multi<two||moved>(shift?remaining:0))continue;
+    const score=loss+.25*moved-.08*(multi-two)+Math.hypot(test.x-h.x,test.y-h.y);
+    if(!best||test.flow<best.test.flow||test.flow===best.test.flow&&score<best.score)
+     best={test,spray,score,loss,moved};
+   }
+   for(const j of points)critical[j]=0;
+   if(best){
+    heads[k]=best.test;samples[k]=best.spray;dry+=best.loss;remaining-=best.moved;moves++;
+   }
+   for(const j of samples[k])hits[j]++;
+  }
+  const previous=out[0]||before;
+  if(!moves){out.push(previous);continue;}
+  // Re-run the complete audit independently of the incremental test.
+  const plan=sampleReach(g,surfaces,heads);
+  if(!reached(guard,plan)||plan.total!==total||plan.multi<before.plan.multi){out.push(previous);continue;}
+  out.push({...before,heads:heads.slice(),plan,...zoneRange(heads,c.body,s)});
+ }
+ return out;
+}
+
 function circuitOrder(heads,body){
  const ordered=heads.slice();
  // Order zones clockwise starting at the street.
@@ -900,7 +984,7 @@ function takeoff(heads,net,s){
 function validRecipe(r){
  const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  return r?.v===1&&integer(r.seed,1,20)&&integer(r.intent,1,20)&&integer(r.target,1,20)&&
-  integer(r.variant,0,3)&&integer(r.edit,0,2)&&finite(r.seedReach)&&r.seedReach>=80&&r.seedReach<=100&&
+  integer(r.variant,0,3)&&integer(r.edit,0,4)&&finite(r.seedReach)&&r.seedReach>=80&&r.seedReach<=100&&
   Math.round(r.seedReach*10)/10===r.seedReach;
 }
 function prepareLot(q,settings){
@@ -979,7 +1063,16 @@ function prepareLot(q,settings){
 // Reuse the physical raster, sampled lawn and supply tree across all
 // proposals. The base network retains a predecessor for every reachable
 // site, including a spare spray used to repair an uncovered corner.
+function arcShapes(c){
+ if(!c.arcShapes){
+  const guard={reachTarget:Math.max(95,c.s.reachTarget)};
+  const original=arrangement(c,reached(guard,c.plan)?0:2);
+  c.arcShapes=[original,...lowerDemand(c,original)];
+ }
+ return c.arcShapes;
+}
 function arrangement(c,edit){
+ if(edit===3||edit===4)return arcShapes(c)[edit-2];
  const {s,g,body,surfaces,spares}=c;
  const heads=c.heads.slice(),guard={...s,reachTarget:Math.max(95,s.reachTarget)};
  let plan=c.plan;
@@ -1045,6 +1138,7 @@ function describeRoute(c,a,recipe,compare){
  const unreached=round(area*plan.dry/plan.total),overlap=Math.floor(1000*plan.multi/plan.total)/10;
  const coverage=Math.floor((plan.total-plan.dry)*1000/plan.total)/10;
  const coverageExact=100*(plan.total-plan.dry)/plan.total,overlapExact=100*plan.multi/plan.total;
+ if(recipe?.edit===4)warnings.push('Spray overlap can move when nozzles change. Review spray patterns and coverage near edges.');
  if(wallRisk)warnings.push('Check heads less than '+(wallClearance*12)+' in from the house ('+wallRisk+').');
  if(pairRisk)warnings.push('Check head pairs less than '+pairClearance+' ft apart ('+pairRisk+').');
  if(s.source==null)warnings.push('Assumed supply point. Verify the water connection.');
@@ -1108,6 +1202,7 @@ export function candidatePlans(q,settings={}){
  function propose(a,edit,intent,variant,group=runs){
   if(!a||intent<1||intent>20||group.every(r=>r.seen.size>=r.budget))return;
   const recipe={v:1,seed:layout.target,seedReach:layout.reachTarget,edit,intent,variant};
+  if(edit===4)recipe.shiftedOverlap=true;
   if(a.cap!==undefined)recipe.cap=a.cap;
   const plan=describeRoute(c,a,recipe,false);
   if(!passes(c,a,plan))return;
@@ -1153,6 +1248,26 @@ export function candidatePlans(q,settings={}){
  for(const r of runs)if(r.limit<s.gpm){
   r.budget=r.seen.size+20;
   search(shapes.map(([shape,edit])=>[atCap(c,shape,r.limit),edit]).filter(([a])=>a),[r]);
+ }
+ // Spend a separate, small search budget on lower-demand options at the
+ // selected reserve. Legacy choices stay available and replay unchanged.
+ if(settings.valueSearch===true&&shapes.length&&first<3){
+  const cap=settings.valueCap??runs.at(-1).limit;
+  const group=runs.find(r=>r.limit===cap);
+  if(group){
+   const alternatives=arcShapes(c);
+   group.budget=group.seen.size+12;
+   for(const edit of [3,4]){
+    if(alternatives[edit-2]===alternatives[edit-3])continue;
+    const target=atCap(c,alternatives[edit-2],cap);
+    if(!target)continue;
+    const n=target.lower;
+    for(const variant of [0,3,1]){
+     propose(target,edit,n>=5?1:n,variant,[group]);
+     if(n<target.upper)propose(target,edit,n+1,variant,[group]);
+    }
+   }
+  }
  }
  return out;
 }

@@ -2792,7 +2792,7 @@ async function leave(){
 }
 $('back').onclick=leave;addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data==='request-takeoff-close')leave();});
 new ResizeObserver(()=>{if(shape&&!lots.resizeView())setZoom(zoom);}).observe($('view'));
-import {offeredPlans} from './takeoff-offered-map.mjs?v=r82';
+import {offeredPlans} from './takeoff-offered-map.mjs?v=r83';
 const offered=offeredPlans({
  project:()=>project,version:()=>edits,loading:()=>busy,
  inputs:{sourceDoc,pdfLib:()=>pdfLib,screen:lots.screenRows},
@@ -2808,7 +2808,7 @@ async function customPage(page){
  root.textContent=page==='lotqty'?'Reading lot placements…':page==='community'?'Opening community fit…':'Opening custom lot fits…';
  try{
   // A separate entry point keeps PDF and solver code off the automatic path.
-  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r82');
+  const {customFits}=await import('./takeoff-custom-fits.mjs?v=r83');
   if(ticket!==customRun||p!==project)return;
   customDesk=customFits(root,{
    sourceDoc,pdfLib:()=>pdfLib,
